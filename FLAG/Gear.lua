@@ -486,13 +486,24 @@ local function FinderRows()
         local set, total, gain = ns.FinderBuildSet(scan, finder.budget * 10000)
         rows[#rows + 1] = Header(format("BEST SET FOR %s UNDER %dg  -  %d item(s), total %s",
             string.upper(specName or "?"), finder.budget, #set, ns.Money(total, true)), T.positive)
+        local order = {}
+        for i, g in ipairs(ns.FinderGroupOrder) do order[g] = i end
+        table.sort(set, function(x, y) return (order[x.group] or 99) < (order[y.group] or 99) end)
         for _, r in ipairs(set) do rows[#rows + 1] = FinderRow(r, specName) end
         if #set == 0 then rows[#rows + 1] = Header("  Nothing within budget beats what you own. Try a bigger budget.", T.muted) end
     else
         local list = ns.FinderBestPerSlot(scan, finder.mode == "value", 3)
         rows[#rows + 1] = Header(format("%s FOR %s ON YOUR AH  -  vs the best you own",
             finder.mode == "value" and "BEST VALUE UPGRADES" or "BIGGEST UPGRADES", string.upper(specName or "?")), T.positive)
-        for _, r in ipairs(list) do rows[#rows + 1] = FinderRow(r, specName) end
+        -- one section per slot (HEAD, LEGS, FEET...)
+        local lastGroup
+        for _, r in ipairs(list) do
+            if r.group ~= lastGroup then
+                rows[#rows + 1] = Header("  " .. string.upper(r.group), T.accent)
+                lastGroup = r.group
+            end
+            rows[#rows + 1] = FinderRow(r, specName)
+        end
         if #list == 0 and scan.done and scan.pending == 0 then
             rows[#rows + 1] = Header("  No upgrades on your AH right now for this spec. Nice gear!", T.muted)
         end
