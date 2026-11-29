@@ -127,6 +127,21 @@ function ns.Money(copper, short)
     return (negative and "-" or "") .. table.concat(parts, " ")
 end
 
+-- Price data times are UTC: show them on the player's clock
+function ns.LocalHour(utcHour)
+    local now = time()
+    local offset = 0
+    local ok, l, u = pcall(function() return date("*t", now), date("!*t", now) end)
+    if ok and l and u then
+        local ahead = l.day == u.day + 1 or (l.day == 1 and u.day > 27)   -- local clock is already "tomorrow"
+        offset = (l.hour - u.hour) + (l.day ~= u.day and (ahead and 24 or -24) or 0)
+    end
+    return (utcHour + offset) % 24
+end
+local DAYS = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" }
+function ns.DayName(wday) return DAYS[wday] or "?" end
+function ns.Today() local ok, t = pcall(date, "*t"); return ok and t and t.wday or 0 end
+
 function ns.Pct(value, withSign)
     if not value then return "-" end
     local sign = (withSign and value > 0) and "+" or ""
@@ -1225,6 +1240,18 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         if ns.ToggleMinimapButton then ns.ToggleMinimapButton() end
     elseif cmd == "xp" then
         ns.Fire("SHOW_TAB", 7)
+    elseif cmd == "brief" or cmd == "briefing" or cmd == "today" then
+        if arg == "on" or arg == "off" then
+            ns.SetOption("dailyBriefing", arg == "on")
+            ns.Print("Daily briefing at login: " .. arg .. ".")
+        else
+            ns.ShowBriefing()
+        end
+    elseif cmd == "goal" or cmd == "goals" then
+        ns.ShowGoal()
+    elseif cmd == "questrewards" or cmd == "quest" then
+        ns.SetOption("questRewards", ns.db.questRewards == false)
+        ns.Print("Quest reward picker: " .. (ns.db.questRewards == false and "off" or "on") .. ".")
     elseif cmd == "prof" or cmd == "professions" or cmd == "profession" then
         ns.Fire("SHOW_TAB", 5)
     elseif cmd == "alerts" or cmd == "alert" then
@@ -1287,6 +1314,9 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         ns.Print("Commands:")
         print("  /fgr  - open / close the window")
         print("  /fgr post | vendor | market | farm | prof | gear | xp | alerts | gold | settings  - jump to a tab")
+        print("  /fgr brief  - today's best money moves (/fgr brief off = not at login)")
+        print("  /fgr goal  - goal planner: how to get the gold for a mount, a profession...")
+        print("  /fgr quest  - quest reward picker on/off")
         print("  /fgr profit 25  - set minimum profit over vendor (5-100%)")
         print("  /fgr reset  - clear session skips")
         print("  /fgr scan  - rescan bags now")

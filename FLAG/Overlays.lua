@@ -298,8 +298,10 @@ local function AddTooltipLines(tooltip, itemID)
         if m.expiring then
             Line(tooltip, "Supply dropping", m.expiring .. "% expires within 2h", T.accent)
         end
-        if m.bestHour then
-            Line(tooltip, "Best time to post", format("around %02d:00", m.bestHour), T.positive)
+        if m.bestHour or m.bestDay then
+            local when = m.bestHour and format("around %02d:00", ns.LocalHour(m.bestHour)) or ""
+            if m.bestDay then when = ns.DayName(m.bestDay) .. (m.bestHour and ", " or "") .. when end
+            Line(tooltip, "Best time to post", when, T.positive)
         end
     else
         tooltip:AddLine("No AH data for this item", T.muted[1], T.muted[2], T.muted[3])

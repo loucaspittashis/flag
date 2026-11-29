@@ -79,7 +79,7 @@ def best_hour(points):
         return None
     by_day = {}
     for ts, price, *_ in points:
-        lt = time.localtime(ts)
+        lt = time.gmtime(ts)          # UTC: the addon converts to the player's clock
         by_day.setdefault((lt.tm_year, lt.tm_yday), []).append((lt.tm_hour, price))
     ratios = {}
     for day in by_day.values():
@@ -93,6 +93,34 @@ def best_hour(points):
     hour_avg = {h: sum(r) / len(r) for h, r in ratios.items()}
     best = max(hour_avg, key=hour_avg.get)
     return best if hour_avg[best] >= 1.05 else None
+
+
+def best_day(points):
+    """Day of the week (1 = Sunday ... 7 = Saturday, like Lua's date) when the item
+    sells best: most units sold per snapshot, weighted by price vs the week's
+    average. Needs 6+ different days of history; None if no clear winner (< 8%)."""
+    if not points or points[-1][0] - points[0][0] < 6 * 86400:
+        return None
+    prices = [p[1] for p in points if p[1] > 0]
+    if not prices:
+        return None
+    avg_price = sum(prices) / len(prices)
+    days = {}
+    for pt in points:
+        ts, price = pt[0], pt[1]
+        sold = pt[3] if len(pt) > 3 else 0
+        wd = (time.gmtime(ts).tm_wday + 1) % 7 + 1      # Monday=0 -> 2 ... Sunday=6 -> 1
+        d = days.setdefault(wd, [0.0, 0])
+        d[0] += (sold or 0) * (price / avg_price if avg_price else 1)
+        d[1] += 1
+    if len(days) < 6:
+        return None
+    rate = {wd: v[0] / v[1] for wd, v in days.items() if v[1]}
+    mean = sum(rate.values()) / len(rate)
+    if mean <= 0:
+        return None
+    best = max(rate, key=rate.get)
+    return best if rate[best] >= mean * 1.08 else None
 
 
 # =====================================================================

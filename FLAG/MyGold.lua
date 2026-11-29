@@ -365,9 +365,15 @@ chips:SetPoint("TOPLEFT", L.PAD, -L.PAD - L.STATS_H - 10)
 local footer = UI.Footer(page)
 local resetBtn = UI.Button(footer, "Reset session", 140, 34, "ghost", function() ResetSession() end)
 resetBtn:SetPoint("RIGHT", -L.PAD, 0)
+local goalBtn = UI.Button(footer, "Goal planner", 130, 34, "primary", function() ns.ShowGoal() end)
+goalBtn:SetPoint("RIGHT", resetBtn, "LEFT", -8, 0)
+goalBtn.tooltip = "Saving up for something? Pick a goal and FLAG plans how to get the gold."
+local briefBtn = UI.Button(footer, "Today's best moves", 160, 34, "ghost", function() ns.ShowBriefing() end)
+briefBtn:SetPoint("RIGHT", goalBtn, "LEFT", -8, 0)
+briefBtn.tooltip = "The daily briefing: your best money moves today."
 local info = UI.Text(footer, C.fontSize.normal, T.muted)
 info:SetPoint("LEFT", L.PAD, 0)
-info:SetPoint("RIGHT", resetBtn, "LEFT", -12, 0)
+info:SetPoint("RIGHT", briefBtn, "LEFT", -12, 0)
 info:SetWordWrap(true)
 
 local function Header(text, color) return { isHeader = true, text = text, color = color or T.accent } end

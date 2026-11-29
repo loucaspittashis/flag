@@ -94,7 +94,7 @@ GATHER_DB_FILE = DATA_DIR / "gather_db.json"    # mining/herb nodes + skinning (
 HISTORY_FILE = "price_history_{region}_{ruleset}_{house}.json"   # rolling price snapshots
 LAST_SNAPSHOT_FILE = "last_snapshot_{region}_{ruleset}_{house}.json"  # auction IDs, for velocity
 
-HISTORY_DAYS = 7               # keep this many days of snapshots
+HISTORY_DAYS = 14              # keep this many days of snapshots (2 weeks: best day of the week)
 MARKET_PCT = 0.15              # "market price" = average of the cheapest 15% of units
 MAX_ITEM_LOOKUPS = 1500        # new item lookups per run (Blizzard allows 36,000/hour)
 MAX_FLIPS = 25
@@ -536,6 +536,8 @@ def write_lua(path, region, ruleset, house, now, items, flips, cache, extras=Non
             extra += f", added = {d['added']}, addedLow = {d['addedLow']}"
         if d.get("bestHour") is not None:
             extra += f", bestHour = {d['bestHour']}"
+        if d.get("bestDay") is not None:
+            extra += f", bestDay = {d['bestDay']}"
         comment = f" -- {name}" if name else ""
         out.append(f'        [{item_id}] = {{ price = {d["price"]}, trend = {d["trend"]:.1f}, '
                    f'velocity = "{d["velocity"]}", qty = {d["qty"]}{name_part}{extra} }},{comment}')
@@ -826,7 +828,7 @@ def main():
                           "added": added_per_day, "addedLow": added_low,
                           "velocity": velocity_label(points, now, qty),
                           "expiring": mi.expiring_pct(entries),
-                          "bestHour": mi.best_hour(points)}
+                          "bestHour": mi.best_hour(points), "bestDay": mi.best_day(points)}
         if item_id in commodity_ids:
             items[item_id]["ladder"] = mi.ladder(entries, price)
 
