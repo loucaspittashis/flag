@@ -617,7 +617,11 @@ local function DataAgeText()
     if hours < 1 then age = floor(hours * 60) .. " min ago"
     elseif hours < 48 then age = floor(hours) .. "h ago"
     else age = floor(hours / 24) .. " days ago" end
-    local text = format("AH prices from %s  -  %s", age, string.upper(d.region or "?"))
+    local text = format("AH prices from %s  -  %s %s", age, string.upper(d.region or "?"), d.faction or "")
+    local mine = UnitFactionGroup and UnitFactionGroup("player")
+    if d.faction and mine and (mine == "Alliance" or mine == "Horde") and mine ~= d.faction then
+        return ns.ColorText(format("These prices are for the %s AH - you're %s. Get the %s file for your realm.", d.faction, mine, mine), T.negative)
+    end
     local live = ns.atAH and ns.ColorText("  -  live checks on", T.positive) or ""
     return (hours > 6 and ns.ColorText(text, T.negative) or text) .. live .. ns.ColorText("  (?)", T.info)
 end
@@ -1073,16 +1077,17 @@ do
               end
               return out
           end },
-        { key = "gaps", chip = "Gaps", title = "PRICE GAPS  -  buy on Blackwater, sell on your Horde AH",
+        { key = "gaps", chip = "Gaps", title = "PRICE GAPS  -  buy on Blackwater, sell on your faction's AH",
           color = T.info,
-          help = "Buy on one auction house, sell on the other. Includes the 5% / 15% AH cuts. Grey: sold per day on Horde (H) and Blackwater (BW). Opening either AH re-checks its side live.",
+          help = "Buy on one auction house, sell on the other. Includes the 5% / 15% AH cuts. Grey: sold per day on your faction's AH (H = Horde, A = Alliance) and Blackwater (BW). Opening either AH re-checks its side live.",
           empty = "No Blackwater price gaps right now.",
           rows = function()
               local out = {}
               for _, g in ipairs(ns.MarketData().gaps or {}) do
                 if g.buyAt == "Blackwater" then   -- only buy on Blackwater, sell on your AH
-                  local buyName = g.buyAt == "Blackwater" and "Blackwater" or "Horde"
-                  local sellName = g.sellAt == "Blackwater" and "Blackwater" or "Horde"
+                  local home = ns.MarketData().faction or "Horde"      -- whose AH the data is for
+                  local buyName = g.buyAt == "Blackwater" and "Blackwater" or home
+                  local sellName = g.sellAt == "Blackwater" and "Blackwater" or home
                   -- sold per day on each AH (-1/nil = not measured yet)
                   local function PerDay(n) return (n and n >= 0) and (math.floor(n + 0.5) .. "/day") or "?/day" end
                   local hordeSold = g.sellAt == "Blackwater" and g.buySold or g.sellSold
@@ -1093,12 +1098,12 @@ do
                   local gone = L and not L.ok
                   local profitText = gone and ns.ColorText("gone", T.muted) or Gain(v.profit)
                   out[#out + 1] = { itemID = g.itemID, name = g.name, sortProfit = gone and -1 or v.profit,
-                      note = format("H %s  BW %s%s", PerDay(hordeSold), PerDay(bwSold), L and "  - live" or ""),
+                      note = format("%s %s  BW %s%s", home:sub(1, 1), PerDay(hordeSold), PerDay(bwSold), L and "  - live" or ""),
                       -- a gap that live prices killed says so plainly instead of showing a loss
                       detail = gone and ns.ColorText("No profit at live prices", T.negative)
                           or format("Buy %s  %s  x%d", buyName, M(v.buy), v.qty),
-                      value = (gone and (sellName == "Blackwater" and "Blackw. now " or "Horde now ") or
-                          ("Sell " .. (sellName == "Blackwater" and "Blackw. " or "Horde "))) .. M(v.sell),
+                      value = (gone and (sellName == "Blackwater" and "Blackw. now " or (home .. " now ")) or
+                          ("Sell " .. (sellName == "Blackwater" and "Blackw. " or (home .. " ")))) .. M(v.sell),
                       trendText = profitText,
                       tooltip = function(row)
                           GameTooltip:SetOwner(row, "ANCHOR_CURSOR")

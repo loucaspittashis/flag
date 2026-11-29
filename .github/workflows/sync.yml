@@ -1,0 +1,79 @@
+# Hourly AH price sync for every WoW: Forever auction house.
+# Publishes one Lua file per house to the "data" branch:
+#   data/<region>/<house>.lua   (drop it into AddOns/Bagwise as MarketTrends.lua)
+# Needs two repository secrets: BLIZZARD_CLIENT_ID and BLIZZARD_CLIENT_SECRET.
+name: Hourly AH sync
+
+on:
+  schedule:
+    - cron: "7 * * * *"        # every hour at :07 (GitHub may start it a few minutes late)
+  workflow_dispatch: {}         # "Run workflow" button in the Actions tab
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ah-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install requirements
+        run: pip install requests
+
+      # Price history (trends, sales per day) lives between runs in the Actions cache
+      - name: Restore price history
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            sync_data/price_history_*.json
+            sync_data/last_snapshot_*.json
+            sync_data/item_cache.json
+          key: ah-history-${{ github.run_id }}
+          restore-keys: ah-history-
+
+      # Keep last hour's files for houses Blizzard didn't update yet
+      - name: Get current published data
+        run: |
+          git clone --depth 1 --branch data "https://github.com/${{ github.repository }}.git" out || mkdir -p out
+          rm -rf out/.git
+
+      - name: Sync all houses (EU + US)
+        env:
+          BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+          BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+          BAGWISE_GAME_DIR: ""
+        run: |
+          python sync_trends.py --region eu --all-houses out || echo "::warning::EU sync had errors"
+          python sync_trends.py --region us --all-houses out || echo "::warning::US sync had errors"
+
+      - name: Save price history
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            sync_data/price_history_*.json
+            sync_data/last_snapshot_*.json
+            sync_data/item_cache.json
+          key: ah-history-${{ github.run_id }}
+
+      # The data branch only ever holds the latest files (no history), so the repo stays small
+      - name: Publish to the data branch
+        run: |
+          cd out
+          echo "Latest WoW: Forever AH prices for Bagwise. Updated $(date -u '+%Y-%m-%d %H:%M UTC')." > README.md
+          git init -q -b data
+          git config user.name "bagwise-bot"
+          git config user.email "bagwise-bot@users.noreply.github.com"
+          git add -A
+          git commit -q -m "AH prices $(date -u '+%Y-%m-%d %H:%M UTC')"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data

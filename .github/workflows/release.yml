@@ -1,0 +1,57 @@
+# Build and publish a Bagwise release when you push a version tag:
+#   git tag v1.0.0 && git push origin v1.0.0
+# Always: attaches Bagwise-<version>.zip to a GitHub Release.
+# CurseForge (optional): add these in Settings > Secrets and variables > Actions
+#   secret   CF_API_KEY          - CurseForge API token
+#   variable CF_PROJECT_ID       - your CurseForge project ID
+#   variable CF_GAME_VERSION_ID  - CurseForge game version id for WoW: Forever
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}   # empty when not set: the CurseForge step is skipped
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the zip
+        id: build
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          [ "$GITHUB_REF_TYPE" = "tag" ] || VERSION="dev-${GITHUB_SHA::7}"
+          mkdir -p dist/Bagwise
+          cp Bagwise/*.lua Bagwise/*.toc Bagwise/*.xml dist/Bagwise/
+          # version from the tag
+          sed -i "s/^## Version:.*/## Version: ${VERSION}/" dist/Bagwise/Bagwise.toc
+          # prices are not shipped: players get their realm file from the hourly sync
+          printf '%s\n' "-- Bagwise price data goes here (MarketTrends.lua for your realm)." \
+            "-- Download it from the data branch of the Bagwise GitHub repository." > dist/Bagwise/MarketTrends.lua
+          cp LICENSE dist/Bagwise/LICENSE.txt
+          (cd dist && zip -qr "Bagwise-${VERSION}.zip" Bagwise)
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "zip=dist/Bagwise-${VERSION}.zip" >> "$GITHUB_OUTPUT"
+
+      - name: GitHub Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" "${{ steps.build.outputs.zip }}" --title "Bagwise ${{ steps.build.outputs.version }}" --generate-notes
+
+      - name: Upload to CurseForge
+        if: github.ref_type == 'tag' && env.CF_API_KEY != '' && vars.CF_PROJECT_ID != ''
+        run: |
+          META=$(printf '{"changelog":"Bagwise %s - see GitHub release notes.","changelogType":"text","releaseType":"release","gameVersions":[%s]}' \
+            "${{ steps.build.outputs.version }}" "${{ vars.CF_GAME_VERSION_ID }}")
+          curl -sf -H "X-Api-Token: ${CF_API_KEY}" \
+            --form-string "metadata=${META}" \
+            -F "file=@${{ steps.build.outputs.zip }}" \
+            "https://wow.curseforge.com/api/projects/${{ vars.CF_PROJECT_ID }}/upload-file"

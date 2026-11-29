@@ -25,3 +25,6 @@ __pycache__/
 .idea/
 Thumbs.db
 .DS_Store
+
+# Old addon folder moved out of the game during the rename
+_old_addon_backup/

@@ -4,7 +4,7 @@ Forever Gold Router - sync_trends.py
 
 Downloads your Auction House from Blizzard's official Web API, works out
 24h price trends, estimated sales speed and below-vendor flips, and writes
-the result to ForeverGoldRouter/MarketTrends.lua for the addon to read.
+the result to Bagwise/MarketTrends.lua for the addon to read.
 
 The addon itself never scans the AH in-game - all the heavy work happens
 here, on your PC, so the addon stays light.
@@ -48,6 +48,9 @@ DEFAULT_HOUSE = 113                         # your Horde AH (found by matching i
 # inferred from that order - confirm it in game like we did for 113.
 NEUTRAL_HOUSE_FOR = {110: 116, 113: 116, 111: 117, 114: 117, 112: 118, 115: 118,
                      119: 121, 120: 121, 123: 125, 124: 125}
+# Faction of each house (from Blizzard's house names, see --list-houses)
+FACTION_OF = {110: "Alliance", 111: "Alliance", 112: "Alliance", 119: "Alliance", 123: "Alliance",
+              113: "Horde", 114: "Horde", 115: "Horde", 120: "Horde", 124: "Horde"}
 OAUTH_URL = "https://oauth.battle.net/token"
 API_BASE = "https://{region}.api.blizzard.com"
 
@@ -64,10 +67,11 @@ AUCTIONS_PATH = "/data/wow/ruleset/{ruleset}/auctions/{house}"
 COMMODITIES_PATH = "/data/wow/ruleset/{ruleset}/auctions/{house}/commodities"
 ITEM_PATH = "/data/wow/item/{item_id}"
 
-OUTPUT_LUA = HERE / "ForeverGoldRouter" / "MarketTrends.lua"
+OUTPUT_LUA = HERE / "Bagwise" / "MarketTrends.lua"
 # Your installed addon - the script also writes here so /reload picks it up.
 # Set to None to skip.
-GAME_ADDON_DIR = Path(r"C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\ForeverGoldRouter")
+GAME_ADDON_DIR = Path(os.environ.get("BAGWISE_GAME_DIR",
+                      r"C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\Bagwise"))
 DATA_DIR = HERE / "sync_data"                   # history + caches live here
 ITEM_CACHE_FILE = DATA_DIR / "item_cache.json"  # names + vendor prices (shared)
 RECIPE_CACHE_FILE = DATA_DIR / "recipes.json"   # all recipes + materials (weekly)
@@ -457,6 +461,8 @@ def write_lua(path, region, ruleset, house, now, items, flips, cache, extras=Non
         f"    region   = {lua_string(region)},",
         f"    ruleset  = {int(ruleset)},",
         f"    house    = {int(house)},",
+        f"    faction  = {lua_string(FACTION_OF.get(int(house), 'Horde'))},",
+        f"    neutralHouse = {int(NEUTRAL_HOUSE_FOR.get(int(house), 0))},",
         "",
         "    items = {",
     ]
@@ -606,7 +612,64 @@ def main():
     p.add_argument("--neutral-house", type=int, default=None, help="Blackwater house for price gaps")
     p.add_argument("--skip-crafting", action="store_true", help="don't calculate crafting profit")
     p.add_argument("--force", action="store_true", help="sync even if Blizzard has no new data yet")
+    p.add_argument("--all-houses", metavar="DIR",
+                   help="sync every Alliance and Horde house of --region into DIR/<region>/<house>.lua (for the GitHub Action)")
+    p.add_argument("--no-game-copy", action="store_true", help="don't write into the game's AddOns folder")
+    p.add_argument("--faction", choices=["Alliance", "Horde"], help="faction of --house (normally known)")
     args = p.parse_args()
+    if args.faction and args.house:
+        FACTION_OF[int(args.house)] = args.faction
+    if args.neutral_house and args.house:
+        NEUTRAL_HOUSE_FOR[int(args.house)] = args.neutral_house
+
+    if args.all_houses:
+        # Ask Blizzard which houses this region has and whose they are
+        # ("Alliance/Horde/Blackwater Auction House"); fall back to the known list.
+        cid, csec = os.environ.get("BLIZZARD_CLIENT_ID"), os.environ.get("BLIZZARD_CLIENT_SECRET")
+        if not cid or not csec:
+            sys.exit("Set BLIZZARD_CLIENT_ID and BLIZZARD_CLIENT_SECRET first (see README.md).")
+        api = Blizzard(args.region, cid, csec, args.namespace, args.static_namespace)
+        found = {}
+        index = api.get(HOUSE_INDEX_PATH.format(ruleset=args.ruleset), allow_404=True) or {}
+        for h in index.get("auctions", index.get("houses", [])):
+            hname = h.get("name")
+            if isinstance(hname, dict):
+                hname = hname.get("en_US")
+            for fac in ("Alliance", "Horde", "Blackwater"):
+                if hname and hname.startswith(fac):
+                    found[int(find_id(h, "id"))] = fac
+        # pair each faction house with its Blackwater house: Blizzard lists them in
+        # groups (Alliance n, Horde n, Blackwater n), so the n-th of each belongs together
+        groups = {fac: sorted(i for i, f in found.items() if f == fac) for fac in ("Alliance", "Horde", "Blackwater")}
+        neutral_for = {}
+        for fac in ("Alliance", "Horde"):
+            for n, hid in enumerate(groups[fac]):
+                if n < len(groups["Blackwater"]):
+                    neutral_for[hid] = groups["Blackwater"][n]
+        found = {i: f for i, f in found.items() if f != "Blackwater"}
+        houses = sorted(found) or sorted(FACTION_OF)
+        FACTION_OF.update(found)
+        NEUTRAL_HOUSE_FOR.update(neutral_for)
+        print(f"{args.region}: {len(houses)} faction auction houses: {houses}")
+        # one run per house (each keeps its own price history in sync_data)
+        import subprocess
+        failed = []
+        for house in houses:
+            out = Path(args.all_houses) / args.region / f"{house}.lua"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            cmd = [sys.executable, str(Path(__file__).resolve()), "--region", args.region,
+                   "--ruleset", str(args.ruleset), "--house", str(house), "--out", str(out), "--no-game-copy",
+                   "--faction", FACTION_OF.get(house, "Horde")]
+            if NEUTRAL_HOUSE_FOR.get(house):
+                cmd += ["--neutral-house", str(NEUTRAL_HOUSE_FOR[house])]
+            if args.force:
+                cmd.append("--force")
+            print(f"===== {args.region} house {house} ({FACTION_OF[house]}) =====", flush=True)
+            if subprocess.run(cmd).returncode != 0:
+                failed.append(house)
+        if failed:
+            sys.exit(f"Failed houses: {failed}")
+        return
 
     client_id = os.environ.get("BLIZZARD_CLIENT_ID")
     client_secret = os.environ.get("BLIZZARD_CLIENT_SECRET")
@@ -729,7 +792,8 @@ def main():
         neutral_sales = track_house_sales(neutral, DATA_DIR / LAST_SNAPSHOT_FILE.format(**ntag),
                                           DATA_DIR / HISTORY_FILE.format(**ntag), now)
         neutral_market = {i: market_price(e) for i, e in neutral.items()}
-        extras["gaps"] = mi.find_gaps(listings, home_market, neutral, neutral_market, "Horde AH", cache,
+        extras["gaps"] = mi.find_gaps(listings, home_market, neutral, neutral_market,
+                                      FACTION_OF.get(args.house, "Horde") + " AH", cache,
                                       home_sales, neutral_sales)
     recipes = None
     if not args.skip_crafting:
@@ -771,7 +835,7 @@ def main():
         print(f"  {key}: {len(extras.get(key, []))}")
 
     write_lua(Path(args.out), args.region, args.ruleset, args.house, now, items, flips[:MAX_FLIPS], cache, extras)
-    if GAME_ADDON_DIR and GAME_ADDON_DIR.is_dir():
+    if GAME_ADDON_DIR and GAME_ADDON_DIR.is_dir() and not args.no_game_copy:
         game_file = GAME_ADDON_DIR / "MarketTrends.lua"
         try:
             write_lua(game_file, args.region, args.ruleset, args.house, now, items, flips[:MAX_FLIPS], cache, extras)
@@ -780,7 +844,7 @@ def main():
             print(f"Could not write to the game folder ({err}). Copy MarketTrends.lua there yourself.")
 
     # Windows notifications for your in-game price alerts
-    if GAME_ADDON_DIR:
+    if GAME_ADDON_DIR and not args.no_game_copy:
         try:
             desktop_alerts.check_alerts(GAME_ADDON_DIR.parents[2], DATA_DIR, items, cache)
         except Exception as err:  # never let notifications break the sync
