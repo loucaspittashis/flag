@@ -32,6 +32,7 @@ except ImportError:
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import market_insights as mi
+import market_forecast as mf   # 24h price forecasts learned from this house's history
 import profession_routes as pr  # profession leveling routes at your AH prices  # noqa: E402  (extra analyses: gaps, crafting, ...)
 import desktop_alerts          # noqa: E402  (Windows notifications for price alerts)
 
@@ -563,6 +564,8 @@ def write_lua(path, region, ruleset, house, now, items, flips, cache, extras=Non
             extra += f", bestHour = {d['bestHour']}"
         if d.get("bestDay") is not None:
             extra += f", bestDay = {d['bestDay']}"
+        if d.get("fc") is not None:
+            extra += f", fc = {d['fc']}, fcHit = {d['fcHit']}"
         comment = f" -- {name}" if name else ""
         out.append(f'        [{item_id}] = {{ price = {d["price"]}, trend = {d["trend"]:.1f}, '
                    f'velocity = "{d["velocity"]}", qty = {d["qty"]}{name_part}{extra} }},{comment}')
@@ -872,6 +875,20 @@ def main():
     # drop items no longer listed for over HISTORY_DAYS
     history = {k: v for k, v in history.items() if v and v[-1][0] >= cutoff}
     save_json(history_file, history)
+
+    # 24h price forecasts: learn from this house's own history, check on items
+    # it didn't learn from, keep only forecasts that were right often enough
+    try:
+        model = mf.train(history)
+        if model[0]:
+            forecasts = mf.forecast_all(history, model)
+            for item_id, (pct, hit) in forecasts.items():
+                if item_id in items:
+                    items[item_id]["fc"], items[item_id]["fcHit"] = pct, hit
+            print(f"Forecasts: {len(forecasts)} items (hit rates by size: "
+                  + ", ".join(f"{h*100:.0f}%" for _, h in model[1]) + ")")
+    except Exception as err:     # a forecast problem must never break the price sync
+        print(f"  forecast skipped: {err}")
 
     flips.sort(key=lambda f: f["profit"], reverse=True)
 

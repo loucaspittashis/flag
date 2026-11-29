@@ -298,6 +298,14 @@ local function AddTooltipLines(tooltip, itemID)
         if m.expiring then
             Line(tooltip, "Supply dropping", m.expiring .. "% expires within 2h", T.accent)
         end
+        if m.fc then
+            -- learned from this AH's history; fcHit = how often forecasts this size were right
+            local dir = m.fc > 0 and "up" or "down"
+            Line(tooltip, "Next 24h (forecast)", format("%s%d%%  %s  (right %d%% of the time)",
+                m.fc > 0 and "+" or "", m.fc, dir, m.fcHit or 0), m.fc > 0 and T.positive or T.negative)
+            if m.fc >= 15 then Line(tooltip, " ", "Selling? Wait a day.  Buying? Buy today.", T.positive)
+            elseif m.fc <= -15 then Line(tooltip, " ", "Selling? Sell today.  Buying? Wait a day.", T.negative) end
+        end
         if m.bestHour or m.bestDay then
             local when = m.bestHour and format("around %02d:00", ns.LocalHour(m.bestHour)) or ""
             if m.bestDay then when = ns.DayName(m.bestDay) .. (m.bestHour and ", " or "") .. when end

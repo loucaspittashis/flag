@@ -1247,6 +1247,10 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         else
             ns.ShowBriefing()
         end
+    elseif cmd == "ask" or cmd == "?" then
+        -- keep the original text (item links) - only the command word was lowercased
+        local raw = (input or ""):gsub("^%s*%S+%s*", "")
+        ns.AskPrint(raw)
     elseif cmd == "goal" or cmd == "goals" then
         ns.ShowGoal()
     elseif cmd == "questrewards" or cmd == "quest" then
@@ -1316,6 +1320,7 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         print("  /fgr post | vendor | market | farm | prof | gear | xp | alerts | gold | settings  - jump to a tab")
         print("  /fgr brief  - today's best money moves (/fgr brief off = not at login)")
         print("  /fgr goal  - goal planner: how to get the gold for a mount, a profession...")
+        print("  /fgr ask <question>  - e.g. 'what should I sell', 'what will go up', 'price Silk Cloth'")
         print("  /fgr quest  - quest reward picker on/off")
         print("  /fgr profit 25  - set minimum profit over vendor (5-100%)")
         print("  /fgr reset  - clear session skips")

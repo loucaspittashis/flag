@@ -31,20 +31,23 @@ local function GoldPerHour()
 end
 
 -- best mob near your level (gold per kill), from the farming data
-local function BestFarmSpot()
+local function FarmSpots(n)
     local level = UnitLevel("player") or 60
-    local best
+    local list = {}
     for _, s in ipairs(ns.MarketData().farmSpots or {}) do
         if not s.instance and not s.rare and (s.maxLevel or 0) >= level - (C.farmLevelRange or 3)
            and (s.minLevel or 0) <= level + (C.farmLevelRange or 3) then
             local gpk = (ns.MobValue and ns.MobValue(s.npcID, s)) or 0
-            if gpk > 0 and (not best or gpk > best.gpk) then
-                best = { gpk = gpk, name = s.name or (ns.MobName and ns.MobName(s.npcID)) or "?", zone = s.zoneName or "" }
+            if gpk > 0 then
+                list[#list + 1] = { gpk = gpk, name = s.name or (ns.MobName and ns.MobName(s.npcID)) or "?", zone = s.zoneName or "" }
             end
         end
     end
-    return best
+    table.sort(list, function(a, b) return a.gpk > b.gpk end)
+    for i = (n or 1) + 1, #list do list[i] = nil end
+    return list
 end
+local function BestFarmSpot() return FarmSpots(1)[1] end
 
 -- What your bags would make if you sold now (AH net + vendor)
 local function SellableNow()
@@ -127,6 +130,24 @@ function ns.BriefingLines()
     local alert = ns.lists and ns.lists.bankAlerts and ns.lists.bankAlerts[1]
     if alert then
         Add(format("%s in your bank is up %s - a good moment to sell.", alert.link or alert.name, ns.Pct(alert.trendPct or 0, true)))
+    end
+
+    -- forecast: the bag item whose price is about to move the most (gold-wise)
+    local move
+    for _, e in pairs(ns.results or {}) do
+        local m = e.itemID and ns.GetMarket(e.itemID)
+        if m and m.fc and math.abs(m.fc) >= 15 and not e.inBank and (e.netAH or 0) > 0 then
+            local impact = math.abs(e.netAH * m.fc / 100)
+            if not move or impact > move.impact then move = { e = e, fc = m.fc, hit = m.fcHit or 0, impact = impact } end
+        end
+    end
+    if move then
+        local name = move.e.link or move.e.name
+        if move.fc > 0 then
+            Add(format("Hold %s: forecast %s in 24h (right %d%% of the time) - sell tomorrow.", name, Color("+" .. move.fc .. "%", T.positive), move.hit))
+        else
+            Add(format("Sell %s today: forecast %s in 24h (right %d%% of the time).", name, Color(move.fc .. "%", T.negative), move.hit))
+        end
     end
 
     -- best day: items in your bags that sell best TODAY
@@ -434,3 +455,278 @@ qf:SetScript("OnEvent", function()
         if not ok and ns.ReportError then ns.ReportError("QuestReward", err) end
     end)
 end)
+
+-- =====================================================================
+--  4. Ask FLAG - plain questions answered from FLAG's own data
+--     (no internet, no AI service: it understands set kinds of question)
+--     /flag ask what should I sell      /flag ask where do I farm
+--     /flag ask price Silk Cloth        /flag ask what will go up
+-- =====================================================================
+local function Minutes(sec)
+    sec = floor(sec or 0)
+    if sec >= 3600 then return format("%dh %02dm", floor(sec / 3600), floor(sec % 3600 / 60)) end
+    return format("%dm", floor(sec / 60))
+end
+
+-- item from a link, an ID or (part of) a name on your AH
+local function FindItem(text)
+    local id = tonumber(text:match("item:(%d+)")) or tonumber(text:match("^%s*(%d+)%s*$"))
+    if id then return id end
+    local q = text:lower():gsub("^%s+", ""):gsub("%s+$", "")
+    if #q < 3 then return nil end
+    local best, bestLen
+    for itemID, d in pairs(ns.MarketData().items or {}) do
+        local n = d.name and d.name:lower()
+        if n then
+            if n == q then return itemID end
+            if n:find(q, 1, true) and (not bestLen or #n < bestLen) then best, bestLen = itemID, #n end
+        end
+    end
+    return best
+end
+
+local function ItemText(itemID)
+    local name, link = ns.GetItemInfo(itemID)
+    local d = (ns.MarketData().items or {})[itemID]
+    return link or name or (d and d.name) or ("item " .. itemID)
+end
+
+local ANSWERS = {}
+local PROF_NAMES = { alchemy = "Alchemy", blacksmithing = "Blacksmithing", enchanting = "Enchanting",
+    engineering = "Engineering", leatherworking = "Leatherworking", tailoring = "Tailoring",
+    cooking = "Cooking", ["first aid"] = "First Aid" }
+
+function ANSWERS.price(itemID)
+    local m = ns.GetMarket(itemID)
+    if not m then return { ItemText(itemID) .. ": not on your auction house right now." } end
+    local out = { format("%s: %s on your AH (%d listed)", ItemText(itemID), G(m.price), m.qty or 0) }
+    if m.sold then out[#out + 1] = format("  Sells ~%d per day. 24h trend: %s", floor(m.sold + 0.5), ns.Pct(m.trend or 0, true)) end
+    if m.fc then
+        out[#out + 1] = format("  Next 24h: %s%d%% (forecast, right %d%% of the time)", m.fc > 0 and "+" or "", m.fc, m.fcHit or 0)
+    end
+    if m.bestHour or m.bestDay then
+        local when = {}
+        if m.bestDay then when[#when + 1] = ns.DayName(m.bestDay) end
+        if m.bestHour then when[#when + 1] = format("around %02d:00", ns.LocalHour(m.bestHour)) end
+        out[#out + 1] = "  Best time to post: " .. table.concat(when, ", ")
+    end
+    local vendor = select(11, ns.GetItemInfo(itemID))
+    if vendor and vendor > 0 then out[#out + 1] = "  Vendor pays " .. G(vendor) end
+    return out
+end
+
+function ANSWERS.sell()
+    local out = {}
+    local post = ns.lists and ns.lists.post or {}
+    if #post == 0 then out[1] = "Nothing in your bags is worth more on the AH than at a vendor right now."
+    else
+        out[1] = format("Post these on the AH (%d item(s) in total):", #post)
+        for i = 1, math.min(3, #post) do
+            local e = post[i]
+            local m = ns.GetMarket(e.itemID) or {}
+            local hint = (m.fc or 0) >= 15 and "  - but forecast says WAIT a day (+" .. m.fc .. "%)" or ""
+            out[#out + 1] = format("  %s: %s, %s more than a vendor%s", e.link or e.name, G(e.netAH), G(e.extraGold), hint)
+        end
+    end
+    local t = ns.totals or {}
+    if (t.vendorCount or 0) > 0 then
+        out[#out + 1] = format("Vendor the rest: %d item(s) for %s (Vendor & DE tab).", t.vendorCount, G(t.vendorTotal))
+    end
+    return out
+end
+
+function ANSWERS.forecast()
+    local up, down = {}, {}
+    for itemID, d in pairs(ns.MarketData().items or {}) do
+        -- only real markets: sells daily, enough listed, and ~5g+ of it changes hands per day
+        if d.fc and (d.sold or 0) >= 3 and (d.qty or 0) >= 5 and (d.price or 0) >= 50
+           and (d.price or 0) * (d.sold or 0) >= 50000 then
+            local r = { id = itemID, fc = d.fc, hit = d.fcHit or 0, price = d.price }
+            if d.fc > 0 then up[#up + 1] = r else down[#down + 1] = r end
+        end
+    end
+    if #up == 0 and #down == 0 then
+        return { "No forecasts yet: they need 2 days of hourly prices (turn on hourly prices in Settings)." }
+    end
+    local function Key(r) return math.abs(r.fc) * r.hit end
+    table.sort(up, function(a, b) return Key(a) > Key(b) end)
+    table.sort(down, function(a, b) return Key(a) > Key(b) end)
+    local out = { "Likely to RISE in 24h (cheap now - buy or hold):" }
+    for i = 1, math.min(5, #up) do
+        local r = up[i]
+        out[#out + 1] = format("  %s  %s now, +%d%%  (right %d%%)", ItemText(r.id), G(r.price), r.fc, r.hit)
+    end
+    if #up == 0 then out[#out + 1] = "  (none right now)" end
+    out[#out + 1] = "Likely to FALL (sell now if you have them):"
+    for i = 1, math.min(3, #down) do
+        local r = down[i]
+        out[#out + 1] = format("  %s  %s now, %d%%  (right %d%%)", ItemText(r.id), G(r.price), r.fc, r.hit)
+    end
+    if #down == 0 then out[#out + 1] = "  (none right now)" end
+    out[#out + 1] = "Forecasts are learned from your AH's own history - likely, not certain."
+    return out
+end
+
+function ANSWERS.farm()
+    local spots = FarmSpots(3)
+    if #spots == 0 then return { "No farming data for your level yet - see the Farming tab." } end
+    local out = { format("Best gold per kill near level %d:", UnitLevel("player") or 0) }
+    for _, s in ipairs(spots) do out[#out + 1] = format("  %s in %s - %s per kill", s.name, s.zone, G(s.gpk)) end
+    out[#out + 1] = "Click a mob in the Farming tab for a map pin."
+    return out
+end
+
+function ANSWERS.goal(amount)
+    if amount then
+        local short = amount * 10000 - GetMoney()
+        if short <= 0 then return { format("Yes - you have %s, that's enough for %dg.", G(GetMoney()), amount) } end
+        local sellNow = SellableNow()
+        local rate = GoldPerHour()
+        local out = { format("You need %s more for %dg.", G(short), amount) }
+        if sellNow > 0 then out[#out + 1] = format("  Selling your bags gets %s of it.", G(math.min(sellNow, short))) end
+        local left = short - sellNow
+        if left > 0 and rate and rate > 0 then out[#out + 1] = format("  The rest is ~%s of farming at %s/hour.", Minutes(left / rate * 3600), G(rate)) end
+        return out
+    end
+    return ns.GoalPlan()
+end
+
+function ANSWERS.prof(name)
+    local mine = ns.GetMyProfessions and ns.GetMyProfessions() or {}
+    local out = {}
+    for pname, p in pairs(mine) do
+        if not name or pname:lower() == name then
+            local cost = ProfessionCost(pname, p.rank)
+            if p.rank >= 300 then out[#out + 1] = format("%s: maxed (300).", pname)
+            elseif cost then out[#out + 1] = format("%s %d -> 300: about %s at today's prices (Professions tab has the steps).", pname, p.rank, G(cost))
+            else out[#out + 1] = format("%s %d: no route data.", pname, p.rank) end
+        end
+    end
+    if name and #out == 0 then
+        local proper = PROF_NAMES[name] or name
+        local cost = ProfessionCost(proper, 1)
+        out[1] = cost and format("You don't have %s. 1 -> 300 costs about %s at today's prices.", proper, G(cost))
+            or format("You don't have %s.", proper)
+    end
+    if #out == 0 then out[1] = "You have no crafting professions." end
+    return out
+end
+
+function ANSWERS.gear()
+    local out = {}
+    local t = ns.totals or {}
+    if (t.upgrades or 0) > 0 then out[1] = format("You carry %d upgrade(s) - look for the green arrow in your bags.", t.upgrades) end
+    local scan = ns.FinderScan and ns.FinderScan(nil)
+    if scan and scan.done and #scan.results > 0 then
+        local best = ns.FinderBestPerSlot(scan, true, 1)
+        table.sort(best, function(a, b) return a.gain / math.max(1, a.price) > b.gain / math.max(1, b.price) end)
+        out[#out + 1] = "Best value upgrades on your AH:"
+        for i = 1, math.min(3, #best) do
+            local r = best[i]
+            out[#out + 1] = format("  %s (%s): %s, +%d%%", r.link, r.group, G(r.price), floor(r.pct + 0.5))
+        end
+    else
+        out[#out + 1] = "Checking the AH for upgrades... ask again in a few seconds, or open Gear > AH finder."
+    end
+    return out
+end
+
+function ANSWERS.gold()
+    local out = {}
+    local w = ns.WaitingGold and ns.WaitingGold()
+    out[1] = format("You have %s.", G(GetMoney()))
+    if w and (w.total or 0) > 0 then out[#out + 1] = format("  %s is waiting in your mailbox.", G(w.total)) end
+    if w and (w.active or 0) > 0 then out[#out + 1] = format("  %s more if your %d auction(s) sell.", G(w.active), w.activeUnits or 0) end
+    local s = ns.SessionSummary and ns.SessionSummary()
+    if s and s.minutes > 0 then out[#out + 1] = format("  This session: %s earned, %s/hour.", G(s.earned + s.lootValue), G(s.perHour)) end
+    return out
+end
+
+function ANSWERS.xp()
+    local i = ns.XPInfo and ns.XPInfo()
+    if not i then return { "No XP data." } end
+    local out = { format("Level %d: %d XP to go.", i.level, i.needed) }
+    if i.questXP > 0 then out[#out + 1] = format("  Turn in your finished quests: +%d XP.", i.questXP) end
+    if i.toLevel then out[#out + 1] = format("  At your pace: level up in ~%s%s.", Minutes(i.toLevel),
+        i.killsToLevel and format(" (~%d kills)", i.killsToLevel) or "") end
+    return out
+end
+
+function ANSWERS.help()
+    return {
+        "Ask me things like:",
+        "  /flag ask what should I sell        /flag ask what will go up",
+        "  /flag ask where should I farm       /flag ask can I afford 100g",
+        "  /flag ask how much for tailoring    /flag ask any upgrades",
+        "  /flag ask price Silk Cloth          (or shift-click an item)",
+        "  /flag ask how much gold             /flag ask when do I level",
+    }
+end
+
+local PROFS = { "alchemy", "blacksmithing", "enchanting", "engineering", "leatherworking", "tailoring", "cooking", "first aid" }   -- keys of PROF_NAMES
+
+-- Which question is it? Returns the answer lines.
+function ns.Ask(question)
+    local q = (question or ""):lower()
+    if q:find("^%s*$") or q:find("help") then return ANSWERS.help() end
+    local function Has(...)
+        for i = 1, select("#", ...) do if q:find(select(i, ...), 1, true) then return true end end
+    end
+    if q:find("item:%d+") then return ANSWERS.price(tonumber(q:match("item:(%d+)"))) end
+    for _, p in ipairs(PROFS) do if q:find(p, 1, true) then return ANSWERS.prof(p) end end
+    if Has("forecast", "go up", "rise", "invest", "tomorrow", "will ", "predict") then return ANSWERS.forecast() end
+    local amount = tonumber(q:match("(%d+)%s*g%f[%A]") or q:match("afford%D*(%d+)"))
+    if Has("afford", "mount", "goal", "save", "saving") then return ANSWERS.goal(amount) end
+    if Has("price", "worth", "how much is", "cost of", "value") then
+        local name = q:gsub("price", ""):gsub("how much is", ""):gsub("worth", ""):gsub("cost of", ""):gsub("value of", "")
+            :gsub("what's", ""):gsub("what is", ""):gsub("[%?%.!]", "")
+        local id = FindItem((name))
+        if id then return ANSWERS.price(id) end
+        return { "Which item? Try: /flag ask price Silk Cloth  (or shift-click the item into the question)" }
+    end
+    if Has("sell", "post", "vendor", "bags") then return ANSWERS.sell() end
+    if Has("farm", "grind", "kill", "where") then return ANSWERS.farm() end
+    if Has("profession", "skill", "craft") then return ANSWERS.prof(nil) end
+    if Has("upgrade", "gear", "equip", "armor", "weapon") then return ANSWERS.gear() end
+    if Has("xp", "level", "ding", "quest") then return ANSWERS.xp() end
+    if Has("gold", "money", "mail", "earn", "per hour", "rich") then return ANSWERS.gold() end
+    -- last try: is it an item name?
+    local plain = q:gsub("[%?%.!]", "")
+    local id = FindItem(plain)
+    if id then return ANSWERS.price(id) end
+    local out = { "I didn't get that one." }
+    for _, l in ipairs(ANSWERS.help()) do out[#out + 1] = l end
+    return out
+end
+
+function ns.AskPrint(question)
+    local ok, lines = pcall(ns.Ask, question)
+    if not ok then ns.Print("Ask: something went wrong (" .. tostring(lines) .. ")"); return end
+    ns.Print(lines[1])
+    for i = 2, #lines do print("  " .. lines[i]) end
+end
+
+-- "Ask FLAG" box at the bottom of the briefing window
+do
+    local box = CreateFrame("EditBox", nil, brief, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    box:SetHeight(28)
+    box:SetPoint("BOTTOMLEFT", 196, 12)
+    box:SetPoint("BOTTOMRIGHT", -114, 12)
+    box:SetAutoFocus(false)
+    box:SetFontObject(ChatFontNormal)
+    box:SetTextInsets(8, 8, 0, 0)
+    UI.Skin(box, T.background, T.border)
+    local hint = UI.Text(box, FS.small, T.muted)
+    hint:SetPoint("LEFT", 10, 0)
+    hint:SetText("Ask FLAG: what should I sell?  where to farm?")
+    box:SetScript("OnEditFocusGained", function() hint:Hide() end)
+    box:SetScript("OnEditFocusLost", function(self) hint:SetShown(self:GetText() == "") end)
+    box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    box:SetScript("OnEnterPressed", function(self)
+        local ok, lines = pcall(ns.Ask, self:GetText())
+        if not ok then lines = { "Something went wrong: " .. tostring(lines) } end
+        brief.body:SetText("|cffffc840" .. self:GetText() .. "|r\n\n" .. table.concat(lines, "\n"))
+        brief:SetHeight(max(200, (brief.body:GetStringHeight() or 0) + 110))
+        self:SetText(""); self:ClearFocus()
+    end)
+end
