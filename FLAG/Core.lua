@@ -343,7 +343,10 @@ function ns.SureSellPrice(itemID, count, cheapest)
         return undercut, "no sales data - 1c under cheapest"
     end
     local hours = ({ 12, 24, 48 })[ns.db and ns.db.duration or 2] or 24
-    local safe = math.min(m.sold * hours / 24 * C.sureSellSafety, (m.qty or 0) * C.sureSellListedCap)
+    local live = ns.livePrices and ns.livePrices[itemID]
+    local listed = (live and live.listed) or ((m.qty or 0) > 0 and m.qty) or nil   -- nil = not known
+    local safe = m.sold * hours / 24 * C.sureSellSafety
+    if listed then safe = math.min(safe, listed * C.sureSellListedCap) end
     -- Others keep posting: expect some new, cheaper auctions to jump ahead of
     -- yours while it is up (measured by the sync: new units/day and how many
     -- of them are at or below market).
@@ -633,7 +636,7 @@ local function ScanBag(bag, inBank, out, seen)
                     if ok and valid == false then e.bucket, e.reason = nil, "Can't be auctioned" end
                 end
                 ns.results[e.key] = e
-                if out then out[#out + 1] = { itemID = e.itemID, link = e.link, count = e.count } end
+                if out then out[#out + 1] = { itemID = e.itemID, link = e.link, count = e.count, bound = info.isBound or nil } end
             end
         end
     end
@@ -707,12 +710,14 @@ function ns.Scan()
     if bank then
         -- one row per item, with all its bank stacks added together
         local counts, links, order = {}, {}, {}
+        local bound = {}
         for _, item in ipairs(bank.items) do
             if not counts[item.itemID] then order[#order + 1] = item.itemID; links[item.itemID] = item.link end
             counts[item.itemID] = (counts[item.itemID] or 0) + (item.count or 1)
+            if item.bound then bound[item.itemID] = true end
         end
         for _, id in ipairs(order) do
-            local e = ns.EvaluateItem(id, { count = counts[id], link = links[id], inBank = true })
+            local e = not bound[id] and ns.EvaluateItem(id, { count = counts[id], link = links[id], inBank = true, isBound = false })
             if e and e.bucket == "BANK_ALERT" then alerts[#alerts + 1] = e end
         end
     end
@@ -741,6 +746,7 @@ function ns.UpdateBagsFull()
         if (bagType or 0) == 0 then free = free + (n or 0) end
     end
     ns.freeSlots = free
+    if free > C.bagsFullSlots + 2 then ns.bagsAnnounced = false end
     if free > C.bagsFullSlots then return end
     local lowest, lowestValue
     for key, e in pairs(ns.results) do
@@ -753,7 +759,8 @@ function ns.UpdateBagsFull()
     if lowest then
         ns.lowestKey, ns.lowestEntry = lowest.key, lowest
         lowest.lowestValue = lowestValue
-        if not wasFull then
+        if not wasFull and not ns.bagsAnnounced then
+            ns.bagsAnnounced = true
             ns.Print(format("Bags almost full (%d free). Least valuable: %s (worth %s).",
                 free, lowest.link or lowest.name, ns.Money(lowestValue)))
         end
@@ -849,8 +856,8 @@ function ns.SellChance(e)
         local hours = ({ 12, 24, 48 })[ns.db and ns.db.duration or 2] or 24
         local willSell = m.sold * hours / 24
         local ahead = ns.CheaperCount(e.itemID, e.ahUnit)
-        if not ahead then ahead = floor((m.qty or 0) / 2) end   -- gear: assume half are cheaper
-        chance = math.min(1, willSell / max(1, ahead + (e.count or 1)))
+        if not ahead and (m.qty or 0) > 0 then ahead = floor(m.qty / 2) end   -- gear: assume half are cheaper
+        if ahead then chance = math.min(1, willSell / max(1, ahead + (e.count or 1))) end   -- unknown listings: no guess
     end
 
     -- 2) YOUR results: sold vs expired from your AH mail (needs 2+ results)
@@ -889,6 +896,12 @@ function ns.PostNext()
     if ns.postBusy then return end
     local e = ns.lists.post[1]
     if not e then ns.Print("Nothing left to post. Nice!"); return end
+    -- Blackwater: the queue's prices are your faction AH's, and the cut is 15% - ask once
+    if ns.neutralAH and not ns.session.neutralOk and ns.UI and ns.UI.Confirm then
+        ns.UI.Confirm("|cffff5544You're at the NEUTRAL auction house.|r\n\nFLAG's prices are for your faction's AH, and this one takes 15%. "
+            .. "Post here anyway?", function() ns.session.neutralOk = true; ns.PostNext() end)
+        return
+    end
 
     -- Make sure the item is still where we think it is.
     local info = ns.GetSlotInfo(e.bag, e.slot)
@@ -1090,9 +1103,13 @@ end
 function handlers.BAG_UPDATE_DELAYED() ns.RequestScan() end
 function handlers.PLAYERBANKSLOTS_CHANGED() ns.RequestScan() end
 
+local itemInfoPending = false
 function handlers.GET_ITEM_INFO_RECEIVED()
     if ns.needsItemInfo then ns.RequestScan() end
-    ns.Fire("ITEM_INFO")
+    -- item data arrives in bursts (dozens per second): refresh the window once
+    if itemInfoPending then return end
+    itemInfoPending = true
+    C_Timer.After(0.3, function() itemInfoPending = false; ns.Fire("ITEM_INFO") end)
 end
 
 function handlers.BANKFRAME_OPENED() ns.atBank = true; ns.RequestScan() end
@@ -1109,6 +1126,7 @@ function handlers.AUCTION_HOUSE_SHOW()
 end
 
 function handlers.AUCTION_HOUSE_CLOSED()
+    ns.session.neutralOk = nil   -- ask again next time at Blackwater
     ns.atAH, ns.neutralAH, ns.postBusy = false, false, false
     ns.Scan()
     ns.Fire("AH_CLOSED")
@@ -1116,11 +1134,39 @@ end
 
 -- A red error right after "Post Next Item" means the AH refused that item:
 -- remember it so it's never suggested for posting again.
+-- Errors that mean "this item can never be auctioned" (others - no money for
+-- the deposit, AH busy, an unrelated macro - must not block the item)
+local REFUSALS = {}
+for _, g in ipairs({ "ERR_AUCTION_BOUND_ITEM", "ERR_AUCTION_QUEST_ITEM", "ERR_AUCTION_CONJURED_ITEM",
+                     "ERR_AUCTION_LIMITED_DURATION_ITEM", "ERR_AUCTION_WRAPPED_ITEM", "ERR_AUCTION_LOOT_ITEM",
+                     "ERR_AUCTION_USED_CHARGES", "ERR_AUCTION_ENCHANTED_ITEM" }) do
+    if type(_G[g]) == "string" then REFUSALS[_G[g]] = true end
+end
+-- Temporary problems: try again later, never block the item
+local TRANSIENT = {}
+for _, g in ipairs({ "ERR_NOT_ENOUGH_MONEY", "ERR_AUCTION_DATABASE_ERROR", "ERR_AUCTION_HOUSE_BUSY",
+                     "ERR_ITEM_LOCKED", "ERR_AUCTION_ITEM_LOCKED", "ERR_INV_FULL", "ERR_AUCTION_NOT_ENOUGH_MONEY" }) do
+    if type(_G[g]) == "string" then TRANSIENT[_G[g]] = true end
+end
+local function IsRefusal(message)
+    if type(message) ~= "string" or TRANSIENT[message] then return false end
+    if REFUSALS[message] then return true end
+    local m = message:lower()   -- other "can't be auctioned" texts this client may use
+    return (m:find("auction", 1, true) ~= nil) and not m:find("money", 1, true) and not m:find("busy", 1, true)
+end
 function handlers.UI_ERROR_MESSAGE(_, message)
     if ns.IsSecret(message) then return end
     local p = ns.lastPost
     if not (p and ns.atAH and GetTime() - p.time < 2) then return end
     ns.lastPost = nil
+    if not IsRefusal(message) then
+        -- a temporary problem: let the user try again, don't block anything
+        ns.postBusy = false
+        ns.session.posted[p.key] = nil
+        ns.Print((p.name or "That item") .. " was not posted" .. (message and (" (" .. message .. ")") or "") .. " - try again.")
+        ns.Scan()
+        return
+    end
     ns.db.notAuctionable[p.itemID] = true
     ns.session.posted[p.key] = nil
     ns.postBusy = false

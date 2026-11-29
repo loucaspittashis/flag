@@ -123,6 +123,8 @@ local function PlayerSpec()
             if pts[i] > bestPoints then best, bestPoints = i, pts[i] end
         end
         if best then specCache = best; return best end
+        ns.specDebug[#ns.specDebug + 1] = "no talent points spent yet"
+        return nil   -- the caller uses the class default ("no talents yet")
     end
     -- Newer clients: the game tells us the spec directly (several API names)
     local getters = {
@@ -341,16 +343,26 @@ function ns.UpgradeInfo(link)
     if not (link and ns.db and ns.db.checkUpgrades ~= false) then return nil end
     if upgradeCache[link] ~= nil then return upgradeCache[link] or nil end
     local result = false
-    local _, _, _, _, reqLevel, _, _, _, equipLoc, _, _, classID, subClassID = ns.GetItemInfo(link)
+    local itemName, _, _, _, reqLevel, _, _, _, equipLoc, _, _, classID, subClassID = ns.GetItemInfo(link)
+    if not itemName then return nil end   -- not loaded yet: ask again later, don't cache
     local slots = equipLoc and SLOTS[equipLoc]
     if slots and CanUse(classID, subClassID, equipLoc) then
         local score = ns.ItemScore(link)
-        if score and score > 0 then
+        if not score then return nil end   -- stats not loaded yet: don't cache
+        if score > 0 then
             local class = PlayerClass()
             local candidates = slots
-            if equipLoc == "INVTYPE_WEAPON" and not DUAL_WIELD[class] then candidates = { 16 } end
             local mainHand = GetInventoryItemLink("player", 16)
             local mainLoc = mainHand and select(9, ns.GetItemInfo(mainHand))
+            if equipLoc == "INVTYPE_WEAPON" then
+                local offHand = GetInventoryItemLink("player", 17)
+                local offLoc = offHand and select(9, ns.GetItemInfo(offHand))
+                -- the off-hand slot only counts for a dual-wielder whose off hand is empty or a weapon
+                -- (not a shield/held item), and never while a two-hander is worn
+                local offOK = DUAL_WIELD[class] and mainLoc ~= "INVTYPE_2HWEAPON"
+                    and (not offHand or offLoc == "INVTYPE_WEAPON" or offLoc == "INVTYPE_WEAPONOFFHAND")
+                candidates = offOK and { 16, 17 } or { 16 }
+            end
             local eqScore, vs
             local replaced = {}
             if equipLoc == "INVTYPE_2HWEAPON" then
@@ -406,7 +418,19 @@ function ns.CanUseItem(link)
 end
 function ns.EquippedFor(link)   -- what this item would replace (list of links)
     local u = ns.UpgradeInfo(link)
-    return u and u.replaced or {}
+    if u and u.replaced and #u.replaced > 0 then return u.replaced end
+    -- no upgrade info (setting off, can't use it, no score...): just what's worn in its slot(s)
+    local equipLoc = select(9, ns.GetItemInfo(link))
+    local out = {}
+    for _, slot in ipairs(equipLoc and SLOTS[equipLoc] or {}) do
+        local worn = GetInventoryItemLink("player", slot)
+        if worn then out[#out + 1] = worn; break end
+    end
+    if equipLoc == "INVTYPE_2HWEAPON" then
+        local off = GetInventoryItemLink("player", 17)
+        if off then out[#out + 1] = off end
+    end
+    return out
 end
 
 -- Upgrade you can use now (or within a few levels): keep it out of sale lists

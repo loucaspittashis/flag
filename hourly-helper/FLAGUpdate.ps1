@@ -13,6 +13,8 @@ param(
     [string]$HomeDir = ""       # where the helper keeps its settings + log (default %LOCALAPPDATA%\FLAG)
 )
 $ErrorActionPreference = "Stop"
+# GitHub needs TLS 1.2 - older Windows PowerShell may not use it by default
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072
 $Home_ = if ($HomeDir) { $HomeDir } else { Join-Path $env:LOCALAPPDATA "FLAG" }
 $ConfigFile = Join-Path $Home_ "wowdir.txt"
 $LogFile = Join-Path $Home_ "update.log"
@@ -41,7 +43,7 @@ if ($WowDir -eq "" -and (Test-Path $ConfigFile)) { $WowDir = (Get-Content $Confi
 if ($WowDir -eq "") { $WowDir = Find-WowDir }
 if ($WowDir -eq "" -or -not (Test-Path (Join-Path $WowDir "Interface\AddOns"))) {
     if ($Setup) {
-        $WowDir = Read-Host "WoW: Forever folder not found. Paste the path of your _forever_ folder"
+        $WowDir = (Read-Host "WoW: Forever folder not found. Paste the path of your _forever_ folder").Trim().Trim('"').Trim()
     }
     if ($WowDir -eq "" -or -not (Test-Path (Join-Path $WowDir "Interface\AddOns"))) {
         Log "Game folder not found. Run install.cmd again."
@@ -75,6 +77,9 @@ try {
     if ((Get-Item $tmp).Length -lt 1000 -or -not (Select-String -Path $tmp -Pattern "ForeverGoldRouter_MarketData" -Quiet)) {
         throw "downloaded file doesn't look like FLAG price data"
     }
+    # a complete file ends with the closing brace - a cut-off download doesn't
+    $last = (Get-Content $tmp -Tail 3 | Where-Object { $_.Trim() -ne "" } | Select-Object -Last 1)
+    if (-not $last -or $last.Trim() -ne "}") { throw "download was cut off - keeping the old prices" }
     Move-Item -Force $tmp (Join-Path $AddonDir "MarketTrends.lua")
     Log "Updated prices for $house (type /reload in game to load them)."
 } catch {

@@ -101,6 +101,8 @@ local function Baselines(weights)
     for _, g in ipairs(ns.FinderGroupOrder) do base[g] = Top(g) end
     base["Ring"] = Top("Ring", 2)                      -- two ring slots: beat your weaker ring
     local mh, oh, th = Top("Main hand"), Top("Off hand"), Top("Two-hand")
+    if oh[2] and oh[2] == mh[2] then oh = Top("Off hand", 2) end   -- the same sword can't be in both hands
+    base["Off hand"] = oh
     local pair = mh[1] + oh[1]
     base["Two-hand"] = th[1] >= pair and th or { pair, mh[2] }
     -- Your two-hander is better than your main + off hand: a new main hand
@@ -210,9 +212,19 @@ local function Step()
         end
         j.waiting, j.stillWaiting, j.w, j.retry = j.stillWaiting, {}, 1, false
     end
-    -- nothing left to do until more item data arrives
+    -- nothing left to do until more item data arrives - and a timed retry in
+    -- case it all arrived while the first pass was still running
     driver:Hide()
     Notify(true)
+    if #j.waiting > 0 and not j.retry then
+        C_Timer.After(2, function()
+            if job == j and not j.retry and #j.waiting > 0 then
+                for _, c in ipairs(j.waiting) do requested[c.itemID] = nil end   -- ask the server again
+                j.retry, j.w, j.stillWaiting = true, 1, {}
+                driver:Show()
+            end
+        end)
+    end
 end
 driver:SetScript("OnUpdate", function()
     local ok, err = pcall(Step)

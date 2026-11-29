@@ -151,7 +151,14 @@ local function ReadInbox()
         -- in the mailbox count above, so don't count them as "on its way" too
         for _, side in ipairs({ "home", "bw" }) do
             local a = w[side]
-            if a and a.time and time() - a.time > 3600 then a.sold, a.soldCount = 0, 0 end
+            if a and a.time and time() - a.time > 3600 then a.sold, a.soldCount = 0, 0
+            elseif a and (a.sold or 0) > 0 then
+                -- sale mail that arrived since the AH snapshot: it's counted in the mailbox now
+                local arrived = math.max(0, copper - (a.mailBase or copper))
+                a.sold = math.max(0, a.sold - arrived)
+                if a.sold == 0 then a.soldCount = 0 end
+                a.mailBase = copper
+            end
         end
         ns.db.waiting[ns.CharKey()] = w
     end
@@ -188,7 +195,9 @@ local function ReadOwnedAuctions()
     ns.db.waiting = ns.db.waiting or {}
     local w = ns.db.waiting[ns.CharKey()] or {}
     local side = ns.neutralAH and "bw" or "home"
-    w[side] = { active = active, activeUnits = activeCount, sold = sold, soldCount = soldCount, time = time() }
+    -- mailBase: sold-auction gold already in the mailbox now (mail arriving later is THIS "sold" money)
+    w[side] = { active = active, activeUnits = activeCount, sold = sold, soldCount = soldCount, time = time(),
+                mailBase = w.mail or 0 }
     ns.db.waiting[ns.CharKey()] = w
     ns.ownedActive = owned
     if ns.LiveQueueOwned then ns.LiveQueueOwned() end   -- check them for undercuts

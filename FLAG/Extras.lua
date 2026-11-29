@@ -23,7 +23,6 @@ local function Color(text, c) return ns.ColorText(text, c) end
 local function GoldPerHour()
     local s = ns.SessionSummary and ns.SessionSummary()
     if s and s.minutes >= 15 and s.perHour > 0 then
-        ns.db.goldRate = max(floor((ns.db.goldRate or s.perHour) * 0.7 + s.perHour * 0.3), 1)
         return s.perHour, "this session"
     end
     if ns.db.goldRate then return ns.db.goldRate, "your usual" end
@@ -730,3 +729,13 @@ do
         self:SetText(""); self:ClearFocus()
     end)
 end
+
+-- "Your usual" gold per hour: blended in once per session, at logout
+local rateFrame = CreateFrame("Frame")
+rateFrame:RegisterEvent("PLAYER_LOGOUT")
+rateFrame:SetScript("OnEvent", function()
+    local s = ns.db and ns.SessionSummary and ns.SessionSummary()
+    if s and s.minutes >= 15 and s.perHour > 0 then
+        ns.db.goldRate = max(floor((ns.db.goldRate or s.perHour) * 0.7 + s.perHour * 0.3), 1)
+    end
+end)

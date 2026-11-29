@@ -274,11 +274,12 @@ def price_24h_ago(points, now):
 
 
 CANCEL_PRICE_RATIO = 1.15   # vanished auctions above market x this were probably cancelled (to undercut)
-REPOST_PRICE_LOW = 0.85     # a new auction of the same item and quantity at 85-102% of a vanished one's
-REPOST_PRICE_HIGH = 1.02    # price is the same seller reposting it (cancel + undercut), not a sale
+REPOST_PRICE_LOW = 0.85     # a new auction of the same item and quantity at 85-99.9% of a vanished one's
+REPOST_PRICE_HIGH = 0.999   # price is the seller reposting it cheaper (cancel + undercut), not a sale.
+                            # Same-price stacks are left alone: on busy markets they're usually other sellers.
 
 
-def estimate_sold(prev_snapshot, listings, prev_prices=None, cancelled_out=None):
+def estimate_sold(prev_snapshot, listings, prev_prices=None, cancelled_out=None, gap_hours=1.0):
     """Units in auctions that vanished since last run without being about to
     expire - a rough 'probably sold' count per item.
     Buyers take the cheapest units; sellers cancel their EXPENSIVE ones to
@@ -312,6 +313,9 @@ def estimate_sold(prev_snapshot, listings, prev_prices=None, cancelled_out=None)
         # listings that were about to run out (under 2h left) may have expired,
         # so they are not counted as sales
         if int(aid) in current_ids or time_left in ("SHORT", "MEDIUM"):
+            continue
+        # after a long gap (PC off, API outage) 2-12h auctions may have expired too
+        if gap_hours > 2.5 and time_left == "LONG":
             continue
         ref = prev_prices.get(int(item_id))
         if price and ref and price > ref * CANCEL_PRICE_RATIO:
@@ -349,9 +353,15 @@ def added_rate(points, now):
     """(new units posted per day, share of them at/below market) or (None, None).
     Measured only over the time we have new-listing data (needs 3h+)."""
     idx = next((i for i, p in enumerate(points) if len(p) > 5), None)
-    if idx is None or idx == 0:
+    if idx is None:
         return None, None
-    since = max(points[idx - 1][0], now - 86400)   # data covers the time after the point before
+    if idx == 0:
+        # the first point has no "before" to compare with: count from it, not including it
+        if len(points) < 2:
+            return None, None
+        idx, since = 1, max(points[0][0], now - 86400)
+    else:
+        since = max(points[idx - 1][0], now - 86400)   # data covers the time after the point before
     window = now - since
     if window < 3 * 3600:
         return None, None
@@ -508,7 +518,7 @@ def write_slim(path, house, data_time, listings, items, gear=None):
     slim = {"house": int(house), "faction": FACTION_OF.get(int(house), "Horde"),
             "neutral": int(NEUTRAL_HOUSE_FOR.get(int(house), 0)), "time": int(data_time),
             "fp": {str(k): v for k, v in fp.items()},
-            "prices": {str(k): [int(v["price"]), int(round(v.get("sold") or -1))] for k, v in busiest},
+            "prices": {str(k): [int(v["price"]), (-1 if v.get("sold") is None else int(round(v["sold"])))] for k, v in busiest},
             # cheapest 2 versions of each wearable item (the upgrade finder)
             "gear": {str(k): v[:2] for k, v in (gear or {}).items()}}
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -766,8 +776,10 @@ def main():
             print(f"===== {args.region} house {house} ({FACTION_OF[house]}) =====", flush=True)
             if subprocess.run(cmd).returncode != 0:
                 failed.append(house)
+        if failed and len(failed) == len(houses):
+            sys.exit(f"All houses failed: {failed}")     # e.g. wrong Blizzard login -> run goes red
         if failed:
-            sys.exit(f"Failed houses: {failed}")
+            print(f"::warning::Some houses failed this hour (kept last hour's files): {failed}")
         return
 
     client_id = os.environ.get("BLIZZARD_CLIENT_ID")
@@ -815,11 +827,18 @@ def main():
 
     # Sales estimate from auctions that disappeared since last run
     prev = load_json(snapshot_file, {})
+    # 4. Blizzard sometimes answers with an empty or cut-off auction list: never let
+    #    that replace good data (the published file and the snapshot stay as they were)
+    prev_count = len(prev.get("auctions", {}))
+    now_count = sum(len(v) for v in listings.values())
+    if prev_count >= 1000 and now_count < prev_count * 0.3 and not args.force:
+        sys.exit(f"Only {now_count} auctions (last time {prev_count}) - looks like a broken answer, keeping the old data")
+    gap_hours = (now - prev.get("time", now)) / 3600 if prev else 1.0
     # last known market price per item (from the history), to see who undercuts
     old_history = load_json(history_file, {})
     prev_prices = {int(k): v[-1][1] for k, v in old_history.items() if v}
     cancelled = {}
-    sold = estimate_sold(prev.get("auctions", {}), listings, prev_prices, cancelled) if prev else {}
+    sold = estimate_sold(prev.get("auctions", {}), listings, prev_prices, cancelled, gap_hours) if prev else {}
     added = estimate_added(prev.get("auctions", {}), listings, prev_prices) if prev else {}
     # a cancelled auction is usually reposted cheaper: that repost is not a NEW competitor
     for item_id, units in cancelled.items():

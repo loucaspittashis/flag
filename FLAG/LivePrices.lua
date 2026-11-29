@@ -39,6 +39,10 @@ local AH = C_AuctionHouse
 local supported = AH and AH.SendSearchQuery and AH.MakeItemKey and true or false
 
 local queue, index, waitingFor = {}, 0, nil
+-- One check at a time: "running" is true from start to finish (also while it
+-- waits or pauses). Every new start bumps "gen", so timers left over from an
+-- older check do nothing.
+local running, gen = false, 0
 local slotOf = {}   -- itemID -> { bag, slot } so we can build an exact item key
 local keyOf = {}    -- itemID -> exact item key of YOUR auction (gear versions)
 ns.liveStatus = nil
@@ -46,6 +50,7 @@ ns.liveStatus = nil
 local warned = {}
 local function Finish()
     waitingFor = nil
+    running = false
     ns.liveStatus = nil
     ns.Scan()   -- re-price everything with the live prices
     ns.Fire("LIVE_STATUS")
@@ -88,7 +93,7 @@ end
 -- start one (the list can arrive after the check has begun).
 function ns.LiveQueueOwned()
     if not (ns.atAH and ns.db and ns.db.liveCheck) then return end
-    if not waitingFor then
+    if not running then
         -- no check running: start one if any of your auctions has no fresh live price
         local side = ns.neutralAH and "Blackwater" or "home"
         for _, a in ipairs(ns.ownedActive or {}) do
@@ -180,9 +185,15 @@ local function Store(itemID, price, listed, ladder)
     if ns.IsFingerprintItem and ns.IsFingerprintItem(itemID) and ns.DetectHouse then pcall(ns.DetectHouse) end
 end
 
+-- run SendNext later, but only if no newer check has started meanwhile
+local function Later(sec)
+    local g = gen
+    C_Timer.After(sec, function() if g == gen and running then SendNext() end end)
+end
+
 local function NextSoon()
     waitingFor = nil
-    C_Timer.After(0.6, SendNext)   -- gentle pace so the AH stays responsive for you
+    Later(0.6)   -- gentle pace so the AH stays responsive for you
 end
 
 -- Are you posting right now? Every search makes the AH briefly grey out its
@@ -199,15 +210,15 @@ local function UserPosting()
 end
 
 function SendNext()
-    if not ns.atAH then waitingFor = nil; ns.liveStatus = nil; return end
+    if not ns.atAH then waitingFor = nil; running = false; ns.liveStatus = nil; return end
     if UserPosting() then
         local msg = "Live price check paused while you post..."
         if ns.liveStatus ~= msg then ns.liveStatus = msg; ns.Fire("LIVE_STATUS") end
-        C_Timer.After(1, SendNext)
+        Later(1)
         return
     end
     if AH.IsThrottledMessageSystemReady and not AH.IsThrottledMessageSystemReady() then
-        C_Timer.After(0.5, SendNext)   -- the AH asked us to slow down
+        Later(0.5)   -- the AH asked us to slow down
         return
     end
     index = index + 1
@@ -228,18 +239,18 @@ function SendNext()
     key = key or AH.MakeItemKey(itemID)
     local ok = pcall(AH.SendSearchQuery, key, sorts, true)
     if not ok then
-        ns.liveStatus = nil
-        waitingFor = nil
+        NextSoon()   -- this search failed: go on with the next item
         return
     end
     C_Timer.After(TIMEOUT, function()
-        if waitingFor == itemID then NextSoon() end   -- no answer: skip this item
+        if waitingFor == itemID and running then NextSoon() end   -- no answer: skip this item
     end)
 end
 
 -- Start checking when the AH opens (after the bag scan built the queue).
 function ns.CheckLivePrices()
     if not supported or not ns.atAH or not (ns.db and ns.db.liveCheck) then return end
+    gen, running = gen + 1, true
     queue, index = {}, 0
     local seen = {}
     local function Add(e, limit)
@@ -357,14 +368,15 @@ refresher:SetScript("OnUpdate", function(_, elapsed)
     lastRun = lastRun + elapsed
     if lastRun < 15 then return end      -- look only every 15 s
     lastRun = 0
-    if not (ns.atAH and ns.db and ns.db.liveCheck) or waitingFor then return end
+    if not (ns.atAH and ns.db and ns.db.liveCheck) or running then return end
     if GetTime() - (ns.lastLiveStart or 0) >= REFRESH then ns.CheckLivePrices() end
 end)
-ns.On("AH_CLOSED", function() waitingFor = nil; ns.liveStatus = nil; queue, index = {}, 0; wipe(warned) end)
+ns.On("AH_CLOSED", function() waitingFor = nil; running = false; gen = gen + 1; ns.liveStatus = nil; queue, index = {}, 0; wipe(warned) end)
 
 -- Stop an ongoing check (used by /fgr live off)
 function ns.StopLiveCheck()
     queue, index, waitingFor = {}, 0, nil
+    running, gen = false, gen + 1
     ns.liveStatus = nil
     ns.Fire("LIVE_STATUS")
 end

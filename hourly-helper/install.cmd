@@ -18,9 +18,22 @@ if errorlevel 1 (
 
 echo Finding your WoW: Forever folder and downloading prices once...
 powershell -NoProfile -ExecutionPolicy Bypass -File "%DEST%\FLAGUpdate.ps1" -Setup
+if errorlevel 1 (
+    echo.
+    echo Setup did NOT finish - see the message above. Nothing was scheduled.
+    pause
+    exit /b 1
+)
 
-schtasks /Create /F /SC HOURLY /TN "FLAG hourly prices" ^
-  /TR "powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File \"%DEST%\FLAGUpdate.ps1\"" >nul
+rem A tiny launcher runs the update with no window at all (no flash over the game)
+> "%DEST%\FLAGRun.vbs" echo CreateObject("WScript.Shell").Run "powershell -NoProfile -ExecutionPolicy Bypass -File ""%DEST%\FLAGUpdate.ps1""", 0, False
+
+rem Every hour, also on laptop battery; catches up after sleep
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+  "$a = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument '\"%DEST%\FLAGRun.vbs\"';" ^
+  "$t = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Hours 1);" ^
+  "$s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 10);" ^
+  "Register-ScheduledTask -TaskName 'FLAG hourly prices' -Action $a -Trigger $t -Settings $s -Force | Out-Null"
 if errorlevel 1 (
     echo Could not create the scheduled task.
     pause

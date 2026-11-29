@@ -19,7 +19,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
-      CF_API_KEY: ${{ secrets.CF_API_KEY }}   # empty when not set: the CurseForge step is skipped
+      HAS_CF_KEY: ${{ secrets.CF_API_KEY != '' }}   # the key itself is only given to the upload step
     steps:
       - uses: actions/checkout@v7
 
@@ -60,18 +60,32 @@ jobs:
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.build.outputs.version }}
+          ZIP: ${{ steps.build.outputs.zip }}
         run: |
           # "Which file do I need?" guide on top of every release
-          sed "s/VERSION/${{ steps.build.outputs.version }}/g" .github/release-notes.md > notes.md
-          gh release create "${GITHUB_REF_NAME}" "${{ steps.build.outputs.zip }}" dist/FLAG-HourlyPrices.zip \
-            --title "FLAG ${{ steps.build.outputs.version }}" --notes-file notes.md --generate-notes
+          sed "s|VERSION|${VERSION}|g" .github/release-notes.md > notes.md
+          # re-running after a CurseForge failure: the release already exists - just refresh its files
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" "${ZIP}" dist/FLAG-HourlyPrices.zip --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" "${ZIP}" dist/FLAG-HourlyPrices.zip \
+              --title "FLAG ${VERSION}" --notes-file notes.md --generate-notes
+          fi
 
       - name: Upload to CurseForge
-        if: github.ref_type == 'tag' && env.CF_API_KEY != '' && vars.CF_PROJECT_ID != ''
+        if: github.ref_type == 'tag' && env.HAS_CF_KEY == 'true' && vars.CF_PROJECT_ID != '' && vars.CF_GAME_VERSION_ID != ''
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          VERSION: ${{ steps.build.outputs.version }}
+          ZIP: ${{ steps.build.outputs.zip }}
+          CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
+          CF_GAME_VERSION_ID: ${{ vars.CF_GAME_VERSION_ID }}
         run: |
           META=$(printf '{"changelog":"FLAG %s - see GitHub release notes.","changelogType":"text","releaseType":"release","gameVersions":[%s]}' \
-            "${{ steps.build.outputs.version }}" "${{ vars.CF_GAME_VERSION_ID }}")
-          curl -sf -H "X-Api-Token: ${CF_API_KEY}" \
+            "${VERSION}" "${CF_GAME_VERSION_ID}")
+          # --fail-with-body: on an error, show CurseForge's message in the log
+          curl -sS --fail-with-body -H "X-Api-Token: ${CF_API_KEY}" \
             --form-string "metadata=${META}" \
-            -F "file=@${{ steps.build.outputs.zip }}" \
-            "https://wow.curseforge.com/api/projects/${{ vars.CF_PROJECT_ID }}/upload-file"
+            -F "file=@${ZIP}" \
+            "https://wow.curseforge.com/api/projects/${CF_PROJECT_ID}/upload-file"

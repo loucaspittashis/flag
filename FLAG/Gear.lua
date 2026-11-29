@@ -450,7 +450,7 @@ end
 
 -- AH finder results
 local function FinderRow(r, specName)
-    local better = r.pct >= 999 and "new slot" or format("+%d%%", floor(r.pct + 0.5))
+    local better = (not r.vs and (r.vsScore or 0) <= 0) and "new slot" or format("+%d%%", floor(r.pct + 0.5))
     return {
         itemID = r.itemID, link = r.link, name = r.name, quality = r.quality,
         a = r.group, b = ns.Money(r.price, true),

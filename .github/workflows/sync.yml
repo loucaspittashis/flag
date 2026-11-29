@@ -38,6 +38,7 @@ jobs:
             sync_data/price_history_*.json
             sync_data/last_snapshot_*.json
             sync_data/item_cache.json
+            sync_data/recipes.json
           key: ah-history-${{ github.run_id }}
           restore-keys: ah-history-
 
@@ -67,6 +68,7 @@ jobs:
             sync_data/price_history_*.json
             sync_data/last_snapshot_*.json
             sync_data/item_cache.json
+            sync_data/recipes.json
           key: ah-history-${{ github.run_id }}
 
       # The data branch only ever holds the latest files (no history), so the repo stays small
