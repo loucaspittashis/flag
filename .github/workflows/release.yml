@@ -60,7 +60,11 @@ jobs:
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" "${{ steps.build.outputs.zip }}" dist/Bagwise-HourlyPrices.zip --title "Bagwise ${{ steps.build.outputs.version }}" --generate-notes
+        run: |
+          # "Which file do I need?" guide on top of every release
+          sed "s/VERSION/${{ steps.build.outputs.version }}/g" .github/release-notes.md > notes.md
+          gh release create "${GITHUB_REF_NAME}" "${{ steps.build.outputs.zip }}" dist/Bagwise-HourlyPrices.zip \
+            --title "Bagwise ${{ steps.build.outputs.version }}" --notes-file notes.md --generate-notes
 
       - name: Upload to CurseForge
         if: github.ref_type == 'tag' && env.CF_API_KEY != '' && vars.CF_PROJECT_ID != ''

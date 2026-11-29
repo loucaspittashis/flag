@@ -260,7 +260,8 @@ function ns.HourlyPricesOn()
     local h = ns.CurrentHouse()
     return fullData ~= nil and h ~= nil and fullData.house == h.id and (time() - (fullData.dataTime or 0)) < 3 * 3600
 end
-ns.HourlyPricesURL = "https://github.com/loucaspittashis/bagwise/releases/latest"
+-- direct download of the newest helper (no page, no choosing between files)
+ns.HourlyPricesURL = "https://github.com/loucaspittashis/bagwise/releases/latest/download/Bagwise-HourlyPrices.zip"
 ns.HouseDataURL = function()
     local h = ns.CurrentHouse()
     return h and (GITHUB_DATA .. Region() .. "/" .. h.id .. ".lua") or GITHUB_DATA

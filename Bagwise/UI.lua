@@ -1513,8 +1513,8 @@ do
     body:SetWordWrap(true)
     body:SetText("WoW addons can't download anything, so Bagwise ships with daily prices for every auction house. "
         .. "For NEW prices every hour, run the tiny helper once on your PC:\n"
-        .. "1. Copy the link below (Ctrl+C) and open it in your browser.\n"
-        .. "2. Download Bagwise-HourlyPrices.zip, unzip it, run install.cmd.\n"
+        .. "1. Copy the link below (Ctrl+C) and paste it in your browser - the download starts by itself.\n"
+        .. "2. Unzip Bagwise-HourlyPrices.zip and double-click install.cmd.\n"
         .. "3. Done - in game, /reload (or log in) loads the newest prices.\n"
         .. "It only downloads one public price file; uninstall.cmd removes it.")
 
