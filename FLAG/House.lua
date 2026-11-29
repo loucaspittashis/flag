@@ -109,11 +109,14 @@ local function FromBundle(region, id)
         items[tonumber(item)] = { price = tonumber(price), trend = 0, qty = 0,
                                   sold = sold >= 0 and sold or nil, velocity = "UNKNOWN" }
     end
+    -- gear versions for the AH upgrade finder: "itemID=price:qty:bonus|...;..."
+    local gearMarket = {}
+    for item, rows in (h.gear or ""):gmatch("(%d+)=([^;]+)") do gearMarket[tonumber(item)] = rows end
     local d = { source = "bundle", region = region, house = id, faction = h.faction, neutralHouse = h.neutral,
-                lastSync = h.time, dataTime = h.time, items = items, flips = {} }
+                lastSync = h.time, dataTime = h.time, items = items, flips = {}, gearMarket = gearMarket }
     -- Data that is the same on every house (farming spots, disenchant tables,
     -- recipes...) comes from the full file; per-house market lists don't.
-    local perHouse = { items = true, flips = true, gaps = true, ahFlips = true, snipes = true, farm = true,
+    local perHouse = { items = true, flips = true, gaps = true, ahFlips = true, snipes = true, farm = true, gearMarket = true,
                        crafts = true, house = true, faction = true, neutralHouse = true, region = true,
                        lastSync = true, dataTime = true, source = true, ruleset = true }
     for k, v in pairs(fullData or {}) do

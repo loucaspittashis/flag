@@ -87,6 +87,8 @@ ITEM_CACHE_FILE = DATA_DIR / "item_cache.json"  # names + vendor prices (shared)
 RECIPE_CACHE_FILE = DATA_DIR / "recipes.json"   # all recipes + materials (weekly)
 FARM_DB_FILE = DATA_DIR / "farm_db.json"        # mobs, locations, drop rates (build_farm_db.py)
 DISENCHANT_DB_FILE = DATA_DIR / "disenchant_db.json"  # disenchant materials (build_disenchant_db.py)
+GEAR_DB_FILE = DATA_DIR / "gear_db.json"              # wearable items (build_gear_db.py), for the upgrade finder
+GEAR_VARIANTS = 4          # cheapest versions (suffixes) kept per gear item
 GATHER_DB_FILE = DATA_DIR / "gather_db.json"    # mining/herb nodes + skinning (build_gather_db.py)
 # Per auction house, so different houses never mix:
 HISTORY_FILE = "price_history_{region}_{ruleset}_{house}.json"   # rolling price snapshots
@@ -444,7 +446,28 @@ def _lua_list(name, rows, fields):
     return out
 
 
-def write_slim(path, house, data_time, listings, items):
+def gear_market(listings, gear_db):
+    """Cheapest listing of every VERSION of every wearable item:
+    {itemID: [(price, quantity, "bonus.bonus"), ...]} - suffixes like
+    "of the Eagle" are separate versions with different stats."""
+    out = {}
+    for item_id, entries in listings.items():
+        if str(item_id) not in gear_db:
+            continue
+        versions = {}
+        for price, qty, aid, _ in entries:
+            key = ".".join(str(b) for b in AUCTION_VARIANT.get(aid, ()))
+            best = versions.get(key)
+            if not best or price < best[0]:
+                versions[key] = [int(price), int(qty)]
+            elif price == best[0]:
+                best[1] += int(qty)
+        rows = sorted((v[0], v[1], k) for k, v in versions.items())[:GEAR_VARIANTS]
+        out[item_id] = rows
+    return out
+
+
+def write_slim(path, house, data_time, listings, items, gear=None):
     """Small per-house sheet that ships inside the addon: exact cheapest listings
     of the fingerprint items (to recognise the house) + prices of the most
     traded items (so the addon works before the hourly helper is installed)."""
@@ -459,7 +482,9 @@ def write_slim(path, house, data_time, listings, items):
     slim = {"house": int(house), "faction": FACTION_OF.get(int(house), "Horde"),
             "neutral": int(NEUTRAL_HOUSE_FOR.get(int(house), 0)), "time": int(data_time),
             "fp": {str(k): v for k, v in fp.items()},
-            "prices": {str(k): [int(v["price"]), int(round(v.get("sold") or -1))] for k, v in busiest}}
+            "prices": {str(k): [int(v["price"]), int(round(v.get("sold") or -1))] for k, v in busiest},
+            # cheapest 2 versions of each wearable item (the upgrade finder)
+            "gear": {str(k): v[:2] for k, v in (gear or {}).items()}}
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(slim, separators=(",", ":")), encoding="utf-8")
 
@@ -559,6 +584,14 @@ def write_lua(path, region, ruleset, house, now, items, flips, cache, extras=Non
         best = min(x for x in (ah, vendor) if x) if (ah or vendor) else 0
         out.append(f"        [{iid}] = {{ name = {lua_string(info.get('name') or '')}, price = {int(best)}, "
                    f"vendor = {'true' if vendor and best == vendor else 'false'} }},")
+    out.append("    },")
+    # Upgrade finder: cheapest versions of every wearable item on this AH
+    #   gearMarket[itemID] = "price:qty:bonus.bonus|..."  (slot/type/level: GearInfo.lua in the addon)
+    gm = extras.get("gearMarket") or {}
+    out.append("    gearMarket = {")
+    for iid in sorted(gm):
+        rows = "|".join(f"{p}:{q}:{b}" for p, q, b in gm[iid])
+        out.append(f"        [{iid}] = {lua_string(rows)},")
     out.append("    },")
     out += _lua_list("ahFlips", extras.get("ahFlips", []), [("itemID", "n"), ("name", "s"), ("buy", "n"),
                      ("maxBuy", "n"), ("sell", "n"), ("qty", "n"), ("profit", "n"), ("sold", "n"), ("gear", "n")])
@@ -841,6 +874,8 @@ def main():
             print(f"  crafting skipped: {err}")
     extras["dataTime"] = data_time
     extras["disenchant"] = load_json(DISENCHANT_DB_FILE, {})
+    gear_db = load_json(GEAR_DB_FILE, {})
+    extras["gearMarket"] = gear_market(listings, gear_db) if gear_db else {}
     if not extras["disenchant"]:
         print("  disenchant values skipped: run build_disenchant_db.py once")
     farm_db = load_json(FARM_DB_FILE, {})
@@ -872,7 +907,7 @@ def main():
 
     write_lua(Path(args.out), args.region, args.ruleset, args.house, now, items, flips[:MAX_FLIPS], cache, extras)
     if args.slim_out:
-        write_slim(Path(args.slim_out), args.house, data_time or now, listings, items)
+        write_slim(Path(args.slim_out), args.house, data_time or now, listings, items, extras.get("gearMarket"))
     if GAME_ADDON_DIR and GAME_ADDON_DIR.is_dir() and not args.no_game_copy:
         game_file = GAME_ADDON_DIR / "MarketTrends.lua"
         try:

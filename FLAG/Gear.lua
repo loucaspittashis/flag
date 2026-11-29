@@ -174,10 +174,90 @@ local otherList = MakeList(SLOTS_TOP, {
 }, "Nothing here yet.")
 local list = compareList
 
+-- ---------------------------------------------------------------------
+--  AH finder view: spec picker, budget, mode; results list
+-- ---------------------------------------------------------------------
+local finder = { spec = nil, mode = "slot", budget = 50 }   -- spec nil = your current spec
+local finderBar = CreateFrame("Frame", nil, page)
+finderBar:SetPoint("TOPLEFT", L.PAD, -SLOTS_TOP)
+finderBar:SetPoint("RIGHT", page, "RIGHT", -L.PAD, 0)
+finderBar:SetHeight(L.STATS_H)
+finderBar:Hide()
+
+-- spec: a small list to choose from (any spec of your class)
+local specBtn = UI.Button(finderBar, "Spec: current", 220, 30, "ghost")
+specBtn:SetPoint("TOPLEFT", 0, -4)
+specBtn.tooltip = "Which spec to shop for. Pick a spec you don't play yet to gear up for a respec or an off-spec."
+local specMenu = CreateFrame("Frame", nil, page, BackdropTemplateMixin and "BackdropTemplate" or nil)
+specMenu:SetFrameStrata("DIALOG")
+UI.Skin(specMenu, T.panel, T.accent)
+specMenu:SetPoint("TOPLEFT", specBtn, "BOTTOMLEFT", 0, -2)
+specMenu:SetWidth(220)
+specMenu:Hide()
+local specButtons = {}
+specBtn:SetScript("OnClick", function()
+    if specMenu:IsShown() then specMenu:Hide(); return end
+    local options = ns.SpecOptions()
+    for i, o in ipairs(options) do
+        local b = specButtons[i]
+        if not b then
+            b = UI.Button(specMenu, "", 208, 24, "ghost")
+            b:SetPoint("TOPLEFT", 6, -6 - (i - 1) * 26)
+            specButtons[i] = b
+        end
+        local label = o.key and o.name or "My current spec"
+        b:SetLabel((o.key == finder.spec and "> " or "") .. label)
+        b:SetScript("OnClick", function() finder.spec = o.key; specMenu:Hide(); page:Refresh() end)
+        b:Show()
+    end
+    for i = #options + 1, #specButtons do specButtons[i]:Hide() end
+    specMenu:SetHeight(12 + #options * 26)
+    specMenu:Show()
+end)
+page:HookScript("OnHide", function() specMenu:Hide() end)
+
+-- mode
+local modeChips = UI.Segmented(finderBar, {
+    { label = "Best per slot", value = "slot" },
+    { label = "Best value", value = "value" },
+    { label = "Build a set", value = "set" },
+}, function() return finder.mode end, function(v) finder.mode = v; page:Refresh() end, 120)
+modeChips:SetPoint("LEFT", specBtn, "RIGHT", 12, 0)
+
+-- budget (gold) for "Build a set"
+local budgetLabel = UI.Text(finderBar, C.fontSize.normal, T.muted)
+budgetLabel:SetPoint("LEFT", modeChips, "RIGHT", 12, 0)
+budgetLabel:SetText("Budget (g):")
+local budgetBox = CreateFrame("EditBox", nil, finderBar, BackdropTemplateMixin and "BackdropTemplate" or nil)
+budgetBox:SetSize(70, 28)
+budgetBox:SetPoint("LEFT", budgetLabel, "RIGHT", 6, 0)
+budgetBox:SetAutoFocus(false)
+budgetBox:SetFontObject(ChatFontNormal)
+budgetBox:SetTextInsets(8, 8, 0, 0)
+budgetBox:SetNumeric(true)
+UI.Skin(budgetBox, T.background, T.border)
+budgetBox:SetText(tostring(finder.budget))
+local function ApplyBudget(self)
+    finder.budget = math.max(1, tonumber(self:GetText()) or finder.budget)
+    self:SetText(tostring(finder.budget)); self:ClearFocus(); page:Refresh()
+end
+budgetBox:SetScript("OnEnterPressed", ApplyBudget)
+budgetBox:SetScript("OnEditFocusLost", ApplyBudget)
+budgetBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+
+local finderList = MakeList(SLOTS_TOP + L.STATS_H + 10, {
+    { title = "Item" },
+    { title = "Slot", width = 90, tip = "Where it goes." },
+    { title = "Price", width = 110, tip = "Cheapest listing of this exact version on your AH (hourly data; checked live at the AH when you click it)." },
+    { title = "Better by", width = 110, tip = "How much better than the best you own for this slot (worn, bags or bank), for the chosen spec." },
+}, "Open the AH once or wait for item data to load...")
+finderList.onClick = function(e) if e and e.name then UI.SearchAH(e) end end
+
 local chips = UI.Segmented(page, {
     { label = "Compare", value = "compare" },
     { label = "My upgrades", value = "upgrades" },
     { label = "Stat values", value = "weights" },
+    { label = "AH finder", value = "finder" },
 }, function() return view end, function(v) view = v; compareList.offset = 0; otherList.offset = 0; page:Refresh() end, 150)
 chips:SetPoint("TOPLEFT", L.PAD, -L.PAD - L.STATS_H - 10)
 
@@ -375,6 +455,57 @@ local function WeightRows(rows, weights, specName)
         .. "Check your spec with /flag spec.")
 end
 
+-- AH finder results
+local function FinderRow(r, specName)
+    local better = r.pct >= 999 and "new slot" or format("+%d%%", floor(r.pct + 0.5))
+    return {
+        itemID = r.itemID, link = r.link, name = r.name, quality = r.quality,
+        a = r.group, b = ns.Money(r.price, true),
+        value = ns.ColorText(better, T.positive),
+        tooltip = function(row)
+            GameTooltip:SetOwner(row, "ANCHOR_CURSOR")
+            GameTooltip:SetHyperlink(r.link)
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine(format("For %s: %s vs your best", specName or "your spec", better), 0.3, 1, 0.45)
+            GameTooltip:AddLine("Your best now: " .. (r.vs and (ns.GetItemInfo(r.vs) or "?") or "nothing in this slot"), 0.8, 0.8, 0.8)
+            if r.qty > 1 then GameTooltip:AddLine(format("%d listed at this price", r.qty), 0.6, 0.6, 0.6) end
+            if r.req > UnitLevel("player") then GameTooltip:AddLine(format("Needs level %d", r.req), 1, 0.5, 0.3) end
+            GameTooltip:AddLine("Click (at the AH) to search for it.", 0.6, 0.6, 0.6)
+            GameTooltip:Show()
+        end,
+    }
+end
+
+local function FinderRows()
+    local scan = ns.FinderScan(finder.spec)
+    local _, specName = ns.WeightsForSpec(finder.spec)
+    specBtn:SetLabel("Spec: " .. (finder.spec and specName or "current (" .. (specName or "?") .. ")"))
+    modeChips:Refresh()
+    budgetLabel:SetShown(finder.mode == "set"); budgetBox:SetShown(finder.mode == "set")
+    local rows = {}
+    if finder.mode == "set" then
+        local set, total, gain = ns.FinderBuildSet(scan, finder.budget * 10000)
+        rows[#rows + 1] = Header(format("BEST SET FOR %s UNDER %dg  -  %d item(s), total %s",
+            string.upper(specName or "?"), finder.budget, #set, ns.Money(total, true)), T.positive)
+        for _, r in ipairs(set) do rows[#rows + 1] = FinderRow(r, specName) end
+        if #set == 0 then rows[#rows + 1] = Header("  Nothing within budget beats what you own. Try a bigger budget.", T.muted) end
+    else
+        local list = ns.FinderBestPerSlot(scan, finder.mode == "value", 3)
+        rows[#rows + 1] = Header(format("%s FOR %s ON YOUR AH  -  vs the best you own",
+            finder.mode == "value" and "BEST VALUE UPGRADES" or "BIGGEST UPGRADES", string.upper(specName or "?")), T.positive)
+        for _, r in ipairs(list) do rows[#rows + 1] = FinderRow(r, specName) end
+        if #list == 0 and scan.pending == 0 then
+            rows[#rows + 1] = Header("  No upgrades on your AH right now for this spec. Nice gear!", T.muted)
+        end
+    end
+    if scan.pending > 0 then
+        rows[#rows + 1] = Header(format("  Loading item data from the server: %d version(s) left - the list fills in by itself.", scan.pending), T.muted)
+    end
+    info:SetText(format("Checked %d gear versions on your AH (your level +%d). Compared with your worn, bag and bank items for the chosen spec.",
+        scan.checked or 0, C.upgradeLevelsAhead or 3))
+    finderList:SetData(rows)
+end
+
 function page:Refresh()
     local weights, specName, sinfo = ns.UpgradeSpec()
     weights = weights or {}
@@ -394,8 +525,11 @@ function page:Refresh()
         end
     end
     local compare = view == "compare"
+    local isFinder = view == "finder"
     slotCards[1]:SetShown(compare); slotCards[2]:SetShown(compare)
-    compareList:SetShown(compare); otherList:SetShown(not compare)
+    finderBar:SetShown(isFinder); finderList:SetShown(isFinder)
+    compareList:SetShown(compare); otherList:SetShown(not compare and not isFinder)
+    if isFinder then FinderRows(); return end
     list = compare and compareList or otherList
     local rows = {}
     if compare then CompareRows(rows, weights, specName)
@@ -414,3 +548,13 @@ end
 
 page:SetScript("OnShow", function() page:Refresh() end)
 ns.On("SCAN_DONE", function() if page:IsShown() and view == "upgrades" then page:Refresh() end end)
+
+-- Item data arrives from the server in batches: refresh the finder (at most twice a second)
+local waiting = false
+local infoFrame = CreateFrame("Frame")
+infoFrame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+infoFrame:SetScript("OnEvent", function()
+    if waiting or not (page:IsShown() and view == "finder") then return end
+    waiting = true
+    C_Timer.After(0.5, function() waiting = false; if page:IsShown() and view == "finder" then page:Refresh() end end)
+end)

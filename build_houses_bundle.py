@@ -38,10 +38,13 @@ def build(data_dir, out_file):
             fp = ", ".join(f"[{item}] = {lua_str(','.join(f'{p}:{q}' for p, q in rows))}"
                            for item, rows in sorted(d["fp"].items(), key=lambda kv: int(kv[0])))
             prices = ";".join(f"{i}:{v[0]}:{v[1]}" for i, v in d["prices"].items())
+            # gear = "itemID=price:qty:bonus|price:qty:bonus;..." (upgrade finder)
+            gear = ";".join(f"{i}=" + "|".join(f"{p}:{q}:{b}" for p, q, b in rows) for i, rows in (d.get("gear") or {}).items())
             lines.append(f"        [{d['house']}] = {{ faction = {lua_str(d['faction'])}, neutral = {d['neutral']}, "
                          f"time = {d['time']},")
             lines.append(f"            fp = {{ {fp} }},")
-            lines.append(f"            prices = {lua_str(prices)} }},")
+            lines.append(f"            prices = {lua_str(prices)},")
+            lines.append(f"            gear = {lua_str(gear)} }},")
             count += 1
         lines.append("    },")
     lines.append("}")

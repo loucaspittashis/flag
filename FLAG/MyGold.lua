@@ -147,6 +147,12 @@ local function ReadInbox()
         ns.db.waiting = ns.db.waiting or {}
         local w = ns.db.waiting[ns.CharKey()] or {}
         w.mail, w.mailCount, w.mailTime = copper, count, time()
+        -- sales seen at the AH more than an hour ago have arrived by now: they're
+        -- in the mailbox count above, so don't count them as "on its way" too
+        for _, side in ipairs({ "home", "bw" }) do
+            local a = w[side]
+            if a and a.time and time() - a.time > 3600 then a.sold, a.soldCount = 0, 0 end
+        end
         ns.db.waiting[ns.CharKey()] = w
     end
 end
@@ -205,7 +211,12 @@ function ns.WaitingGold()
     for _, side in ipairs({ "home", "bw" }) do
         local a = w[side]
         if a then
-            t.sold, t.soldCount = t.sold + a.sold, t.soldCount + a.soldCount
+            -- AH mail arrives within an hour: older "sold" snapshots are in the mailbox now
+            if a.time and time() - a.time <= 3600 then
+                t.sold, t.soldCount = t.sold + a.sold, t.soldCount + a.soldCount
+            elseif (a.sold or 0) > 0 then
+                t.soldArrived = (t.soldArrived or 0) + a.sold
+            end
             t.active, t.activeUnits = t.active + a.active, t.activeUnits + a.activeUnits
             t.time = math.max(t.time or 0, a.time or 0)
         end
@@ -406,8 +417,13 @@ function page:Refresh()
         rows[#rows + 1] = Header("GOLD WAITING FOR YOU  -  after the AH cut")
         rows[#rows + 1] = { name = "In your mailbox", detail = format("%d sold auction mail(s)  -  checked %s", wg.mailCount,
             wg.mailTime and Ago(wg.mailTime) or "at the mailbox"), value = ns.Money(wg.mail, true), color = T.positive }
-        rows[#rows + 1] = { name = "Sold, mail on its way", detail = format("%d auction(s)  -  arrives within ~1h  -  checked %s",
-            wg.soldCount, Ago(wg.time)), value = ns.Money(wg.sold, true), color = T.positive }
+        if (wg.soldArrived or 0) > 0 and wg.sold == 0 then
+            rows[#rows + 1] = { name = "Sold earlier", detail = "should be in your mailbox now - open it to update",
+                value = ns.ColorText("~" .. ns.Money(wg.soldArrived, true), T.muted) }
+        else
+            rows[#rows + 1] = { name = "Sold, mail on its way", detail = format("%d auction(s)  -  arrives within ~1h  -  checked %s",
+                wg.soldCount, Ago(wg.time)), value = ns.Money(wg.sold, true), color = T.positive }
+        end
         rows[#rows + 1] = { name = "Total to collect", detail = "mailbox + on its way", value = ns.Money(wg.total, true), color = T.accent }
         rows[#rows + 1] = { name = "Still listed on the AH", detail = format("%d item(s)  -  only if they all sell  -  checked %s",
             wg.activeUnits, Ago(wg.time)), value = ns.Money(wg.active, true), color = T.muted }

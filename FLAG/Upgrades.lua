@@ -382,6 +382,22 @@ end
 
 -- For the Gear tab
 ns.ShortStats, ns.StatNames = ShortStats, STAT_NAMES
+ns.CanUseGear, ns.GearSlots = CanUse, SLOTS
+
+-- Weights for any spec of your class (the AH upgrade finder can look at a spec
+-- you don't play yet). key = "DRUID_3" etc.; nil = your current spec.
+function ns.WeightsForSpec(key)
+    if not key then
+        local w, name = ns.UpgradeSpec()
+        return w, name
+    end
+    local class = select(2, UnitClass("player"))
+    local leveling = UnitLevel("player") < (C.levelCap or 60) and C.statWeightsLeveling
+    local w = (leveling and leveling[key]) or C.statWeights[key]
+    local tab = tonumber(key:match("_(%d)"))
+    local name = key == "DRUID_2_BEAR" and "Guardian (bear)" or (tab and TREE_NAMES[class] and TREE_NAMES[class][tab])
+    return w, name
+end
 function ns.CanUseItem(link)
     local _, _, _, _, _, _, _, _, equipLoc, _, _, classID, subClassID = ns.GetItemInfo(link)
     return CanUse(classID, subClassID, equipLoc), equipLoc and SLOTS[equipLoc] ~= nil

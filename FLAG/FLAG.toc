@@ -10,6 +10,7 @@
 Config.lua
 MarketTrends.lua
 Houses.lua
+GearInfo.lua
 Core.lua
 House.lua
 LivePrices.lua
@@ -22,5 +23,6 @@ MyGold.lua
 Minimap.lua
 Buffs.lua
 Upgrades.lua
+Finder.lua
 Gear.lua
 Professions.lua
