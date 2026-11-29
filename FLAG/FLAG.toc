@@ -11,6 +11,7 @@ Config.lua
 MarketTrends.lua
 Houses.lua
 GearInfo.lua
+DungeonLoot.lua
 Core.lua
 House.lua
 LivePrices.lua

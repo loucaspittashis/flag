@@ -298,6 +298,12 @@ local function AddTooltipLines(tooltip, itemID)
         if m.expiring then
             Line(tooltip, "Supply dropping", m.expiring .. "% expires within 2h", T.accent)
         end
+        if m.shock then
+            Line(tooltip, "Market right now", m.shock == "buyout"
+                and format("bought out (%d listed, usually %d) - likely going up", m.qty or 0, m.shockUsual or 0)
+                or format("flooded (%d listed, usually %d) - prices dropping", m.qty or 0, m.shockUsual or 0),
+                m.shock == "buyout" and T.positive or T.negative)
+        end
         if m.fc then
             -- learned from this AH's history; fcHit = how often forecasts this size were right
             local dir = m.fc > 0 and "up" or "down"

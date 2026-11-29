@@ -96,6 +96,31 @@ def best_hour(points):
     return best if hour_avg[best] >= 1.05 else None
 
 
+SHOCK_MIN_USUAL = 20        # only markets with real supply (20+ units usually listed)
+SHOCK_FLOOD = 2.5           # 2.5x the usual supply = flooded
+SHOCK_BUYOUT = 0.35         # a third of the usual supply or less = bought out
+
+
+def supply_shock(points, now):
+    """Sudden supply change vs the last 24 hours, from the newest point:
+    ("buyout", usual qty) / ("flood", usual qty) / None.
+    points = [[ts, price, qty, ...], ...] - the last point is "now"."""
+    if len(points) < 6:
+        return None
+    qty = points[-1][2]
+    before = [p[2] for p in points[:-1] if now - p[0] <= 86400]
+    if len(before) < 5:
+        return None
+    usual = sorted(before)[len(before) // 2]
+    if usual < SHOCK_MIN_USUAL:
+        return None
+    if qty >= usual * SHOCK_FLOOD and qty - usual >= 20:
+        return "flood", int(usual)
+    if qty <= usual * SHOCK_BUYOUT:
+        return "buyout", int(usual)
+    return None
+
+
 def best_day(points):
     """Day of the week (1 = Sunday ... 7 = Saturday, like Lua's date) when the item
     sells best: most units sold per snapshot, weighted by price vs the week's

@@ -576,6 +576,8 @@ def write_lua(path, region, ruleset, house, now, items, flips, cache, extras=Non
             extra += f", bestDay = {d['bestDay']}"
         if d.get("fc") is not None:
             extra += f", fc = {d['fc']}, fcHit = {d['fcHit']}"
+        if d.get("shock"):
+            extra += f", shock = \"{d['shock']}\", shockUsual = {d['shockUsual']}"
         comment = f" -- {name}" if name else ""
         out.append(f'        [{item_id}] = {{ price = {d["price"]}, trend = {d["trend"]:.1f}, '
                    f'velocity = "{d["velocity"]}", qty = {d["qty"]}{name_part}{extra} }},{comment}')
@@ -876,6 +878,9 @@ def main():
                           "velocity": velocity_label(points, now, qty),
                           "expiring": mi.expiring_pct(entries),
                           "bestHour": mi.best_hour(points), "bestDay": mi.best_day(points)}
+        shock = mi.supply_shock(points, now)
+        if shock:
+            items[item_id]["shock"], items[item_id]["shockUsual"] = shock
         if item_id in commodity_ids:
             items[item_id]["ladder"] = mi.ladder(entries, price)
 

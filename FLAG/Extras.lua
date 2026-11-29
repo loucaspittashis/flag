@@ -149,6 +149,10 @@ function ns.BriefingLines()
         end
     end
 
+    -- crash / spike on items you own
+    local shocks = ns.OwnedShocks and ns.OwnedShocks() or {}
+    if shocks[1] then Add(ns.ShockText(shocks[1])) end
+
     -- best day: items in your bags that sell best TODAY
     local today, seen = ns.Today(), {}
     for _, e in pairs(ns.results or {}) do
@@ -659,6 +663,7 @@ function ANSWERS.help()
         "  /flag ask how much for tailoring    /flag ask any upgrades",
         "  /flag ask price Silk Cloth          (or shift-click an item)",
         "  /flag ask how much gold             /flag ask when do I level",
+        "  /flag ask best dungeon              /flag ask any market crash",
     }
 end
 
@@ -673,6 +678,23 @@ function ns.Ask(question)
     end
     if q:find("item:%d+") then return ANSWERS.price(tonumber(q:match("item:(%d+)"))) end
     for _, p in ipairs(PROFS) do if q:find(p, 1, true) then return ANSWERS.prof(p) end end
+    if Has("crash", "flood", "bought out", "spike", "market") then
+        local list = ns.OwnedShocks and ns.OwnedShocks() or {}
+        if #list == 0 then return { "Nothing you own was bought out or flooded in the latest prices." } end
+        local out = {}
+        for i = 1, math.min(5, #list) do out[#out + 1] = ns.ShockText(list[i]) end
+        return out
+    end
+    if Has("dungeon", "instance", "run ") then
+        local rows = ns.DungeonRows and ns.DungeonRows() or {}
+        if #rows == 0 then return { "No dungeon data for your level." } end
+        local out = { "Best dungeons for you right now:" }
+        for i = 1, math.min(3, #rows) do
+            local d = rows[i]
+            out[#out + 1] = format("  %s (%s): %d upgrade(s), ~%s per run", d.name, d.levelText, #d.upgrades, G(d.value))
+        end
+        return out
+    end
     if Has("forecast", "go up", "rise", "invest", "tomorrow", "will ", "predict") then return ANSWERS.forecast() end
     local amount = tonumber(q:match("(%d+)%s*g%f[%A]") or q:match("afford%D*(%d+)"))
     if Has("afford", "mount", "goal", "save", "saving") then return ANSWERS.goal(amount) end
@@ -738,4 +760,123 @@ rateFrame:SetScript("OnEvent", function()
     if s and s.minutes >= 15 and s.perHour > 0 then
         ns.db.goldRate = max(floor((ns.db.goldRate or s.perHour) * 0.7 + s.perHour * 0.3), 1)
     end
+end)
+
+-- =====================================================================
+--  5. Need/Greed roll advisor: NEED if it's an upgrade for your spec,
+--     otherwise GREED with what it's worth on your AH - right on the roll
+-- =====================================================================
+local rollMarks = {}
+local function RollFrame(rollID)
+    local function Match(f) return f and f.rollID == rollID and f:IsShown() and f end
+    for i = 1, (NUM_GROUP_LOOT_FRAMES or 4) do
+        local f = Match(_G["GroupLootFrame" .. i])
+        if f then return f end
+    end
+    local c = _G.GroupLootContainer
+    for _, f in ipairs(c and c.rollFrames or {}) do
+        if Match(f) then return f end
+    end
+end
+
+-- bop = binds when picked up (can't go to the AH); canNeed = the game lets you need it
+function ns.RollAdvice(link, count, bop, canNeed)
+    if not link then return nil end
+    local itemID = tonumber(link:match("item:(%d+)"))
+    if not itemID then return nil end
+    local ok, up, u = pcall(ns.IsUpgrade, link)
+    if ok and up and u and canNeed ~= false then
+        return "NEED", format("+%d%% upgrade for your spec", floor(u.pct + 0.5)), T.positive
+    end
+    local vendor = select(11, ns.GetItemInfo(link)) or 0
+    local de = ns.DisenchantValue and ns.DisenchantValue(itemID) or 0
+    local m = ns.GetMarket(itemID)
+    local why
+    if bop then
+        -- soulbound once looted: only a vendor or disenchanting turns it into gold
+        why = format("binds on pickup: vendor %s", G(vendor * max(1, count or 1)))
+        if de > vendor then why = why .. format(", disenchant %s", G(de)) end
+    else
+        local value = ns.ItemValue(itemID) or 0
+        why = format("worth %s on your AH", G(max(value, 0) * max(1, count or 1)))
+        if de > value * 1.1 and de > 0 then why = why .. format(" (disenchant %s)", G(de)) end
+        if m and m.sold then why = why .. format(", sells ~%d/day", floor(m.sold + 0.5)) end
+    end
+    return "GREED", why, T.accent
+end
+
+local rollFrame = CreateFrame("Frame")
+rollFrame:RegisterEvent("START_LOOT_ROLL")
+rollFrame:SetScript("OnEvent", function(_, _, rollID)
+    if ns.db and ns.db.rollAdvisor == false then return end
+    C_Timer.After(0.1, function()
+        local ok, err = pcall(function()
+            local link = GetLootRollItemLink and GetLootRollItemLink(rollID)
+            local _, _, count, _, bop, canNeed = GetLootRollItemInfo(rollID)
+            local verdict, why, color = ns.RollAdvice(link, count, bop, canNeed)
+            if not verdict then return end
+            local f = RollFrame(rollID)
+            if f then
+                local m = rollMarks[f]
+                if not m then
+                    m = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+                    m:SetPoint("BOTTOM", f, "TOP", 0, 2)
+                    rollMarks[f] = m
+                end
+                m:SetText("FLAG: " .. verdict .. " - " .. why)
+                m:SetTextColor(color[1], color[2], color[3])
+                m:Show()
+                -- the frame is reused for the next roll: clear the line when it closes
+                if not f.flagHooked and f.HookScript then
+                    f.flagHooked = true
+                    f:HookScript("OnHide", function() if rollMarks[f] then rollMarks[f]:Hide() end end)
+                end
+            end
+            ns.Print(format("%s: %s%s|r - %s", link, verdict == "NEED" and "|cff33ff66" or "|cffffc840", verdict, why))
+        end)
+        if not ok and ns.ReportError then ns.ReportError("RollAdvisor", err) end
+    end)
+end)
+
+-- =====================================================================
+--  6. Market crash / spike warnings for items YOU own
+--     (the hourly sync spots sudden buyouts and floods)
+-- =====================================================================
+function ns.OwnedShocks()
+    local owned, out = {}, {}
+    for _, e in pairs(ns.results or {}) do
+        if e.itemID and not e.bound then owned[e.itemID] = (owned[e.itemID] or 0) + (e.count or 1) end
+    end
+    local bank = ns.db and ns.db.bankCache and ns.db.bankCache[ns.CharKey()]
+    for _, it in ipairs(bank and bank.items or {}) do
+        if it.itemID and not it.bound then owned[it.itemID] = (owned[it.itemID] or 0) + (it.count or 1) end
+    end
+    for id, n in pairs(owned) do
+        local m = ns.GetMarket(id)
+        if m and m.shock and (m.price or 0) * n >= 10000 then   -- only when it's worth 1g+ to you
+            out[#out + 1] = { itemID = id, count = n, kind = m.shock, usual = m.shockUsual or 0, qty = m.qty or 0,
+                              worth = (m.price or 0) * n }
+        end
+    end
+    table.sort(out, function(a, b) return a.worth > b.worth end)
+    return out
+end
+
+function ns.ShockText(s)
+    if s.kind == "buyout" then
+        return format("%s was bought out on your AH (%d listed, usually %d) - price likely going UP, hold yours.",
+            ItemText(s.itemID), s.qty, s.usual)
+    end
+    return format("%s flooded your AH (%d listed, usually %d) - prices dropping, wait before posting.",
+        ItemText(s.itemID), s.qty, s.usual)
+end
+
+-- once per new price data, a few seconds after the bags are scanned
+ns.On("SCAN_DONE", function()
+    local md = ns.MarketData()
+    local stamp = md.dataTime or md.lastSync
+    if not (ns.db and stamp) or ns.db.shockSeen == stamp or ns.db.marketWarnings == false then return end
+    local list = ns.OwnedShocks()
+    ns.db.shockSeen = stamp
+    for i = 1, math.min(3, #list) do ns.Print("|cffff9933Market:|r " .. ns.ShockText(list[i])) end
 end)

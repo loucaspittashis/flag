@@ -14,6 +14,7 @@ Made for **WoW: Forever**. Works for Horde and Alliance on every realm - FLAG fi
 - **Vendor & Disenchant** - gray junk and items not worth posting, sold in one click. Your upgrades and profession tools are never sold.
 - **Market tips** - bank items that just jumped in price, cheap gear to resell, Blackwater price gaps, crafting profit and what's trending.
 - **24h price forecasts** - FLAG learns from your auction house's own price history and tells you when to hold and when to sell. Every forecast shows how often it was right.
+- **Crash & spike warnings** - when something you own gets bought out (price about to rise: hold it) or flooded (prices dropping: wait), FLAG tells you.
 - **Tooltips** - vendor price, AH value, profit, sales per day, best day and time to post, on every item.
 
 ![Gear up](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/03-gear.png)
@@ -22,6 +23,8 @@ Made for **WoW: Forever**. Works for Horde and Alliance on every realm - FLAG fi
 - **Compare** any two items in detail (shift-click them in).
 - **AH upgrade finder** - the best upgrades for sale on your auction house, for your spec or any other spec of your class (planning a respec?). Every version counts ("of the Monkey", "of the Eagle"...). Build the best set for a budget.
 - **Quest rewards** - at turn-in FLAG marks the best reward: the upgrade for you, or the one worth the most gold.
+- **Need or Greed?** - on every loot roll FLAG says NEED (an upgrade for your spec, by how much) or GREED (what it's worth on your AH).
+- **Best dungeon for you** - every dungeon near your level, scored by the boss drops that are upgrades for your spec and the gold per run at your AH's prices.
 
 ![Farm and level](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/04-farming.png)
 

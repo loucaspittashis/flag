@@ -270,6 +270,7 @@ local CHIPS = {
     { label = "My level", value = "near" },
     { label = "All levels", value = "all" },
     { label = "Rare spawns", value = "rare" },
+    { label = "Best dungeon", value = "dungeon" },
     { label = "Dungeons", value = "instance" },
     { label = "Mining", value = "mining" },
     { label = "Herbs", value = "herb" },
@@ -348,6 +349,113 @@ gatherList.sortKey, gatherList.sortDesc = "value", true
 gatherList:UpdateHeaders()
 gatherList.onSort = function() page:Refresh() end
 
+
+-- ---------------------------------------------------------------------
+--  "Best dungeon" chip: dungeons near your level scored by upgrades for
+--  YOUR spec (from every boss's loot table) and gold per run at YOUR AH.
+-- ---------------------------------------------------------------------
+local requestedLoot = {}
+
+-- All dungeons worth a look at your level, best first
+function ns.DungeonRows(level)
+    level = level or UnitLevel("player") or 60
+    local rows, pending, asked = {}, 0, 0
+    for _, d in ipairs(FLAGDungeons or {}) do
+        local inRange = d.min <= level + 4 and d.max >= level - 6
+        if inRange and (not d.raid or level >= 58) then
+            local value, upgrades, drops = 0, {}, {}
+            for _, boss in ipairs(d.bosses) do
+                value = value + (boss.gold or 0)
+                for id, chance in boss.drops:gmatch("(%d+):([%d%.]+)") do
+                    id, chance = tonumber(id), tonumber(chance)
+                    local each = ns.ItemValue(id) * chance / 100
+                    value = value + each
+                    drops[#drops + 1] = { itemID = id, chance = chance, value = each, boss = boss.name }
+                    if FLAGGearInfo and FLAGGearInfo[id] then
+                        local link = "item:" .. id
+                        if not ns.GetItemInfo(link) then
+                            pending = pending + 1
+                            if not requestedLoot[id] and asked < 40 and C_Item and C_Item.RequestLoadItemDataByID then
+                                requestedLoot[id], asked = true, asked + 1
+                                pcall(C_Item.RequestLoadItemDataByID, id)
+                            end
+                        else
+                            local ok, up, u = pcall(ns.IsUpgrade, link)
+                            if ok and up and u then
+                                upgrades[#upgrades + 1] = { itemID = id, pct = u.pct, boss = boss.name, chance = chance }
+                            end
+                        end
+                    end
+                end
+            end
+            table.sort(upgrades, function(a, b) return a.pct * a.chance > b.pct * b.chance end)
+            table.sort(drops, function(a, b) return a.value > b.value end)
+            -- how much better your gear gets per run, on average
+            local gearScore = 0
+            for _, u in ipairs(upgrades) do gearScore = gearScore + math.min(u.pct, 100) * u.chance / 100 end
+            rows[#rows + 1] = {
+                name = d.name, levelText = d.min == d.max and tostring(d.min) or (d.min .. "-" .. d.max),
+                minLevel = d.min, raid = d.raid, bosses = #d.bosses, value = floor(value),
+                upgrades = upgrades, drops = drops, gearScore = gearScore,
+            }
+        end
+    end
+    table.sort(rows, function(a, b)
+        if floor(a.gearScore) ~= floor(b.gearScore) then return a.gearScore > b.gearScore end
+        return a.value > b.value
+    end)
+    return rows, pending
+end
+
+local function DungeonTooltip(row)
+    local d = row.entry
+    GameTooltip:SetOwner(row, "ANCHOR_CURSOR")
+    GameTooltip:SetText(d.name .. (d.raid and "  (raid)" or ""), 1, 1, 1)
+    GameTooltip:AddLine(format("Bosses level %s - %d bosses with loot", d.levelText, d.bosses), 0.7, 0.7, 0.7)
+    GameTooltip:AddLine(" ")
+    if #d.upgrades > 0 then
+        GameTooltip:AddLine("Upgrades for your spec", 0.3, 1, 0.45)
+        for i = 1, math.min(8, #d.upgrades) do
+            local u = d.upgrades[i]
+            GameTooltip:AddDoubleLine(format("%s  (%s, %s%%)", UI.ItemName({ itemID = u.itemID }), u.boss,
+                (u.chance % 1 == 0) and format("%d", u.chance) or format("%.1f", u.chance)),
+                format("+%d%%", floor(u.pct + 0.5)), 0.9, 0.9, 0.9, 0.3, 1, 0.45)
+        end
+        if #d.upgrades > 8 then GameTooltip:AddLine(format("... and %d more", #d.upgrades - 8), 0.6, 0.6, 0.6) end
+    else
+        GameTooltip:AddLine("No upgrades for your spec here.", 0.6, 0.6, 0.6)
+    end
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddDoubleLine("Gold per full run (bosses)", ns.Money(d.value), 0.8, 0.8, 0.8, 1, 0.82, 0.3)
+    for i = 1, math.min(3, #d.drops) do
+        local dr = d.drops[i]
+        if dr.value > 0 then
+            GameTooltip:AddDoubleLine("  " .. UI.ItemName({ itemID = dr.itemID }) .. "  (" .. dr.boss .. ")",
+                ns.Money(dr.value) .. " per run", 0.8, 0.8, 0.8, 1, 1, 1)
+        end
+    end
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine("Coins + each boss drop's chance x its value on your AH.", 0.6, 0.6, 0.6, true)
+    GameTooltip:Show()
+end
+
+local dungeonList = UI.PageList(page, {
+    { title = "Dungeon" },
+    { title = "Level", width = 64 },
+    { title = "Upgrades", width = 150, justify = "LEFT", tip = "Boss drops that are better for your spec than what you have (bags, bank and worn)." },
+    { title = "Gold / run", width = 110, tip = "Coins from the bosses + each boss drop's chance x its value on your AH." },
+    { title = "Best upgrade", width = 170, justify = "LEFT" },
+}, function(row, d)
+    row.cols[1]:SetText(d.name .. (d.raid and ns.ColorText("  RAID", T.accent) or ""))
+    row.cols[2]:SetText(d.levelText)
+    local n = #d.upgrades
+    row.cols[3]:SetText(n > 0 and ns.ColorText(format("%d  (best +%d%%)", n, floor(d.upgrades[1].pct + 0.5)), T.positive)
+        or ns.ColorText("none", T.muted))
+    row.cols[4]:SetText(ns.ColorText(ns.Money(d.value, true), T.accent))
+    row.cols[5]:SetText(n > 0 and ItemWithIcon(d.upgrades[1].itemID) or "")
+end, "No dungeons near your level.", nil, nil)
+dungeonList:Hide()
+
 -- lets other code (and slash commands) switch the filter
 function page.SetFilter(v) filter = v; page:Refresh() end
 ns.SetFarmingFilter = page.SetFilter
@@ -366,8 +474,19 @@ function page:Refresh()
     skinToggle:Refresh()
     chips:Refresh()
     local gathering = (filter == "mining" or filter == "herb")
-    list:SetShown(not gathering)
+    local dungeons = filter == "dungeon"
+    list:SetShown(not gathering and not dungeons)
     gatherList:SetShown(gathering)
+    dungeonList:SetShown(dungeons)
+    if dungeons then
+        local rows, pending = ns.DungeonRows()
+        for _, d in ipairs(rows) do d.tooltip = DungeonTooltip end
+        dungeonList:SetData(rows)
+        info:SetText(pending > 0 and format("Loading %d boss items from the server... the list fills in by itself.", pending)
+            or format("Dungeons near level %d, best for you first: upgrades for your spec from the bosses' loot, and gold per run at your AH. Hover for details.",
+                UnitLevel("player") or 0))
+        return
+    end
     if gathering then
         local mySkill = filter == "mining" and ns.GetProfessionSkill(186, "Mining") or ns.GetProfessionSkill(182, "Herbalism")
         if mySkill == 0 then mySkill = nil end
