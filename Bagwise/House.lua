@@ -20,7 +20,7 @@ local format = string.format
 
 -- Realms already known: "region:Realm Name:Faction" = house
 local KNOWN_REALMS = {
-    ["eu:CAMWOW EU5 Realm 4 PvP:Horde"] = 113,
+    ["eu:Shaw:Horde"] = 113,          -- confirmed in game (23 matching listings)
 }
 local CONFIRM_EXACT = 3      -- exact listing matches needed to confirm
 local GITHUB_DATA = "https://raw.githubusercontent.com/loucaspittashis/bagwise/data/"
