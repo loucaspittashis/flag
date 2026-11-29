@@ -46,6 +46,7 @@ ns.PatchNotes = {
             "Patch notes tab (this one!).",
         },
         improved = {
+            "Bag markers are easier to tell apart: each has its own colour, corner icon and a short tag - UP (green, upgrade), AH (blue), HOT (orange), VEND (red), DE (purple).",
             "Hourly prices window: clear step-by-step cards.",
             "Window: a restore button next to the X, and it can never be bigger than your screen.",
             "Main hand and off hand upgrades are compared with your two-hander.",

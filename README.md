@@ -27,7 +27,7 @@ Commands: `/flag` or `/fgr` (`post`, `vendor`, `market`, `farm`, `prof`, `gear`,
 
 A light World of Warcraft: Forever addon (`Interface: 16001`) that answers one question for every item in your bags and bank: **should this go to the Auction House or to a vendor?**
 
-- **Bag & bank badges:** green triangle = post it, gold star = price trending up, red cross = vendor it, blue square = bank item spiking in price
+- **Bag & bank badges** (colour + corner icon + a short tag): **UP** green arrow = upgrade for your spec, **AH** blue square = post it, **HOT** orange circle = price rising, **VEND** red cross = vendor it, **DE** purple diamond = disenchant, **SELL** silver moon = bank item spiking, **DROP** skull = least valuable item when bags are full
 - **Post Queue:** one click posts one auction. Blizzard rules don't allow posting everything at once.
 - **Vendor Cleanup:** one button sells all junk at a merchant. It asks you to confirm first and never sells epics.
 - **Market & Alerts:** one list with filter chips:

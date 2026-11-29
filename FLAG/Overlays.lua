@@ -42,6 +42,15 @@ local function GetBadge(button)
     b.icon:SetSize(C.badgeSize, C.badgeSize)
     b.icon:SetPoint("TOPRIGHT", 2, 2)
 
+    -- short text tag in the bottom-left corner ("AH", "UP", "DE"...) on a dark chip
+    b.tagBg = b:CreateTexture(nil, "OVERLAY", nil, 6)
+    b.tagBg:SetColorTexture(0, 0, 0, 0.75)
+    b.tag = b:CreateFontString(nil, "OVERLAY")
+    b.tag:SetFont(C.font, 9, "OUTLINE")
+    b.tag:SetPoint("BOTTOMLEFT", 3, 3)
+    b.tagBg:SetPoint("TOPLEFT", b.tag, "TOPLEFT", -2, 1)
+    b.tagBg:SetPoint("BOTTOMRIGHT", b.tag, "BOTTOMRIGHT", 2, -1)
+
     button.fgrBadge = b
     return b
 end
@@ -58,7 +67,7 @@ function Overlays.Apply(button, bag, slot)
     local e = ns.results[key]
     local bucket = e and e.bucket and C.buckets[e.bucket]
     if key == ns.lowestKey then   -- bags almost full: this is the item to drop/sell
-        bucket = { color = { 0.95, 0.95, 0.95 }, icon = C.bagsFullIcon }
+        bucket = { color = { 0.60, 0.60, 0.60 }, icon = C.bagsFullIcon, tag = "DROP" }
     end
     if not bucket then HideBadge(button); return end
 
@@ -72,6 +81,10 @@ function Overlays.Apply(button, bag, slot)
     end
     badge.icon:SetTexture(bucket.icon)
     badge.icon:SetShown(showIcon)
+    badge.tag:SetText(bucket.tag or "")
+    badge.tag:SetTextColor(r, g, b)
+    badge.tag:SetShown(bucket.tag ~= nil)
+    badge.tagBg:SetShown(bucket.tag ~= nil)
     badge:Show()
 end
 

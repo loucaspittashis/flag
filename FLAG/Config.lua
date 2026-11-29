@@ -235,18 +235,21 @@ ns.Config = {
     upgradeMinPct      = 1,   -- under this % better counts as "about the same"
     upgradeLevelsAhead = 3,   -- also keep upgrades you can wear within this many levels
 
+    -- Bag badges: each kind has its own colour, its own corner icon (same colour)
+    -- AND a short text tag, so they never look alike. Gold is FLAG's accent
+    -- colour, so no badge uses it.
     buckets = {
-        UPGRADE    = { label = "Upgrade",    color = { 0.20, 1.00, 0.45 },
+        UPGRADE    = { label = "Upgrade",    tag = "UP",   color = { 0.20, 1.00, 0.45 },
                        icon = "Interface\\Buttons\\UI-MicroStream-Green" },               -- green arrow
-        POST_AH    = { label = "Post on AH", color = { 0.30, 0.85, 0.45 },
-                       icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_4" }, -- green triangle
-        HOLD_TREND = { label = "Trending",   color = { 1.00, 0.80, 0.20 },
-                       icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1" }, -- gold star
-        VENDOR     = { label = "Vendor",     color = { 0.95, 0.30, 0.28 },
-                       icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_7" }, -- red cross
-        BANK_ALERT = { label = "Bank Alert", color = { 0.35, 0.65, 1.00 },
+        POST_AH    = { label = "Post on AH", tag = "AH",   color = { 0.30, 0.65, 1.00 },
                        icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_6" }, -- blue square
-        DISENCHANT = { label = "Disenchant", color = { 0.72, 0.45, 1.00 },
+        HOLD_TREND = { label = "Trending",   tag = "HOT",  color = { 1.00, 0.55, 0.15 },
+                       icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_2" }, -- orange circle
+        VENDOR     = { label = "Vendor",     tag = "VEND", color = { 0.95, 0.30, 0.28 },
+                       icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_7" }, -- red cross
+        BANK_ALERT = { label = "Bank Alert", tag = "SELL", color = { 0.85, 0.88, 0.95 },
+                       icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_5" }, -- silver moon
+        DISENCHANT = { label = "Disenchant", tag = "DE",   color = { 0.72, 0.45, 1.00 },
                        icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_3" }, -- purple diamond
     },
 
