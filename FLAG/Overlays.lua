@@ -228,7 +228,14 @@ end
 local function AddTooltipLines(tooltip, itemID)
     if not (ns.db and ns.db.showTooltip) or not itemID then return end
     local count, isBound = StackCountFromOwner(tooltip)
-    local e = ns.EvaluateItem(itemID, { count = count, isBound = isBound })
+    -- the exact item shown ("...of Agility" has stats, the plain item ID doesn't):
+    -- without it an upgrade could be advised as "Vendor"
+    local link
+    if tooltip.GetItem then
+        local ok, _, l = pcall(tooltip.GetItem, tooltip)
+        if ok and type(l) == "string" and not ns.IsSecret(l) and tonumber(l:match("item:(%d+)")) == itemID then link = l end
+    end
+    local e = ns.EvaluateItem(itemID, { count = count, isBound = isBound, link = link })
     if not e then return end
 
     tooltip:AddLine(" ")
