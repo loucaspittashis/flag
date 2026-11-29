@@ -273,6 +273,8 @@ def price_24h_ago(points, now):
 
 
 CANCEL_PRICE_RATIO = 1.15   # vanished auctions above market x this were probably cancelled (to undercut)
+REPOST_PRICE_LOW = 0.85     # a new auction of the same item and quantity at 85-102% of a vanished one's
+REPOST_PRICE_HIGH = 1.02    # price is the same seller reposting it (cancel + undercut), not a sale
 
 
 def estimate_sold(prev_snapshot, listings, prev_prices=None, cancelled_out=None):
@@ -283,6 +285,25 @@ def estimate_sold(prev_snapshot, listings, prev_prices=None, cancelled_out=None)
     counted as cancelled, not sold."""
     prev_prices = prev_prices or {}
     current_ids = {aid for entries in listings.values() for _, _, aid, _ in entries if aid}
+    prev_ids = {int(a) for a in prev_snapshot}
+    # NEW auctions per item: (price, qty) - used to spot reposts
+    fresh = {}
+    for item_id, entries in listings.items():
+        for price, qty, aid, _ in entries:
+            if aid and aid not in prev_ids:
+                fresh.setdefault(int(item_id), []).append([price, qty, False])
+
+    def is_repost(item_id, price, qty):
+        """A vanished auction that came back (same item, same quantity, about the
+        same or a bit lower price) was cancelled and reposted - not sold."""
+        if not price:
+            return False
+        for cand in fresh.get(item_id, ()):
+            if not cand[2] and cand[1] == qty and price * REPOST_PRICE_LOW <= cand[0] <= price * REPOST_PRICE_HIGH:
+                cand[2] = True     # each new auction explains one vanished auction
+                return True
+        return False
+
     sold = {}
     for aid, rec in prev_snapshot.items():
         item_id, qty, time_left = rec[0], rec[1], rec[2]
@@ -293,6 +314,10 @@ def estimate_sold(prev_snapshot, listings, prev_prices=None, cancelled_out=None)
             continue
         ref = prev_prices.get(int(item_id))
         if price and ref and price > ref * CANCEL_PRICE_RATIO:
+            if cancelled_out is not None:
+                cancelled_out[int(item_id)] = cancelled_out.get(int(item_id), 0) + qty
+            continue
+        if is_repost(int(item_id), price, qty):
             if cancelled_out is not None:
                 cancelled_out[int(item_id)] = cancelled_out.get(int(item_id), 0) + qty
             continue

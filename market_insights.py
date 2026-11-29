@@ -28,6 +28,7 @@ GAP_MIN_MARGIN = 0.15        # gap must earn at least 15% on what you spend...
 GAP_MIN_PROFIT = 10000       # ...and at least 1 gold in total
 GAP_MIN_TARGET_QTY = 5       # the selling side must have real listings
 GAP_MAX_UNITS = 200          # never count more than this many units
+GAP_SALES_SHARE = 0.5        # buy at most half a day of the selling AH's sales
 GAP_UNKNOWN_UNITS = 20       # until sales are measured (12h of syncs), assume at most this many sell per day
 GAP_MAX_RATIO = 2.5          # ignore "gaps" where one side is >2.5x the other (troll asking prices)
 
@@ -136,8 +137,14 @@ def _gap(buy_entries, buy_market, sell_market, sell_qty, sell_cut, sell_daily, b
         return None  # one side is a fantasy price - nobody will pay it
     if sell_daily == 0:
         return None  # nobody is buying it on the selling side
-    # until sales are measured: at most GAP_UNKNOWN_UNITS, and never more than is listed there now
-    max_units = min(GAP_MAX_UNITS, sell_daily if sell_daily is not None else min(GAP_UNKNOWN_UNITS, sell_qty))
+    # What the selling AH can really take: half a day of its sales, and never more
+    # than half of what is listed there now (more would crash the price).
+    # Until sales are measured: at most GAP_UNKNOWN_UNITS.
+    room = max(1, -(-sell_qty // 2))
+    if sell_daily is not None:
+        max_units = min(GAP_MAX_UNITS, max(1, int(sell_daily * GAP_SALES_SHARE)), room)
+    else:
+        max_units = min(GAP_MAX_UNITS, GAP_UNKNOWN_UNITS, room)
     net_sell = sell_market * (1 - sell_cut)
     max_buy = net_sell / (1 + GAP_MIN_MARGIN)
     cheap = sorted((p, q) for p, q, _, _ in buy_entries if p <= max_buy)
