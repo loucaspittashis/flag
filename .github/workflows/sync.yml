@@ -53,8 +53,11 @@ jobs:
           BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
           BAGWISE_GAME_DIR: ""
         run: |
-          python sync_trends.py --region eu --all-houses out || echo "::warning::EU sync had errors"
-          python sync_trends.py --region us --all-houses out || echo "::warning::US sync had errors"
+          ok=0
+          python sync_trends.py --region eu --all-houses out && ok=1 || echo "::warning::EU sync had errors"
+          python sync_trends.py --region us --all-houses out && ok=1 || echo "::warning::US sync had errors"
+          # fail the run (red) when no region worked, e.g. wrong Blizzard secrets
+          [ "$ok" = 1 ] || { echo "::error::No region synced - check the BLIZZARD_CLIENT_ID / BLIZZARD_CLIENT_SECRET secrets"; exit 1; }
 
       - name: Save price history
         if: always()
@@ -69,6 +72,8 @@ jobs:
       # The data branch only ever holds the latest files (no history), so the repo stays small
       - name: Publish to the data branch
         run: |
+          # never replace good data with an empty branch
+          if ! ls out/*/*.lua >/dev/null 2>&1; then echo "::error::No price files to publish"; exit 1; fi
           cd out
           echo "Latest WoW: Forever AH prices for Bagwise. Updated $(date -u '+%Y-%m-%d %H:%M UTC')." > README.md
           git init -q -b data
