@@ -703,8 +703,32 @@ local closeBtn = UI.Button(frame, "x", 26, 26, "ghost", function() frame:Hide() 
 closeBtn:SetPoint("TOPRIGHT", -PAD, -16)
 closeBtn.tooltip = "Close (Esc)"
 
+-- "Restore" button like Windows: back to the normal size and position
+local sizeBtn = UI.Button(frame, "", 26, 26, "ghost", function()
+    UI.ResetWindow()
+    if UI.Relayout then UI.Relayout() end
+end)
+sizeBtn:SetPoint("RIGHT", closeBtn, "LEFT", -6, 0)
+sizeBtn.tooltip = "Normal size and position (undo resizing and scaling)"
+do
+    -- icon: two overlapping square outlines, drawn with 1px lines
+    local function Square(x, y, size)
+        local c = T.text
+        local function Line(w, h, px, py)
+            local t = sizeBtn:CreateTexture(nil, "OVERLAY")
+            t:SetColorTexture(c[1], c[2], c[3], 0.9)
+            t:SetSize(w, h)
+            t:SetPoint("TOPLEFT", sizeBtn, "TOPLEFT", px, -py)
+        end
+        Line(size, 1, x, y); Line(size, 1, x, y + size - 1)       -- top, bottom
+        Line(1, size, x, y); Line(1, size, x + size - 1, y)       -- left, right
+    end
+    Square(10, 7, 9)    -- back square (top right)
+    Square(7, 10, 9)    -- front square (bottom left)
+end
+
 local placePill = UI.Pill(frame)
-placePill:SetPoint("RIGHT", closeBtn, "LEFT", -10, 0)
+placePill:SetPoint("RIGHT", sizeBtn, "LEFT", -10, 0)
 local neutralPill = UI.Pill(frame)
 neutralPill:SetPoint("RIGHT", placePill, "LEFT", -8, 0)
 
@@ -740,7 +764,7 @@ function UI.UpdateHeader()
     else placePill:Set(nil) end
     neutralPill:ClearAllPoints()
     if placePill:IsShown() then neutralPill:SetPoint("RIGHT", placePill, "LEFT", -8, 0)
-    else neutralPill:SetPoint("RIGHT", closeBtn, "LEFT", -10, 0) end
+    else neutralPill:SetPoint("RIGHT", sizeBtn, "LEFT", -10, 0) end
     neutralPill:Set(ns.neutralAH and "NEUTRAL AH - 15% CUT" or nil, T.negative)
 end
 
