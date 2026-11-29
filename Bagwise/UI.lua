@@ -151,15 +151,21 @@ function UI.StatCard(parent)
 end
 
 -- Row of N stat cards spread across the page
-function UI.StatRow(parent, n)
-    local cards, gap = {}, 10
-    local width = (W - PAD * 2 - gap * (n - 1)) / n
-    for i = 1, n do
-        local card = UI.StatCard(parent)
+UI.statRows = {}
+local function LayoutStatRow(cards, totalW)
+    local gap, n = 10, #cards
+    local width = (totalW - PAD * 2 - gap * (n - 1)) / n
+    for i, card in ipairs(cards) do
         card:SetSize(width, STATS_H)
+        card:ClearAllPoints()
         card:SetPoint("TOPLEFT", PAD + (i - 1) * (width + gap), -PAD)
-        cards[i] = card
     end
+end
+function UI.StatRow(parent, n)
+    local cards = {}
+    for i = 1, n do cards[i] = UI.StatCard(parent) end
+    LayoutStatRow(cards, W)
+    UI.statRows[#UI.statRows + 1] = cards   -- re-spread when the window is resized
     return cards
 end
 
@@ -318,9 +324,14 @@ function UI.List(parent, columns, render, emptyText, onClick)
 
     -- rows (a fixed pool, recycled while scrolling)
     list.numRows = 1
+    local hasScrollbar = false     -- set once the scrollbar exists
+    UI.allLists = UI.allLists or {}
+    UI.allLists[#UI.allLists + 1] = list
+    -- Build(height): make enough rows for this height. Called again when the
+    -- window is resized: new rows are added, extra rows just stay hidden.
     function list:Build(height)
         self.numRows = max(1, floor((height - LIST_HEAD_H - 4) / ROW_H))
-        for i = 1, self.numRows do
+        for i = #self.rows + 1, self.numRows do
             local row = CreateFrame("Button", nil, self)
             row:SetHeight(ROW_H - 2)
             row:SetPoint("TOPLEFT", 0, -LIST_HEAD_H - 4 - (i - 1) * ROW_H)
@@ -346,6 +357,9 @@ function UI.List(parent, columns, render, emptyText, onClick)
             row:SetScript("OnLeave", function(self) self.hover:Hide(); GameTooltip:Hide(); itemTip:Hide() end)
             self.rows[i] = row
         end
+        for i = self.numRows + 1, #self.rows do self.rows[i]:Hide() end
+        if hasScrollbar then return end
+        hasScrollbar = true
         -- thin scrollbar
         self.track = UI.Tex(self, "BACKGROUND", T.panel)
         self.track:SetPoint("TOPRIGHT", 0, -LIST_HEAD_H - 4)
@@ -369,7 +383,8 @@ function UI.List(parent, columns, render, emptyText, onClick)
     function list:Refresh()
         local total = #self.data
         self.offset = max(0, min(self.offset, total - self.numRows))
-        for i, row in ipairs(self.rows) do
+        for i = 1, self.numRows do
+            local row = self.rows[i]
             local entry = self.data[self.offset + i]
             row.entry = entry
             if entry then
@@ -397,7 +412,7 @@ function UI.List(parent, columns, render, emptyText, onClick)
         end
         self.empty:SetShown(total == 0)
         -- scrollbar
-        if self.thumb then
+        if hasScrollbar then
             local show = total > self.numRows
             self.track:SetShown(show); self.thumb:SetShown(show)
             if show then
@@ -540,10 +555,41 @@ function UI.SetWindowScale(scale)
 end
 
 function UI.ResetWindow()
-    ns.db.windowScale, ns.db.position = nil, nil
+    ns.db.windowScale, ns.db.position, ns.db.windowSize = nil, nil, nil
+    frame:SetSize(W, H)
     frame:SetScale(C.frame.scale)
     frame:ClearAllPoints()
     frame:SetPoint("CENTER")
+end
+
+-- Real resizing: width and height separately, never smaller than normal
+local MAX_W, MAX_H = 1600, 1150
+frame:SetResizable(true)
+if frame.SetResizeBounds then frame:SetResizeBounds(W, H, MAX_W, MAX_H)
+elseif frame.SetMinResize then frame:SetMinResize(W, H); frame:SetMaxResize(MAX_W, MAX_H) end
+
+-- Re-flow everything that depends on the window size
+local function Relayout()
+    local w = frame:GetWidth()
+    for _, cards in ipairs(UI.statRows or {}) do LayoutStatRow(cards, w) end
+    for _, list in ipairs(UI.allLists or {}) do
+        local h = list:GetHeight()
+        if h and h > 0 then list:Build(h) end
+    end
+    if UI.Refresh then UI.Refresh() end
+end
+UI.Relayout = Relayout
+frame:SetScript("OnSizeChanged", function()
+    if frame.relayoutPending then return end
+    frame.relayoutPending = true
+    C_Timer.After(0.05, function() frame.relayoutPending = false; Relayout() end)   -- once per drag step
+end)
+
+function UI.SetWindowSize(w, h)
+    w = math.max(W, math.min(MAX_W, w or W))
+    h = math.max(H, math.min(MAX_H, h or H))
+    frame:SetSize(w, h)
+    if ns.db then ns.db.windowSize = (w == W and h == H) and nil or { w, h } end
 end
 
 local sizeGrip = CreateFrame("Button", nil, frame)
@@ -553,21 +599,39 @@ sizeGrip:SetFrameLevel(frame:GetFrameLevel() + 20)
 sizeGrip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
 sizeGrip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
 sizeGrip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
-local startX, startScale, startWidth
+local startX, startScale, startWidth, scaling
 sizeGrip:SetScript("OnMouseDown", function()
-    startX = GetCursorPosition() / UIParent:GetEffectiveScale()
-    startScale = frame:GetScale()
-    startWidth = W * startScale
-    sizeGrip:SetScript("OnUpdate", function()
-        local x = GetCursorPosition() / UIParent:GetEffectiveScale()
-        UI.SetWindowScale(startScale * (startWidth + (x - startX)) / startWidth)
-    end)
+    if IsControlKeyDown() then
+        -- Ctrl + drag: scale everything (bigger text), like before
+        scaling = true
+        startX = GetCursorPosition() / UIParent:GetEffectiveScale()
+        startScale = frame:GetScale()
+        startWidth = frame:GetWidth() * startScale
+        sizeGrip:SetScript("OnUpdate", function()
+            local x = GetCursorPosition() / UIParent:GetEffectiveScale()
+            UI.SetWindowScale(startScale * (startWidth + (x - startX)) / startWidth)
+        end)
+    else
+        -- drag: resize width and height (more rows, wider columns)
+        scaling = false
+        frame:StartSizing("BOTTOMRIGHT")
+    end
 end)
-sizeGrip:SetScript("OnMouseUp", function() sizeGrip:SetScript("OnUpdate", nil) end)
+sizeGrip:SetScript("OnMouseUp", function()
+    sizeGrip:SetScript("OnUpdate", nil)
+    if not scaling then
+        frame:StopMovingOrSizing()
+        UI.SetWindowSize(frame:GetWidth(), frame:GetHeight())
+        local point, _, relPoint, x, y = frame:GetPoint()
+        ns.db.position = { point, relPoint, x, y }
+    end
+end)
 sizeGrip:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText("Drag to make the window bigger or smaller", 1, 1, 1)
-    GameTooltip:AddLine("/fgr resetwindow puts it back to normal.", 0.7, 0.7, 0.7)
+    GameTooltip:SetText("Drag to resize the window", 1, 1, 1)
+    GameTooltip:AddLine("Taller = more rows, wider = more room for names.", 0.8, 0.8, 0.8)
+    GameTooltip:AddLine("Ctrl + drag = scale everything (bigger text).", 0.8, 0.8, 0.8)
+    GameTooltip:AddLine("/bagwise resetwindow puts it back to normal.", 0.6, 0.6, 0.6)
     GameTooltip:Show()
 end)
 sizeGrip:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1605,6 +1669,7 @@ StaticPopupDialogs["FGR_NEUTRAL_AH"] = {
 
 ns.On("READY", function()
     if ns.db.windowScale then frame:SetScale(ns.db.windowScale) end
+    if ns.db.windowSize then UI.SetWindowSize(ns.db.windowSize[1], ns.db.windowSize[2]) end
     local p = ns.db.position
     if p then
         frame:ClearAllPoints()
