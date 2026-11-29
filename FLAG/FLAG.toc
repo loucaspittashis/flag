@@ -1,6 +1,6 @@
 ## Interface: 16001
-## Title: |cffffc840Bag|rwise
-## Notes: Your bags, made wise: sell on the AH or vendor, upgrades for your spec, market tips, farming, XP and buff reminders. Made for WoW: Forever.
+## Title: |cffffc840FLAG|r - Farming, Leveling, Auctions & Gear
+## Notes: Farming, Leveling, Auctions & Gear: every bag item sold the smart way, upgrades for your spec, market tips, profession guides, XP bar and buff reminders. Made for WoW: Forever.
 ## Version: 1.0.0
 ## SavedVariables: ForeverGoldRouterDB
 ## IconTexture: Interface\Icons\INV_Misc_Coin_02

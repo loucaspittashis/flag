@@ -1,5 +1,5 @@
 -- =====================================================================
---  Bagwise - Overlays.lua
+--  FLAG - Overlays.lua
 --  1) Colored badges on Blizzard bag & bank item slots
 --  2) Extra lines on item tooltips
 --
@@ -232,7 +232,7 @@ local function AddTooltipLines(tooltip, itemID)
     if not e then return end
 
     tooltip:AddLine(" ")
-    tooltip:AddLine("Bagwise", T.accent[1], T.accent[2], T.accent[3])
+    tooltip:AddLine("FLAG", T.accent[1], T.accent[2], T.accent[3])
     local suffix = count > 1 and (" (x" .. count .. ")") or ""
     if e.vendorTotal > 0 then
         Line(tooltip, "Vendor" .. suffix, ns.Money(e.vendorTotal))

@@ -1,5 +1,5 @@
 -- =====================================================================
---  Bagwise - Gear.lua
+--  FLAG - Gear.lua
 --  The "Gear" tab: is it an upgrade, and why?
 --    * Compare: put two items in the slots (Shift-click or drag them in),
 --      see every stat side by side and which is better for your spec.
@@ -372,7 +372,7 @@ local function WeightRows(rows, weights, specName)
         end
     end
     info:SetText("From Pawn Forever / GearQuest Forever (level 60). While leveling, Stamina x3 and Armor/Int/Spirit/MP5 x2. "
-        .. "Check your spec with /bagwise spec.")
+        .. "Check your spec with /flag spec.")
 end
 
 function page:Refresh()

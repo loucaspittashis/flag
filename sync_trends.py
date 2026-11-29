@@ -4,7 +4,7 @@ Forever Gold Router - sync_trends.py
 
 Downloads your Auction House from Blizzard's official Web API, works out
 24h price trends, estimated sales speed and below-vendor flips, and writes
-the result to Bagwise/MarketTrends.lua for the addon to read.
+the result to FLAG/MarketTrends.lua for the addon to read.
 
 The addon itself never scans the AH in-game - all the heavy work happens
 here, on your PC, so the addon stays light.
@@ -67,7 +67,7 @@ AUCTIONS_PATH = "/data/wow/ruleset/{ruleset}/auctions/{house}"
 COMMODITIES_PATH = "/data/wow/ruleset/{ruleset}/auctions/{house}/commodities"
 ITEM_PATH = "/data/wow/item/{item_id}"
 
-OUTPUT_LUA = HERE / "Bagwise" / "MarketTrends.lua"
+OUTPUT_LUA = HERE / "FLAG" / "MarketTrends.lua"
 
 # House detection in the addon: busy materials every house lists. Their exact
 # listings (price + quantity) are a fingerprint of one auction house.
@@ -80,8 +80,8 @@ FINGERPRINT_ROWS = 15          # cheapest price levels per item
 SLIM_PRICES = 2500             # most-traded items whose price ships inside the addon
 # Your installed addon - the script also writes here so /reload picks it up.
 # Set to None to skip.
-GAME_ADDON_DIR = Path(os.environ.get("BAGWISE_GAME_DIR",
-                      r"C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\Bagwise"))
+GAME_ADDON_DIR = Path(os.environ.get("FLAG_GAME_DIR",
+                      r"C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\FLAG"))
 DATA_DIR = HERE / "sync_data"                   # history + caches live here
 ITEM_CACHE_FILE = DATA_DIR / "item_cache.json"  # names + vendor prices (shared)
 RECIPE_CACHE_FILE = DATA_DIR / "recipes.json"   # all recipes + materials (weekly)

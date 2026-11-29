@@ -1,8 +1,8 @@
-BAGWISE - HOURLY PRICES HELPER
+FLAG - HOURLY PRICES HELPER
 ==============================
 
 WoW addons can't download anything by themselves. This tiny helper gets
-the newest Auction House prices for Bagwise every hour.
+the newest Auction House prices for FLAG every hour.
 
 SET UP ONCE (2 minutes)
 -----------------------
@@ -13,7 +13,7 @@ SET UP ONCE (2 minutes)
    - If Windows says "Windows protected your PC":
      click  More info  >  Run anyway
      (it appears because the script isn't signed - you can open
-     BagwiseUpdate.ps1 in Notepad to see exactly what it does)
+     FLAGUpdate.ps1 in Notepad to see exactly what it does)
    - A black window opens. It finds your WoW: Forever folder,
      downloads the prices once and says "Done!".
      Press any key to close it.
@@ -27,14 +27,14 @@ THAT'S IT
 From now on it's automatic: every hour (while your PC is on) it quietly
 downloads your auction house's prices. No window, nothing to click.
 New prices load each time you log in or type /reload.
-In game: Bagwise > Settings > Hourly prices & auction house  says "on".
+In game: FLAG > Settings > Hourly prices & auction house  says "on".
 
-Your auction house is found by Bagwise in game (open the AH once).
+Your auction house is found by FLAG in game (open the AH once).
 
 PRIVACY
 -------
-It only downloads one public price file from the Bagwise GitHub page.
-Nothing is sent anywhere. Log: %LOCALAPPDATA%\Bagwise\update.log
+It only downloads one public price file from the FLAG GitHub page.
+Nothing is sent anywhere. Log: %LOCALAPPDATA%\FLAG\update.log
 
 REMOVE IT
 ---------

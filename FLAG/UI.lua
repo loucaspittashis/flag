@@ -1,5 +1,5 @@
 -- =====================================================================
---  Bagwise - UI.lua
+--  FLAG - UI.lua
 --  The main window: header, 4 tabs, lists and buttons.
 --
 --  How this file is organised (top to bottom):
@@ -631,7 +631,7 @@ sizeGrip:SetScript("OnEnter", function(self)
     GameTooltip:SetText("Drag to resize the window", 1, 1, 1)
     GameTooltip:AddLine("Taller = more rows, wider = more room for names.", 0.8, 0.8, 0.8)
     GameTooltip:AddLine("Ctrl + drag = scale everything (bigger text).", 0.8, 0.8, 0.8)
-    GameTooltip:AddLine("/bagwise resetwindow puts it back to normal.", 0.6, 0.6, 0.6)
+    GameTooltip:AddLine("/flag resetwindow puts it back to normal.", 0.6, 0.6, 0.6)
     GameTooltip:Show()
 end)
 sizeGrip:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -648,7 +648,11 @@ logo:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 
 local title = UI.Text(frame, FS.title, T.text)
 title:SetPoint("TOPLEFT", logo, "TOPRIGHT", 10, -1)
-title:SetText(ns.ColorText("Bag", T.accent) .. "wise")
+title:SetText(ns.ColorText("FLAG", T.accent))
+-- what the letters stand for, small next to the name
+local tagline = UI.Text(frame, FS.small, T.muted)
+tagline:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 10, 3)
+tagline:SetText("Farming  -  Leveling  -  Auctions  -  Gear")
 
 local subtitle = UI.Text(frame, FS.small, T.muted)
 subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
@@ -658,7 +662,7 @@ subtitleHit:SetPoint("TOPLEFT", subtitle, "TOPLEFT", 0, 2)
 subtitleHit:SetPoint("BOTTOMRIGHT", subtitle, "BOTTOMRIGHT", 0, -2)
 UI.AddHelp(subtitleHit, "Where the prices come from",
     "Blizzard publishes the whole Auction House about once an hour; your PC downloads it every 10 minutes when it changes (type /reload to load it). "
-    .. "At the AH, Bagwise also checks live prices of your items, price gaps, flips and your own auctions.")
+    .. "At the AH, FLAG also checks live prices of your items, price gaps, flips and your own auctions.")
 
 local closeBtn = UI.Button(frame, "x", 26, 26, "ghost", function() frame:Hide() end)
 closeBtn:SetPoint("TOPRIGHT", -PAD, -16)
@@ -854,7 +858,7 @@ do
     -- The Post button never moves, so you can click it over and over.
     local postBtn = UI.Button(footer, "Post Next Item", 230, 48, "primary", function() ns.PostNext() end)
     postBtn:SetPoint("BOTTOMRIGHT", -PAD, 8)   -- leaves room for the "All items" switch above
-    postBtn.tooltip = "Posts the highlighted item. One click = one auction (Blizzard rule).\nTip: bind a key in Options > Keybindings > AddOns > Bagwise."
+    postBtn.tooltip = "Posts the highlighted item. One click = one auction (Blizzard rule).\nTip: bind a key in Options > Keybindings > AddOns > FLAG."
     local skipBtn = UI.Button(footer, "Skip", 80, 48, "ghost", function() ns.SkipNext() end)
     skipBtn:SetPoint("RIGHT", postBtn, "LEFT", -8, 0)
     skipBtn.tooltip = "Hide this item from the queue for this session."
@@ -1512,7 +1516,7 @@ do
         { "showBadges",       "Bag & bank badges",      "Green = post, star = rising, red X = vendor, purple = DE, arrow = upgrade." },
         { "showTooltip",      "Tooltip details",        "Vendor, AH value, profit, trend and upgrade lines on tooltips." },
         { "bagsFullHelper",   "Bags-full helper",       "Skull on your least valuable item when bags are almost full." },
-        { "replaceXPBar",     "Bagwise XP bar",         "Replace Blizzard's XP bar (quest XP, rested, time to level).",
+        { "replaceXPBar",     "FLAG XP bar",         "Replace Blizzard's XP bar (quest XP, rested, time to level).",
           function() if ns.ApplyXPBar then ns.ApplyXPBar() end end },
     })
     ToggleCard("Helpers", 2, 196, {
@@ -1528,7 +1532,7 @@ do
     -- Hourly prices + your auction house
     local hourlyBtn = UI.Button(page, "Hourly prices & auction house", colW, 28, "primary", function() UI.ShowHourlyWindow() end)
     hourlyBtn:SetPoint("TOPLEFT", PAD, -PAD - 452)
-    hourlyBtn.tooltip = "Which auction house Bagwise uses for you, and how to get new prices every hour."
+    hourlyBtn.tooltip = "Which auction house FLAG uses for you, and how to get new prices every hour."
 
     local reset = UI.Button(page, "Reset Session Skips", colW, 28, "ghost", function() ns.ResetSkips() end)
     reset:SetPoint("TOPLEFT", PAD + colW + PAD, -PAD - 452)
@@ -1548,7 +1552,7 @@ end
 --  WoW addons can't download anything, so a tiny helper on your PC does it.
 -- =====================================================================
 do
-    local win = CreateFrame("Frame", "BagwiseHourlyWindow", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    local win = CreateFrame("Frame", "FLAGHourlyWindow", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     win:SetSize(640, 470)
     win:SetPoint("CENTER")
     win:SetFrameStrata("DIALOG")
@@ -1559,7 +1563,7 @@ do
     win:SetScript("OnDragStop", win.StopMovingOrSizing)
     UI.Skin(win, T.panel, T.accent)
     win:Hide()
-    tinsert(UISpecialFrames, "BagwiseHourlyWindow")   -- Esc closes it
+    tinsert(UISpecialFrames, "FLAGHourlyWindow")   -- Esc closes it
 
     local title = UI.Text(win, FS.big - 4, T.accent)
     title:SetPoint("TOPLEFT", 16, -14)
@@ -1575,11 +1579,11 @@ do
     body:SetPoint("RIGHT", -16, 0)
     body:SetJustifyH("LEFT")
     body:SetWordWrap(true)
-    body:SetText("WoW addons can't download anything, so Bagwise ships with daily prices for every auction house. "
+    body:SetText("WoW addons can't download anything, so FLAG ships with daily prices for every auction house. "
         .. "For NEW prices every hour, set up the tiny helper once (2 minutes):\n\n"
         .. "|cffffc8401.|r Press |cffffffffCtrl+C|r (the link below is already selected).\n"
         .. "|cffffc8402.|r In your web browser, click the address bar, press |cffffffffCtrl+V|r and |cffffffffEnter|r.\n"
-        .. "     The file |cffffffffBagwise-HourlyPrices.zip|r downloads straight away - no website opens.\n"
+        .. "     The file |cffffffffFLAG-HourlyPrices.zip|r downloads straight away - no website opens.\n"
         .. "|cffffc8403.|r Open your |cffffffffDownloads|r folder, right-click the zip > |cffffffffExtract All|r.\n"
         .. "|cffffc8404.|r Double-click |cffffffffinstall.cmd|r. If Windows warns you, click |cffffffffMore info > Run anyway|r.\n"
         .. "     A black window finds WoW, downloads prices and says |cffffffffDone!|r - press any key to close it.\n"
@@ -1622,7 +1626,7 @@ do
         local house = ns.HouseStatusText and ns.HouseStatusText() or "unknown"
         local hourly = ns.HourlyPricesOn and ns.HourlyPricesOn()
         status:SetText(format("Your auction house: |cffffc840%s|r\nHourly prices: %s", house,
-            hourly and "|cff4cd964on|r" or "|cffaaaaaaoff (daily prices from the last Bagwise update)|r"))
+            hourly and "|cff4cd964on|r" or "|cffaaaaaaoff (daily prices from the last FLAG update)|r"))
         ResetText()
         local h = ns.CurrentHouse and ns.CurrentHouse()
         houseBtn:SetLabel(h and h.status == "manual" and ("House " .. h.id .. " (by hand)") or "Change auction house")

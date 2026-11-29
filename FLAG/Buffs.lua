@@ -1,5 +1,5 @@
 -- =====================================================================
---  Bagwise - Buffs.lua
+--  FLAG - Buffs.lua
 --  Missing-buff reminder for your class's own self-buffs.
 --
 --  A small row of icons shows each self-buff you know but don't have (or
@@ -176,7 +176,7 @@ for i = 1, MAX_ICONS do
         GameTooltip:SetText(self.info.name, 1, 0.82, 0.25)
         GameTooltip:AddLine(self.info.why, 0.9, 0.9, 0.9, true)
         GameTooltip:AddLine(self.info.cast and "Click to cast it on yourself." or "Apply it yourself (can't be clicked).", 0.5, 0.85, 0.5)
-        GameTooltip:AddLine("Shift-drag to move. Turn off in Bagwise > Settings.", 0.6, 0.6, 0.6)
+        GameTooltip:AddLine("Shift-drag to move. Turn off in FLAG > Settings.", 0.6, 0.6, 0.6)
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)

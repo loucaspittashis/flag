@@ -1,5 +1,5 @@
 -- =====================================================================
---  Bagwise - Core.lua
+--  FLAG - Core.lua
 --  Pricing math, bag/bank scanner, saved settings, posting & vendoring,
 --  and the /fgr slash command.
 --
@@ -57,7 +57,7 @@ function ns.Fire(event, ...)
 end
 
 function ns.Print(msg)
-    print("|cffffc840Bagwise:|r " .. tostring(msg))
+    print("|cffffc840FLAG:|r " .. tostring(msg))
 end
 
 -- ---------------------------------------------------------------------
@@ -1159,7 +1159,7 @@ end
 -- ---------------------------------------------------------------------
 --  Key binding labels (the bindings themselves are in Bindings.xml)
 -- ---------------------------------------------------------------------
-BINDING_HEADER_FOREVERGOLDROUTER = "Bagwise"
+BINDING_HEADER_FOREVERGOLDROUTER = "FLAG"
 BINDING_NAME_FGR_POST_NEXT = "Post next item"
 BINDING_NAME_FGR_SKIP = "Skip next item"
 BINDING_NAME_FGR_TOGGLE = "Open / close window"
@@ -1169,7 +1169,8 @@ BINDING_NAME_FGR_TOGGLE = "Open / close window"
 -- ---------------------------------------------------------------------
 SLASH_FOREVERGOLDROUTER1 = "/fgr"
 SLASH_FOREVERGOLDROUTER2 = "/goldrouter"
-SLASH_FOREVERGOLDROUTER3 = "/bagwise"
+SLASH_FOREVERGOLDROUTER3 = "/flag"
+SLASH_FOREVERGOLDROUTER4 = "/bagwise"
 SlashCmdList.FOREVERGOLDROUTER = function(input)
     local cmd, arg = strsplit(" ", strtrim(input or ""):lower(), 2)
     if cmd == "" then

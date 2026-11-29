@@ -1,5 +1,5 @@
 -- =====================================================================
---  Bagwise - Upgrades.lua
+--  FLAG - Upgrades.lua
 --  Is this item an upgrade for you?
 --
 --  Each item gets a score: its stats x your class's stat weights
@@ -43,7 +43,7 @@ local TREE_NAMES = {
 
 -- Your spec = the talent tree with the most points. Different game versions
 -- report talents differently, so several ways are tried; the details are kept
--- for "/bagwise spec".
+-- for "/flag spec".
 local specCache
 ns.specDebug = {}
 

@@ -1,9 +1,9 @@
 -- =====================================================================
---  Bagwise - House.lua
+--  FLAG - House.lua
 --  Which WoW: Forever auction house is yours?
 --
 --  Blizzard has 5 Alliance and 5 Horde auction houses per region (each with
---  its own Blackwater house) and no list of which realm uses which. Bagwise
+--  its own Blackwater house) and no list of which realm uses which. FLAG
 --  works it out like a detective:
 --    1. your faction leaves 5 candidates
 --    2. a built-in realm list, when your realm is already known
@@ -23,10 +23,10 @@ local KNOWN_REALMS = {
     ["eu:Shaw:Horde"] = 113,          -- confirmed in game (23 matching listings)
 }
 local CONFIRM_EXACT = 3      -- exact listing matches needed to confirm
-local GITHUB_DATA = "https://raw.githubusercontent.com/loucaspittashis/bagwise/data/"
+local GITHUB_DATA = "https://raw.githubusercontent.com/loucaspittashis/flag/data/"
 
 local fullData = ForeverGoldRouter_MarketData   -- MarketTrends.lua (one house, full detail)
-local bundle = BagwiseHouses                     -- Houses.lua (all houses, small)
+local bundle = FLAGHouses                     -- Houses.lua (all houses, small)
 
 local function Region()
     local id = GetCurrentRegion and GetCurrentRegion()
@@ -215,7 +215,7 @@ local function Detect()
             ns.Print(msg)
             -- also in the middle of the screen (chat is easy to miss at the AH)
             if UIErrorsFrame and UIErrorsFrame.AddMessage then
-                UIErrorsFrame:AddMessage("Bagwise: " .. msg, 1, 0.82, 0.25)
+                UIErrorsFrame:AddMessage("FLAG: " .. msg, 1, 0.82, 0.25)
             end
             ns.Scan()
             ns.Fire("HOUSE_CHANGED")
@@ -261,7 +261,7 @@ function ns.HourlyPricesOn()
     return fullData ~= nil and h ~= nil and fullData.house == h.id and (time() - (fullData.dataTime or 0)) < 3 * 3600
 end
 -- direct download of the newest helper (no page, no choosing between files)
-ns.HourlyPricesURL = "https://github.com/loucaspittashis/bagwise/releases/latest/download/Bagwise-HourlyPrices.zip"
+ns.HourlyPricesURL = "https://github.com/loucaspittashis/flag/releases/latest/download/FLAG-HourlyPrices.zip"
 ns.HouseDataURL = function()
     local h = ns.CurrentHouse()
     return h and (GITHUB_DATA .. Region() .. "/" .. h.id .. ".lua") or GITHUB_DATA

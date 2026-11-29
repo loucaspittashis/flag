@@ -1,5 +1,5 @@
 -- =====================================================================
---  Bagwise - LivePrices.lua
+--  FLAG - LivePrices.lua
 --  Live prices for the Post Queue.
 --
 --  When you open the Auction House, the addon searches the AH for each

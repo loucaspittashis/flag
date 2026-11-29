@@ -1,11 +1,11 @@
-# Bagwise
+# FLAG
 
 *(formerly "Forever Gold Router". The saved-data variable keeps its old name `ForeverGoldRouterDB`, so existing settings carry over.)*
 
 ## Getting prices for your realm (no Python needed)
 
 A GitHub Action syncs **every WoW: Forever auction house** (EU + US) every hour and publishes the files on the
-[`data` branch](../../tree/data): `<region>/<house>.lua`. Copy the file for your house into `AddOns/Bagwise/` as
+[`data` branch](../../tree/data): `<region>/<house>.lua`. Copy the file for your house into `AddOns/FLAG/` as
 `MarketTrends.lua` and `/reload`. The header shows the faction the file is for and warns if it doesn't match your character.
 (Run `python sync_trends.py --list-houses` to see house numbers: Alliance and Horde houses come in groups with their Blackwater house.)
 
@@ -23,7 +23,7 @@ A GitHub Action syncs **every WoW: Forever auction house** (EU + US) every hour 
 | My Gold | Gold per hour, gold waiting in mail, your auctions (undercut/sold/expired) | auctions undercut |
 | Settings | Every option, grouped: Pricing, Auctions, Selling, Display, Helpers | - |
 
-Commands: `/bagwise` or `/fgr` (`post`, `vendor`, `market`, `farm`, `prof`, `gear`, `xp`, `alerts`, `gold`, `settings`).
+Commands: `/flag` or `/fgr` (`post`, `vendor`, `market`, `farm`, `prof`, `gear`, `xp`, `alerts`, `gold`, `settings`).
 
 A light World of Warcraft: Forever addon (`Interface: 16001`) that answers one question for every item in your bags and bank: **should this go to the Auction House or to a vendor?**
 
@@ -60,7 +60,7 @@ A light World of Warcraft: Forever addon (`Interface: 16001`) that answers one q
 - **Tooltips:** vendor value, net AH value after the cut, how much more the AH earns in gold **and** %, 24h trend and sales speed
 - **Smart pricing:** fast sellers are posted 10% above market and slow sellers 5% below; change these numbers in `Config.lua` or turn it off in Settings
 - **Price buttons:** −5% / −1% / +1% / +5% / Reset on the next item before you post it
-- **Keybinding:** Esc → Options → Keybindings → AddOns → Bagwise → "Post next item". One key press posts one auction.
+- **Keybinding:** Esc → Options → Keybindings → AddOns → FLAG → "Post next item". One key press posts one auction.
 
 ## Why it's light
 
@@ -75,19 +75,19 @@ Opening the AH sends no search queries and adds no lag.
 
 | File | What it does | Edit it? |
 |---|---|---|
-| `Bagwise/Config.lua` | **All settings: rules, colors, sizes, fonts, badge icons** | Yes, start here |
-| `Bagwise/Core.lua` | Pricing math, bag scanner, posting, vendoring, `/fgr` | When changing logic |
-| `Bagwise/UI.lua` | The window and its 4 tabs | When changing layout |
-| `Bagwise/Overlays.lua` | Bag/bank badges and tooltip lines | Rarely |
-| `Bagwise/MarketTrends.lua` | Price data (generated) | No, `sync_trends.py` overwrites it |
+| `FLAG/Config.lua` | **All settings: rules, colors, sizes, fonts, badge icons** | Yes, start here |
+| `FLAG/Core.lua` | Pricing math, bag scanner, posting, vendoring, `/fgr` | When changing logic |
+| `FLAG/UI.lua` | The window and its 4 tabs | When changing layout |
+| `FLAG/Overlays.lua` | Bag/bank badges and tooltip lines | Rarely |
+| `FLAG/MarketTrends.lua` | Price data (generated) | No, `sync_trends.py` overwrites it |
 | `sync_trends.py` | Downloads AH data and writes `MarketTrends.lua` | Settings block at the top |
 | `market_insights.py` | Price gaps, crafting, farming, snipes, supply, best hour | Settings block at the top |
 | `sync_hourly.pyw` | Silent wrapper the hourly scheduled task runs | No |
 | `desktop_alerts.py` | Windows notifications for your price alerts | Rarely |
 | `build_farm_db.py` | Builds `sync_data/farm_db.json` (mobs, locations, drop rates) | Settings block at the top |
-| `Bagwise/Farming.lua` | Loot recorder + Farming tab | When changing the tab |
-| `Bagwise/Alerts.lua` | Price alerts + Alerts tab | When changing the tab |
-| `Bagwise/MyGold.lua` | Session tracker, auction history, Open all AH mail, My Gold tab | When changing the tab |
+| `FLAG/Farming.lua` | Loot recorder + Farming tab | When changing the tab |
+| `FLAG/Alerts.lua` | Price alerts + Alerts tab | When changing the tab |
+| `FLAG/MyGold.lua` | Session tracker, auction history, Open all AH mail, My Gold tab | When changing the tab |
 | `build_gather_db.py` | Builds `sync_data/gather_db.json` (mining/herb nodes, skinning) | Settings block at the top |
 | `build_disenchant_db.py` | Builds `sync_data/disenchant_db.json` | Rarely |
 
@@ -104,7 +104,7 @@ python build_farm_db.py
 
 ## Install the addon
 
-1. Copy the `Bagwise` folder into
+1. Copy the `FLAG` folder into
    `World of Warcraft\_forever_\Interface\AddOns\`.
    The game folder name may differ; it's the one containing your WoW: Forever `Interface` folder.
 2. Start the game and type `/fgr`.
@@ -176,11 +176,11 @@ Blizzard hasn't published documentation for the WoW: Forever API yet. The script
 - Market data comes from Blizzard's **official public API**.
 
 ## Package for CurseForge
-Zip **only the addon folder**. The zip must contain `Bagwise/` at its root, and the Python script and history files must stay out.
+Zip **only the addon folder**. The zip must contain `FLAG/` at its root, and the Python script and history files must stay out.
 
 PowerShell:
 ```powershell
-Compress-Archive -Path Bagwise -DestinationPath Bagwise-1.0.0.zip -Force
+Compress-Archive -Path FLAG -DestinationPath FLAG-1.0.0.zip -Force
 ```
 
 ## Limitations

@@ -1,6 +1,6 @@
-# Build and publish a Bagwise release when you push a version tag:
+# Build and publish a FLAG release when you push a version tag:
 #   git tag v1.0.0 && git push origin v1.0.0
-# Always: attaches Bagwise-<version>.zip to a GitHub Release.
+# Always: attaches FLAG-<version>.zip to a GitHub Release.
 # CurseForge (optional): add these in Settings > Secrets and variables > Actions
 #   secret   CF_API_KEY          - CurseForge API token
 #   variable CF_PROJECT_ID       - your CurseForge project ID
@@ -32,29 +32,29 @@ jobs:
         run: |
           git clone --depth 1 --branch data "https://github.com/${{ github.repository }}.git" pricedata \
             || { echo "::warning::No data branch yet - releasing without bundled prices"; mkdir -p pricedata; }
-          python build_houses_bundle.py pricedata Bagwise/Houses.lua
+          python build_houses_bundle.py pricedata FLAG/Houses.lua
 
       - name: Build the zip
         id: build
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           [ "$GITHUB_REF_TYPE" = "tag" ] || VERSION="dev-${GITHUB_SHA::7}"
-          mkdir -p dist/Bagwise
-          cp Bagwise/*.lua Bagwise/*.toc Bagwise/*.xml dist/Bagwise/
+          mkdir -p dist/FLAG
+          cp FLAG/*.lua FLAG/*.toc FLAG/*.xml dist/FLAG/
           # version from the tag
-          sed -i "s/^## Version:.*/## Version: ${VERSION}/" dist/Bagwise/Bagwise.toc
+          sed -i "s/^## Version:.*/## Version: ${VERSION}/" dist/FLAG/FLAG.toc
           # Base data file: one full house file (farming spots, disenchant tables,
           # recipes + full prices for that house). Other houses use Houses.lua + this.
-          if [ -f pricedata/eu/113.lua ]; then cp pricedata/eu/113.lua dist/Bagwise/MarketTrends.lua
-          else printf '%s\n' "-- Bagwise price data (MarketTrends.lua) - none bundled in this build." > dist/Bagwise/MarketTrends.lua; fi
-          cp LICENSE dist/Bagwise/LICENSE.txt
-          (cd dist && zip -qr "Bagwise-${VERSION}.zip" Bagwise)
+          if [ -f pricedata/eu/113.lua ]; then cp pricedata/eu/113.lua dist/FLAG/MarketTrends.lua
+          else printf '%s\n' "-- FLAG price data (MarketTrends.lua) - none bundled in this build." > dist/FLAG/MarketTrends.lua; fi
+          cp LICENSE dist/FLAG/LICENSE.txt
+          (cd dist && zip -qr "FLAG-${VERSION}.zip" FLAG)
           # the optional hourly helper ships as its own zip (never inside the addon)
-          mkdir -p dist/Bagwise-HourlyPrices
-          cp hourly-helper/* dist/Bagwise-HourlyPrices/
-          (cd dist && zip -qr "Bagwise-HourlyPrices.zip" Bagwise-HourlyPrices)
+          mkdir -p dist/FLAG-HourlyPrices
+          cp hourly-helper/* dist/FLAG-HourlyPrices/
+          (cd dist && zip -qr "FLAG-HourlyPrices.zip" FLAG-HourlyPrices)
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "zip=dist/Bagwise-${VERSION}.zip" >> "$GITHUB_OUTPUT"
+          echo "zip=dist/FLAG-${VERSION}.zip" >> "$GITHUB_OUTPUT"
 
       - name: GitHub Release
         if: github.ref_type == 'tag'
@@ -63,13 +63,13 @@ jobs:
         run: |
           # "Which file do I need?" guide on top of every release
           sed "s/VERSION/${{ steps.build.outputs.version }}/g" .github/release-notes.md > notes.md
-          gh release create "${GITHUB_REF_NAME}" "${{ steps.build.outputs.zip }}" dist/Bagwise-HourlyPrices.zip \
-            --title "Bagwise ${{ steps.build.outputs.version }}" --notes-file notes.md --generate-notes
+          gh release create "${GITHUB_REF_NAME}" "${{ steps.build.outputs.zip }}" dist/FLAG-HourlyPrices.zip \
+            --title "FLAG ${{ steps.build.outputs.version }}" --notes-file notes.md --generate-notes
 
       - name: Upload to CurseForge
         if: github.ref_type == 'tag' && env.CF_API_KEY != '' && vars.CF_PROJECT_ID != ''
         run: |
-          META=$(printf '{"changelog":"Bagwise %s - see GitHub release notes.","changelogType":"text","releaseType":"release","gameVersions":[%s]}' \
+          META=$(printf '{"changelog":"FLAG %s - see GitHub release notes.","changelogType":"text","releaseType":"release","gameVersions":[%s]}' \
             "${{ steps.build.outputs.version }}" "${{ vars.CF_GAME_VERSION_ID }}")
           curl -sf -H "X-Api-Token: ${CF_API_KEY}" \
             --form-string "metadata=${META}" \

@@ -1,5 +1,5 @@
 -- =====================================================================
---  Bagwise - Farming.lua
+--  FLAG - Farming.lua
 --  1) Loot recorder: quietly remembers what YOU loot from each mob
 --     (kills, coins, items) so drop rates become your real numbers.
 --  2) Gold-per-kill math for farming spots.

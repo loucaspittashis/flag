@@ -1,5 +1,5 @@
 -- =====================================================================
---  Bagwise - XP.lua
+--  FLAG - XP.lua
 --  1) XP tracking: XP per hour, time/kills to level, XP waiting in
 --     completed quests, rested XP, time this session / at this level,
 --     and how long each level took.
@@ -341,7 +341,7 @@ highlight:EnableMouse(false)
 local hlLabel = highlight:CreateFontString(nil, "OVERLAY")
 hlLabel:SetFont(C.font, C.fontSize.small + 1, "OUTLINE")
 hlLabel:SetPoint("BOTTOM", highlight, "TOP", 0, 2)
-hlLabel:SetText("Bagwise XP bar  -  drag to move, drag the corner to resize")
+hlLabel:SetText("FLAG XP bar  -  drag to move, drag the corner to resize")
 highlight:Hide()
 
 function ns.SetXPEditMode(on)

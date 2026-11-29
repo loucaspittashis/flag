@@ -1,5 +1,5 @@
 -- =====================================================================
---  Bagwise - Alerts.lua
+--  FLAG - Alerts.lua
 --  Price alerts: "tell me when Black Lotus goes below 8g".
 --  - In game: checked every time new market data loads (/reload or login).
 --    A triggered alert shows a big on-screen message + sound + chat line.

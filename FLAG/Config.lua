@@ -1,5 +1,5 @@
 -- =====================================================================
---  Bagwise - Config.lua
+--  FLAG - Config.lua
 --  EVERYTHING you might want to tweak lives in this one file:
 --  rules, colors, sizes, fonts and texts. Change a value, /reload, done.
 -- =====================================================================
@@ -28,7 +28,7 @@ ns.Config = {
         useSellChance    = true,  -- vendor items that rarely sell (expected loss from deposits)
         buffReminder     = true,
         checkUpgrades    = true,  -- green arrow on gear that's better than what you wear (never sold)  -- icons for your class's missing self-buffs (click to cast)
-        replaceXPBar     = true,  -- show the Bagwise XP bar instead of Blizzard's
+        replaceXPBar     = true,  -- show the FLAG XP bar instead of Blizzard's
         priceMode        = "smart", -- all items: "smart", "match" (cheapest) or "undercut" (1c below)
         minPostValue     = 200,     -- don't suggest posting a stack worth less than this (copper; 200 = 2s)
         liveCheck        = true,    -- search the AH for live prices of your Post queue (/fgr live off)

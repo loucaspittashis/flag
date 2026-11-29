@@ -1,5 +1,5 @@
 -- =====================================================================
---  Bagwise - Minimap.lua
+--  FLAG - Minimap.lua
 --  A round button on the minimap edge:
 --    Left-click   open / close the window
 --    Right-click  open Settings
@@ -63,7 +63,7 @@ end)
 
 btn:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-    GameTooltip:SetText("|cffffc840Bag|rwise")
+    GameTooltip:SetText("|cffffc840FLAG|r")
     local t = ns.totals or {}
     GameTooltip:AddDoubleLine("Items to post", tostring(t.postCount or 0), 0.8, 0.8, 0.8, 1, 1, 1)
     GameTooltip:AddDoubleLine("Vendor payout", ns.Money(t.vendorTotal or 0, true), 0.8, 0.8, 0.8, 1, 1, 1)

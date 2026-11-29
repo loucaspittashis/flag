@@ -1,5 +1,5 @@
-"""Draw the Bagwise logo (original artwork): a gold coin bag with a green
-"up" arrow on a dark rounded tile. Output: branding/bagwise-logo.png (400x400)."""
+"""Draw the FLAG logo (original artwork): a gold coin bag with a green
+"up" arrow on a dark rounded tile. Output: branding/flag-logo.png (400x400)."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 

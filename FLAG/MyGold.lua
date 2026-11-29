@@ -1,5 +1,5 @@
 -- =====================================================================
---  Bagwise - MyGold.lua
+--  FLAG - MyGold.lua
 --  1) Session tracker: gold looted, vendored, from the AH (mail), spent,
 --     value of items looted, and gold per hour.
 --  2) Auction history: what you posted, what sold (and for how much),

@@ -1,5 +1,5 @@
 -- =====================================================================
---  Bagwise - Professions.lua
+--  FLAG - Professions.lua
 --  "Professions" tab: the cheapest way to level your crafting professions
 --  to 300 at YOUR Auction House prices.
 --    * reads your professions and skill
