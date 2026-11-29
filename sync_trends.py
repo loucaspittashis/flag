@@ -68,6 +68,16 @@ COMMODITIES_PATH = "/data/wow/ruleset/{ruleset}/auctions/{house}/commodities"
 ITEM_PATH = "/data/wow/item/{item_id}"
 
 OUTPUT_LUA = HERE / "Bagwise" / "MarketTrends.lua"
+
+# House detection in the addon: busy materials every house lists. Their exact
+# listings (price + quantity) are a fingerprint of one auction house.
+FINGERPRINT_ITEMS = [2589, 2592, 4306, 4338, 14047,        # cloth
+                     2447, 765, 785, 2449, 2450, 3820,     # herbs
+                     2770, 2771, 2772, 10620, 2840,         # ores, copper bar
+                     2318, 2319, 4234, 4304, 8170,          # leather
+                     10940, 11083, 11137]                   # enchanting dust
+FINGERPRINT_ROWS = 15          # cheapest price levels per item
+SLIM_PRICES = 2500             # most-traded items whose price ships inside the addon
 # Your installed addon - the script also writes here so /reload picks it up.
 # Set to None to skip.
 GAME_ADDON_DIR = Path(os.environ.get("BAGWISE_GAME_DIR",
@@ -434,6 +444,26 @@ def _lua_list(name, rows, fields):
     return out
 
 
+def write_slim(path, house, data_time, listings, items):
+    """Small per-house sheet that ships inside the addon: exact cheapest listings
+    of the fingerprint items (to recognise the house) + prices of the most
+    traded items (so the addon works before the hourly helper is installed)."""
+    fp = {}
+    for item_id in FINGERPRINT_ITEMS:
+        rows = {}
+        for price, qty, _, _ in listings.get(item_id, []):
+            rows[int(price)] = rows.get(int(price), 0) + int(qty)   # the game groups listings by price
+        if rows:
+            fp[item_id] = sorted(rows.items())[:FINGERPRINT_ROWS]
+    busiest = sorted(items.items(), key=lambda kv: (kv[1].get("sold") or 0, kv[1]["qty"]), reverse=True)[:SLIM_PRICES]
+    slim = {"house": int(house), "faction": FACTION_OF.get(int(house), "Horde"),
+            "neutral": int(NEUTRAL_HOUSE_FOR.get(int(house), 0)), "time": int(data_time),
+            "fp": {str(k): v for k, v in fp.items()},
+            "prices": {str(k): [int(v["price"]), int(round(v.get("sold") or -1))] for k, v in busiest}}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(slim, separators=(",", ":")), encoding="utf-8")
+
+
 def snapshot_time(api, ruleset, house):
     """When Blizzard last updated this auction house (epoch seconds), read from
     the response headers only - the body is not downloaded."""
@@ -616,6 +646,8 @@ def main():
                    help="sync every Alliance and Horde house of --region into DIR/<region>/<house>.lua (for the GitHub Action)")
     p.add_argument("--no-game-copy", action="store_true", help="don't write into the game's AddOns folder")
     p.add_argument("--faction", choices=["Alliance", "Horde"], help="faction of --house (normally known)")
+    p.add_argument("--slim-out", help="also write the small per-house sheet (JSON) for the addon bundle")
+    p.add_argument("--only", help="with --all-houses: comma-separated house ids to sync (default: all)")
     args = p.parse_args()
     if args.faction and args.house:
         FACTION_OF[int(args.house)] = args.faction
@@ -648,6 +680,9 @@ def main():
                     neutral_for[hid] = groups["Blackwater"][n]
         found = {i: f for i, f in found.items() if f != "Blackwater"}
         houses = sorted(found) or sorted(FACTION_OF)
+        if args.only:
+            wanted = {int(x) for x in args.only.split(",")}
+            houses = [h for h in houses if h in wanted]
         FACTION_OF.update(found)
         NEUTRAL_HOUSE_FOR.update(neutral_for)
         print(f"{args.region}: {len(houses)} faction auction houses: {houses}")
@@ -659,7 +694,8 @@ def main():
             out.parent.mkdir(parents=True, exist_ok=True)
             cmd = [sys.executable, str(Path(__file__).resolve()), "--region", args.region,
                    "--ruleset", str(args.ruleset), "--house", str(house), "--out", str(out), "--no-game-copy",
-                   "--faction", FACTION_OF.get(house, "Horde")]
+                   "--faction", FACTION_OF.get(house, "Horde"),
+                   "--slim-out", str(out.with_suffix(".slim.json"))]
             if NEUTRAL_HOUSE_FOR.get(house):
                 cmd += ["--neutral-house", str(NEUTRAL_HOUSE_FOR[house])]
             if args.force:
@@ -835,6 +871,8 @@ def main():
         print(f"  {key}: {len(extras.get(key, []))}")
 
     write_lua(Path(args.out), args.region, args.ruleset, args.house, now, items, flips[:MAX_FLIPS], cache, extras)
+    if args.slim_out:
+        write_slim(Path(args.slim_out), args.house, data_time or now, listings, items)
     if GAME_ADDON_DIR and GAME_ADDON_DIR.is_dir() and not args.no_game_copy:
         game_file = GAME_ADDON_DIR / "MarketTrends.lua"
         try:

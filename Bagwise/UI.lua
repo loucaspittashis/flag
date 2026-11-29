@@ -617,7 +617,10 @@ local function DataAgeText()
     if hours < 1 then age = floor(hours * 60) .. " min ago"
     elseif hours < 48 then age = floor(hours) .. "h ago"
     else age = floor(hours / 24) .. " days ago" end
-    local text = format("AH prices from %s  -  %s %s", age, string.upper(d.region or "?"), d.faction or "")
+    local house = ns.HouseStatusText and ns.HouseStatusText()
+    local text = format("AH prices from %s  -  %s %s", age, string.upper(d.region or "?"),
+        house or (d.faction or ""))
+    if d.source == "bundle" then text = text .. "  -  daily prices (get hourly: Settings)" end
     local mine = UnitFactionGroup and UnitFactionGroup("player")
     if d.faction and mine and (mine == "Alliance" or mine == "Horde") and mine ~= d.faction then
         return ns.ColorText(format("These prices are for the %s AH - you're %s. Get the %s file for your realm.", d.faction, mine, mine), T.negative)
@@ -1458,6 +1461,11 @@ do
         { "addSkinning",      "Add skinning value",     "Farming: include leather/hides in gold per kill." },
     })
 
+    -- Hourly prices + your auction house
+    local hourlyBtn = UI.Button(page, "Hourly prices & auction house", colW, 28, "primary", function() UI.ShowHourlyWindow() end)
+    hourlyBtn:SetPoint("TOPLEFT", PAD, -PAD - 452)
+    hourlyBtn.tooltip = "Which auction house Bagwise uses for you, and how to get new prices every hour."
+
     local reset = UI.Button(page, "Reset Session Skips", colW, 28, "ghost", function() ns.ResetSkips() end)
     reset:SetPoint("TOPLEFT", PAD + colW + PAD, -PAD - 452)
     reset.tooltip = "Brings back items you skipped or already posted this session."
@@ -1469,6 +1477,89 @@ do
         widgets.undercut:Refresh()
         for _, tg in ipairs(widgets.toggles) do tg:Refresh() end
     end
+end
+
+-- =====================================================================
+--  Hourly prices window
+--  WoW addons can't download anything, so a tiny helper on your PC does it.
+-- =====================================================================
+do
+    local win = CreateFrame("Frame", "BagwiseHourlyWindow", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    win:SetSize(520, 330)
+    win:SetPoint("CENTER")
+    win:SetFrameStrata("DIALOG")
+    win:EnableMouse(true)
+    win:SetMovable(true)
+    win:RegisterForDrag("LeftButton")
+    win:SetScript("OnDragStart", win.StartMoving)
+    win:SetScript("OnDragStop", win.StopMovingOrSizing)
+    UI.Skin(win, T.panel, T.accent)
+    win:Hide()
+    tinsert(UISpecialFrames, "BagwiseHourlyWindow")   -- Esc closes it
+
+    local title = UI.Text(win, FS.big - 4, T.accent)
+    title:SetPoint("TOPLEFT", 16, -14)
+    title:SetText("Hourly prices")
+
+    local status = UI.Text(win, FS.normal, T.text)
+    status:SetPoint("TOPLEFT", 16, -44)
+    status:SetPoint("RIGHT", -16, 0)
+    status:SetJustifyH("LEFT")
+
+    local body = UI.Text(win, FS.normal, T.muted)
+    body:SetPoint("TOPLEFT", 16, -96)
+    body:SetPoint("RIGHT", -16, 0)
+    body:SetJustifyH("LEFT")
+    body:SetWordWrap(true)
+    body:SetText("WoW addons can't download anything, so Bagwise ships with daily prices for every auction house. "
+        .. "For NEW prices every hour, run the tiny helper once on your PC:\n"
+        .. "1. Copy the link below (Ctrl+C) and open it in your browser.\n"
+        .. "2. Download Bagwise-HourlyPrices.zip, unzip it, run install.cmd.\n"
+        .. "3. Done - in game, /reload (or log in) loads the newest prices.\n"
+        .. "It only downloads one public price file; uninstall.cmd removes it.")
+
+    local box = CreateFrame("EditBox", nil, win, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    box:SetSize(488, 26)
+    box:SetPoint("BOTTOMLEFT", 16, 56)
+    box:SetFontObject(ChatFontNormal)
+    box:SetAutoFocus(false)
+    box:SetTextInsets(8, 8, 0, 0)
+    UI.Skin(box, T.background, T.border)
+    local function ResetText() box:SetText(ns.HourlyPricesURL or ""); box:HighlightText() end
+    box:SetScript("OnTextChanged", function(self, user) if user then ResetText() end end)   -- read-only
+    box:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+    box:SetScript("OnEscapePressed", function(self) self:ClearFocus(); win:Hide() end)
+
+    local houseBtn = UI.Button(win, "Change auction house", 200, 28, "ghost", function()
+        -- Automatic -> each house of your faction -> Automatic ...
+        local list = ns.HouseCandidates and ns.HouseCandidates() or {}
+        local h = ns.CurrentHouse and ns.CurrentHouse()
+        local nextId
+        if not h or h.status ~= "manual" then nextId = list[1]
+        else
+            for i, id in ipairs(list) do if id == h.id then nextId = list[i + 1] end end
+        end
+        ns.SetHouseManual(nextId)   -- nil = back to automatic
+        win:Refresh()
+    end)
+    houseBtn:SetPoint("BOTTOMLEFT", 16, 16)
+    houseBtn.tooltip = "Normally automatic. Click to pick a house by hand (each click = next one); after the last one it goes back to Automatic."
+
+    local closeBtn = UI.Button(win, "Close", 100, 28, "ghost", function() win:Hide() end)
+    closeBtn:SetPoint("BOTTOMRIGHT", -16, 16)
+
+    function win:Refresh()
+        local house = ns.HouseStatusText and ns.HouseStatusText() or "unknown"
+        local hourly = ns.HourlyPricesOn and ns.HourlyPricesOn()
+        status:SetText(format("Your auction house: |cffffc840%s|r\nHourly prices: %s", house,
+            hourly and "|cff4cd964on|r" or "|cffaaaaaaoff (daily prices from the last Bagwise update)|r"))
+        ResetText()
+        local h = ns.CurrentHouse and ns.CurrentHouse()
+        houseBtn:SetLabel(h and h.status == "manual" and ("House " .. h.id .. " (by hand)") or "Change auction house")
+    end
+    win:SetScript("OnShow", function(self) self:Refresh(); box:SetFocus() end)
+    function UI.ShowHourlyWindow() win:Show() end
+    ns.On("HOUSE_CHANGED", function() if win:IsShown() then win:Refresh() end end)
 end
 
 -- =====================================================================

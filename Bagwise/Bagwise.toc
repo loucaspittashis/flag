@@ -7,7 +7,9 @@
 
 Config.lua
 MarketTrends.lua
+Houses.lua
 Core.lua
+House.lua
 LivePrices.lua
 Overlays.lua
 UI.lua

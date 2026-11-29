@@ -49,6 +49,7 @@ local function Finish()
     ns.liveStatus = nil
     ns.Scan()   -- re-price everything with the live prices
     ns.Fire("LIVE_STATUS")
+    ns.Fire("LIVE_DONE")   -- House.lua: which auction house is this?
     -- Tell you once per AH visit which of your auctions got undercut
     local cuts = ns.Undercuts and ns.Undercuts() or {}
     local new = {}
@@ -265,14 +266,19 @@ function ns.CheckLivePrices()
             end
         end
     end
-    -- 3) Flip deals (stackable items) on your own AH
+    -- 3) Which auction house is this? A few busy materials to compare (House.lua)
+    if ns.HouseNeedsCheck and ns.HouseNeedsCheck() then
+        local fpLimit = #queue + 8
+        for _, id in ipairs(ns.FingerprintItems(8)) do Add({ itemID = id }, fpLimit) end
+    end
+    -- 4) Flip deals (stackable items) on your own AH
     if not ns.neutralAH then
         local flipLimit = #queue + 8
         for _, f in ipairs((ns.MarketData and ns.MarketData().ahFlips) or {}) do
             if f.gear ~= 1 then Add({ itemID = f.itemID }, flipLimit) end
         end
     end
-    -- 4) Price-gap items: this AH's side of every gap is re-checked
+    -- 5) Price-gap items: this AH's side of every gap is re-checked
     local limit = #queue + GAP_MAX
     for _, g in ipairs((ns.MarketData and ns.MarketData().gaps) or {}) do
         Add({ itemID = g.itemID }, limit)

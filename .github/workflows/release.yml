@@ -23,6 +23,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Daily prices for every auction house ship inside the addon (Houses.lua)
+      - name: Bundle all houses' prices
+        run: |
+          git clone --depth 1 --branch data "https://github.com/${{ github.repository }}.git" pricedata \
+            || { echo "::warning::No data branch yet - releasing without bundled prices"; mkdir -p pricedata; }
+          python build_houses_bundle.py pricedata Bagwise/Houses.lua
+
       - name: Build the zip
         id: build
         run: |
@@ -32,11 +43,16 @@ jobs:
           cp Bagwise/*.lua Bagwise/*.toc Bagwise/*.xml dist/Bagwise/
           # version from the tag
           sed -i "s/^## Version:.*/## Version: ${VERSION}/" dist/Bagwise/Bagwise.toc
-          # prices are not shipped: players get their realm file from the hourly sync
-          printf '%s\n' "-- Bagwise price data goes here (MarketTrends.lua for your realm)." \
-            "-- Download it from the data branch of the Bagwise GitHub repository." > dist/Bagwise/MarketTrends.lua
+          # Base data file: one full house file (farming spots, disenchant tables,
+          # recipes + full prices for that house). Other houses use Houses.lua + this.
+          if [ -f pricedata/eu/113.lua ]; then cp pricedata/eu/113.lua dist/Bagwise/MarketTrends.lua
+          else printf '%s\n' "-- Bagwise price data (MarketTrends.lua) - none bundled in this build." > dist/Bagwise/MarketTrends.lua; fi
           cp LICENSE dist/Bagwise/LICENSE.txt
           (cd dist && zip -qr "Bagwise-${VERSION}.zip" Bagwise)
+          # the optional hourly helper ships as its own zip (never inside the addon)
+          mkdir -p dist/Bagwise-HourlyPrices
+          cp hourly-helper/* dist/Bagwise-HourlyPrices/
+          (cd dist && zip -qr "Bagwise-HourlyPrices.zip" Bagwise-HourlyPrices)
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "zip=dist/Bagwise-${VERSION}.zip" >> "$GITHUB_OUTPUT"
 
@@ -44,7 +60,7 @@ jobs:
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" "${{ steps.build.outputs.zip }}" --title "Bagwise ${{ steps.build.outputs.version }}" --generate-notes
+        run: gh release create "${GITHUB_REF_NAME}" "${{ steps.build.outputs.zip }}" dist/Bagwise-HourlyPrices.zip --title "Bagwise ${{ steps.build.outputs.version }}" --generate-notes
 
       - name: Upload to CurseForge
         if: github.ref_type == 'tag' && env.CF_API_KEY != '' && vars.CF_PROJECT_ID != ''
