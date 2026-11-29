@@ -556,6 +556,7 @@ function UI.SetWindowScale(scale)
         ns.db.position = { "TOPLEFT", "BOTTOMLEFT", left * old / scale, top * old / scale }
     end
     ns.db.windowScale = scale
+    if UI.FitToScreen then UI.FitToScreen() end
 end
 
 function UI.ResetWindow()
@@ -569,8 +570,24 @@ end
 -- Real resizing: width and height separately, never smaller than normal
 local MAX_W, MAX_H = 1600, 1150
 frame:SetResizable(true)
-if frame.SetResizeBounds then frame:SetResizeBounds(W, H, MAX_W, MAX_H)
-elseif frame.SetMinResize then frame:SetMinResize(W, H); frame:SetMaxResize(MAX_W, MAX_H) end
+
+-- Never bigger than the screen (at the window's scale): the resize corner
+-- must always stay reachable.
+local function ScreenMax()
+    local ui, own = UIParent:GetEffectiveScale(), frame:GetEffectiveScale()
+    if not ui or not own or own == 0 then return MAX_W, MAX_H end
+    local sw = (UIParent:GetWidth() or MAX_W) * ui / own - 20
+    local sh = (UIParent:GetHeight() or MAX_H) * ui / own - 20
+    return math.max(W * 0.6, math.min(MAX_W, sw)), math.max(H * 0.6, math.min(MAX_H, sh))
+end
+local function ApplyBounds()
+    local mw, mh = ScreenMax()
+    local minW, minH = math.min(W, mw), math.min(H, mh)
+    if frame.SetResizeBounds then frame:SetResizeBounds(minW, minH, mw, mh)
+    elseif frame.SetMinResize then frame:SetMinResize(minW, minH); frame:SetMaxResize(mw, mh) end
+    return mw, mh, minW, minH
+end
+ApplyBounds()
 
 -- Re-flow everything that depends on the window size
 local function Relayout()
@@ -590,10 +607,23 @@ frame:SetScript("OnSizeChanged", function()
 end)
 
 function UI.SetWindowSize(w, h)
-    w = math.max(W, math.min(MAX_W, w or W))
-    h = math.max(H, math.min(MAX_H, h or H))
+    local mw, mh, minW, minH = ApplyBounds()
+    w = math.max(minW, math.min(mw, w or W))
+    h = math.max(minH, math.min(mh, h or H))
     frame:SetSize(w, h)
     if ns.db then ns.db.windowSize = (w == W and h == H) and nil or { w, h } end
+end
+
+-- Shrink the window if it no longer fits (smaller screen, bigger scale...)
+function UI.FitToScreen()
+    UI.SetWindowSize(frame:GetWidth(), frame:GetHeight())
+    -- and pull it back inside the screen
+    local top, bottom = frame:GetTop(), frame:GetBottom()
+    if top and bottom and bottom < 0 then
+        local left = frame:GetLeft() or 0
+        frame:ClearAllPoints()
+        frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, frame:GetHeight() + 10)
+    end
 end
 
 local sizeGrip = CreateFrame("Button", nil, frame)
@@ -618,6 +648,7 @@ sizeGrip:SetScript("OnMouseDown", function()
     else
         -- drag: resize width and height (more rows, wider columns)
         scaling = false
+        ApplyBounds()
         frame:StartSizing("BOTTOMRIGHT")
     end
 end)
@@ -1784,7 +1815,9 @@ ns.On("READY", function()
         frame:ClearAllPoints()
         frame:SetPoint(p[1], UIParent, p[2], p[3], p[4])
     end
+    C_Timer.After(0.5, function() if UI.FitToScreen then UI.FitToScreen() end end)
 end)
+frame:HookScript("OnShow", function() if UI.FitToScreen then UI.FitToScreen() end end)
 
 ns.On("SCAN_DONE", UI.Refresh)
 ns.On("ITEM_INFO", UI.Refresh)
