@@ -37,8 +37,17 @@ local function Faction()
     local f = UnitFactionGroup and UnitFactionGroup("player")
     return (f == "Alliance" or f == "Horde") and f or nil
 end
+-- Realm name: some moments the game returns "" - try every way to get it
+local function Realm()
+    local r = GetRealmName and GetRealmName() or ""
+    if r == "" and GetNormalizedRealmName then r = GetNormalizedRealmName() or "" end
+    if r == "" and UnitFullName then r = select(2, UnitFullName("player")) or "" end
+    return r
+end
+ns.RealmName = Realm
+
 local function Key()
-    return format("%s:%s:%s", Region(), GetRealmName and GetRealmName() or "?", Faction() or "?")
+    return format("%s:%s:%s", Region(), Realm(), Faction() or "?")
 end
 
 -- Candidate houses for your region + faction (from the bundle)
@@ -59,6 +68,12 @@ function ns.CurrentHouse()
     local key = Key()
     local h = db.houses[key]
     if h then return h end
+    -- saved while the realm name was blank: move it to the right key
+    local blank = format("%s::%s", Region(), Faction() or "?")
+    if Realm() ~= "" and db.houses[blank] then
+        db.houses[key], db.houses[blank] = db.houses[blank], nil
+        return db.houses[key]
+    end
     -- first time on this realm/faction: known list, your own sync file, or a guess
     local known = KNOWN_REALMS[key]
     if known then
@@ -195,8 +210,13 @@ local function Detect()
         ns.db.houses[key] = { id = best.id, status = "confirmed", matches = best.exact, time = time() }
         RememberForHelper(ns.db.houses[key])
         if changed then
-            ns.Print(format("Your auction house is |cffffc840%s %d|r - confirmed by %d matching listings.",
-                Faction() or "", best.id, best.exact))
+            local msg = format("Your auction house is |cffffc840%s %d|r - confirmed by %d matching listings.",
+                Faction() or "", best.id, best.exact)
+            ns.Print(msg)
+            -- also in the middle of the screen (chat is easy to miss at the AH)
+            if UIErrorsFrame and UIErrorsFrame.AddMessage then
+                UIErrorsFrame:AddMessage("Bagwise: " .. msg, 1, 0.82, 0.25)
+            end
             ns.Scan()
             ns.Fire("HOUSE_CHANGED")
         end

@@ -1233,6 +1233,17 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         if ns.OpenAllAHMail and MailFrame and MailFrame:IsShown() then ns.OpenAllAHMail() else ns.Print("Open your mailbox first.") end
     elseif cmd == "gold" or cmd == "session" then
         ns.Fire("SHOW_TAB", 8)
+    elseif cmd == "house" then
+        -- what the auction house detection sees
+        ns.Print("Auction house: " .. tostring(ns.HouseStatusText and ns.HouseStatusText() or "unknown"))
+        print(format("   region %s, realm \"%s\", faction %s", tostring(GetCurrentRegion and GetCurrentRegion()),
+            tostring(ns.RealmName and ns.RealmName()), tostring(UnitFactionGroup("player"))))
+        print("   candidates: " .. table.concat(ns.HouseCandidates and ns.HouseCandidates() or {}, ", "))
+        if ns.atAH and ns.ScoreHouses then
+            for _, s in ipairs(ns.ScoreHouses()) do print(format("   house %d: %d exact, %d close", s.id, s.exact, s.near)) end
+        else
+            print("   (open the AH to see the live comparison)")
+        end
     elseif cmd == "spec" then
         -- what the upgrade check thinks your spec is, and why
         local tab = ns.PlayerSpec and ns.PlayerSpec()
