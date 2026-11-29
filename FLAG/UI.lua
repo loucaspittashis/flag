@@ -453,6 +453,9 @@ function UI.Toggle(parent, label, hint, get, set)
     if hint then
         local h = UI.Text(b, FS.small, T.muted)
         h:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -3)
+        h:SetPoint("RIGHT", b, "RIGHT", 0, 0)
+        h:SetJustifyH("LEFT")
+        h:SetWordWrap(false)
         h:SetText(hint)
     end
     function b:Refresh() check:SetShown(get() and true or false) end
@@ -1438,10 +1441,20 @@ do
     local colW = (W - PAD * 3) / 2
     local widgets = {}
 
+    -- invisible line down the middle: the two columns stretch on both sides of it
+    local mid = CreateFrame("Frame", nil, page)
+    mid:SetSize(1, 1)
+    mid:SetPoint("TOP", page, "TOP", 0, 0)
     local function Card(titleText, height, col, yOffset)
         local card = UI.Panel(page)
-        card:SetSize(colW, height)
-        card:SetPoint("TOPLEFT", PAD + (col - 1) * (colW + PAD), -PAD - yOffset)
+        card:SetHeight(height)
+        if col == 1 then
+            card:SetPoint("TOPLEFT", PAD, -PAD - yOffset)
+            card:SetPoint("RIGHT", mid, "LEFT", -PAD / 2, 0)
+        else
+            card:SetPoint("TOPLEFT", mid, "TOPRIGHT", PAD / 2, -PAD - yOffset)
+            card:SetPoint("RIGHT", page, "RIGHT", -PAD, 0)
+        end
         local t = UI.Text(card, FS.small, T.accent)
         t:SetPoint("TOPLEFT", 14, -12)
         t:SetText(string.upper(titleText))
@@ -1503,6 +1516,7 @@ do
                     ns.Fire("SETTINGS_CHANGED")
                 end)
             tg:SetPoint("TOPLEFT", 14, -34 - (i - 1) * 36)
+            tg:SetPoint("RIGHT", card, "RIGHT", -14, 0)
             widgets.toggles[#widgets.toggles + 1] = tg
         end
         return card
@@ -1533,10 +1547,12 @@ do
     -- Hourly prices + your auction house
     local hourlyBtn = UI.Button(page, "Hourly prices & auction house", colW, 28, "primary", function() UI.ShowHourlyWindow() end)
     hourlyBtn:SetPoint("TOPLEFT", PAD, -PAD - 452)
+    hourlyBtn:SetPoint("RIGHT", mid, "LEFT", -PAD / 2, 0)
     hourlyBtn.tooltip = "Which auction house FLAG uses for you, and how to get new prices every hour."
 
     local reset = UI.Button(page, "Reset Session Skips", colW, 28, "ghost", function() ns.ResetSkips() end)
-    reset:SetPoint("TOPLEFT", PAD + colW + PAD, -PAD - 452)
+    reset:SetPoint("TOPLEFT", mid, "TOPRIGHT", PAD / 2, -PAD - 452)
+    reset:SetPoint("RIGHT", page, "RIGHT", -PAD, 0)
     reset.tooltip = "Brings back items you skipped or already posted this session."
 
     function page:Refresh()
