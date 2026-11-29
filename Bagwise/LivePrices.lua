@@ -176,6 +176,8 @@ local function Store(itemID, price, listed, ladder)
     ladder = ladder or {}
     table.sort(ladder, function(a, b) return a[1] < b[1] end)
     store[itemID] = { price = price, time = GetTime(), listed = listed, ladder = ladder }
+    -- a detection item came back: maybe there's already enough evidence
+    if ns.IsFingerprintItem and ns.IsFingerprintItem(itemID) and ns.DetectHouse then pcall(ns.DetectHouse) end
 end
 
 local function NextSoon()
@@ -247,7 +249,13 @@ function ns.CheckLivePrices()
             slotOf[e.itemID] = { e.bag, e.slot }
         end
     end
-    -- 0) Your active auctions first: are you still the cheapest? (own budget)
+    -- 0) Not sure which auction house this is? Check that FIRST (a few seconds)
+    local detecting = ns.HouseNeedsCheck and ns.HouseNeedsCheck() and not (ns.HouseConfirmed and ns.HouseConfirmed())
+    if detecting then
+        for _, id in ipairs(ns.FingerprintItems(8)) do Add({ itemID = id }, 8) end
+        if #queue > 0 then ns.Print("checking which auction house this is...") end
+    end
+    -- 1) Your active auctions: are you still the cheapest? (own budget)
     wipe(keyOf)
     for _, a in ipairs(ns.ownedActive or {}) do
         keyOf[a.itemID] = a.itemKey

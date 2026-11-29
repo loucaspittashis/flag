@@ -139,6 +139,19 @@ function ns.FingerprintItems(max)
     return out
 end
 
+-- Is this one of the detection items?
+function ns.IsFingerprintItem(itemID)
+    local c = Candidates()
+    local first = c[1] and bundle and bundle[Region()][c[1]]
+    return first and first.fp and first.fp[itemID] ~= nil or false
+end
+
+-- Confirmed by listings recently (re-check at most once a day)
+function ns.HouseConfirmed()
+    local h = ns.CurrentHouse()
+    return h and (h.status == "manual" or (h.status == "confirmed" and time() - (h.time or 0) < 86400)) or false
+end
+
 local function ParseRows(text)
     local rows = {}
     for p, q in (text or ""):gmatch("(%d+):(%d+)") do rows[tonumber(p)] = tonumber(q) end
