@@ -22,6 +22,8 @@ jobs:
       HAS_CF_KEY: ${{ secrets.CF_API_KEY != '' }}   # the key itself is only given to the upload step
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # full history + tags: the changelog lists every change since the last version
 
       - uses: actions/setup-python@v7
         with:
@@ -82,8 +84,13 @@ jobs:
           CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
           CF_GAME_VERSION_ID: ${{ vars.CF_GAME_VERSION_ID }}
         run: |
-          META=$(printf '{"changelog":"FLAG %s - see GitHub release notes.","changelogType":"text","releaseType":"release","gameVersions":[%s]}' \
-            "${VERSION}" "${CF_GAME_VERSION_ID}")
+          # CurseForge requires a real changelog: the commit titles since the previous version tag
+          PREV=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+          if [ -n "$PREV" ]; then RANGE="${PREV}..${GITHUB_REF_NAME}"; else RANGE="${GITHUB_REF_NAME}"; fi
+          git log --no-merges --pretty='- %s' "$RANGE" > changes.txt
+          [ -s changes.txt ] || echo "- Maintenance release" > changes.txt
+          # json.dumps escapes quotes and newlines in commit titles safely
+          META=$(python3 -c 'import json, os; print(json.dumps({"changelog": "FLAG " + os.environ["VERSION"] + "\n\n" + open("changes.txt").read(), "changelogType": "markdown", "releaseType": "release", "gameVersions": [int(os.environ["CF_GAME_VERSION_ID"])]}))')
           # --fail-with-body: on an error, show CurseForge's message in the log
           curl -sS --fail-with-body -H "X-Api-Token: ${CF_API_KEY}" \
             --form-string "metadata=${META}" \
