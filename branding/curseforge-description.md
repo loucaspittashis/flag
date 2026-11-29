@@ -1,0 +1,74 @@
+![FLAG](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/01-flag.png)
+
+**FLAG looks at everything in your bags and tells you the smartest thing to do with it - using real prices from YOUR auction house.** Sell it on the AH, sell it to a vendor, disenchant it, or keep it because it's an upgrade for your spec. Every answer shows the exact gold difference.
+
+It also finds upgrades on the AH, the best mobs to farm at your level, the cheapest way to level your professions, and even predicts tomorrow's prices.
+
+Made for **WoW: Forever**. Works for Horde and Alliance on every realm - FLAG finds your auction house by itself.
+
+![Sell smarter](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/02-auctions.png)
+
+- **Post to AH** - every item worth more on the AH, with what you get after the AH cut, how much more than a vendor, and how many sell per day. One button posts the next item.
+- **Pricing that sells** - Smart, Match, Undercut or **Sure sell** (the highest price that should still sell before your auction ends).
+- **Live prices at the AH** - when you open the auction house, FLAG checks the real listings of your items and warns you when someone undercuts your auctions.
+- **Vendor & Disenchant** - gray junk and items not worth posting, sold in one click. Your upgrades and profession tools are never sold.
+- **Market tips** - bank items that just jumped in price, cheap gear to resell, Blackwater price gaps, crafting profit and what's trending.
+- **24h price forecasts** - FLAG learns from your auction house's own price history and tells you when to hold and when to sell. Every forecast shows how often it was right.
+- **Tooltips** - vendor price, AH value, profit, sales per day, best day and time to post, on every item.
+
+![Gear up](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/03-gear.png)
+
+- **Upgrade arrows** on items in your bags that are better for your spec - with the reason and how much better.
+- **Compare** any two items in detail (shift-click them in).
+- **AH upgrade finder** - the best upgrades for sale on your auction house, for your spec or any other spec of your class (planning a respec?). Every version counts ("of the Monkey", "of the Eagle"...). Build the best set for a budget.
+- **Quest rewards** - at turn-in FLAG marks the best reward: the upgrade for you, or the one worth the most gold.
+
+![Farm and level](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/04-farming.png)
+
+- **Farming** - mobs near your level ranked by gold per kill at your AH's prices, with their best drops. Click for a map pin. Dungeons, rare spawns, mining and herbs too.
+- **XP bar** - quest XP ready to turn in, rested XP and time to level.
+- **Buff reminders** - your class's missing self-buffs, one click to cast.
+
+![Professions](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/05-professions.png)
+
+- The **cheapest route to 300** for your crafting professions, step by step, at today's prices - trainer, vendor and AH recipes included.
+- A **shopping list** of the materials you still need, counting what's already in your bags and bank.
+
+![Plan and ask](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/06-planner.png)
+
+- **Daily briefing** - your best money moves today, once a day at login.
+- **Goal planner** - saving for a mount or a profession? Pick a goal and FLAG plans it: what to sell, and how long to farm the rest.
+- **Ask FLAG** - type `/flag ask` and a question: *what should I sell?*, *what will go up?*, *where should I farm?*, *can I afford 100g?*
+- **My Gold** - gold per hour, your auction history, and the gold waiting in your mailbox.
+
+![Getting started](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/07-start.png)
+
+1. **Install FLAG** and log in. Type **/flag** (or click the minimap button) to open it.
+2. **Open your auction house once.** FLAG recognises which auction house you're on and checks live prices.
+3. **That's it.** Hover items for tooltips, and use the tabs: Post to AH, Vendor & DE, Market, Farming, Professions, Gear, XP and My Gold.
+
+FLAG ships with recent prices for every auction house. For **new prices every hour**, open **Settings > Hourly prices** in game - it explains everything step by step.
+
+![FAQ](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/08-faq.png)
+
+**Is FLAG allowed?**
+Yes. It only reads information the game already shows you and gives advice. It never plays, buys or posts by itself - every action is your click.
+
+**Do I need the hourly price helper?**
+No, it's optional. Without it FLAG uses the prices that come with each update, plus live prices whenever you're at the auction house.
+
+**How does FLAG know my auction house?**
+When you open the AH, it compares a few listings with the price data of every auction house. You'll see "confirmed" at the top of the window.
+
+**Will it sell my good gear by accident?**
+No. Upgrades for your spec, profession tools and items you mark as "keep" (right-click in the list) are never in the sell lists. Selling to a vendor always asks first.
+
+**My window is too big / in the wrong place.**
+Drag the corner to resize, or click the "restore" button next to the X. `/flag resetwindow` also resets it.
+
+**All commands**
+Type `/flag help` in game.
+
+---
+
+Bugs, ideas or questions: open an issue on [GitHub](https://github.com/loucaspittashis/flag/issues). FLAG is free and open source (GPL-3.0): [source code](https://github.com/loucaspittashis/flag).
