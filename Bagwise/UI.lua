@@ -1485,7 +1485,7 @@ end
 -- =====================================================================
 do
     local win = CreateFrame("Frame", "BagwiseHourlyWindow", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-    win:SetSize(600, 420)
+    win:SetSize(640, 470)
     win:SetPoint("CENTER")
     win:SetFrameStrata("DIALOG")
     win:EnableMouse(true)
@@ -1518,11 +1518,14 @@ do
         .. "     The file |cffffffffBagwise-HourlyPrices.zip|r downloads straight away - no website opens.\n"
         .. "|cffffc8403.|r Open your |cffffffffDownloads|r folder, right-click the zip > |cffffffffExtract All|r.\n"
         .. "|cffffc8404.|r Double-click |cffffffffinstall.cmd|r. If Windows warns you, click |cffffffffMore info > Run anyway|r.\n"
-        .. "|cffffc8405.|r Back in WoW, type |cffffffff/reload|r. Prices now refresh every hour.\n\n"
-        .. "It only downloads one public price file. To remove it, run uninstall.cmd.")
+        .. "     A black window finds WoW, downloads prices and says |cffffffffDone!|r - press any key to close it.\n"
+        .. "|cffffc8405.|r Back in WoW, type |cffffffff/reload|r.\n\n"
+        .. "That's it - from then on it's automatic: every hour (while your PC is on) it quietly gets your\n"
+        .. "auction house's prices. They load each time you log in or /reload. This window will say 'on'.\n"
+        .. "It only downloads one public price file. To remove it, double-click uninstall.cmd.")
 
     local box = CreateFrame("EditBox", nil, win, BackdropTemplateMixin and "BackdropTemplate" or nil)
-    box:SetSize(568, 26)
+    box:SetSize(608, 26)
     box:SetPoint("BOTTOMLEFT", 16, 56)
     box:SetFontObject(ChatFontNormal)
     box:SetAutoFocus(false)

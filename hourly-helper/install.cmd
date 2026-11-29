@@ -11,7 +11,7 @@ set "DEST=%LOCALAPPDATA%\Bagwise"
 if not exist "%DEST%" mkdir "%DEST%"
 copy /Y "%~dp0BagwiseUpdate.ps1" "%DEST%\BagwiseUpdate.ps1" >nul
 if errorlevel 1 (
-    echo Could not copy BagwiseUpdate.ps1 - keep it next to install.cmd.
+    echo Please extract the zip first: right-click the zip ^> Extract All, then run install.cmd from that folder.
     pause
     exit /b 1
 )
