@@ -142,6 +142,11 @@ local DAYS = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday",
 function ns.DayName(wday) return DAYS[wday] or "?" end
 function ns.Today() local ok, t = pcall(date, "*t"); return ok and t and t.wday or 0 end
 
+-- Is a staged feature switched on? (released, or previewed on this PC)
+function ns.Feature(name)
+    return (C.features and C.features[name]) or (ns.db and ns.db.preview) or false
+end
+
 function ns.Pct(value, withSign)
     if not value then return "-" end
     local sign = (withSign and value > 0) and "+" or ""
@@ -1293,6 +1298,11 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         else
             ns.ShowBriefing()
         end
+    elseif cmd == "preview" then
+        ns.SetOption("preview", arg == "on")
+        ns.Print("Preview of upcoming features: " .. (arg == "on" and "on" or "off") .. ". Type /reload.")
+    elseif cmd == "notes" or cmd == "patchnotes" or cmd == "news" then
+        ns.Fire("SHOW_TAB", 10)
     elseif cmd == "ask" or cmd == "?" then
         -- keep the original text (item links) - only the command word was lowercased
         local raw = (input or ""):gsub("^%s*%S+%s*", "")

@@ -298,7 +298,7 @@ local function AddTooltipLines(tooltip, itemID)
         if m.expiring then
             Line(tooltip, "Supply dropping", m.expiring .. "% expires within 2h", T.accent)
         end
-        if m.shock then
+        if m.shock and ns.Feature("marketWarnings") then
             Line(tooltip, "Market right now", m.shock == "buyout"
                 and format("bought out (%d listed, usually %d) - likely going up", m.qty or 0, m.shockUsual or 0)
                 or format("flooded (%d listed, usually %d) - prices dropping", m.qty or 0, m.shockUsual or 0),

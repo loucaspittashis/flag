@@ -483,6 +483,19 @@ function UI.Segmented(parent, options, get, set, width)
         holder.buttons[i] = btn
     end
     holder:Refresh()
+    -- hide some options (e.g. a feature not released yet) and close the gaps
+    function holder:Layout(isVisible)
+        local n = 0
+        for _, btn in ipairs(self.buttons) do
+            local show = not isVisible or isVisible(btn.value)
+            btn:SetShown(show)
+            if show then
+                btn:ClearAllPoints()
+                btn:SetPoint("LEFT", n * (width + 6), 0)
+                n = n + 1
+            end
+        end
+    end
     return holder
 end
 
@@ -780,6 +793,7 @@ local TABS = {
     { "XP",         "Leveling: XP per hour, time to level, XP waiting in completed quests, rested XP and how long each level took." },
     { "My Gold",    "This session's gold per hour, gold waiting in mail, and your auctions (sold, expired, undercut). The number = your auctions that got undercut." },
     { "Settings",   "Every option in one place: selling, prices, display, reminders, gear and the XP bar." },
+    { "Patch notes", "What's new in each version of FLAG, with dates." },
 }
 local tabButtons, pages = {}, {}
 UI.activeTab = 1
@@ -829,6 +843,12 @@ for i, def in ipairs(TABS) do
         if UI.activeTab ~= i then self.label:SetTextColor(unpack(T.muted)) end
     end)
     tabButtons[i] = tab
+end
+
+-- A small label next to a tab's name (e.g. "NEW"); nil clears it
+function UI.SetTabBadge(index, text)
+    local tab = tabButtons[index]
+    if tab then tab.count:SetText(text or "") end
 end
 
 -- index = which tab this page belongs to (1 = Post to AH ... 6 = Settings)

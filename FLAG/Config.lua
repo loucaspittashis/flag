@@ -12,6 +12,14 @@ ns.Config = {
     -- -----------------------------------------------------------------
     -- Default settings for new installs (players can change these in the
     -- in-game Settings tab; their choices are saved in ForeverGoldRouterDB).
+    -- Features that ship switched off and are turned on one per release
+    -- (see PatchNotes.lua). "/flag preview on" shows them early on your PC.
+    features = {
+        bestDungeon    = false,   -- 1.3.0  Farming > Best dungeon
+        rollAdvisor    = false,   -- 1.4.0  Need / Greed advice on loot rolls
+        marketWarnings = false,   -- 1.5.0  crash & spike warnings for items you own
+    },
+
     defaults = {
         minProfitPct     = 20,    -- AH must beat vendor by this % (after fees)
         undercutCopper   = 0,     -- undercut for gear (commodities match price)

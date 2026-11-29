@@ -41,6 +41,9 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           [ "$GITHUB_REF_TYPE" = "tag" ] || VERSION="dev-${GITHUB_SHA::7}"
+          # patch notes must parse, and a version's staged feature must be switched on
+          python tools/patch_notes.py --check
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then python tools/patch_notes.py --verify "${VERSION}"; fi
           mkdir -p dist/FLAG
           cp FLAG/*.lua FLAG/*.toc FLAG/*.xml dist/FLAG/
           # version from the tag
@@ -65,8 +68,10 @@ jobs:
           VERSION: ${{ steps.build.outputs.version }}
           ZIP: ${{ steps.build.outputs.zip }}
         run: |
-          # "Which file do I need?" guide on top of every release
-          sed "s|VERSION|${VERSION}|g" .github/release-notes.md > notes.md
+          # this version's patch notes (same as the in-game tab), then the "Which file do I need?" guide
+          python tools/patch_notes.py "${VERSION}" > notes.md || : > notes.md
+          [ -s notes.md ] && printf '\n---\n\n' >> notes.md
+          sed "s|VERSION|${VERSION}|g" .github/release-notes.md >> notes.md
           # re-running after a CurseForge failure: the release already exists - just refresh its files
           if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
             gh release upload "${GITHUB_REF_NAME}" "${ZIP}" dist/FLAG-HourlyPrices.zip --clobber
@@ -84,13 +89,16 @@ jobs:
           CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
           CF_GAME_VERSION_ID: ${{ vars.CF_GAME_VERSION_ID }}
         run: |
-          # CurseForge requires a real changelog: the commit titles since the previous version tag
-          PREV=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
-          if [ -n "$PREV" ]; then RANGE="${PREV}..${GITHUB_REF_NAME}"; else RANGE="${GITHUB_REF_NAME}"; fi
-          git log --no-merges --pretty='- %s' "$RANGE" > changes.txt
+          # CurseForge requires a real changelog: this version's patch notes
+          # (same as the in-game tab); without notes, the commit titles since the last tag
+          if ! python3 tools/patch_notes.py "${VERSION}" > changes.txt; then
+            PREV=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+            if [ -n "$PREV" ]; then RANGE="${PREV}..${GITHUB_REF_NAME}"; else RANGE="${GITHUB_REF_NAME}"; fi
+            { echo "FLAG ${VERSION}"; echo; git log --no-merges --pretty='- %s' "$RANGE"; } > changes.txt
+          fi
           [ -s changes.txt ] || echo "- Maintenance release" > changes.txt
-          # json.dumps escapes quotes and newlines in commit titles safely
-          META=$(python3 -c 'import json, os; print(json.dumps({"changelog": "FLAG " + os.environ["VERSION"] + "\n\n" + open("changes.txt").read(), "changelogType": "markdown", "releaseType": "release", "gameVersions": [int(os.environ["CF_GAME_VERSION_ID"])]}))')
+          # json.dumps escapes quotes and newlines safely
+          META=$(python3 -c 'import json, os; print(json.dumps({"changelog": open("changes.txt").read(), "changelogType": "markdown", "releaseType": "release", "gameVersions": [int(os.environ["CF_GAME_VERSION_ID"])]}))')
           # --fail-with-body: on an error, show CurseForge's message in the log
           curl -sS --fail-with-body -H "X-Api-Token: ${CF_API_KEY}" \
             --form-string "metadata=${META}" \

@@ -279,6 +279,13 @@ local CHIPS = {
 local chips = UI.Segmented(page, CHIPS, function() return filter end,
     function(v) filter = v; list.offset = 0; page:Refresh() end, floor((L.W - L.PAD * 2) / #CHIPS) - 6)
 chips:SetPoint("TOPLEFT", L.PAD, -L.PAD - 16)
+-- "Best dungeon" only once that feature is released (or previewed)
+local function LayoutChips()
+    chips:Layout(function(v) return v ~= "dungeon" or ns.Feature("bestDungeon") end)
+    if filter == "dungeon" and not ns.Feature("bestDungeon") then filter = "near" end
+end
+LayoutChips()
+ns.On("READY", LayoutChips)
 
 list.sortKey, list.sortDesc = "gpk", true
 list:UpdateHeaders()

@@ -1,0 +1,91 @@
+-- =====================================================================
+--  FLAG - PatchNotes.lua
+--  The "Patch notes" tab, the "FLAG was updated" message, and the release
+--  notes on CurseForge / GitHub (tools/patch_notes.py reads this file).
+--  Newest first. "feature" = only shown once that staged feature is on
+--  (Config.lua > features), so notes for an unreleased patch stay hidden.
+--  Keep the simple format: one string per line, no line breaks inside.
+-- =====================================================================
+local ADDON, ns = ...
+
+ns.PatchNotes = {
+    {
+        version = "1.5.0", date = "2026-12-03", title = "Market crash & spike warnings", feature = "marketWarnings",
+        new = {
+            "Market warnings for items you own: when something is bought out on your auction house, FLAG tells you to hold it (the price is likely going up); when it's flooded, it tells you to wait before posting.",
+            "Shown once per price update in chat, in the daily briefing and in item tooltips.",
+            "Ask FLAG: \"any market crash?\" lists the items you own that are affected right now.",
+        },
+    },
+    {
+        version = "1.4.0", date = "2026-12-02", title = "Need or Greed?", feature = "rollAdvisor",
+        new = {
+            "Loot roll advisor: every group loot roll shows NEED (an upgrade for your spec, and by how much) or GREED (what the item is worth on your auction house, and how fast it sells).",
+            "Bind-on-pickup items are valued by vendor or disenchant price, because they can't be sold on the auction house.",
+            "Never suggests NEED when the game doesn't let you need the item.",
+        },
+    },
+    {
+        version = "1.3.0", date = "2026-12-01", title = "Best dungeon for you", feature = "bestDungeon",
+        new = {
+            "Farming > Best dungeon: every dungeon near your level, scored by the boss drops that are upgrades for your spec and the gold per run at your auction house's prices.",
+            "Hover a dungeon to see each upgrade with its boss, drop chance and how much better it is, plus the most valuable drops.",
+            "Ask FLAG: \"best dungeon\".",
+        },
+    },
+    {
+        version = "1.2.0", date = "2026-11-30", title = "Smarter gold",
+        new = {
+            "AH upgrade finder (Gear tab): the best gear for sale on your auction house for your spec - or any other spec of your class - grouped by slot. Every version counts (\"of the Monkey\", \"of the Eagle\"...). Build the best set for a budget.",
+            "24-hour price forecasts, learned from your auction house's own history. Tooltips say when to hold and when to sell, and how often the forecast was right.",
+            "Ask FLAG: type /flag ask and a question - what should I sell, what will go up, where should I farm, can I afford 100g, price of an item...",
+            "Daily briefing: your best money moves, once a day at login.",
+            "Goal planner (My Gold tab): pick a mount, a profession or your own goal - FLAG plans what to sell and how long to farm.",
+            "Quest reward picker: marks the best reward at turn-in - the upgrade for you, or the one worth the most gold.",
+            "Best day and time to sell, shown on your own clock.",
+            "Patch notes tab (this one!).",
+        },
+        improved = {
+            "Hourly prices window: clear step-by-step cards.",
+            "Window: a restore button next to the X, and it can never be bigger than your screen.",
+            "Main hand and off hand upgrades are compared with your two-hander.",
+            "Price gaps: realistic quantities, and auctions that are cancelled and reposted no longer count as sales.",
+            "Settings cards and stat cards stretch properly when you resize the window.",
+        },
+        fixed = {
+            "The game could freeze when opening the AH finder.",
+            "A Lua error when opening the Blackwater auction house.",
+            "\"Not enough money\" while posting no longer blocks the item for good.",
+            "Upgrade arrows on one-handers for warriors, rogues and hunters wearing a two-hander.",
+            "Gold waiting in the mailbox could be counted twice.",
+            "Live price checks could run twice at once after posting.",
+            "Many smaller fixes from a full code review.",
+        },
+    },
+    {
+        version = "1.1.0", date = "2026-11-29", title = "Hello, FLAG",
+        new = {
+            "New name: FLAG - Farming, Leveling, Auctions & Gear.",
+            "Automatic auction house detection for Horde and Alliance on every realm.",
+            "Optional hourly prices helper for your PC (Settings > Hourly prices).",
+            "Resizable window: drag the corner for more rows and wider columns.",
+        },
+    },
+    {
+        version = "1.0.0", date = "2026-11-29", title = "First release",
+        new = {
+            "Post to AH, Vendor & Disenchant, Market tips, Farming, Professions, Gear, XP and My Gold tabs.",
+            "Prices from your own auction house, with live checks while you're at the AH.",
+            "Upgrade arrows for your spec, buff reminders and a better XP bar.",
+        },
+    },
+}
+
+-- Notes the player can see now (staged features only once switched on)
+function ns.VisiblePatchNotes()
+    local out = {}
+    for _, n in ipairs(ns.PatchNotes) do
+        if not n.feature or ns.Feature(n.feature) then out[#out + 1] = n end
+    end
+    return out
+end

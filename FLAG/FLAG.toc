@@ -8,6 +8,7 @@
 ## IconTexture: Interface\Icons\INV_Misc_Coin_02
 
 Config.lua
+PatchNotes.lua
 MarketTrends.lua
 Houses.lua
 GearInfo.lua

@@ -656,15 +656,17 @@ function ANSWERS.xp()
 end
 
 function ANSWERS.help()
-    return {
+    local lines = {
         "Ask me things like:",
         "  /flag ask what should I sell        /flag ask what will go up",
         "  /flag ask where should I farm       /flag ask can I afford 100g",
         "  /flag ask how much for tailoring    /flag ask any upgrades",
         "  /flag ask price Silk Cloth          (or shift-click an item)",
         "  /flag ask how much gold             /flag ask when do I level",
-        "  /flag ask best dungeon              /flag ask any market crash",
     }
+    if ns.Feature("bestDungeon") then lines[#lines + 1] = "  /flag ask best dungeon" end
+    if ns.Feature("marketWarnings") then lines[#lines + 1] = "  /flag ask any market crash" end
+    return lines
 end
 
 local PROFS = { "alchemy", "blacksmithing", "enchanting", "engineering", "leatherworking", "tailoring", "cooking", "first aid" }   -- keys of PROF_NAMES
@@ -678,14 +680,14 @@ function ns.Ask(question)
     end
     if q:find("item:%d+") then return ANSWERS.price(tonumber(q:match("item:(%d+)"))) end
     for _, p in ipairs(PROFS) do if q:find(p, 1, true) then return ANSWERS.prof(p) end end
-    if Has("crash", "flood", "bought out", "spike", "market") then
+    if Has("crash", "flood", "bought out", "spike", "market") and ns.Feature("marketWarnings") then
         local list = ns.OwnedShocks and ns.OwnedShocks() or {}
         if #list == 0 then return { "Nothing you own was bought out or flooded in the latest prices." } end
         local out = {}
         for i = 1, math.min(5, #list) do out[#out + 1] = ns.ShockText(list[i]) end
         return out
     end
-    if Has("dungeon", "instance", "run ") then
+    if Has("dungeon", "instance", "run ") and ns.Feature("bestDungeon") then
         local rows = ns.DungeonRows and ns.DungeonRows() or {}
         if #rows == 0 then return { "No dungeon data for your level." } end
         local out = { "Best dungeons for you right now:" }
@@ -808,7 +810,7 @@ end
 local rollFrame = CreateFrame("Frame")
 rollFrame:RegisterEvent("START_LOOT_ROLL")
 rollFrame:SetScript("OnEvent", function(_, _, rollID)
-    if ns.db and ns.db.rollAdvisor == false then return end
+    if (ns.db and ns.db.rollAdvisor == false) or not ns.Feature("rollAdvisor") then return end
     C_Timer.After(0.1, function()
         local ok, err = pcall(function()
             local link = GetLootRollItemLink and GetLootRollItemLink(rollID)
@@ -844,6 +846,7 @@ end)
 -- =====================================================================
 function ns.OwnedShocks()
     local owned, out = {}, {}
+    if not ns.Feature("marketWarnings") then return out end
     for _, e in pairs(ns.results or {}) do
         if e.itemID and not e.bound then owned[e.itemID] = (owned[e.itemID] or 0) + (e.count or 1) end
     end
@@ -880,3 +883,104 @@ ns.On("SCAN_DONE", function()
     ns.db.shockSeen = stamp
     for i = 1, math.min(3, #list) do ns.Print("|cffff9933Market:|r " .. ns.ShockText(list[i])) end
 end)
+
+-- =====================================================================
+--  7. Patch notes tab (tab 10) + "FLAG was updated" message
+-- =====================================================================
+do
+    local L = UI.Layout
+    local page = UI.NewPage(10)
+    local MONTHS = { "January", "February", "March", "April", "May", "June", "July",
+                     "August", "September", "October", "November", "December" }
+    local function NiceDate(d)
+        local y, m, day = (d or ""):match("(%d+)-(%d+)-(%d+)")
+        if not y then return d or "" end
+        return format("%d %s %s", tonumber(day), MONTHS[tonumber(m)] or m, y)
+    end
+    local SECTIONS = {
+        { key = "new",      title = "NEW",      color = T.positive },
+        { key = "improved", title = "IMPROVED", color = T.info or { 0.4, 0.7, 1 } },
+        { key = "fixed",    title = "FIXED",    color = T.accent },
+    }
+
+    -- scrolls with the mouse wheel
+    local scroll = CreateFrame("ScrollFrame", nil, page)
+    scroll:SetPoint("TOPLEFT", L.PAD, -L.PAD)
+    scroll:SetPoint("BOTTOMRIGHT", -L.PAD, L.PAD)
+    local content = CreateFrame("Frame", nil, scroll)
+    content:SetSize(10, 10)
+    scroll:SetScrollChild(content)
+    scroll:EnableMouseWheel(true)
+    scroll:SetScript("OnMouseWheel", function(self, delta)
+        local maxScroll = math.max(0, content:GetHeight() - self:GetHeight())
+        self:SetVerticalScroll(math.max(0, math.min(maxScroll, self:GetVerticalScroll() - delta * 60)))
+    end)
+
+    local cards = {}
+    local function Card(i)
+        local c = cards[i]
+        if c then return c end
+        c = UI.Panel(content, T.panel, T.border)
+        c.title = UI.Text(c, FS.big - 4, T.accent)
+        c.title:SetPoint("TOPLEFT", 16, -14)
+        c.date = UI.Text(c, FS.normal, T.muted, "RIGHT")
+        c.date:SetPoint("TOPRIGHT", -16, -18)
+        c.body = UI.Text(c, FS.normal, T.text)
+        c.body:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -10)
+        c.body:SetPoint("RIGHT", c, "RIGHT", -16, 0)
+        c.body:SetJustifyH("LEFT")
+        c.body:SetWordWrap(true)
+        cards[i] = c
+        return c
+    end
+
+    function page:Refresh()
+        local notes = ns.VisiblePatchNotes()
+        local width = math.max(300, scroll:GetWidth() or 700)
+        content:SetWidth(width)
+        local y = 0
+        for i, n in ipairs(notes) do
+            local c = Card(i)
+            c:ClearAllPoints()
+            c:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
+            c:SetWidth(width)
+            c.title:SetText(format("%s  -  %s", n.version, n.title or ""))
+            c.date:SetText(NiceDate(n.date) .. (i == 1 and "   |cff4cd964LATEST|r" or ""))
+            local parts = {}
+            for _, sec in ipairs(SECTIONS) do
+                local items = n[sec.key]
+                if items and #items > 0 then
+                    local col = sec.color
+                    parts[#parts + 1] = format("|cff%02x%02x%02x%s|r", floor(col[1] * 255), floor(col[2] * 255), floor(col[3] * 255), sec.title)
+                    for _, line in ipairs(items) do parts[#parts + 1] = "  -  " .. line end
+                    parts[#parts + 1] = " "
+                end
+            end
+            c.body:SetText(table.concat(parts, "\n"))
+            local h = 14 + (c.title:GetStringHeight() or 20) + 10 + (c.body:GetStringHeight() or 0) + 10
+            c:SetHeight(h)
+            c:Show()
+            y = y + h + 10
+        end
+        for i = #notes + 1, #cards do cards[i]:Hide() end
+        content:SetHeight(math.max(1, y))
+        -- seen: no more "NEW" badge
+        if notes[1] and ns.db then ns.db.notesSeen = notes[1].version end
+        UI.SetTabBadge(10, nil)
+    end
+    page:SetScript("OnShow", function() page:Refresh() end)
+    page:SetScript("OnSizeChanged", function() if page:IsShown() then page:Refresh() end end)
+
+    -- after an update: one chat line, and "NEW" on the tab until you look
+    ns.On("READY", function()
+        local latest = ns.VisiblePatchNotes()[1]
+        if not (latest and ns.db) then return end
+        if ns.db.notesSeen == nil then ns.db.notesSeen = latest.version; return end   -- first install: nothing to announce
+        if ns.db.notesSeen ~= latest.version then
+            UI.SetTabBadge(10, "NEW")
+            C_Timer.After(6, function()
+                ns.Print(format("Updated to %s - %s. See what's new: |cffffffff/flag notes|r", latest.version, latest.title or ""))
+            end)
+        end
+    end)
+end
