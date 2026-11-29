@@ -1,0 +1,40 @@
+# Lists CurseForge's WoW game versions (to find the id for WoW: Forever).
+# Run it from the Actions tab ("Run workflow"); needs the CF_API_KEY secret.
+# Put the right id into the repository variable CF_GAME_VERSION_ID.
+name: CurseForge game versions
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    steps:
+      - name: List versions
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+        run: |
+          if [ -z "$CF_API_KEY" ]; then echo "::error::Add the CF_API_KEY secret first"; exit 1; fi
+          curl -sf -H "X-Api-Token: ${CF_API_KEY}" https://wow.curseforge.com/api/game/version-types > types.json
+          curl -sf -H "X-Api-Token: ${CF_API_KEY}" https://wow.curseforge.com/api/game/versions > versions.json
+          python3 - <<'EOF'
+          import json
+          types = {t["id"]: t["name"] for t in json.load(open("types.json"))}
+          versions = json.load(open("versions.json"))
+          print("Version types:", types)
+          print()
+          print("Newest 15 versions of each type:")
+          by_type = {}
+          for v in versions:
+              by_type.setdefault(v["gameVersionTypeID"], []).append(v)
+          for tid, vs in by_type.items():
+              print(f"== {types.get(tid, tid)} (type {tid})")
+              for v in sorted(vs, key=lambda x: x["id"], reverse=True)[:15]:
+                  print(f"   id {v['id']:>6}  {v['name']}")
+          print()
+          print("Anything mentioning Forever or 1.16:")
+          for v in versions:
+              name = (v.get("name") or "") + " " + types.get(v["gameVersionTypeID"], "")
+              if "forever" in name.lower() or v.get("name", "").startswith("1.16") or v.get("name", "").startswith("16."):
+                  print(f"   id {v['id']:>6}  {v['name']}  ({types.get(v['gameVersionTypeID'])})")
+          EOF

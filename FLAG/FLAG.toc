@@ -3,6 +3,8 @@
 ## Notes: Farming, Leveling, Auctions & Gear: every bag item sold the smart way, upgrades for your spec, market tips, profession guides, XP bar and buff reminders. Made for WoW: Forever.
 ## Version: 1.0.0
 ## SavedVariables: ForeverGoldRouterDB
+## X-Curse-Project-ID: 1840229
+## X-Website: https://github.com/loucaspittashis/flag
 ## IconTexture: Interface\Icons\INV_Misc_Coin_02
 
 Config.lua
