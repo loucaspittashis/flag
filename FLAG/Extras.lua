@@ -209,12 +209,13 @@ end)
 --  2. Goal planner
 -- =====================================================================
 local PRESETS = {
-    { name = "Riding + mount (level 40)", gold = 100 },
-    { name = "Epic riding + mount (level 60)", gold = 1000 },
-    { name = "Profession to 300", profession = true },
-    { name = "Custom goal", custom = true },
+    { label = "Mount (lvl 40)", name = "Riding + mount (level 40)", gold = 100 },
+    { label = "Epic mount (lvl 60)", name = "Epic riding + mount (level 60)", gold = 1000 },
+    { label = "Profession to 300", name = "Profession to 300", profession = true },
+    { label = "Custom goal", name = "Custom goal", custom = true },
 }
-local goalWin = Window("FLAGGoalWindow", "FLAG - goal planner", 640, 470)
+local GOAL_W = 680
+local goalWin = Window("FLAGGoalWindow", "FLAG - goal planner", GOAL_W, 470)
 goalWin.body:ClearAllPoints()
 goalWin.body:SetPoint("TOPLEFT", 16, -170)
 goalWin.body:SetPoint("RIGHT", -16, 0)
@@ -245,9 +246,12 @@ local function SaveGoal()
     ns.RefreshGoal()
 end
 
+-- four equal buttons filling the row
+local GAP = 8
+local btnW = floor((GOAL_W - 32 - GAP * (#PRESETS - 1)) / #PRESETS)
 local x = 16
 for _, p in ipairs(PRESETS) do
-    local b = UI.Button(goalWin, p.name, 148, 28, "ghost", function()
+    local b = UI.Button(goalWin, p.label, btnW, 30, "ghost", function()
         local gold, name = p.gold, p.name
         if p.profession then
             local best
@@ -264,13 +268,16 @@ for _, p in ipairs(PRESETS) do
         SaveGoal()
     end)
     b:SetPoint("TOPLEFT", x, -72)
-    x = x + 152
+    b.tooltip = p.gold and format("%s: %dg (change the amount if WoW: Forever prices differ)", p.name, p.gold)
+        or (p.profession and "Gold to level your most expensive crafting profession to 300, at today's prices")
+        or "Type your own goal and its price below"
+    x = x + btnW + GAP
 end
 
 local nameLabel = UI.Text(goalWin, FS.normal, T.muted)
 nameLabel:SetPoint("TOPLEFT", 16, -118)
 nameLabel:SetText("Goal:")
-nameBox = EditBox(260)
+nameBox = EditBox(300)
 nameBox:SetPoint("LEFT", nameLabel, "RIGHT", 8, 0)
 local goldLabel = UI.Text(goalWin, FS.normal, T.muted)
 goldLabel:SetPoint("LEFT", nameBox, "RIGHT", 14, 0)
