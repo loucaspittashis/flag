@@ -974,13 +974,40 @@ end
 -- ---------------------------------------------------------------------
 --  PAGE 2: VENDOR CLEANUP
 -- ---------------------------------------------------------------------
-StaticPopupDialogs["FGR_VENDOR_CONFIRM"] = {
-    text = "Sell %s item(s) to this vendor for about %s\n\n|cff999999Epic and better items are never sold.|r",
-    button1 = YES or "Yes",
-    button2 = NO or "No",
-    OnAccept = function() ns.VendorAll() end,
-    timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-}
+-- FLAG's own small dialog (WoW: Forever's StaticPopup errors on addon popups)
+--   UI.Confirm(text, onYes)  -> Yes / No        UI.Confirm(text)  -> OK only
+do
+    local dlg = CreateFrame("Frame", "FLAGConfirmDialog", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    dlg:SetSize(440, 150)
+    dlg:SetPoint("CENTER", 0, 160)
+    dlg:SetFrameStrata("FULLSCREEN_DIALOG")
+    dlg:EnableMouse(true)
+    UI.Skin(dlg, T.panel, T.accent)
+    dlg:Hide()
+    tinsert(UISpecialFrames, "FLAGConfirmDialog")   -- Esc closes it
+    local text = UI.Text(dlg, FS.normal, T.text, "CENTER")
+    text:SetPoint("TOPLEFT", 18, -18)
+    text:SetPoint("TOPRIGHT", -18, -18)
+    text:SetWordWrap(true)
+    local onYes
+    local yes = UI.Button(dlg, "Yes", 120, 30, "primary", function() dlg:Hide(); if onYes then onYes() end end)
+    local no = UI.Button(dlg, "No", 120, 30, "ghost", function() dlg:Hide() end)
+    function UI.Confirm(msg, yesFn)
+        onYes = yesFn
+        text:SetText(msg)
+        yes:ClearAllPoints(); no:ClearAllPoints()
+        if yesFn then
+            yes:SetLabel("Yes"); no:Show()
+            yes:SetPoint("BOTTOMRIGHT", dlg, "BOTTOM", -6, 14)
+            no:SetPoint("BOTTOMLEFT", dlg, "BOTTOM", 6, 14)
+        else
+            yes:SetLabel("OK"); no:Hide()
+            yes:SetPoint("BOTTOM", 0, 14)
+        end
+        dlg:SetHeight(math.max(120, (text:GetStringHeight() or 40) + 80))
+        dlg:Show()
+    end
+end
 
 do
     local page = NewPage(2)
@@ -1021,7 +1048,8 @@ do
     local sellBtn = UI.Button(footer, "Vendor All Listed Items", 250, 42, "danger", function()
         local t = ns.totals
         local bound = (t.vendorBound or 0) > 0 and format("\n|cffff8040(includes %d soulbound item(s))|r", t.vendorBound) or ""
-        StaticPopup_Show("FGR_VENDOR_CONFIRM", t.vendorCount or 0, ns.Money(t.vendorTotal or 0) .. "?" .. bound)
+        UI.Confirm(format("Sell %d item(s) to this vendor for about %s?%s\n\n|cff999999Epic and better items are never sold.|r",
+            t.vendorCount or 0, ns.Money(t.vendorTotal or 0), bound), function() ns.VendorAll() end)
     end)
     sellBtn:SetPoint("RIGHT", -PAD, 0)
 
@@ -1748,12 +1776,6 @@ end
 
 frame:SetScript("OnShow", function() UI.Refresh() end)
 
-StaticPopupDialogs["FGR_NEUTRAL_AH"] = {
-    text = "|cffff5544Neutral Auction House|r\n\nThis auction house takes a 15% cut instead of 5% and charges higher deposits.\nYour faction's auction house is usually the better deal.",
-    button1 = OKAY or "OK",
-    timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-}
-
 ns.On("READY", function()
     if ns.db.windowScale then frame:SetScale(ns.db.windowScale) end
     if ns.db.windowSize then UI.SetWindowSize(ns.db.windowSize[1], ns.db.windowSize[2]) end
@@ -1774,7 +1796,10 @@ ns.On("SHOW_TAB", function(i) UI.Show(i) end)
 ns.On("AH_SHOW", function()
     if ns.db.autoOpenAtAH and not frame:IsShown() then UI.autoOpened = true; UI.Show(1)
     elseif frame:IsShown() then UI.SelectTab(1) end
-    if ns.neutralAH then StaticPopup_Show("FGR_NEUTRAL_AH") end
+    if ns.neutralAH then
+        UI.Confirm("|cffff5544Neutral Auction House|r\n\nThis auction house takes a 15% cut instead of 5% and charges higher deposits. "
+            .. "SELL on your faction's auction house - buying here for price gaps is fine.")
+    end
 end)
 ns.On("MERCHANT_SHOW", function()
     if ns.db.autoOpenAtVendor and not frame:IsShown() then UI.autoOpened = true; UI.Show(2)
