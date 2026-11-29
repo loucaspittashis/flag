@@ -158,11 +158,12 @@ local function LayoutStatRow(cards, totalW)
     for i, card in ipairs(cards) do
         card:SetSize(width, STATS_H)
         card:ClearAllPoints()
-        card:SetPoint("TOPLEFT", PAD + (i - 1) * (width + gap), -PAD)
+        card:SetPoint("TOPLEFT", PAD + (i - 1) * (width + gap), -(cards.top or PAD))
     end
 end
-function UI.StatRow(parent, n)
-    local cards = {}
+-- top = distance from the top of the page (default: first row)
+function UI.StatRow(parent, n, top)
+    local cards = { top = top }
     for i = 1, n do cards[i] = UI.StatCard(parent) end
     LayoutStatRow(cards, W)
     UI.statRows[#UI.statRows + 1] = cards   -- re-spread when the window is resized

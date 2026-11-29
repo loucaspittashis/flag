@@ -28,14 +28,7 @@ local slotLinks = {}          -- [1] = item A link, [2] = item B link
 -- under the view buttons and only show in Compare.
 local specCard = UI.StatRow(page, 1)[1]
 local SLOTS_TOP = L.PAD + L.STATS_H + 48
-local slotW = (L.W - L.PAD * 2 - 10) / 2
-local slotCards = {}
-for i = 1, 2 do
-    local c = UI.StatCard(page)
-    c:SetSize(slotW, L.STATS_H)
-    c:SetPoint("TOPLEFT", L.PAD + (i - 1) * (slotW + 10), -SLOTS_TOP)
-    slotCards[i] = c
-end
+local slotCards = UI.StatRow(page, 2, SLOTS_TOP)   -- Item A / Item B (stretch with the window)
 local stats = { specCard, slotCards[1], slotCards[2] }
 
 -- ---------------------------------------------------------------------

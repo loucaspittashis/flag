@@ -459,14 +459,7 @@ local page = UI.NewPage(7)
 
 -- two rows of four cards
 local row1 = UI.StatRow(page, 4)
-local row2 = UI.StatRow(page, 4)
-do
-    local cardW = (L.W - L.PAD * 2 - 10 * 3) / 4
-    for k, card in ipairs(row2) do
-        card:ClearAllPoints()
-        card:SetPoint("TOPLEFT", L.PAD + (k - 1) * (cardW + 10), -L.PAD - L.STATS_H - 8)
-    end
-end
+local row2 = UI.StatRow(page, 4, L.PAD + L.STATS_H + 8)   -- second row (stays there when resizing)
 
 local list = UI.PageList(page, {
     { title = "What" },
