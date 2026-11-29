@@ -1570,7 +1570,6 @@ end
 -- =====================================================================
 do
     local win = CreateFrame("Frame", "FLAGHourlyWindow", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-    win:SetSize(640, 470)
     win:SetPoint("CENTER")
     win:SetFrameStrata("DIALOG")
     win:EnableMouse(true)
@@ -1586,36 +1585,102 @@ do
     title:SetPoint("TOPLEFT", 16, -14)
     title:SetText("Hourly prices")
 
-    local status = UI.Text(win, FS.normal, T.text)
-    status:SetPoint("TOPLEFT", 16, -44)
-    status:SetPoint("RIGHT", -16, 0)
-    status:SetJustifyH("LEFT")
+    local WIN_W = 680
+    win:SetSize(WIN_W, 612)
+    local sub = UI.Text(win, FS.small, T.muted)
+    sub:SetPoint("LEFT", title, "RIGHT", 12, -2)
+    sub:SetText("new auction prices every hour - set up once, 2 minutes")
 
-    local body = UI.Text(win, FS.normal, T.muted)
-    body:SetPoint("TOPLEFT", 16, -96)
-    body:SetPoint("RIGHT", -16, 0)
-    body:SetJustifyH("LEFT")
-    body:SetWordWrap(true)
-    body:SetText("WoW addons can't download anything, so FLAG ships with daily prices for every auction house. "
-        .. "For NEW prices every hour, set up the tiny helper once (2 minutes):\n\n"
-        .. "|cffffc8401.|r Press |cffffffffCtrl+C|r (the link below is already selected).\n"
-        .. "|cffffc8402.|r In your web browser, click the address bar, press |cffffffffCtrl+V|r and |cffffffffEnter|r.\n"
-        .. "     The file |cffffffffFLAG-HourlyPrices.zip|r downloads straight away - no website opens.\n"
-        .. "|cffffc8403.|r Open your |cffffffffDownloads|r folder, right-click the zip > |cffffffffExtract All|r.\n"
-        .. "|cffffc8404.|r Double-click |cffffffffinstall.cmd|r. If Windows warns you, click |cffffffffMore info > Run anyway|r.\n"
-        .. "     A black window finds WoW, downloads prices and says |cffffffffDone!|r - press any key to close it.\n"
-        .. "|cffffc8405.|r Back in WoW, type |cffffffff/reload|r.\n\n"
-        .. "That's it - from then on it's automatic: every hour (while your PC is on) it quietly gets your\n"
-        .. "auction house's prices. They load each time you log in or /reload. This window will say 'on'.\n"
-        .. "It only downloads one public price file. To remove it, double-click uninstall.cmd.")
+    -- Status card: your house + hourly on/off
+    local statusCard = UI.Panel(win, T.background, T.border)
+    statusCard:SetPoint("TOPLEFT", 16, -46)
+    statusCard:SetPoint("RIGHT", -16, 0)
+    statusCard:SetHeight(58)
+    local function StatusRow(y, label)
+        local l = UI.Text(statusCard, FS.small, T.muted)
+        l:SetPoint("TOPLEFT", 14, y)
+        l:SetWidth(120)
+        l:SetJustifyH("LEFT")
+        l:SetText(label)
+        local v = UI.Text(statusCard, FS.normal, T.text)
+        v:SetPoint("LEFT", l, "RIGHT", 6, 0)
+        v:SetPoint("RIGHT", statusCard, "RIGHT", -14, 0)
+        v:SetJustifyH("LEFT")
+        v:SetWordWrap(false)
+        return v
+    end
+    local houseValue = StatusRow(-10, "AUCTION HOUSE")
+    local hourlyValue = StatusRow(-32, "HOURLY PRICES")
 
-    local box = CreateFrame("EditBox", nil, win, BackdropTemplateMixin and "BackdropTemplate" or nil)
-    box:SetSize(608, 26)
-    box:SetPoint("BOTTOMLEFT", 16, 56)
-    box:SetFontObject(ChatFontNormal)
-    box:SetAutoFocus(false)
-    box:SetTextInsets(8, 8, 0, 0)
-    UI.Skin(box, T.background, T.border)
+    local intro = UI.Text(win, FS.small, T.muted)
+    intro:SetPoint("TOPLEFT", statusCard, "BOTTOMLEFT", 2, -10)
+    intro:SetPoint("RIGHT", -16, 0)
+    intro:SetJustifyH("LEFT")
+    intro:SetWordWrap(true)
+    intro:SetText("WoW addons can't download anything, so a tiny helper on your PC gets the new prices.")
+
+    -- Step cards: big number, what to do, small detail
+    local W = "|cffffffff"
+    local STEPS = {
+        { "Copy the download link", "Press " .. W .. "Ctrl+C|r - the link below is already selected." },
+        { "Paste it in your web browser", "Click the address bar, press " .. W .. "Ctrl+V|r and " .. W .. "Enter|r. "
+            .. W .. "FLAG-HourlyPrices.zip|r downloads straight away - no website opens." },
+        { "Unzip it", "Open your " .. W .. "Downloads|r folder, right-click the zip > " .. W .. "Extract All|r." },
+        { "Run install.cmd", "Double-click it. If Windows warns you: " .. W .. "More info > Run anyway|r. "
+            .. "A black window gets the prices and says " .. W .. "Done!|r - press any key." },
+        { "Back in WoW, type /reload", "This window then says " .. W .. "on|r. Done!" },
+    }
+    local y = -132
+    local box
+    for i, st in ipairs(STEPS) do
+        local card = UI.Panel(win, T.background, T.border)
+        local h = ({ 84, 68, 54, 68, 54 })[i]   -- room for two lines in steps 2 and 4
+        card:SetPoint("TOPLEFT", 16, y)
+        card:SetPoint("RIGHT", -16, 0)
+        card:SetHeight(h)
+        local badge = UI.Panel(card, T.accent, T.accent)
+        badge:SetSize(30, 30)
+        badge:SetPoint("TOPLEFT", 12, -12)
+        local num = UI.Text(badge, FS.big - 6, { 0.08, 0.08, 0.1 }, "CENTER")
+        num:SetPoint("CENTER", 0, 0)
+        num:SetText(i)
+        local head = UI.Text(card, FS.normal, T.text)
+        head:SetPoint("TOPLEFT", badge, "TOPRIGHT", 14, 1)
+        head:SetText(st[1])
+        local detail = UI.Text(card, FS.small, T.muted)
+        detail:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -4)
+        detail:SetPoint("RIGHT", card, "RIGHT", -12, 0)
+        detail:SetJustifyH("LEFT")
+        detail:SetWordWrap(true)
+        detail:SetText(st[2])
+        if i == 1 then
+            -- the link itself, inside step 1
+            box = CreateFrame("EditBox", nil, card, BackdropTemplateMixin and "BackdropTemplate" or nil)
+            box:SetHeight(26)
+            box:SetPoint("BOTTOMLEFT", badge, "BOTTOMRIGHT", 14, -34)
+            box:SetPoint("RIGHT", card, "RIGHT", -12, 0)
+            box:SetFontObject(ChatFontNormal)
+            box:SetAutoFocus(false)
+            box:SetTextInsets(8, 8, 0, 0)
+            UI.Skin(box, T.panel, T.accent)
+        end
+        y = y - h - 6
+    end
+
+    -- the "that's it" note
+    local done = UI.Panel(win, T.background, T.positive)
+    done:SetPoint("TOPLEFT", 16, y - 4)
+    done:SetPoint("RIGHT", -16, 0)
+    done:SetHeight(50)
+    local doneHead = UI.Text(done, FS.normal, T.positive)
+    doneHead:SetPoint("TOPLEFT", 14, -9)
+    doneHead:SetText("That's it - it's automatic from now on")
+    local doneText = UI.Text(done, FS.small, T.muted)
+    doneText:SetPoint("TOPLEFT", doneHead, "BOTTOMLEFT", 0, -4)
+    doneText:SetPoint("RIGHT", done, "RIGHT", -14, 0)
+    doneText:SetJustifyH("LEFT")
+    doneText:SetText("Every hour while your PC is on. Prices load when you log in or /reload. Only one public price file is downloaded. To remove: double-click uninstall.cmd.")
+
     local function ResetText() box:SetText(ns.HourlyPricesURL or ""); box:HighlightText() end
     box:SetScript("OnTextChanged", function(self, user) if user then ResetText() end end)   -- read-only
     box:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
@@ -1642,8 +1707,9 @@ do
     function win:Refresh()
         local house = ns.HouseStatusText and ns.HouseStatusText() or "unknown"
         local hourly = ns.HourlyPricesOn and ns.HourlyPricesOn()
-        status:SetText(format("Your auction house: |cffffc840%s|r\nHourly prices: %s", house,
-            hourly and "|cff4cd964on|r" or "|cffaaaaaaoff (daily prices from the last FLAG update)|r"))
+        houseValue:SetText("|cffffc840" .. house .. "|r")
+        hourlyValue:SetText(hourly and "|cff4cd964ON|r  - new prices every hour"
+            or "|cffff7755OFF|r  |cffaaaaaa- daily prices from the last FLAG update. Follow the steps below.|r")
         ResetText()
         local h = ns.CurrentHouse and ns.CurrentHouse()
         houseBtn:SetLabel(h and h.status == "manual" and ("House " .. h.id .. " (by hand)") or "Change auction house")
