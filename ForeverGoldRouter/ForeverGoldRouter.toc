@@ -1,0 +1,22 @@
+## Interface: 16001
+## Title: |cffffc840Bag|rwise
+## Notes: Your bags, made wise: sell on the AH or vendor, upgrades for your spec, market tips, farming, XP and buff reminders. Made for WoW: Forever.
+## Version: 1.0.0
+## SavedVariables: ForeverGoldRouterDB
+## IconTexture: Interface\Icons\INV_Misc_Coin_02
+
+Config.lua
+MarketTrends.lua
+Core.lua
+LivePrices.lua
+Overlays.lua
+UI.lua
+Farming.lua
+XP.lua
+Alerts.lua
+MyGold.lua
+Minimap.lua
+Buffs.lua
+Upgrades.lua
+Gear.lua
+Professions.lua

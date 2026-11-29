@@ -1,0 +1,367 @@
+-- =====================================================================
+--  Bagwise - Overlays.lua
+--  1) Colored badges on Blizzard bag & bank item slots
+--  2) Extra lines on item tooltips
+--
+--  Badge look (icon / border / both, sizes) is set in Config.lua.
+--  Works with Blizzard's default bags. Bag replacement addons (Bagnon,
+--  ArkInventory, ...) draw their own buttons and won't show badges.
+-- =====================================================================
+local ADDON, ns = ...
+local C = ns.Config
+
+local Overlays = {}
+ns.Overlays = Overlays
+
+-- ---------------------------------------------------------------------
+--  Badge drawing
+-- ---------------------------------------------------------------------
+local function GetBadge(button)
+    if button.fgrBadge then return button.fgrBadge end
+    local b = CreateFrame("Frame", nil, button)
+    b:SetAllPoints()
+    b:SetFrameLevel(button:GetFrameLevel() + 5)
+
+    -- thin border made of 4 edges
+    local s = C.borderSize
+    b.edges = {}
+    local function Edge(p1, p2, w, h)
+        local t = b:CreateTexture(nil, "OVERLAY")
+        t:SetColorTexture(1, 1, 1, 1)
+        t:SetPoint(p1); t:SetPoint(p2)
+        if w then t:SetWidth(w) else t:SetHeight(h) end
+        b.edges[#b.edges + 1] = t
+    end
+    Edge("TOPLEFT", "TOPRIGHT", nil, s)
+    Edge("BOTTOMLEFT", "BOTTOMRIGHT", nil, s)
+    Edge("TOPLEFT", "BOTTOMLEFT", s, nil)
+    Edge("TOPRIGHT", "BOTTOMRIGHT", s, nil)
+
+    -- corner icon (raid marker shape)
+    b.icon = b:CreateTexture(nil, "OVERLAY", nil, 7)
+    b.icon:SetSize(C.badgeSize, C.badgeSize)
+    b.icon:SetPoint("TOPRIGHT", 2, 2)
+
+    button.fgrBadge = b
+    return b
+end
+
+local function HideBadge(button)
+    if button.fgrBadge then button.fgrBadge:Hide() end
+end
+
+function Overlays.Apply(button, bag, slot)
+    if not button or not bag or not slot then return end
+    if not (ns.db and ns.db.showBadges) then HideBadge(button); return end
+
+    local key = ns.Key(bag, slot)
+    local e = ns.results[key]
+    local bucket = e and e.bucket and C.buckets[e.bucket]
+    if key == ns.lowestKey then   -- bags almost full: this is the item to drop/sell
+        bucket = { color = { 0.95, 0.95, 0.95 }, icon = C.bagsFullIcon }
+    end
+    if not bucket then HideBadge(button); return end
+
+    local badge = GetBadge(button)
+    local r, g, b = bucket.color[1], bucket.color[2], bucket.color[3]
+    local showBorder = C.badgeStyle == "border" or C.badgeStyle == "both"
+    local showIcon   = C.badgeStyle == "icon" or C.badgeStyle == "both"
+    for _, edge in ipairs(badge.edges) do
+        edge:SetVertexColor(r, g, b, 0.9)
+        edge:SetShown(showBorder)
+    end
+    badge.icon:SetTexture(bucket.icon)
+    badge.icon:SetShown(showIcon)
+    badge:Show()
+end
+
+-- ---------------------------------------------------------------------
+--  Finding Blizzard's item buttons
+-- ---------------------------------------------------------------------
+local function ButtonBagSlot(button, fallbackBag)
+    local bag = fallbackBag
+    if button.GetBagID then bag = button:GetBagID()
+    elseif button.GetBankTabID then bag = button:GetBankTabID() end
+    local slot = button.GetContainerSlotID and button:GetContainerSlotID() or button:GetID()
+    return bag, slot
+end
+
+local function ForContainerFrame(frame, fn)
+    if not frame or not frame:IsShown() then return end
+    if frame.EnumerateValidItems then
+        for _, button in frame:EnumerateValidItems() do
+            fn(button, ButtonBagSlot(button))
+        end
+    else
+        local name, bag = frame:GetName(), frame:GetID()
+        for i = 1, (frame.size or 36) do
+            local button = _G[name .. "Item" .. i]
+            if button and button:IsShown() then fn(button, bag, button:GetID()) end
+        end
+    end
+end
+
+-- Which bag + slot a bank item button shows (works for old and new bank windows)
+local function BankButtonBagSlot(b)
+    local ok, bag, slot
+    if b.GetBankTabID and b.GetContainerSlotID then
+        ok, bag = pcall(b.GetBankTabID, b)
+        local ok2, s = pcall(b.GetContainerSlotID, b)
+        if ok and ok2 then return bag, s end
+    end
+    if b.GetBagID then
+        ok, bag = pcall(b.GetBagID, b)
+        if ok and bag then return bag, b:GetID() end
+    end
+    local name = b.GetName and b:GetName() or ""
+    if name:match("^BankFrameItem%d+$") then return BANK_CONTAINER or -1, b:GetID() end
+end
+
+-- Walk every frame inside the bank window and find the item buttons,
+-- whatever this client's bank layout looks like.
+local function WalkBank(frame, fn, depth, seen)
+    if depth > 7 or not frame or not frame.GetChildren then return end
+    for _, child in ipairs({ frame:GetChildren() }) do
+        if not seen[child] and child.IsShown and child:IsShown() then
+            seen[child] = true
+            local bag, slot = BankButtonBagSlot(child)
+            if bag and slot and slot > 0 then
+                fn(child, bag, slot)
+            else
+                WalkBank(child, fn, depth + 1, seen)
+            end
+        end
+    end
+end
+
+local function ForEachItemButton(fn)
+    for i = 1, (NUM_CONTAINER_FRAMES or 13) do
+        ForContainerFrame(_G["ContainerFrame" .. i], fn)
+    end
+    ForContainerFrame(_G.ContainerFrameCombinedBags, fn)
+
+    -- Bank (classic bank, modern bank, tabbed bank panel)
+    local seen = {}
+    if BankFrame and BankFrame:IsShown() then WalkBank(BankFrame, fn, 0, seen) end
+    if BankPanel and BankPanel:IsShown() then WalkBank(BankPanel, fn, 0, seen) end
+end
+
+-- /fgr debugbank: what does the addon see in the bank?
+function ns.DebugBank()
+    local scanned = 0
+    for _, e in pairs(ns.results) do if e.inBank then scanned = scanned + 1 end end
+    local found, sample = 0, {}
+    local ok, err = pcall(ForEachItemButton, function(b, bag, slot)
+        if bag == (BANK_CONTAINER or -1) or (bag and bag > (NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4)) then
+            found = found + 1
+            if #sample < 4 then sample[#sample + 1] = tostring(b.GetName and b:GetName() or "?") .. "=" .. tostring(bag) .. ":" .. tostring(slot) end
+        end
+    end)
+    ns.Print(string.format("Bank open: %s | bank items priced: %d | bank slots found: %d | %s%s",
+        tostring(ns.atBank), scanned, found, table.concat(sample, ", "), ok and "" or (" | error: " .. tostring(err))))
+end
+
+-- Refresh all visible buttons (coalesced to once per frame).
+local pending = false
+function Overlays.RefreshAll()
+    if pending then return end
+    pending = true
+    C_Timer.After(0.05, function()
+        pending = false
+        -- each slot on its own: one odd button can't stop the others
+        local ok, err = pcall(ForEachItemButton, function(b, bag, slot) pcall(Overlays.Apply, b, bag, slot) end)
+        if not ok and ns.debug then ns.Print("Overlay error: " .. tostring(err)) end
+    end)
+end
+
+local function HookFrames()
+    local function Hook(frame)
+        if not frame or frame.fgrHooked then return end
+        frame.fgrHooked = true
+        frame:HookScript("OnShow", Overlays.RefreshAll)
+        if frame.UpdateItems then hooksecurefunc(frame, "UpdateItems", Overlays.RefreshAll) end
+    end
+    for i = 1, (NUM_CONTAINER_FRAMES or 13) do Hook(_G["ContainerFrame" .. i]) end
+    Hook(_G.ContainerFrameCombinedBags)
+    Hook(_G.BankFrame)
+    Hook(_G.BankPanel)
+    if type(ContainerFrame_Update) == "function" then
+        hooksecurefunc("ContainerFrame_Update", Overlays.RefreshAll)
+    end
+end
+
+ns.On("READY", HookFrames)
+ns.On("SCAN_DONE", Overlays.RefreshAll)
+ns.On("SETTINGS_CHANGED", Overlays.RefreshAll)
+
+-- ---------------------------------------------------------------------
+--  Tooltips
+-- ---------------------------------------------------------------------
+-- Stack size and soulbound state of the bag slot the tooltip belongs to.
+local function StackCountFromOwner(tooltip)
+    local owner = tooltip:GetOwner()
+    if not owner then return 1 end
+    if owner.fgrCount then return owner.fgrCount, owner.fgrBound end -- rows in our own window
+
+    local bag, slot
+    local name = owner.GetName and owner:GetName() or ""
+    if owner.GetBagID or owner.GetBankTabID then
+        bag, slot = ButtonBagSlot(owner)
+    elseif name:match("^ContainerFrame%d+Item%d+$") then
+        bag, slot = owner:GetParent():GetID(), owner:GetID()
+    elseif name:match("^BankFrameItem%d+$") then
+        bag, slot = BANK_CONTAINER or -1, owner:GetID()
+    end
+    if bag and slot then
+        local ok, info = pcall(ns.GetSlotInfo, bag, slot)
+        if ok and info and info.stackCount then return info.stackCount, info.isBound end
+    end
+    return 1
+end
+
+local T = C.colors
+local function Line(tooltip, left, right, rc)
+    rc = rc or T.text
+    tooltip:AddDoubleLine(left, right, T.muted[1], T.muted[2], T.muted[3], rc[1], rc[2], rc[3])
+end
+
+local function AddTooltipLines(tooltip, itemID)
+    if not (ns.db and ns.db.showTooltip) or not itemID then return end
+    local count, isBound = StackCountFromOwner(tooltip)
+    local e = ns.EvaluateItem(itemID, { count = count, isBound = isBound })
+    if not e then return end
+
+    tooltip:AddLine(" ")
+    tooltip:AddLine("Bagwise", T.accent[1], T.accent[2], T.accent[3])
+    local suffix = count > 1 and (" (x" .. count .. ")") or ""
+    if e.vendorTotal > 0 then
+        Line(tooltip, "Vendor" .. suffix, ns.Money(e.vendorTotal))
+    else
+        Line(tooltip, "Vendor", "can't be sold to vendors", T.muted)
+    end
+
+    if e.netAH then
+        local cutPct = math.floor(ns.GetCut() * 100 + 0.5)
+        Line(tooltip, "AH" .. suffix .. " after " .. cutPct .. "% cut", ns.Money(e.netAH))
+        if (e.deposit or 0) > 0 then
+            Line(tooltip, C.includeDeposit and "Deposit (counted as cost)" or "Deposit (refunded when sold)",
+                ns.Money(e.deposit), T.muted)
+        end
+        -- Always show a positive amount and say WHO pays more.
+        if e.extraGold > 0 then
+            Line(tooltip, "AH pays more", ns.Money(e.extraGold) .. " more" .. (e.profitPct and ("  (+" .. ns.Pct(e.profitPct) .. ")") or ""), T.positive)
+        elseif e.extraGold < 0 then
+            Line(tooltip, "Vendor pays more", ns.Money(-e.extraGold) .. " more  (AH " .. ns.Pct(e.profitPct) .. ")", T.negative)
+        else
+            Line(tooltip, "AH vs vendor", "Same price", T.muted)
+        end
+        if (e.smartAdj or 0) ~= 0 or (e.manualAdj or 0) ~= 0 then
+            Line(tooltip, "Posts at (each)", ns.Money(e.ahUnit) .. "  vs market " .. ns.Money(e.marketUnit))
+        end
+        local trendColor = (e.trendPct or 0) >= C.trendHotPct and C.buckets.HOLD_TREND.color
+            or ((e.trendPct or 0) < 0 and T.negative or T.text)
+        Line(tooltip, "24h trend", (e.trendPct or 0) == 0 and "- (needs a day of syncs)" or ns.Pct(e.trendPct, true), trendColor)
+        -- How often it sells, and is it worth the deposit risk?
+        local mk = ns.GetMarket(itemID) or {}
+        if mk.sold then
+            local early = (mk.soldHours or 0) < 12 and format("  (early: %sh of data)", mk.soldHours) or ""
+            Line(tooltip, "Sells per day", format("~%s%s", mk.sold, early), mk.sold > 0 and T.text or T.negative)
+            if mk.added then   -- how fast competitors post (Sure sell expects some to undercut you)
+                Line(tooltip, "New listings per day", format("~%s (%d%% at or under market)", mk.added,
+                    math.floor((mk.addedLow or 0) * 100 + 0.5)), T.muted)
+            end
+            if e.sellChance then
+                local hours = ({ 12, 24, 48 })[ns.db.duration] or 24
+                Line(tooltip, format("Chance to sell in %dh", hours), format("~%d%%", math.floor(e.sellChance * 100 + 0.5)),
+                    e.sellChance >= 0.5 and T.positive or (e.sellChance >= 0.2 and T.accent or T.negative))
+                Line(tooltip, "Expected gain vs vendor", (e.expectedGain >= 0 and "+" or "-") .. ns.Money(math.abs(e.expectedGain)),
+                    e.expectedGain > 0 and T.positive or T.negative)
+            end
+        else
+            Line(tooltip, "Sells per day", "unknown (needs 3h of syncs)", T.muted)
+            if e.sellChance then   -- known from your own history only
+                Line(tooltip, "Chance to sell", format("~%d%%", math.floor(e.sellChance * 100 + 0.5)),
+                    e.sellChance >= 0.5 and T.positive or (e.sellChance >= 0.2 and T.accent or T.negative))
+            end
+        end
+        -- Your own results with this item (from AH mail)
+        local h = ns.AuctionRecord and ns.AuctionRecord(e.name)
+        if h and ((h.sold or 0) + (h.expired or 0)) > 0 then
+            local results = h.sold + h.expired
+            local avg = h.sold > 0 and ("  -  avg " .. ns.Money(h.soldCopper / h.sold)) or ""
+            Line(tooltip, "Your AH history", format("sold %d of %d (%d expired)%s", h.sold, results, h.expired, avg),
+                h.sold == 0 and T.negative or (h.expired > h.sold and T.accent or T.positive))
+        end
+        local m = ns.GetMarket(itemID) or {}
+        local cheaper = ns.CheaperText(itemID, e.ahUnit)
+        if cheaper then Line(tooltip, "At your price", cheaper) end
+        if m.expiring then
+            Line(tooltip, "Supply dropping", m.expiring .. "% expires within 2h", T.accent)
+        end
+        if m.bestHour then
+            Line(tooltip, "Best time to post", format("around %02d:00", m.bestHour), T.positive)
+        end
+    else
+        tooltip:AddLine("No AH data for this item", T.muted[1], T.muted[2], T.muted[3])
+    end
+
+    -- Disenchant: average value of the materials (green/blue/epic gear)
+    if e.deValue then
+        local need = e.canDE == false and format("  (needs Enchanting %d)", e.deSkill or 1) or ""
+        Line(tooltip, "Disenchant (avg)" .. suffix, ns.Money(e.deValue) .. need, C.buckets.DISENCHANT.color)
+        -- what it gives: material, chance, how many, AH value each
+        for _, m in ipairs(ns.DisenchantBreakdown(itemID) or {}) do
+            local name = ns.UI and ns.UI.ItemName({ itemID = m.itemID }) or (ns.GetItemInfo(m.itemID) or ("Item #" .. m.itemID))
+            local amount = (m.avg % 1 == 0) and format("%d", m.avg) or format("~%.1f", m.avg)
+            local price = m.unit > 0 and (ns.Money(m.unit) .. " each") or "no price"
+            tooltip:AddDoubleLine(format("   %s  %s%%  x%s", name, m.chance % 1 == 0 and format("%d", m.chance) or format("%.1f", m.chance), amount),
+                price, 0.8, 0.8, 0.8, 0.9, 0.9, 0.9)
+        end
+    end
+
+    local owner = tooltip:GetOwner()
+    if ns.lowestEntry and owner and owner.GetID and ns.lowestEntry.itemID == itemID then
+        tooltip:AddLine("Least valuable item in your bags (bags almost full)", 0.95, 0.95, 0.95)
+    end
+
+    -- Protected items: say so, so nobody wonders why it isn't listed
+    if e.refused then
+        tooltip:AddLine("Can't be auctioned (the AH refused it)", 0.95, 0.5, 0.3)
+    end
+    if e.tool then
+        tooltip:AddLine("Profession tool - never sold or disenchanted", 0.3, 0.85, 0.45)
+    elseif e.kept then
+        tooltip:AddLine("You chose to keep this - never sold or disenchanted (/fgr unkeep to undo)", 0.3, 0.85, 0.45, true)
+    end
+
+    -- Soulbound and the "Include soulbound items" box is off: say why it isn't listed
+    if e.bound and e.isGear and not e.tool and e.quality ~= 0 and not ns.db.includeSoulbound then
+        tooltip:AddLine("Soulbound - tick \"Include soulbound items\" in Vendor & DE to list it", 0.55, 0.65, 1, true)
+    end
+
+    if e.bucket then
+        local b = C.buckets[e.bucket]
+        Line(tooltip, "Advice", b.label, b.color)
+        -- the real reason, e.g. "AH value under 5s - not worth posting"
+        if e.reason and e.bucket ~= "POST_AH" then
+            tooltip:AddLine("   " .. e.reason, b.color[1], b.color[2], b.color[3], true)
+        end
+    end
+    tooltip:Show()
+end
+
+if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum.TooltipDataType then
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
+        if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
+        local ok, err = pcall(AddTooltipLines, tooltip, data and data.id)
+        if not ok then ns.ReportError("tooltip", err) end
+    end)
+else
+    local function OnSetItem(tooltip)
+        local _, link = tooltip:GetItem()
+        local itemID = link and tonumber(link:match("item:(%d+)"))
+        AddTooltipLines(tooltip, itemID)
+    end
+    GameTooltip:HookScript("OnTooltipSetItem", OnSetItem)
+    ItemRefTooltip:HookScript("OnTooltipSetItem", OnSetItem)
+end

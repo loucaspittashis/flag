@@ -1,0 +1,478 @@
+-- =====================================================================
+--  Bagwise - Upgrades.lua
+--  Is this item an upgrade for you?
+--
+--  Each item gets a score: its stats x your class's stat weights
+--  (Config.lua > statWeights, change them to fit your spec). The score is
+--  compared with what you wear in that slot. Upgrades get a green arrow,
+--  a tooltip line, and are never put on the vendor or AH lists.
+-- =====================================================================
+local ADDON, ns = ...
+local C = ns.Config
+local format = string.format
+
+-- game stat names -> short names used in Config.statWeights
+local STAT_KEYS = {
+    ITEM_MOD_STRENGTH_SHORT = "STR", ITEM_MOD_AGILITY_SHORT = "AGI", ITEM_MOD_STAMINA_SHORT = "STA",
+    ITEM_MOD_INTELLECT_SHORT = "INT", ITEM_MOD_SPIRIT_SHORT = "SPI",
+    ITEM_MOD_ATTACK_POWER_SHORT = "AP", ITEM_MOD_RANGED_ATTACK_POWER_SHORT = "RAP",
+    ITEM_MOD_SPELL_POWER_SHORT = "SP", ITEM_MOD_SPELL_DAMAGE_DONE_SHORT = "SP",
+    ITEM_MOD_SPELL_HEALING_DONE_SHORT = "HEAL",
+    ITEM_MOD_DAMAGE_PER_SECOND_SHORT = "DPS", RESISTANCE0_NAME = "ARMOR",
+    ITEM_MOD_CRIT_RATING_SHORT = "CRIT", ITEM_MOD_HIT_RATING_SHORT = "HIT",
+    -- WoW: Forever merged spell and melee crit/hit into one stat each
+    ITEM_MOD_CRIT_SPELL_RATING_SHORT = "CRIT", ITEM_MOD_HIT_SPELL_RATING_SHORT = "HIT",
+    ITEM_MOD_CRIT_RANGED_RATING_SHORT = "CRIT", ITEM_MOD_HIT_RANGED_RATING_SHORT = "HIT",
+    ITEM_MOD_HASTE_RATING_SHORT = "HASTE", ITEM_MOD_HASTE_SPELL_RATING_SHORT = "HASTE",
+    ITEM_MOD_EXPERTISE_RATING_SHORT = "EXPERTISE",
+    ITEM_MOD_FERAL_ATTACK_POWER_SHORT = "FERALAP",
+    ITEM_MOD_MANA_REGENERATION_SHORT = "MP5", ITEM_MOD_POWER_REGEN0_SHORT = "MP5",
+    ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = "DEF", ITEM_MOD_DODGE_RATING_SHORT = "DODGE",
+    ITEM_MOD_PARRY_RATING_SHORT = "PARRY", ITEM_MOD_BLOCK_RATING_SHORT = "BLOCK",
+    ITEM_MOD_BLOCK_VALUE_SHORT = "BLOCKVALUE",
+}
+
+-- Talent tree names, in the game's order, for the tooltip ("for your Protection spec")
+local TREE_NAMES = {
+    WARRIOR = { "Arms", "Fury", "Protection" }, PALADIN = { "Holy", "Protection", "Retribution" },
+    HUNTER = { "Beast Mastery", "Marksmanship", "Survival" }, ROGUE = { "Assassination", "Combat", "Subtlety" },
+    PRIEST = { "Discipline", "Holy", "Shadow" }, SHAMAN = { "Elemental", "Enhancement", "Restoration" },
+    MAGE = { "Arcane", "Fire", "Frost" }, WARLOCK = { "Affliction", "Demonology", "Destruction" },
+    DRUID = { "Balance", "Feral", "Restoration" },
+}
+
+-- Your spec = the talent tree with the most points. Different game versions
+-- report talents differently, so several ways are tried; the details are kept
+-- for "/bagwise spec".
+local specCache
+ns.specDebug = {}
+
+local function TreePoints(tab)
+    local fromTalents, fromTab = 0, 0
+    -- 1) add up the rank of every talent in the tree
+    if GetNumTalents and GetTalentInfo then
+        for i = 1, GetNumTalents(tab) or 0 do
+            local r = { GetTalentInfo(tab, i) }
+            -- classic order: name, icon, tier, column, RANK, maxRank ...
+            local rank = tonumber(r[5])
+            local maxRank = tonumber(r[6])
+            if rank and (not maxRank or rank <= maxRank) then fromTalents = fromTalents + rank end
+        end
+    end
+    -- 2) the tree's own "points spent" value (3rd value on Classic, 5th on later clients)
+    if GetTalentTabInfo then
+        local r = { GetTalentTabInfo(tab) }
+        local spent = (type(r[1]) == "string" and tonumber(r[3])) or tonumber(r[5])
+        if spent and spent <= 71 then fromTab = spent end
+    end
+    return math.max(fromTalents, fromTab), fromTalents, fromTab
+end
+
+-- WoW: Forever keeps the 3 classic trees but stores them in Blizzard's newer
+-- talent system. Count purchased ranks per tree; if the game gives one big tree,
+-- split it into left / middle / right thirds (the 3 classic trees side by side).
+local function TraitTreePoints()
+    if not (C_ClassTalents and C_ClassTalents.GetActiveConfigID and C_Traits and C_Traits.GetConfigInfo) then return nil end
+    local okID, configID = pcall(C_ClassTalents.GetActiveConfigID)
+    if not okID or not configID then return nil end
+    local okCfg, cfg = pcall(C_Traits.GetConfigInfo, configID)
+    if not okCfg or not cfg or not cfg.treeIDs then return nil end
+    local byTree, order, nodes = {}, {}, {}
+    for _, treeID in ipairs(cfg.treeIDs) do
+        local okN, nodeIDs = pcall(C_Traits.GetTreeNodes, treeID)
+        for _, nodeID in ipairs(okN and nodeIDs or {}) do
+            local okI, ni = pcall(C_Traits.GetNodeInfo, configID, nodeID)
+            if okI and ni then
+                local ranks = ni.ranksPurchased or ni.activeRank or 0
+                local group = ni.subTreeID or treeID
+                if not byTree[group] then byTree[group] = 0; order[#order + 1] = group end
+                byTree[group] = byTree[group] + ranks
+                nodes[#nodes + 1] = { x = ni.posX or 0, ranks = ranks }
+            end
+        end
+    end
+    table.sort(order)
+    local trees = {}
+    for _, g in ipairs(order) do trees[#trees + 1] = byTree[g] end
+    ns.specDebug[#ns.specDebug + 1] = format("talent system: %d tree(s), points %s", #trees, table.concat(trees, "/"))
+    if #trees >= 3 then return trees end
+    -- one big tree: split by position into 3 columns
+    local minX, maxX
+    for _, n in ipairs(nodes) do
+        minX = (not minX or n.x < minX) and n.x or minX
+        maxX = (not maxX or n.x > maxX) and n.x or maxX
+    end
+    if not minX or maxX <= minX then return nil end
+    local cols = { 0, 0, 0 }
+    for _, n in ipairs(nodes) do
+        local c = math.min(3, math.floor((n.x - minX) / (maxX - minX + 1) * 3) + 1)
+        cols[c] = cols[c] + n.ranks
+    end
+    ns.specDebug[#ns.specDebug + 1] = format("by position (left/middle/right): %d/%d/%d", cols[1], cols[2], cols[3])
+    return cols
+end
+
+local function PlayerSpec()
+    if specCache then return specCache end
+    wipe(ns.specDebug)
+    -- Talent points in the new talent system (most reliable on Forever)
+    local pts = TraitTreePoints()
+    if pts then
+        local best, bestPoints = nil, 0
+        for i = 1, math.min(3, #pts) do
+            if pts[i] > bestPoints then best, bestPoints = i, pts[i] end
+        end
+        if best then specCache = best; return best end
+    end
+    -- Newer clients: the game tells us the spec directly (several API names)
+    local getters = {
+        { "GetPrimaryTalentTree", GetPrimaryTalentTree },
+        { "C_SpecializationInfo.GetSpecialization", C_SpecializationInfo and C_SpecializationInfo.GetSpecialization },
+        { "GetSpecialization", GetSpecialization },
+    }
+    for _, g in ipairs(getters) do
+        if g[2] then
+            local ok, idx = pcall(g[2])
+            ns.specDebug[#ns.specDebug + 1] = g[1] .. " = " .. tostring(ok and idx or "error")
+            if ok and type(idx) == "number" and idx > 0 and idx <= 4 then
+                local class = select(2, UnitClass("player"))
+                -- druids have 4 specs here: Balance, Feral, Guardian (bear), Restoration
+                if class == "DRUID" and g[1] ~= "GetPrimaryTalentTree" then
+                    idx = (idx == 3 and "2_BEAR") or (idx == 4 and 3) or idx
+                end
+                specCache = type(idx) == "number" and math.min(idx, 3) or idx
+                return specCache
+            end
+        end
+    end
+    ns.specDebug[#ns.specDebug + 1] = format("talent trees found: %s, level %d",
+        tostring(GetNumTalentTabs and GetNumTalentTabs()), UnitLevel("player"))
+    local best, bestPoints = nil, 0
+    for tab = 1, (GetNumTalentTabs and GetNumTalentTabs()) or 0 do
+        local points, a, b = TreePoints(tab)
+        ns.specDebug[#ns.specDebug + 1] = format("tree %d: %d points (talents %d, tree info %d)", tab, points, a, b)
+        if points > bestPoints then best, bestPoints = tab, points end
+    end
+    specCache = best   -- not cached when nothing found: talents may load a bit later
+    return best
+end
+ns.PlayerSpec = function() specCache = nil; return PlayerSpec() end
+
+-- Which weights to use, and a label for the tooltip
+-- Spec picked by hand in the Gear tab (saved per character)
+local function ChosenSpec()
+    return ns.db and ns.db.specChoice and ns.CharKey and ns.db.specChoice[ns.CharKey()]
+end
+
+-- Choices for the Gear tab: nil = automatic, then each spec
+function ns.SpecOptions()
+    local class = select(2, UnitClass("player"))
+    local out = { { key = nil, name = "Automatic" } }
+    for i, n in ipairs(TREE_NAMES[class] or {}) do
+        out[#out + 1] = { key = class .. "_" .. i, name = (class == "DRUID" and i == 2) and "Feral (cat)" or n }
+        if class == "DRUID" and i == 2 then out[#out + 1] = { key = "DRUID_2_BEAR", name = "Guardian (bear)" } end
+    end
+    return out, ChosenSpec()
+end
+
+function ns.SetSpecChoice(key)
+    ns.db.specChoice = ns.db.specChoice or {}
+    ns.db.specChoice[ns.CharKey()] = key
+    if ns.ResetUpgradeCache then ns.ResetUpgradeCache() end
+end
+
+function ns.UpgradeSpec()
+    local class = select(2, UnitClass("player"))
+    local chosen = ChosenSpec()
+    local key = C.upgradeSpec or chosen
+    local tab, guessed
+    if not key then
+        tab = PlayerSpec()
+        if not tab then tab, guessed = C.defaultSpec and C.defaultSpec[class], true end   -- no talents yet
+        key = tab and (class .. "_" .. tab)
+    else
+        tab = key:match("_(%d_BEAR)$") or tonumber(key:match("_(%d)"))
+    end
+    if tab == "2_BEAR" then tab = 2; key = "DRUID_2_BEAR" end
+    -- Under the level cap: the leveling set (more Stamina, armor and mana)
+    local leveling = UnitLevel("player") < (C.levelCap or 60) and C.statWeightsLeveling
+    local weights = key and ((leveling and leveling[key]) or C.statWeights[key])
+    local name = tab and TREE_NAMES[class] and TREE_NAMES[class][tab]
+    if key == "DRUID_2_BEAR" then name = "Guardian (bear)" end
+    local info = { spec = name, leveling = leveling and true or false, picked = chosen and true or false, guessed = guessed }
+    if guessed and name then name = name .. ", no talents yet" end
+    if leveling and name then name = name .. ", leveling" end
+    if chosen and name then name = name .. " (your pick)" end
+    return weights, name, info
+end
+
+-- equip location -> inventory slot(s) it can go in
+local SLOTS = {
+    INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = { 3 }, INVTYPE_CHEST = { 5 },
+    INVTYPE_ROBE = { 5 }, INVTYPE_WAIST = { 6 }, INVTYPE_LEGS = { 7 }, INVTYPE_FEET = { 8 },
+    INVTYPE_WRIST = { 9 }, INVTYPE_HAND = { 10 }, INVTYPE_FINGER = { 11, 12 }, INVTYPE_CLOAK = { 15 },
+    INVTYPE_WEAPON = { 16, 17 }, INVTYPE_2HWEAPON = { 16 }, INVTYPE_WEAPONMAINHAND = { 16 },
+    INVTYPE_WEAPONOFFHAND = { 17 }, INVTYPE_SHIELD = { 17 }, INVTYPE_HOLDABLE = { 17 },
+    INVTYPE_RANGED = { 18 }, INVTYPE_RANGEDRIGHT = { 18 }, INVTYPE_THROWN = { 18 },
+    -- trinkets, relics, shirts and tabards are skipped: their value isn't in their stats
+}
+
+-- What each class can use (vanilla rules). Armor: highest type. Weapons: subclass IDs.
+local ARMOR_MAX = { WARRIOR = 4, PALADIN = 4, HUNTER = 3, SHAMAN = 3, ROGUE = 2, DRUID = 2,
+                    MAGE = 1, PRIEST = 1, WARLOCK = 1 }
+local SHIELD = { WARRIOR = true, PALADIN = true, SHAMAN = true }
+local WEAPONS = {
+    WARRIOR = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 15, 16, 18 },
+    PALADIN = { 0, 1, 4, 5, 6, 7, 8 },
+    HUNTER  = { 0, 1, 2, 3, 6, 7, 8, 10, 13, 15, 16, 18 },
+    ROGUE   = { 2, 3, 4, 7, 13, 15, 16, 18 },
+    PRIEST  = { 4, 10, 15, 19 },
+    SHAMAN  = { 0, 1, 4, 5, 10, 13, 15 },
+    MAGE    = { 7, 10, 15, 19 },
+    WARLOCK = { 7, 10, 15, 19 },
+    DRUID   = { 4, 5, 10, 13, 15 },
+}
+local DUAL_WIELD = { WARRIOR = true, ROGUE = true, HUNTER = true }
+
+local function PlayerClass() return select(2, UnitClass("player")) end
+
+local function CanUse(classID, subClassID, equipLoc)
+    local class = PlayerClass()
+    if classID == 4 then   -- armor
+        if equipLoc == "INVTYPE_SHIELD" or subClassID == 6 then return SHIELD[class] or false end
+        if subClassID and subClassID >= 1 and subClassID <= 4 then return subClassID <= (ARMOR_MAX[class] or 1) end
+        return subClassID == 0   -- rings, necks, misc
+    elseif classID == 2 then   -- weapons
+        for _, id in ipairs(WEAPONS[class] or {}) do if id == subClassID then return true end end
+        return false
+    end
+    return false
+end
+
+local function GetStats(link)
+    if C_Item and C_Item.GetItemStats then return C_Item.GetItemStats(link) end
+    if GetItemStats then return GetItemStats(link) end
+end
+
+-- Readable stat names for the tooltip
+local STAT_NAMES = {
+    STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "Intellect", SPI = "Spirit",
+    AP = "Attack Power", RAP = "Ranged Attack Power", SP = "Spell Power", HEAL = "Healing",
+    DPS = "Weapon DPS", ARMOR = "Armor", CRIT = "% Crit", HIT = "% Hit",
+    SPELLCRIT = "% Spell crit", SPELLHIT = "% Spell hit", MP5 = "Mana per 5 sec",
+    DEF = "Defense", DODGE = "% Dodge", PARRY = "% Parry", BLOCK = "% Block", BLOCKVALUE = "Block value",
+    HASTE = "% Haste", EXPERTISE = "% Expertise", RDPS = "Ranged weapon DPS", WAND = "Wand DPS",
+    FERALAP = "Feral Attack Power",
+}
+
+-- An item's stats as { STR = 10, SP = 12, ... } (only stats we know)
+local statCache = {}
+local function ShortStats(link)
+    if not link then return {} end
+    if statCache[link] then return statCache[link] end
+    local out = {}
+    for key, value in pairs(GetStats(link) or {}) do
+        local short = STAT_KEYS[key]
+        if short and type(value) == "number" then out[short] = (out[short] or 0) + value end
+    end
+    -- Forever tooltips may give ratings (e.g. 28 crit rating) instead of % (2%):
+    -- small numbers are already %, bigger ones are converted
+    for k, perPct in pairs(C.ratingPerPercent or {}) do
+        if out[k] and out[k] > 4 then out[k] = out[k] / perPct end
+    end
+    -- Weapon DPS: ranged weapons and wands are their own stats
+    if out.DPS then
+        local _, _, _, _, _, _, _, _, equipLoc, _, _, _, subClassID = ns.GetItemInfo(link)
+        if equipLoc == "INVTYPE_RANGED" or equipLoc == "INVTYPE_RANGEDRIGHT" or equipLoc == "INVTYPE_THROWN" then
+            out[subClassID == 19 and "WAND" or "RDPS"], out.DPS = out.DPS, nil
+        end
+    end
+    statCache[link] = out
+    return out
+end
+
+-- Score of one item for your spec (nil = can't tell)
+local scoreCache = {}
+function ns.ItemScore(link)
+    if not link then return nil end
+    if scoreCache[link] then return scoreCache[link] end
+    local weights = C.statWeights and ns.UpgradeSpec()
+    if not weights or not GetStats(link) then return nil end
+    local score = 0
+    for short, value in pairs(ShortStats(link)) do
+        if weights[short] then score = score + value * weights[short] end
+    end
+    scoreCache[link] = score
+    return score
+end
+
+-- Why: stat differences between this item and what it replaces, with the
+-- score each difference adds or removes. Sorted biggest effect first.
+local function StatDiff(link, replaced)
+    local weights = ns.UpgradeSpec() or {}
+    local new, old = ShortStats(link), {}
+    for _, eq in ipairs(replaced) do
+        for k, v in pairs(ShortStats(eq)) do old[k] = (old[k] or 0) + v end
+    end
+    local diff = {}
+    local seen = {}
+    for _, t in ipairs({ new, old }) do
+        for k in pairs(t) do
+            if not seen[k] then
+                seen[k] = true
+                local d = (new[k] or 0) - (old[k] or 0)
+                if d ~= 0 then
+                    diff[#diff + 1] = { stat = k, name = STAT_NAMES[k] or k, change = d,
+                                        points = d * (weights[k] or 0), counts = (weights[k] or 0) > 0 }
+                end
+            end
+        end
+    end
+    table.sort(diff, function(a, b) return math.abs(a.points) > math.abs(b.points) end)
+    return diff
+end
+
+-- Is this item an upgrade? Returns a table or nil:
+--   { pct = +12, score, vs = equipped link or nil, levelReq, later = true if you need more levels }
+local upgradeCache = {}
+function ns.UpgradeInfo(link)
+    if not (link and ns.db and ns.db.checkUpgrades ~= false) then return nil end
+    if upgradeCache[link] ~= nil then return upgradeCache[link] or nil end
+    local result = false
+    local _, _, _, _, reqLevel, _, _, _, equipLoc, _, _, classID, subClassID = ns.GetItemInfo(link)
+    local slots = equipLoc and SLOTS[equipLoc]
+    if slots and CanUse(classID, subClassID, equipLoc) then
+        local score = ns.ItemScore(link)
+        if score and score > 0 then
+            local class = PlayerClass()
+            local candidates = slots
+            if equipLoc == "INVTYPE_WEAPON" and not DUAL_WIELD[class] then candidates = { 16 } end
+            local mainHand = GetInventoryItemLink("player", 16)
+            local mainLoc = mainHand and select(9, ns.GetItemInfo(mainHand))
+            local eqScore, vs
+            local replaced = {}
+            if equipLoc == "INVTYPE_2HWEAPON" then
+                -- a two-hander replaces main hand AND off hand
+                local offHand = GetInventoryItemLink("player", 17)
+                eqScore = (ns.ItemScore(mainHand) or 0) + (ns.ItemScore(offHand) or 0)
+                vs = mainHand
+                replaced = { mainHand, offHand }
+            elseif candidates[1] == 17 and mainLoc == "INVTYPE_2HWEAPON" then
+                eqScore = nil   -- off-hand vs a two-hander: can't compare fairly
+            else
+                -- the weakest of the slots it can go in (rings, dual wield)
+                for _, slot in ipairs(candidates) do
+                    local eq = GetInventoryItemLink("player", slot)
+                    local s = eq and (ns.ItemScore(eq) or 0) or 0
+                    if not eqScore or s < eqScore then eqScore, vs = s, eq end
+                end
+                replaced = { vs }
+            end
+            if eqScore then
+                local pct = eqScore > 0 and (score - eqScore) / eqScore * 100 or 100
+                local level = UnitLevel("player")
+                result = { pct = pct, score = score, eqScore = eqScore, vs = vs, levelReq = reqLevel,
+                           later = (reqLevel or 0) > level, diff = StatDiff(link, replaced), replaced = replaced }
+            end
+        end
+    end
+    upgradeCache[link] = result
+    return result or nil
+end
+
+-- For the Gear tab
+ns.ShortStats, ns.StatNames = ShortStats, STAT_NAMES
+function ns.CanUseItem(link)
+    local _, _, _, _, _, _, _, _, equipLoc, _, _, classID, subClassID = ns.GetItemInfo(link)
+    return CanUse(classID, subClassID, equipLoc), equipLoc and SLOTS[equipLoc] ~= nil
+end
+function ns.EquippedFor(link)   -- what this item would replace (list of links)
+    local u = ns.UpgradeInfo(link)
+    return u and u.replaced or {}
+end
+
+-- Upgrade you can use now (or within a few levels): keep it out of sale lists
+function ns.IsUpgrade(link)
+    local u = ns.UpgradeInfo(link)
+    if not u or u.pct <= (C.upgradeMinPct or 1) then return false end
+    return (u.levelReq or 0) <= UnitLevel("player") + (C.upgradeLevelsAhead or 3), u
+end
+
+-- Settings toggle / gear changed / level up / new talents: recalculate
+function ns.ResetUpgradeCache()
+    specCache = nil
+    wipe(scoreCache); wipe(statCache); wipe(upgradeCache)
+    if ns.RequestScan then ns.RequestScan() end
+end
+
+local ev = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "CHARACTER_POINTS_CHANGED",
+                     "PLAYER_TALENT_UPDATE", "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_ENTERING_WORLD" }) do
+    pcall(ev.RegisterEvent, ev, e)
+end
+ev:SetScript("OnEvent", function()
+    specCache = nil          -- talents may have changed
+    wipe(scoreCache)
+    wipe(statCache)
+    wipe(upgradeCache)
+    if ns.RequestScan then ns.RequestScan() end
+end)
+
+-- ---------------------------------------------------------------------
+--  Tooltip line
+-- ---------------------------------------------------------------------
+local function AddUpgradeLine(tooltip)
+    if not (ns.db and ns.db.checkUpgrades ~= false) then return end
+    local _, link = tooltip:GetItem()
+    local u = link and ns.UpgradeInfo(link)
+    if not u then return end
+    local vsName = u.vs and (ns.GetItemInfo(u.vs)) or "empty slot"
+    local text, r, g, b
+    if u.eqScore == 0 then
+        text, r, g, b = "Upgrade - that slot is empty", 0.2, 1, 0.4
+    elseif u.pct > (C.upgradeMinPct or 1) then
+        text, r, g, b = format("Upgrade +%d%% vs %s", math.floor(u.pct + 0.5), vsName), 0.2, 1, 0.4
+    elseif u.pct < -(C.upgradeMinPct or 1) then
+        text, r, g, b = format("Not an upgrade (%d%% vs %s)", math.floor(u.pct + 0.5), vsName), 0.7, 0.7, 0.7
+    else
+        text, r, g, b = "About the same as " .. vsName, 0.8, 0.8, 0.5
+    end
+    if u.later and u.pct > 0 then text = text .. format(" - at level %d", u.levelReq) end
+    local _, specName = ns.UpgradeSpec()
+    if specName then text = text .. "  |cff888888(" .. specName .. ")|r" end
+    tooltip:AddLine(" ")
+    tooltip:AddLine(text, r, g, b)
+    -- How much: score for your spec, this item vs what you wear
+    if u.eqScore > 0 then
+        tooltip:AddDoubleLine("  Score for your spec", format("%.0f vs %.0f now  (%+.0f)", u.score, u.eqScore, u.score - u.eqScore),
+            0.7, 0.7, 0.7, 1, 1, 1)
+    end
+    -- Why: the stat changes that matter most for your spec
+    local shown = 0
+    for _, d in ipairs(u.diff or {}) do
+        if shown >= (C.upgradeReasonLines or 5) then break end
+        if d.counts then
+            shown = shown + 1
+            local val = format("%+g", d.change)
+            local good = d.points > 0
+            tooltip:AddDoubleLine(format("    %s %s", val, d.name), format("%+.1f", d.points),
+                good and 0.4 or 1, good and 0.95 or 0.45, good and 0.5 or 0.4, good and 0.4 or 1, good and 0.95 or 0.45, good and 0.5 or 0.4)
+        end
+    end
+    -- stats your spec doesn't use, so the player knows they were ignored
+    local ignored = {}
+    for _, d in ipairs(u.diff or {}) do
+        if not d.counts and d.change > 0 then ignored[#ignored + 1] = d.name end
+    end
+    if #ignored > 0 then
+        tooltip:AddLine("    Not useful for you: " .. table.concat(ignored, ", "), 0.5, 0.5, 0.5, true)
+    end
+end
+
+if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip)
+        if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
+        local ok, err = pcall(AddUpgradeLine, tooltip)
+        if not ok and ns.ReportError then ns.ReportError("upgrade tooltip", err) end
+    end)
+end

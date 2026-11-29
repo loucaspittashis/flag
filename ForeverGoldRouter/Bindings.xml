@@ -1,0 +1,17 @@
+<!--
+    Bagwise - key bindings.
+    Set them in-game: Esc > Options > Keybindings > AddOns > Bagwise.
+    A key press counts as a real hardware event, so "Post next item" is
+    allowed (one press = one auction, exactly like clicking the button).
+-->
+<Bindings>
+    <Binding name="FGR_POST_NEXT" header="FOREVERGOLDROUTER" category="ADDONS">
+        ForeverGoldRouter.PostNext()
+    </Binding>
+    <Binding name="FGR_SKIP" category="ADDONS">
+        ForeverGoldRouter.SkipNext()
+    </Binding>
+    <Binding name="FGR_TOGGLE" category="ADDONS">
+        ForeverGoldRouter.Fire("TOGGLE_UI")
+    </Binding>
+</Bindings>

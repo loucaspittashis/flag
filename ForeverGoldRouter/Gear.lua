@@ -1,0 +1,416 @@
+-- =====================================================================
+--  Bagwise - Gear.lua
+--  The "Gear" tab: is it an upgrade, and why?
+--    * Compare: put two items in the slots (Shift-click or drag them in),
+--      see every stat side by side and which is better for your spec.
+--      With one item, it's compared with what you wear.
+--    * My upgrades: gear in your bags that beats what you wear.
+--    * Stat values: what each stat is worth for your spec.
+-- =====================================================================
+local ADDON, ns = ...
+local C = ns.Config
+local T = C.colors
+local UI = ns.UI
+local L = UI.Layout
+local format, floor = string.format, math.floor
+
+local page = UI.NewPage(6)
+ns.GearPage = page
+local function ItemInstant(link)
+    if not link then return nil end
+    local f = GetItemInfoInstant or (C_Item and C_Item.GetItemInfoInstant)
+    if f then return f(link) end
+end
+local view = "compare"
+local slotLinks = {}          -- [1] = item A link, [2] = item B link
+
+-- Top: your spec (used by all three views). The Item A / Item B slots sit
+-- under the view buttons and only show in Compare.
+local specCard = UI.StatRow(page, 1)[1]
+local SLOTS_TOP = L.PAD + L.STATS_H + 48
+local slotW = (L.W - L.PAD * 2 - 10) / 2
+local slotCards = {}
+for i = 1, 2 do
+    local c = UI.StatCard(page)
+    c:SetSize(slotW, L.STATS_H)
+    c:SetPoint("TOPLEFT", L.PAD + (i - 1) * (slotW + 10), -SLOTS_TOP)
+    slotCards[i] = c
+end
+local stats = { specCard, slotCards[1], slotCards[2] }
+
+-- ---------------------------------------------------------------------
+--  Spec card: click to choose your spec (Automatic reads your talents)
+-- ---------------------------------------------------------------------
+do
+    local btn = CreateFrame("Button", nil, stats[1])
+    btn:SetAllPoints()
+    btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    -- a small list under the card: click one option to choose it
+    local menu = CreateFrame("Frame", nil, page, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    menu:SetFrameStrata("DIALOG")
+    UI.Skin(menu, T.panel, T.accent)
+    menu:SetPoint("TOPLEFT", stats[1], "BOTTOMLEFT", 0, -2)
+    menu:SetWidth(stats[1]:GetWidth())
+    menu:Hide()
+    local menuButtons = {}
+    local function OpenMenu()
+        local options, current = ns.SpecOptions()
+        for i, o in ipairs(options) do
+            local b = menuButtons[i]
+            if not b then
+                b = UI.Button(menu, "", stats[1]:GetWidth() - 12, 26, "ghost")
+                b:SetPoint("TOPLEFT", 6, -6 - (i - 1) * 28)
+                menuButtons[i] = b
+            end
+            b:SetLabel((o.key == current and "> " or "") .. o.name)
+            b:SetScript("OnClick", function()
+                ns.SetSpecChoice(o.key)
+                ns.Print("Spec for upgrades: " .. o.name .. ".")
+                menu:Hide()
+                page:Refresh()
+            end)
+            b:Show()
+        end
+        for i = #options + 1, #menuButtons do menuButtons[i]:Hide() end
+        menu:SetHeight(12 + #options * 28)
+        menu:Show()
+    end
+    page:HookScript("OnHide", function() menu:Hide() end)
+    btn:SetScript("OnClick", function(_, button)
+        if button == "RightButton" then ns.SetSpecChoice(nil); menu:Hide(); page:Refresh(); return end
+        if menu:IsShown() then menu:Hide() else OpenMenu() end
+    end)
+    btn:SetScript("OnEnter", function(self)
+        local options, current = ns.SpecOptions()
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText("Your spec", 1, 0.78, 0.25)
+        GameTooltip:AddLine("Click to choose the spec used for upgrades. Right-click = back to Automatic (read from your talents).", 0.9, 0.9, 0.9, true)
+        GameTooltip:AddLine(" ")
+        for _, o in ipairs(options) do
+            local on = o.key == current
+            GameTooltip:AddLine((on and "> " or "   ") .. o.name, on and 0.3 or 0.7, on and 1 or 0.7, on and 0.45 or 0.7)
+        end
+        GameTooltip:Show()
+    end)
+    btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+-- ---------------------------------------------------------------------
+--  The two item slots (cards 2 and 3)
+-- ---------------------------------------------------------------------
+local function SetSlot(i, link)
+    slotLinks[i] = link
+    view = "compare"
+    page:Refresh()
+end
+
+for i = 1, 2 do
+    local card = stats[i + 1]
+    local btn = CreateFrame("Button", nil, card)
+    btn:SetAllPoints()
+    btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    btn:RegisterForDrag("LeftButton")
+    card.icon = card:CreateTexture(nil, "ARTWORK")
+    card.icon:SetSize(30, 30)
+    card.icon:SetPoint("RIGHT", -12, 0)
+    local function TakeCursorItem()
+        local kind, _, link = GetCursorInfo()
+        if kind == "item" and link then ClearCursor(); SetSlot(i, link); return true end
+    end
+    btn:SetScript("OnReceiveDrag", TakeCursorItem)
+    btn:SetScript("OnClick", function(_, button)
+        if TakeCursorItem() then return end
+        if button == "RightButton" then SetSlot(i, nil) end
+    end)
+    btn:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        if slotLinks[i] then
+            GameTooltip:SetHyperlink(slotLinks[i])
+            GameTooltip:AddLine("Right-click to clear.", 0.6, 0.6, 0.6)
+        else
+            GameTooltip:SetText(i == 1 and "Item A" or "Item B", 1, 0.78, 0.25)
+            GameTooltip:AddLine("Shift-click an item (bags, AH, chat link) or drag it here.", 0.9, 0.9, 0.9, true)
+            if i == 2 then GameTooltip:AddLine("Leave empty to compare Item A with what you wear.", 0.6, 0.6, 0.6, true) end
+        end
+        GameTooltip:Show()
+    end)
+    btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+-- Shift-click any item while the Gear tab is open: fill A, then B
+local function OnInsertLink(link)
+    if not (link and page:IsVisible() and link:find("|Hitem:")) then return end
+    if not slotLinks[1] then SetSlot(1, link)
+    elseif not slotLinks[2] then SetSlot(2, link)
+    else slotLinks[1] = slotLinks[2]; SetSlot(2, link) end   -- both full: shift the newest in
+end
+if ChatEdit_InsertLink then hooksecurefunc("ChatEdit_InsertLink", OnInsertLink) end
+if ChatFrameUtil and ChatFrameUtil.InsertLink then hooksecurefunc(ChatFrameUtil, "InsertLink", OnInsertLink) end
+
+-- ---------------------------------------------------------------------
+--  List + view chips
+-- ---------------------------------------------------------------------
+local function MakeList(top, cols, empty)
+    return UI.PageList(page, cols, function(row, e)
+        row.cols[1]:SetText(e.itemID and UI.ItemName(e) or (e.name or ""))
+        row.cols[2]:SetText(e.a or "")
+        row.cols[3]:SetText(e.b or "")
+        row.cols[4]:SetText(e.value or "")
+    end, empty, nil, nil, top)
+end
+-- Compare: below the item slots
+local compareList = MakeList(SLOTS_TOP + L.STATS_H + 10, {
+    { title = "Stat" },
+    { title = "Item A", width = 110, tip = "The first item's value for this stat." },
+    { title = "Item B", width = 110, tip = "The second item (or what you wear now)." },
+    { title = "For you", width = 110, tip = "How much this stat difference is worth for your spec (stat x its value). Green = Item A is better on this stat." },
+}, "Put an item in Item A (Shift-click or drag it there).")
+-- My upgrades / Stat values: right under the view buttons (no slots there)
+local otherList = MakeList(SLOTS_TOP, {
+    { title = "Item / stat" },
+    { title = "", width = 110 },
+    { title = "", width = 110 },
+    { title = "Value", width = 110, tip = "Upgrades: how much better than what you wear. Stat values: what 1 point is worth for your spec." },
+}, "Nothing here yet.")
+local list = compareList
+
+local chips = UI.Segmented(page, {
+    { label = "Compare", value = "compare" },
+    { label = "My upgrades", value = "upgrades" },
+    { label = "Stat values", value = "weights" },
+}, function() return view end, function(v) view = v; compareList.offset = 0; otherList.offset = 0; page:Refresh() end, 150)
+chips:SetPoint("TOPLEFT", L.PAD, -L.PAD - L.STATS_H - 10)
+
+local footer = UI.Footer(page)
+local clearBtn = UI.Button(footer, "Clear both", 120, 34, "ghost", function() slotLinks = {}; page:Refresh() end)
+clearBtn:SetPoint("RIGHT", -L.PAD, 0)
+local info = UI.Text(footer, C.fontSize.normal, T.muted)
+info:SetPoint("LEFT", L.PAD, 0)
+info:SetPoint("RIGHT", clearBtn, "LEFT", -12, 0)
+info:SetWordWrap(true)
+
+local function Header(text, color) return { isHeader = true, text = text, color = color or T.accent } end
+local function Num(v) return v == floor(v) and tostring(v) or format("%.1f", v) end
+
+-- Sum stats of several items (e.g. main hand + off hand vs a two-hander)
+local function SumStats(links)
+    local out = {}
+    for _, l in ipairs(links) do
+        for k, v in pairs(ns.ShortStats(l)) do out[k] = (out[k] or 0) + v end
+    end
+    return out
+end
+
+local function Score(st, weights)
+    local s = 0
+    for k, v in pairs(st) do s = s + v * (weights[k] or 0) end
+    return s
+end
+
+-- Which slot an item goes in (items that share a slot compare fine)
+local SLOT_GROUP = {
+    INVTYPE_CHEST = "Chest", INVTYPE_ROBE = "Chest", INVTYPE_HEAD = "Head", INVTYPE_NECK = "Neck",
+    INVTYPE_SHOULDER = "Shoulder", INVTYPE_WAIST = "Waist", INVTYPE_LEGS = "Legs", INVTYPE_FEET = "Feet",
+    INVTYPE_WRIST = "Wrist", INVTYPE_HAND = "Hands", INVTYPE_FINGER = "Ring", INVTYPE_TRINKET = "Trinket",
+    INVTYPE_CLOAK = "Back", INVTYPE_WEAPON = "Weapon", INVTYPE_2HWEAPON = "Weapon", INVTYPE_WEAPONMAINHAND = "Weapon",
+    INVTYPE_WEAPONOFFHAND = "Off hand", INVTYPE_SHIELD = "Off hand", INVTYPE_HOLDABLE = "Off hand",
+    INVTYPE_RANGED = "Ranged", INVTYPE_RANGEDRIGHT = "Ranged", INVTYPE_THROWN = "Ranged", INVTYPE_RELIC = "Relic",
+}
+local function SlotOf(link)
+    local loc = link and select(9, ns.GetItemInfo(link))
+    return loc and SLOT_GROUP[loc], loc
+end
+-- Why can't you use it? e.g. "mail armor", "bows"
+local function CantUseReason(link)
+    local _, _, _, _, _, _, subType, _, loc = ns.GetItemInfo(link)
+    if not subType or subType == "" then return "this item" end
+    return (subType:lower()) .. (loc and loc:find("WEAPON") == nil and loc ~= "INVTYPE_RANGED" and loc ~= "INVTYPE_RANGEDRIGHT" and " armor" or "")
+end
+
+local function CompareRows(rows, weights, specName)
+    local a = slotLinks[1]
+    if not a then
+        info:SetText("Shift-click or drag an item into Item A. Item B is optional: empty = compared with what you wear.")
+        return
+    end
+    local bLinks, bLabel
+    if slotLinks[2] then
+        bLinks, bLabel = { slotLinks[2] }, nil
+    else
+        bLinks = ns.EquippedFor(a)
+        bLabel = "what you wear"
+    end
+    -- Different slots (e.g. a bow and a helmet): no fair comparison
+    if slotLinks[2] then
+        local slotA, slotB = SlotOf(a), SlotOf(slotLinks[2])
+        if slotA and slotB and slotA ~= slotB then
+            rows[#rows + 1] = Header(format("These go in different slots (%s vs %s) - compare two items for the same slot.", slotA, slotB), T.negative)
+            info:SetText("Tip: leave Item B empty to compare Item A with what you wear in that slot.")
+            return
+        end
+    end
+    local sa, sb = ns.ShortStats(a), SumStats(bLinks)
+    local scoreA, scoreB = Score(sa, weights), Score(sb, weights)
+
+    -- Verdict
+    local nameA = ns.GetItemInfo(a) or "Item A"
+    local nameB = slotLinks[2] and (ns.GetItemInfo(slotLinks[2]) or "Item B")
+        or (#bLinks > 0 and (ns.GetItemInfo(bLinks[1]) or "your item") .. (#bLinks > 1 and " + off hand" or "") or "an empty slot")
+    local spec = specName or "your class"
+    if scoreB == 0 and scoreA == 0 then
+        rows[#rows + 1] = Header("Neither item has stats your spec uses.", T.muted)
+    elseif scoreA >= scoreB then
+        local pct = scoreB > 0 and (scoreA - scoreB) / scoreB * 100 or 100
+        rows[#rows + 1] = Header(format("%s is better for %s by %+d%%  (%s vs %s points)", nameA, spec, floor(pct + 0.5),
+            Num(floor(scoreA * 10 + 0.5) / 10), Num(floor(scoreB * 10 + 0.5) / 10)), T.positive)
+    else
+        local pct = scoreA > 0 and (scoreB - scoreA) / scoreA * 100 or 100
+        rows[#rows + 1] = Header(format("%s is better for %s by %+d%%  (%s vs %s points)", nameB, spec, floor(pct + 0.5),
+            Num(floor(scoreB * 10 + 0.5) / 10), Num(floor(scoreA * 10 + 0.5) / 10)), T.positive)
+    end
+    -- Can you use them?
+    for idx, l in ipairs({ a, slotLinks[2] }) do
+        if l then
+            local ok = ns.CanUseItem(l)
+            if not ok then
+                rows[#rows + 1] = Header(format("  Note: %s can't use %s (%s).", (UnitClass("player")) or "your class",
+                    ns.GetItemInfo(l) or "this item", CantUseReason(l)), T.negative)
+            end
+        end
+    end
+    rows[#rows + 1] = { itemID = (ItemInstant(a)), name = nameA, a = "Item A", b = "",
+        value = ns.ColorText(format("%s pts", Num(floor(scoreA * 10 + 0.5) / 10)), T.accent) }
+    if slotLinks[2] or #bLinks > 0 then
+        rows[#rows + 1] = { itemID = (ItemInstant(bLinks[1])), name = nameB, a = "", b = bLabel and "wearing" or "Item B",
+            value = ns.ColorText(format("%s pts", Num(floor(scoreB * 10 + 0.5) / 10)), T.accent) }
+    end
+
+    -- Every stat side by side, biggest effect for you first
+    rows[#rows + 1] = Header("STAT BY STAT")
+    local keys, seen = {}, {}
+    for _, t in ipairs({ sa, sb }) do
+        for k in pairs(t) do if not seen[k] then seen[k] = true; keys[#keys + 1] = k end end
+    end
+    local function Effect(k) return ((sa[k] or 0) - (sb[k] or 0)) * (weights[k] or 0) end
+    table.sort(keys, function(x, y) return math.abs(Effect(x)) > math.abs(Effect(y)) end)
+    local unused = {}
+    for _, k in ipairs(keys) do
+        local w = weights[k] or 0
+        local name = ns.StatNames[k] or k
+        if w > 0 then
+            local eff = Effect(k)
+            rows[#rows + 1] = { name = name, a = sa[k] and Num(sa[k]) or "-", b = sb[k] and Num(sb[k]) or "-",
+                value = eff == 0 and ns.ColorText("same", T.muted)
+                    or ns.ColorText(format("%+.1f", eff), eff > 0 and T.positive or T.negative) }
+        else
+            unused[#unused + 1] = name
+        end
+    end
+    if #unused > 0 then
+        rows[#rows + 1] = Header("  Not useful for " .. spec .. ": " .. table.concat(unused, ", "), T.muted)
+    end
+    info:SetText("Green = Item A is better on that stat, red = Item B. Points = stat x what it's worth for your spec (see Stat values).")
+end
+
+local function UpgradeRows(rows)
+    local found = {}
+    for _, bag in ipairs(ns.PlayerBags()) do
+        for slot = 1, (C_Container and C_Container.GetContainerNumSlots(bag) or GetContainerNumSlots(bag) or 0) do
+            local info = ns.GetSlotInfo(bag, slot)
+            local link = info and info.hyperlink
+            if link then
+                local up, u = ns.IsUpgrade(link)
+                if up then found[#found + 1] = { link = link, u = u, itemID = info.itemID } end
+            end
+        end
+    end
+    table.sort(found, function(x, y) return x.u.pct > y.u.pct end)
+    if #found == 0 then
+        rows[#rows + 1] = Header("No upgrades in your bags right now.", T.muted)
+    end
+    for _, f in ipairs(found) do
+        local vs = f.u.vs and ns.GetItemInfo(f.u.vs) or "empty slot"
+        rows[#rows + 1] = { itemID = f.itemID, link = f.link, a = "replaces", b = vs,
+            value = ns.ColorText(f.u.eqScore == 0 and "new slot" or format("+%d%%", floor(f.u.pct + 0.5)), T.positive),
+            onClickLink = f.link }
+    end
+    info:SetText("Gear in your bags better than what you wear (green arrow in bags). Click a row to compare it in detail.")
+end
+
+local WEAPON_KEYS = { DPS = true, RDPS = true, WAND = true }
+local function WeightRows(rows, weights, specName)
+    -- Forever gear shows ratings (e.g. "+14 critical strike rating" = 1%), so
+    -- every stat is compared PER POINT you see on an item: best to worst.
+    local rating = C.ratingPerPercent or {}
+    local perPoint, weapon, percent = {}, {}, {}
+    for k, w in pairs(weights) do
+        if WEAPON_KEYS[k] then weapon[#weapon + 1] = { k = k, v = w }
+        elseif rating[k] then perPoint[#perPoint + 1] = { k = k, v = w / rating[k], pct = w }
+        elseif k == "EXPERTISE" then percent[#percent + 1] = { k = k, v = w }
+        else perPoint[#perPoint + 1] = { k = k, v = w } end
+    end
+    local function Desc(x, y) return x.v > y.v end
+    table.sort(perPoint, Desc); table.sort(weapon, Desc); table.sort(percent, Desc)
+
+    rows[#rows + 1] = Header(format("BEST TO WORST FOR %s  -  value of 1 point on gear", string.upper(specName or "your class")))
+    for i, e in ipairs(perPoint) do
+        local name = (ns.StatNames[e.k] or e.k):gsub("^%% ", "") .. (e.pct and " rating" or "")
+        rows[#rows + 1] = { name = format("%d.  %s", i, name), a = "",
+            b = e.pct and ns.ColorText(format("%s per 1%%", Num(e.pct)), T.muted) or "",
+            value = ns.ColorText(format("%.2f", e.v), i <= 3 and T.positive or T.accent) }
+    end
+    if #percent > 0 then
+        rows[#rows + 1] = Header("SHOWN AS % ON GEAR  -  value of 1%", T.muted)
+        for _, e in ipairs(percent) do
+            rows[#rows + 1] = { name = ns.StatNames[e.k] or e.k, a = "", b = "", value = ns.ColorText(Num(e.v), T.accent) }
+        end
+    end
+    if #weapon > 0 then
+        rows[#rows + 1] = Header("WEAPONS  -  value of 1 damage per second", T.muted)
+        for _, e in ipairs(weapon) do
+            rows[#rows + 1] = { name = ns.StatNames[e.k] or e.k, a = "", b = "", value = ns.ColorText(Num(e.v), T.accent) }
+        end
+    end
+    info:SetText("From Pawn Forever / GearQuest Forever (level 60). While leveling, Stamina x3 and Armor/Int/Spirit/MP5 x2. "
+        .. "Check your spec with /bagwise spec.")
+end
+
+function page:Refresh()
+    local weights, specName, sinfo = ns.UpgradeSpec()
+    weights = weights or {}
+    sinfo = sinfo or {}
+    -- big text = just the spec; how it was chosen goes in the small title
+    local how = sinfo.picked and "your pick" or (sinfo.guessed and "no talents yet" or "automatic")
+    stats[1]:Set("Your spec  -  " .. how .. (sinfo.leveling and ", leveling" or ""), sinfo.spec or "?", T.accent)
+    for i = 1, 2 do
+        local card, link = stats[i + 1], slotLinks[i]
+        if link then
+            card:Set(i == 1 and "Item A" or "Item B", link)
+            card.icon:SetTexture(select(5, ItemInstant(link)))
+            card.icon:Show()
+        else
+            card:Set(i == 1 and "Item A" or "Item B", i == 1 and "Shift-click an item" or "(what you wear)", T.muted)
+            card.icon:Hide()
+        end
+    end
+    local compare = view == "compare"
+    slotCards[1]:SetShown(compare); slotCards[2]:SetShown(compare)
+    compareList:SetShown(compare); otherList:SetShown(not compare)
+    list = compare and compareList or otherList
+    local rows = {}
+    if compare then CompareRows(rows, weights, specName)
+    elseif view == "upgrades" then UpgradeRows(rows)
+    else WeightRows(rows, weights, specName) end
+    list:SetData(rows)
+end
+
+-- for tests / slash commands
+function ns.GearCompare(a, b, v) slotLinks = { a, b }; view = v or "compare"; page:Refresh() end
+
+-- Click a row in "My upgrades": open it in Compare
+otherList.onClick = function(e)
+    if e and e.onClickLink then slotLinks = { e.onClickLink }; view = "compare"; page:Refresh() end
+end
+
+page:SetScript("OnShow", function() page:Refresh() end)
+ns.On("SCAN_DONE", function() if page:IsShown() and view == "upgrades" then page:Refresh() end end)

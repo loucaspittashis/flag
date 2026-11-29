@@ -1,0 +1,27 @@
+# --- Your own data: never uploaded ---------------------------------------
+# AH price history and snapshots (big, and personal to your realm)
+sync_data/price_history_*.json
+sync_data/last_snapshot_*.json
+sync_data/last_snapshot_time_*.json
+sync_data/alerts_state.json
+sync_data/sync.log
+# 30 MB VMaNGOS download (build scripts fetch it again when needed)
+sync_data/vmangos_raw/
+
+# Generated hourly by sync_trends.py (the GitHub Action publishes it separately)
+ForeverGoldRouter/MarketTrends.lua
+Bagwise/MarketTrends.lua
+
+# Never commit credentials
+.env
+*.secret
+secrets*.json
+
+# Python / editor / OS clutter
+__pycache__/
+*.pyc
+*.zip
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

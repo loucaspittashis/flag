@@ -1,0 +1,356 @@
+-- =====================================================================
+--  Bagwise - LivePrices.lua
+--  Live prices for the Post Queue.
+--
+--  When you open the Auction House, the addon searches the AH for each
+--  item in your Post Queue (one search at a time, respecting the AH's
+--  throttle) and remembers the cheapest price other players ask right now.
+--  Posting then uses that live price instead of the hourly synced one.
+--  Only your own queue is checked (usually 5-30 searches), so it stays light.
+-- =====================================================================
+local ADDON, ns = ...
+local C = ns.Config
+local format = string.format
+
+local LIVE_MAX_AGE = 30 * 60   -- a live price is trusted for 30 minutes
+local MAX_ITEMS = 20           -- never check more than this many items per visit
+local TIMEOUT = 3              -- seconds to wait for an answer before moving on
+
+local GAP_MAX = 12             -- price-gap items checked per visit (on top of MAX_ITEMS)
+
+-- Live prices are kept apart per auction house: your faction AH and Blackwater.
+-- [itemID] = { price = cheapest copper, time = GetTime(), listed = units, ladder = {{price, qty}, ...} }
+local liveHome, liveNeutral = {}, {}
+ns.livePrices = liveHome
+
+-- Live price on YOUR faction AH (used for posting and tooltips)
+function ns.GetLivePrice(itemID)
+    local p = liveHome[itemID]
+    if p and p.price and GetTime() - p.time < LIVE_MAX_AGE then return p.price, p end
+end
+
+-- Live data for one side of a price gap ("Blackwater" or anything else = your AH)
+function ns.GetGapLive(itemID, side)
+    local p = (side == "Blackwater" and liveNeutral or liveHome)[itemID]
+    if p and GetTime() - p.time < LIVE_MAX_AGE then return p end
+end
+
+local AH = C_AuctionHouse
+local supported = AH and AH.SendSearchQuery and AH.MakeItemKey and true or false
+
+local queue, index, waitingFor = {}, 0, nil
+local slotOf = {}   -- itemID -> { bag, slot } so we can build an exact item key
+local keyOf = {}    -- itemID -> exact item key of YOUR auction (gear versions)
+ns.liveStatus = nil
+
+local warned = {}
+local function Finish()
+    waitingFor = nil
+    ns.liveStatus = nil
+    ns.Scan()   -- re-price everything with the live prices
+    ns.Fire("LIVE_STATUS")
+    -- Tell you once per AH visit which of your auctions got undercut
+    local cuts = ns.Undercuts and ns.Undercuts() or {}
+    local new = {}
+    for _, u in ipairs(cuts) do
+        if not warned[u.itemID] then
+            warned[u.itemID] = true
+            new[#new + 1] = format("%s (%d cheaper, lowest %s)", u.link or ns.GetItemInfo(u.itemID) or ("#" .. u.itemID),
+                u.below, ns.Money(u.cheapest, true))
+        end
+    end
+    if #new > 0 then
+        ns.Print("|cffff5555Undercut:|r " .. table.concat(new, ", ") .. ". See My Gold > My auctions.")
+        if PlaySound and SOUNDKIT and SOUNDKIT.RAID_WARNING then PlaySound(SOUNDKIT.RAID_WARNING) end
+    end
+    ns.Fire("WAITING_CHANGED")
+end
+
+-- Your active auctions where others now ask less (live-checked at the AH).
+function ns.Undercuts()
+    local out = {}
+    for _, a in ipairs(ns.ownedActive or {}) do
+        local p = ns.GetGapLive(a.itemID, ns.neutralAH and "Blackwater" or "home")
+        if p and p.price and p.price < a.price then
+            local below = 0
+            for _, step in ipairs(p.ladder or {}) do
+                if step[1] < a.price then below = below + step[2] end
+            end
+            out[#out + 1] = { itemID = a.itemID, link = a.link, mine = a.price, cheapest = p.price, below = below }
+        end
+    end
+    table.sort(out, function(x, y) return x.below > y.below end)
+    return out
+end
+
+-- Called when your auction list arrives: add them to a running check, or
+-- start one (the list can arrive after the check has begun).
+function ns.LiveQueueOwned()
+    if not (ns.atAH and ns.db and ns.db.liveCheck) then return end
+    if not waitingFor then
+        -- no check running: start one if any of your auctions has no fresh live price
+        local side = ns.neutralAH and "Blackwater" or "home"
+        for _, a in ipairs(ns.ownedActive or {}) do
+            local p = ns.GetGapLive(a.itemID, side)
+            if not p or GetTime() - p.time > 60 then ns.CheckLivePrices(); return end
+        end
+        return
+    end
+    local inQueue = {}
+    for _, id in ipairs(queue) do inQueue[id] = true end
+    for _, a in ipairs(ns.ownedActive or {}) do
+        keyOf[a.itemID] = a.itemKey
+        if not inQueue[a.itemID] then queue[#queue + 1] = a.itemID; inQueue[a.itemID] = true end
+    end
+end
+
+-- ---------------------------------------------------------------------
+--  Price gaps recalculated with live prices. Same rules as the sync:
+--  sell at the other AH's cheapest price after its cut, only buy units
+--  that still earn 15%+, never more units than the gap allowed.
+--  Returns nil when neither side has been live-checked yet.
+-- ---------------------------------------------------------------------
+-- A flip deal re-checked live (stackable items only: gear comes in versions
+-- the live search can't tell apart). nil = not checked yet.
+function ns.LiveFlip(f)
+    if f.gear == 1 then return nil end
+    local p = ns.GetGapLive(f.itemID, "home")
+    if not p then return nil end
+    local net = f.sell * (1 - (C.ahCut or 0.05))
+    local units, cost, profit = 0, 0, 0
+    for _, step in ipairs(p.ladder or {}) do
+        local price, q = step[1], step[2]
+        if price > f.maxBuy then break end
+        local take = math.min(q, f.qty - units)
+        if take <= 0 then break end
+        units, cost, profit = units + take, cost + price * take, profit + (net - price) * take
+    end
+    return { qty = units, buy = units > 0 and math.floor(cost / units) or f.buy, profit = math.floor(profit),
+             ok = units > 0 and profit >= 5000, age = math.floor((GetTime() - p.time) / 60) }
+end
+
+local GAP_MIN_MARGIN, GAP_MIN_PROFIT = 0.15, 10000
+function ns.LiveGap(g)
+    local buyLive, sellLive = ns.GetGapLive(g.itemID, g.buyAt), ns.GetGapLive(g.itemID, g.sellAt)
+    if not (buyLive or sellLive) then return nil end
+    local cut = g.sellAt == "Blackwater" and (C.neutralAHCut or 0.15) or (C.ahCut or 0.05)
+    local sell = (sellLive and sellLive.price) or g.sell   -- nobody selling there: synced price
+    local net = sell * (1 - cut)
+    local maxBuy = net / (1 + GAP_MIN_MARGIN)
+    local units, cost, profit = 0, 0, 0
+    if buyLive then
+        for _, step in ipairs(buyLive.ladder or {}) do
+            local p, q = step[1], step[2]
+            if p > maxBuy then break end
+            local take = math.min(q, g.qty - units)
+            if take <= 0 then break end
+            units, cost, profit = units + take, cost + p * take, profit + (net - p) * take
+        end
+    elseif g.buy <= maxBuy then
+        units, cost, profit = g.qty, g.buy * g.qty, (net - g.buy) * g.qty
+    end
+    local checked = buyLive or sellLive
+    return {
+        buy = units > 0 and math.floor(cost / units) or (buyLive and buyLive.price) or g.buy,
+        sell = sell, qty = units, profit = math.floor(profit),
+        ok = units > 0 and profit >= GAP_MIN_PROFIT,
+        buyChecked = buyLive ~= nil, sellChecked = sellLive ~= nil,
+        age = math.floor((GetTime() - checked.time) / 60),
+    }
+end
+
+local SendNext
+
+local function Store(itemID, price, listed, ladder)
+    local store = ns.neutralAH and liveNeutral or liveHome
+    if not (price and price > 0) then
+        -- nobody else is selling it here right now
+        store[itemID] = { price = nil, time = GetTime(), listed = 0, ladder = {} }
+        return
+    end
+    -- Safety: a "live" price far below the synced one is almost surely a
+    -- misread, so keep the synced price instead (your own AH only).
+    local m = not ns.neutralAH and ns.GetMarket(itemID)
+    if m and m.price and price < m.price * 0.3 then return end
+    ladder = ladder or {}
+    table.sort(ladder, function(a, b) return a[1] < b[1] end)
+    store[itemID] = { price = price, time = GetTime(), listed = listed, ladder = ladder }
+end
+
+local function NextSoon()
+    waitingFor = nil
+    C_Timer.After(0.6, SendNext)   -- gentle pace so the AH stays responsive for you
+end
+
+-- Are you posting right now? Every search makes the AH briefly grey out its
+-- own "Create Auction" button, so we wait while you use the Sell tab or the
+-- Post button.
+local function SellFrameShown()
+    local function Shown(f) return type(f) == "table" and type(f.IsShown) == "function" and f:IsShown() or false end
+    local ah = _G.AuctionHouseFrame
+    return Shown(_G.AuctionFrameAuctions)                                   -- classic Auctions/Sell tab
+        or (type(ah) == "table" and (Shown(ah.ItemSellFrame) or Shown(ah.CommoditiesSellFrame)))  -- modern Sell tab
+end
+local function UserPosting()
+    return SellFrameShown() or GetTime() - (ns.lastPostClick or 0) < 8
+end
+
+function SendNext()
+    if not ns.atAH then waitingFor = nil; ns.liveStatus = nil; return end
+    if UserPosting() then
+        local msg = "Live price check paused while you post..."
+        if ns.liveStatus ~= msg then ns.liveStatus = msg; ns.Fire("LIVE_STATUS") end
+        C_Timer.After(1, SendNext)
+        return
+    end
+    if AH.IsThrottledMessageSystemReady and not AH.IsThrottledMessageSystemReady() then
+        C_Timer.After(0.5, SendNext)   -- the AH asked us to slow down
+        return
+    end
+    index = index + 1
+    local itemID = queue[index]
+    if not itemID then Finish(); return end
+    ns.liveStatus = format("Checking live AH prices %d/%d...", index, #queue)
+    ns.Fire("LIVE_STATUS")
+    waitingFor = itemID
+    local sorts = { { sortOrder = Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price or 0, reverseSort = false } }
+    -- Non-stackable items (gear, writs) need the exact item key from the bag item;
+    -- stackable items work with the plain item ID.
+    local key = keyOf[itemID]
+    local where = not key and slotOf[itemID] and slotOf[itemID][1] and slotOf[itemID]
+    if where and AH.GetItemKeyFromItem and ItemLocation then
+        local okKey, k = pcall(AH.GetItemKeyFromItem, ItemLocation:CreateFromBagAndSlot(where[1], where[2]))
+        if okKey and k then key = k end
+    end
+    key = key or AH.MakeItemKey(itemID)
+    local ok = pcall(AH.SendSearchQuery, key, sorts, true)
+    if not ok then
+        ns.liveStatus = nil
+        waitingFor = nil
+        return
+    end
+    C_Timer.After(TIMEOUT, function()
+        if waitingFor == itemID then NextSoon() end   -- no answer: skip this item
+    end)
+end
+
+-- Start checking when the AH opens (after the bag scan built the queue).
+function ns.CheckLivePrices()
+    if not supported or not ns.atAH or not (ns.db and ns.db.liveCheck) then return end
+    queue, index = {}, 0
+    local seen = {}
+    local function Add(e, limit)
+        if not seen[e.itemID] and #queue < limit then
+            seen[e.itemID] = true
+            queue[#queue + 1] = e.itemID
+            slotOf[e.itemID] = { e.bag, e.slot }
+        end
+    end
+    -- 0) Your active auctions first: are you still the cheapest? (own budget)
+    wipe(keyOf)
+    for _, a in ipairs(ns.ownedActive or {}) do
+        keyOf[a.itemID] = a.itemKey
+        Add({ itemID = a.itemID }, 15)
+    end
+    local postLimit = #queue + MAX_ITEMS
+    -- Your own items only matter on your faction AH (that's where you post)
+    if not ns.neutralAH then
+        -- 1) your Post queue first
+        for _, e in ipairs(ns.lists.post) do Add(e, postLimit) end
+        -- 2) then Vendor / Disenchant items that DO have an AH price: if the synced
+        --    price was old or too low, the live price can move them back to Post.
+        for _, list in ipairs({ ns.lists.vendor, ns.lists.disenchant }) do
+            for _, e in ipairs(list) do
+                if e.netAH and e.quality ~= 0 and not e.bound then Add(e, postLimit) end
+            end
+        end
+    end
+    -- 3) Flip deals (stackable items) on your own AH
+    if not ns.neutralAH then
+        local flipLimit = #queue + 8
+        for _, f in ipairs((ns.MarketData and ns.MarketData().ahFlips) or {}) do
+            if f.gear ~= 1 then Add({ itemID = f.itemID }, flipLimit) end
+        end
+    end
+    -- 4) Price-gap items: this AH's side of every gap is re-checked
+    local limit = #queue + GAP_MAX
+    for _, g in ipairs((ns.MarketData and ns.MarketData().gaps) or {}) do
+        Add({ itemID = g.itemID }, limit)
+    end
+    ns.lastLiveStart = GetTime()
+    if #queue == 0 then return end
+    SendNext()
+end
+
+-- ---------------------------------------------------------------------
+--  Reading the search results
+-- ---------------------------------------------------------------------
+local function OnCommodityResults(itemID)
+    if itemID ~= waitingFor then return end
+    local best, listed, ladder = nil, 0, {}
+    for i = 1, (AH.GetNumCommoditySearchResults(itemID) or 0) do
+        local r = AH.GetCommoditySearchResultInfo(itemID, i)
+        if r then
+            local others = (r.quantity or 0) - (r.numOwnerItems or 0)   -- ignore your own auctions
+            if others > 0 then
+                listed = listed + others
+                if #ladder < 40 then ladder[#ladder + 1] = { r.unitPrice, others } end
+                if not best or r.unitPrice < best then best = r.unitPrice end
+            end
+        end
+    end
+    Store(itemID, best, listed, ladder)
+    NextSoon()
+end
+
+local function OnItemResults(itemKey)
+    local itemID = itemKey and itemKey.itemID
+    if not itemID or itemID ~= waitingFor then return end
+    local best, listed, ladder = nil, 0, {}
+    for i = 1, (AH.GetNumItemSearchResults(itemKey) or 0) do
+        local r = AH.GetItemSearchResultInfo(itemKey, i)
+        if r and not r.containsOwnerItem and r.buyoutAmount and r.buyoutAmount > 0 then
+            -- Items that don't stack are grouped by the AH ("Available: 416"):
+            -- the buyout is already the price of ONE, so don't divide it.
+            local maxStack = select(8, ns.GetItemInfo(itemID)) or 1
+            local unit = maxStack <= 1 and r.buyoutAmount or r.buyoutAmount / math.max(1, r.quantity or 1)
+            listed = listed + (r.quantity or 1)
+            if #ladder < 40 then ladder[#ladder + 1] = { math.floor(unit), r.quantity or 1 } end
+            if not best or unit < best then best = math.floor(unit) end
+        end
+    end
+    Store(itemID, best, listed, ladder)
+    NextSoon()
+end
+
+local f = CreateFrame("Frame")
+for _, ev in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_ADDED" }) do
+    pcall(f.RegisterEvent, f, ev)
+end
+f:SetScript("OnEvent", function(_, event, arg)
+    if event == "COMMODITY_SEARCH_RESULTS_UPDATED" then pcall(OnCommodityResults, arg)
+    else pcall(OnItemResults, arg) end
+end)
+
+ns.On("AH_SHOW", function() C_Timer.After(0.5, ns.CheckLivePrices) end)
+
+-- Standing at the AH for a while? Check again every 10 minutes so prices
+-- never go back to the hourly data while you're still there.
+local REFRESH = 10 * 60
+local lastRun = 0
+local refresher = CreateFrame("Frame")
+refresher:SetScript("OnUpdate", function(_, elapsed)
+    lastRun = lastRun + elapsed
+    if lastRun < 15 then return end      -- look only every 15 s
+    lastRun = 0
+    if not (ns.atAH and ns.db and ns.db.liveCheck) or waitingFor then return end
+    if GetTime() - (ns.lastLiveStart or 0) >= REFRESH then ns.CheckLivePrices() end
+end)
+ns.On("AH_CLOSED", function() waitingFor = nil; ns.liveStatus = nil; queue, index = {}, 0; wipe(warned) end)
+
+-- Stop an ongoing check (used by /fgr live off)
+function ns.StopLiveCheck()
+    queue, index, waitingFor = {}, 0, nil
+    ns.liveStatus = nil
+    ns.Fire("LIVE_STATUS")
+end
