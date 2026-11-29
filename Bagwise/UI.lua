@@ -1485,7 +1485,7 @@ end
 -- =====================================================================
 do
     local win = CreateFrame("Frame", "BagwiseHourlyWindow", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-    win:SetSize(520, 330)
+    win:SetSize(600, 420)
     win:SetPoint("CENTER")
     win:SetFrameStrata("DIALOG")
     win:EnableMouse(true)
@@ -1512,14 +1512,17 @@ do
     body:SetJustifyH("LEFT")
     body:SetWordWrap(true)
     body:SetText("WoW addons can't download anything, so Bagwise ships with daily prices for every auction house. "
-        .. "For NEW prices every hour, run the tiny helper once on your PC:\n"
-        .. "1. Copy the link below (Ctrl+C) and paste it in your browser - the download starts by itself.\n"
-        .. "2. Unzip Bagwise-HourlyPrices.zip and double-click install.cmd.\n"
-        .. "3. Done - in game, /reload (or log in) loads the newest prices.\n"
-        .. "It only downloads one public price file; uninstall.cmd removes it.")
+        .. "For NEW prices every hour, set up the tiny helper once (2 minutes):\n\n"
+        .. "|cffffc8401.|r Press |cffffffffCtrl+C|r (the link below is already selected).\n"
+        .. "|cffffc8402.|r In your web browser, click the address bar, press |cffffffffCtrl+V|r and |cffffffffEnter|r.\n"
+        .. "     The file |cffffffffBagwise-HourlyPrices.zip|r downloads straight away - no website opens.\n"
+        .. "|cffffc8403.|r Open your |cffffffffDownloads|r folder, right-click the zip > |cffffffffExtract All|r.\n"
+        .. "|cffffc8404.|r Double-click |cffffffffinstall.cmd|r. If Windows warns you, click |cffffffffMore info > Run anyway|r.\n"
+        .. "|cffffc8405.|r Back in WoW, type |cffffffff/reload|r. Prices now refresh every hour.\n\n"
+        .. "It only downloads one public price file. To remove it, run uninstall.cmd.")
 
     local box = CreateFrame("EditBox", nil, win, BackdropTemplateMixin and "BackdropTemplate" or nil)
-    box:SetSize(488, 26)
+    box:SetSize(568, 26)
     box:SetPoint("BOTTOMLEFT", 16, 56)
     box:SetFontObject(ChatFontNormal)
     box:SetAutoFocus(false)
