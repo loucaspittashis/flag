@@ -100,27 +100,53 @@ local function Baselines(weights)
     local base = {}
     for _, g in ipairs(ns.FinderGroupOrder) do base[g] = Top(g) end
     base["Ring"] = Top("Ring", 2)                      -- two ring slots: beat your weaker ring
-    local twoHand = Top("Two-hand")[1]
-    local pair = Top("Main hand")[1] + Top("Off hand")[1]
-    base["Two-hand"] = twoHand >= pair and Top("Two-hand") or { pair, Top("Main hand")[2] }
+    local mh, oh, th = Top("Main hand"), Top("Off hand"), Top("Two-hand")
+    local pair = mh[1] + oh[1]
+    base["Two-hand"] = th[1] >= pair and th or { pair, mh[2] }
+    -- Your two-hander is better than your main + off hand: a new main hand
+    -- must beat it TOGETHER with the off hand you have (and the other way round)
+    if th[1] > pair then
+        base["Main hand"] = { th[1] - oh[1], th[2], twoHand = true }
+        base["Off hand"] = { th[1] - mh[1], th[2], twoHand = true }
+    end
     return base
 end
 
 -- ---------------------------------------------------------------------
---  Scan your AH's gear for a spec
+--  Scan your AH's gear for a spec - in the BACKGROUND
+--  Thousands of item versions: checking them all at once froze the game.
+--  So the scan is a job that works a few milliseconds per frame, keeps its
+--  results, and only starts over when the spec, your level or the prices
+--  change. Items the game hasn't loaded yet are requested a few at a time
+--  and filled in when they arrive.
 -- ---------------------------------------------------------------------
--- Item data the game hasn't loaded yet is requested in small batches
--- (the list fills in as it arrives) so we never flood the server.
-local REQUEST_BATCH = 60
+local SLICE_MS = 4            -- work per frame (ms)
+local REQUESTS_PER_FRAME = 15 -- item data requests per frame
+local MAX_TRIES = 4           -- give up on a version after this many checks
+local LEVELS_BELOW = 15       -- older gear than this is never an upgrade
+local Now = debugprofilestop or function() return GetTime() * 1000 end
+
+local job                     -- the scan being worked on / shown
+local jobs, jobOrder = {}, {} -- finished scans by spec (a few kept)
 local requested = {}
-function ns.FinderScan(specKey)
-    local weights, specName = ns.WeightsForSpec(specKey)
-    if not weights then return { results = {}, pending = 0, specName = "?" } end
+local driver = CreateFrame("Frame")
+driver:Hide()
+
+local lastNotify = 0
+local function Notify(force)
+    local t = GetTime()
+    if force or t - lastNotify > 0.5 then
+        lastNotify = t
+        ns.Fire("FINDER_PROGRESS")
+    end
+end
+
+-- All AH versions worth checking (cheap: no game item calls)
+local function Candidates()
     local market = ns.MarketData().gearMarket or {}
     local info = FLAGGearInfo or {}
     local level = UnitLevel("player")
-    local base = Baselines(weights)
-    local results, pending, checked, asked = {}, 0, 0, 0
+    local out = {}
     for itemID, rows in pairs(market) do
         local gi = info[itemID]
         if gi then
@@ -128,35 +154,131 @@ function ns.FinderScan(specKey)
             classID, subID, req = tonumber(classID), tonumber(subID), tonumber(req)
             local loc = INVTYPE[tonumber(inv)]
             local group = loc and GROUP[loc]
-            if group and req <= level + LEVELS_AHEAD and ns.CanUseGear(classID, subID, loc) then
+            if group and req <= level + LEVELS_AHEAD and req >= level - LEVELS_BELOW
+               and ns.CanUseGear(classID, subID, loc) then
                 for price, qty, bonus in rows:gmatch("(%d+):(%d+):([%d%.]*)") do
-                    local link = MakeLink(itemID, bonus)
-                    checked = checked + 1
-                    local name, _, quality = ItemInfo(link)
-                    if not name then
-                        pending = pending + 1
-                        if not requested[itemID] and asked < REQUEST_BATCH and C_Item and C_Item.RequestLoadItemDataByID then
-                            requested[itemID] = true
-                            asked = asked + 1
-                            pcall(C_Item.RequestLoadItemDataByID, itemID)
-                        end
-                    else
-                        local s = Score(link, weights)
-                        local b = base[group] or { 0 }
-                        local gain = s - b[1]
-                        if s > 0 and gain > 0.05 then
-                            results[#results + 1] = {
-                                itemID = itemID, link = link, name = name, quality = quality, group = group,
-                                price = tonumber(price), qty = tonumber(qty), score = s, gain = gain,
-                                pct = b[1] > 0 and gain / b[1] * 100 or 100, vs = b[2], req = req,
-                            }
-                        end
-                    end
+                    out[#out + 1] = { itemID = itemID, link = MakeLink(itemID, bonus), group = group,
+                                      price = tonumber(price), qty = tonumber(qty), req = req, tries = 0 }
                 end
             end
         end
     end
-    return { results = results, pending = pending, checked = checked, specName = specName }
+    return out
+end
+
+-- Check one version: true = done with it (scored or given up)
+local function Check(j, c)
+    c.tries = c.tries + 1
+    local name, _, quality = ItemInfo(c.link)
+    if name then
+        local stats = ns.ShortStats(c.link)
+        if next(stats) or c.tries >= MAX_TRIES then
+            c.name, c.quality, c.score = name, quality, Score(c.link, j.weights)
+            j.scored[#j.scored + 1] = c
+            return true
+        end
+    end
+    if c.tries >= MAX_TRIES then return true end
+    if not requested[c.itemID] and j.asked < REQUESTS_PER_FRAME and C_Item and C_Item.RequestLoadItemDataByID then
+        requested[c.itemID] = true
+        j.asked = j.asked + 1
+        pcall(C_Item.RequestLoadItemDataByID, c.itemID)
+    end
+    return false
+end
+
+local function Step()
+    local j = job
+    if not j then driver:Hide(); return end
+    local start = Now()
+    j.asked = 0
+    -- first pass over every version
+    while j.i <= #j.cands do
+        local c = j.cands[j.i]
+        j.i = j.i + 1
+        j.checked = j.checked + 1
+        if not Check(j, c) then j.waiting[#j.waiting + 1] = c end
+        if Now() - start > SLICE_MS then Notify(); return end
+    end
+    -- then the ones that weren't loaded, again once new item data arrived
+    if j.retry then
+        while j.w <= #j.waiting do
+            local c = j.waiting[j.w]
+            j.w = j.w + 1
+            if not Check(j, c) then j.stillWaiting[#j.stillWaiting + 1] = c end
+            if Now() - start > SLICE_MS then Notify(); return end
+        end
+        j.waiting, j.stillWaiting, j.w, j.retry = j.stillWaiting, {}, 1, false
+    end
+    -- nothing left to do until more item data arrives
+    driver:Hide()
+    Notify(true)
+end
+driver:SetScript("OnUpdate", function()
+    local ok, err = pcall(Step)
+    if not ok then driver:Hide(); if job then jobs[job.key] = nil end; job = nil; if ns.ReportError then ns.ReportError(err) end end
+end)
+
+-- New item data from the server: re-check the waiting versions (if any).
+-- A short delay so a burst of arrivals is handled in one go.
+local infoWatch = CreateFrame("Frame")
+infoWatch:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+infoWatch:SetScript("OnEvent", function()
+    local j = job
+    if j and #j.waiting > 0 and not j.retry and j.i > #j.cands then
+        j.retry, j.w, j.stillWaiting = true, 1, {}
+        C_Timer.After(0.5, function() if job == j and j.retry then driver:Show() end end)
+    end
+end)
+
+local function JobKey(specKey)
+    local md = ns.MarketData()
+    return table.concat({ tostring(specKey), UnitLevel("player"), tostring(md.house), tostring(md.dataTime or md.lastSync) }, "|")
+end
+
+-- What you own changes (bags, equipping): baselines are re-read every few seconds
+local baseCache = { t = -99 }
+local function CachedBaselines(j)
+    local t = GetTime()
+    if baseCache.job ~= j or t - baseCache.t > 5 then
+        baseCache = { job = j, t = t, base = Baselines(j.weights) }
+    end
+    return baseCache.base
+end
+
+-- Current state of the scan for a spec (starts or continues it; never blocks)
+function ns.FinderScan(specKey)
+    local weights, specName = ns.WeightsForSpec(specKey)
+    if not weights then return { results = {}, pending = 0, checked = 0, total = 0, done = true, specName = "?" } end
+    local key = JobKey(specKey)
+    if not job or job.key ~= key then
+        -- each spec keeps its scan: switching back and forth never starts over
+        job = jobs[key]
+        if not job then
+            job = { key = key, weights = weights, cands = Candidates(), i = 1, checked = 0,
+                    scored = {}, waiting = {}, stillWaiting = {}, w = 1 }
+            jobs[key] = job
+            jobOrder[#jobOrder + 1] = key
+            if #jobOrder > 6 then jobs[table.remove(jobOrder, 1)] = nil end
+        end
+        if job.i <= #job.cands or job.retry then driver:Show() end
+    end
+    local j = job
+    local base = CachedBaselines(j)
+    local results = {}
+    for _, c in ipairs(j.scored) do
+        local b = base[c.group] or { 0 }
+        local gain = c.score - b[1]
+        if c.score > 0 and gain > 0.05 then
+            results[#results + 1] = {
+                itemID = c.itemID, link = c.link, name = c.name, quality = c.quality, group = c.group,
+                price = c.price, qty = c.qty, score = c.score, gain = gain, req = c.req,
+                pct = b[1] > 0 and gain / b[1] * 100 or 100, vs = b[2], vsScore = b[1], vsTwoHand = b.twoHand,
+            }
+        end
+    end
+    return { results = results, pending = #j.waiting, checked = math.min(j.checked, #j.cands), total = #j.cands,
+             done = j.i > #j.cands, specName = specName }
 end
 
 -- Best few per slot, sorted by gain or by gain per gold

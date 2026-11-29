@@ -467,7 +467,13 @@ local function FinderRow(r, specName)
             GameTooltip:SetHyperlink(r.link)
             GameTooltip:AddLine(" ")
             GameTooltip:AddLine(format("For %s: %s vs your best", specName or "your spec", better), 0.3, 1, 0.45)
-            GameTooltip:AddLine("Your best now: " .. (r.vs and (ns.GetItemInfo(r.vs) or "?") or "nothing in this slot"), 0.8, 0.8, 0.8)
+            if r.vsTwoHand then
+                GameTooltip:AddLine("You use a two-hander (" .. (ns.GetItemInfo(r.vs) or "?") .. "):", 0.8, 0.8, 0.8)
+                GameTooltip:AddLine("this beats it together with your other hand.", 0.8, 0.8, 0.8)
+            else
+                GameTooltip:AddLine("Your best now: " .. (r.vs and (ns.GetItemInfo(r.vs) or "?") or "nothing in this slot"), 0.8, 0.8, 0.8)
+            end
+            GameTooltip:AddLine(format("Score %d vs %d now", floor(r.score + 0.5), floor((r.vsScore or 0) + 0.5)), 0.6, 0.6, 0.6)
             if r.qty > 1 then GameTooltip:AddLine(format("%d listed at this price", r.qty), 0.6, 0.6, 0.6) end
             if r.req > UnitLevel("player") then GameTooltip:AddLine(format("Needs level %d", r.req), 1, 0.5, 0.3) end
             GameTooltip:AddLine("Click (at the AH) to search for it.", 0.6, 0.6, 0.6)
@@ -494,15 +500,17 @@ local function FinderRows()
         rows[#rows + 1] = Header(format("%s FOR %s ON YOUR AH  -  vs the best you own",
             finder.mode == "value" and "BEST VALUE UPGRADES" or "BIGGEST UPGRADES", string.upper(specName or "?")), T.positive)
         for _, r in ipairs(list) do rows[#rows + 1] = FinderRow(r, specName) end
-        if #list == 0 and scan.pending == 0 then
+        if #list == 0 and scan.done and scan.pending == 0 then
             rows[#rows + 1] = Header("  No upgrades on your AH right now for this spec. Nice gear!", T.muted)
         end
     end
-    if scan.pending > 0 then
+    if not scan.done then
+        rows[#rows + 1] = Header(format("  Checking %d / %d gear versions... (runs in the background, the list fills in)", scan.checked, scan.total), T.muted)
+    elseif scan.pending > 0 then
         rows[#rows + 1] = Header(format("  Loading item data from the server: %d version(s) left - the list fills in by itself.", scan.pending), T.muted)
     end
-    info:SetText(format("Checked %d gear versions on your AH (your level +%d). Compared with your worn, bag and bank items for the chosen spec.",
-        scan.checked or 0, C.upgradeLevelsAhead or 3))
+    info:SetText(format("%d gear versions on your AH for your level (-15 to +%d). Compared with your worn, bag and bank items for the chosen spec.",
+        scan.total or 0, C.upgradeLevelsAhead or 3))
     finderList:SetData(rows)
 end
 
@@ -549,12 +557,7 @@ end
 page:SetScript("OnShow", function() page:Refresh() end)
 ns.On("SCAN_DONE", function() if page:IsShown() and view == "upgrades" then page:Refresh() end end)
 
--- Item data arrives from the server in batches: refresh the finder (at most twice a second)
-local waiting = false
-local infoFrame = CreateFrame("Frame")
-infoFrame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-infoFrame:SetScript("OnEvent", function()
-    if waiting or not (page:IsShown() and view == "finder") then return end
-    waiting = true
-    C_Timer.After(0.5, function() waiting = false; if page:IsShown() and view == "finder" then page:Refresh() end end)
+-- The finder scans in the background: show its progress (at most twice a second)
+ns.On("FINDER_PROGRESS", function()
+    if page:IsShown() and view == "finder" then page:Refresh() end
 end)

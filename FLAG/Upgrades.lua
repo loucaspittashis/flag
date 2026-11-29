@@ -270,8 +270,10 @@ local statCache = {}
 local function ShortStats(link)
     if not link then return {} end
     if statCache[link] then return statCache[link] end
+    local raw = GetStats(link)
+    if not raw then return {} end          -- not loaded yet: don't remember "no stats"
     local out = {}
-    for key, value in pairs(GetStats(link) or {}) do
+    for key, value in pairs(raw) do
         local short = STAT_KEYS[key]
         if short and type(value) == "number" then out[short] = (out[short] or 0) + value end
     end
