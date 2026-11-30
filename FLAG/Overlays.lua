@@ -253,6 +253,27 @@ local function AddTooltipLines(tooltip, itemID)
 
     tooltip:AddLine(" ")
     tooltip:AddLine("FLAG", T.accent[1], T.accent[2], T.accent[3])
+
+    -- Where you have it: this character and your alts (bags, bank, worn)
+    if ns.db.showOwned ~= false and ns.WhoHas then
+        local who, total = ns.WhoHas(itemID)
+        if total > 0 then
+            Line(tooltip, "You have", tostring(total), T.positive)
+            for i = 1, math.min(6, #who) do
+                local w = who[i]
+                local parts = {}
+                if w.bags > 0 then parts[#parts + 1] = w.bags .. " bags" end
+                if w.bank > 0 then parts[#parts + 1] = w.bank .. " bank" end
+                if w.worn > 0 then parts[#parts + 1] = "worn" end
+                local cc = w.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[w.class]
+                local name = "   " .. w.name .. (w.me and " (you)" or "")
+                tooltip:AddDoubleLine(name, table.concat(parts, ", "),
+                    cc and cc.r or 0.8, cc and cc.g or 0.8, cc and cc.b or 0.8, 0.85, 0.85, 0.85)
+            end
+            if #who > 6 then tooltip:AddLine(format("   ... and %d more characters", #who - 6), 0.6, 0.6, 0.6) end
+        end
+    end
+
     local suffix = count > 1 and (" (x" .. count .. ")") or ""
     if e.vendorTotal > 0 then
         Line(tooltip, "Vendor" .. suffix, ns.Money(e.vendorTotal))

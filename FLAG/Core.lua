@@ -647,6 +647,59 @@ local function ScanBag(bag, inBank, out, seen)
     end
 end
 
+-- ---------------------------------------------------------------------
+--  Your items on every character (bags + worn; banks come from bankCache)
+-- ---------------------------------------------------------------------
+function ns.SaveInventory()
+    if not ns.db then return end
+    local bags, worn = {}, {}
+    for _, bag in ipairs(ns.PlayerBags()) do
+        for slot = 1, GetNumSlots(bag) or 0 do
+            local info = ns.GetSlotInfo(bag, slot)
+            if info and info.itemID then bags[info.itemID] = (bags[info.itemID] or 0) + (info.stackCount or 1) end
+        end
+    end
+    for slot = 1, 19 do
+        local id = GetInventoryItemID and GetInventoryItemID("player", slot)
+        if id and not ns.IsSecret(id) then worn[id] = (worn[id] or 0) + 1 end
+    end
+    ns.db.inventory = ns.db.inventory or {}
+    ns.db.inventory[ns.CharKey()] = { bags = bags, worn = worn, time = time(),
+                                      class = select(2, UnitClass("player")) }
+end
+
+-- Who has this item? { { char = "Name-Realm", name = "Name", class = "DRUID",
+--   bags = n, bank = n, worn = n, total = n, me = true/false }, ... }, total
+function ns.WhoHas(itemID)
+    local out, total = {}, 0
+    if not (ns.db and itemID) then return out, 0 end
+    local chars = {}
+    for char in pairs(ns.db.inventory or {}) do chars[char] = true end
+    for char in pairs(ns.db.bankCache or {}) do chars[char] = true end
+    local me = ns.CharKey()
+    for char in pairs(chars) do
+        local inv = ns.db.inventory and ns.db.inventory[char] or {}
+        local bank = 0
+        local cache = ns.db.bankCache[char]
+        for _, it in ipairs(cache and cache.items or {}) do
+            if it.itemID == itemID then bank = bank + (it.count or 1) end
+        end
+        local bags = inv.bags and inv.bags[itemID] or 0
+        local worn = inv.worn and inv.worn[itemID] or 0
+        local n = bags + bank + worn
+        if n > 0 then
+            out[#out + 1] = { char = char, name = char:match("^([^-]+)") or char, class = inv.class,
+                              bags = bags, bank = bank, worn = worn, total = n, me = char == me }
+            total = total + n
+        end
+    end
+    table.sort(out, function(a, b)
+        if a.me ~= b.me then return a.me end
+        return a.total > b.total
+    end)
+    return out, total
+end
+
 local function CharKey()
     return (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?")
 end
@@ -662,6 +715,7 @@ function ns.Scan()
     wipe(ns.results)
 
     for _, bag in ipairs(ns.PlayerBags()) do ScanBag(bag, false) end
+    ns.SaveInventory()
 
     if ns.atBank then
         local cache, seen = {}, {}
@@ -1044,6 +1098,7 @@ local function InitDB()
         if db[k] == nil then db[k] = v end
     end
     db.bankCache = db.bankCache or {}
+    db.inventory = db.inventory or {}       -- what each character carries and wears (tooltips: "You have")
     db.loot = db.loot or {}        -- your own loot records (Farming.lua)
     db.alerts = db.alerts or {}    -- price alerts (Alerts.lua)
     db.auctions = db.auctions or {}        -- your AH results per item (MyGold.lua)
@@ -1298,6 +1353,9 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         else
             ns.ShowBriefing()
         end
+    elseif cmd == "owned" then
+        ns.SetOption("showOwned", arg ~= "off")
+        ns.Print("\"You have\" lines on tooltips: " .. (arg == "off" and "off" or "on") .. ".")
     elseif cmd == "preview" then
         ns.SetOption("preview", arg == "on")
         ns.Print("Preview of upcoming features: " .. (arg == "on" and "on" or "off") .. ". Type /reload.")

@@ -43,6 +43,7 @@ ns.PatchNotes = {
             "Goal planner (My Gold tab): pick a mount, a profession or your own goal - FLAG plans what to sell and how long to farm.",
             "Quest reward picker: marks the best reward at turn-in - the upgrade for you, or the one worth the most gold.",
             "Best day and time to sell, shown on your own clock.",
+            "Tooltips show where you have the item: this character and your alts - bags, bank and worn (alts update when you log in on them; banks when you open them).",
             "Patch notes tab (this one!).",
         },
         improved = {

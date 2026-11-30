@@ -1632,7 +1632,7 @@ do
     })
     ToggleCard("Display", 2, 0, {
         { "showBadges",       "Bag & bank badges",      "UP green = upgrade, AH blue = post, HOT orange = rising, VEND red, DE purple." },
-        { "showTooltip",      "Tooltip details",        "Vendor, AH value, profit, trend and upgrade lines on tooltips." },
+        { "showTooltip",      "Tooltip details",        "Vendor, AH value, profit, trend, upgrade - and who has the item (bags, bank, alts)." },
         { "bagsFullHelper",   "Bags-full helper",       "Skull on your least valuable item when bags are almost full." },
         { "replaceXPBar",     "FLAG XP bar",         "Replace Blizzard's XP bar (quest XP, rested, time to level).",
           function() if ns.ApplyXPBar then ns.ApplyXPBar() end end },
