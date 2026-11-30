@@ -279,15 +279,29 @@ REPOST_PRICE_HIGH = 0.999   # price is the seller reposting it cheaper (cancel +
                             # Same-price stacks are left alone: on busy markets they're usually other sellers.
 
 
-def estimate_sold(prev_snapshot, listings, prev_prices=None, cancelled_out=None, gap_hours=1.0):
-    """Units in auctions that vanished since last run without being about to
-    expire - a rough 'probably sold' count per item.
-    Buyers take the cheapest units; sellers cancel their EXPENSIVE ones to
-    repost cheaper. So a vanished auction priced well above the market is
-    counted as cancelled, not sold."""
+def estimate_sold(prev_snapshot, listings, prev_prices=None, cancelled_out=None, gap_hours=1.0,
+                  commodity_ids=None):
+    """Units sold since the last snapshot, per item:
+      * auctions that vanished (not about to expire anyway), and
+      * stacks that got smaller (part of them was bought).
+    Not sales:
+      * vanished auctions priced well above the market (cancelled to undercut),
+      * the same stack reposted a bit cheaper (cancel + repost),
+      * COMMODITIES (herbs, ore, essences...): buyers always get the cheapest
+        units first, so a vanished auction that was dearer than one still
+        listed was cancelled, not bought."""
     prev_prices = prev_prices or {}
-    current_ids = {aid for entries in listings.values() for _, _, aid, _ in entries if aid}
+    commodity_ids = commodity_ids or set()
+    current_qty = {aid: qty for entries in listings.values() for _, qty, aid, _ in entries if aid}
+    current_ids = set(current_qty)
     prev_ids = {int(a) for a in prev_snapshot}
+    # cheapest auction of each item that is STILL listed (it existed last time too)
+    survivor_min = {}
+    for aid, rec in prev_snapshot.items():
+        if int(aid) in current_ids and len(rec) > 3 and rec[3]:
+            item = int(rec[0])
+            if item not in survivor_min or rec[3] < survivor_min[item]:
+                survivor_min[item] = rec[3]
     # NEW auctions per item: (price, qty) - used to spot reposts
     fresh = {}
     for item_id, entries in listings.items():
@@ -310,9 +324,21 @@ def estimate_sold(prev_snapshot, listings, prev_prices=None, cancelled_out=None,
     for aid, rec in prev_snapshot.items():
         item_id, qty, time_left = rec[0], rec[1], rec[2]
         price = rec[3] if len(rec) > 3 else None
+        # still listed: a smaller stack now = that part was bought
+        if int(aid) in current_ids:
+            left = current_qty.get(int(aid), qty)
+            if left < qty:
+                sold[int(item_id)] = sold.get(int(item_id), 0) + (qty - left)
+            continue
         # listings that were about to run out (under 2h left) may have expired,
         # so they are not counted as sales
-        if int(aid) in current_ids or time_left in ("SHORT", "MEDIUM"):
+        if time_left in ("SHORT", "MEDIUM"):
+            continue
+        # commodities sell cheapest-first: if a cheaper one is still there, this was cancelled
+        cheapest_left = survivor_min.get(int(item_id))
+        if int(item_id) in commodity_ids and price and cheapest_left and price > cheapest_left * 1.001:
+            if cancelled_out is not None:
+                cancelled_out[int(item_id)] = cancelled_out.get(int(item_id), 0) + qty
             continue
         # after a long gap (PC off, API outage) 2-12h auctions may have expired too
         if gap_hours > 2.5 and time_left == "LONG":
@@ -415,13 +441,13 @@ def daily_sales(history, now):
     return out
 
 
-def track_house_sales(listings, snapshot_file, history_file, now):
+def track_house_sales(listings, snapshot_file, history_file, now, commodity_ids=None):
     """Update a house's snapshot + price/sales history; return daily_sales().
     Used for the Blackwater house (your own house is tracked in main)."""
     prev = load_json(snapshot_file, {})
     old_history = load_json(history_file, {})
     prev_prices = {int(k): v[-1][1] for k, v in old_history.items() if v}
-    sold = estimate_sold(prev.get("auctions", {}), listings, prev_prices) if prev else {}
+    sold = estimate_sold(prev.get("auctions", {}), listings, prev_prices, commodity_ids=commodity_ids) if prev else {}
     save_json(snapshot_file, {"time": now, "auctions": {
         str(aid): [item_id, qty, tl, int(price)]
         for item_id, entries in listings.items() for price, qty, aid, tl in entries if aid
@@ -814,11 +840,11 @@ def main():
     print(f"  {sum(len(v) for v in listings.values())} auctions for {len(listings)} different items")
 
     neutral_house = args.neutral_house or NEUTRAL_HOUSE_FOR.get(args.house)
-    neutral = {}
+    neutral, neutral_commodities = {}, set()
     if neutral_house and neutral_house != args.house:
         print(f"Downloading Blackwater (neutral) house {neutral_house} for price gaps ...")
         try:
-            neutral, _ = collect_listings(api, args.ruleset, neutral_house)
+            neutral, neutral_commodities = collect_listings(api, args.ruleset, neutral_house)
         except RuntimeError as err:
             print(f"  skipped: {err}")
 
@@ -840,7 +866,7 @@ def main():
     old_history = load_json(history_file, {})
     prev_prices = {int(k): v[-1][1] for k, v in old_history.items() if v}
     cancelled = {}
-    sold = estimate_sold(prev.get("auctions", {}), listings, prev_prices, cancelled, gap_hours) if prev else {}
+    sold = estimate_sold(prev.get("auctions", {}), listings, prev_prices, cancelled, gap_hours, commodity_ids) if prev else {}
     added = estimate_added(prev.get("auctions", {}), listings, prev_prices) if prev else {}
     # a cancelled auction is usually reposted cheaper: that repost is not a NEW competitor
     for item_id, units in cancelled.items():
@@ -927,7 +953,7 @@ def main():
     if neutral:
         ntag = dict(region=args.region, ruleset=args.ruleset, house=neutral_house)
         neutral_sales = track_house_sales(neutral, DATA_DIR / LAST_SNAPSHOT_FILE.format(**ntag),
-                                          DATA_DIR / HISTORY_FILE.format(**ntag), now)
+                                          DATA_DIR / HISTORY_FILE.format(**ntag), now, neutral_commodities)
         neutral_market = {i: market_price(e) for i, e in neutral.items()}
         extras["gaps"] = mi.find_gaps(listings, home_market, neutral, neutral_market,
                                       FACTION_OF.get(args.house, "Horde") + " AH", cache,

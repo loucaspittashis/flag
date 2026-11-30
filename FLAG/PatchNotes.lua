@@ -53,7 +53,9 @@ ns.PatchNotes = {
             "Hourly prices window: clear step-by-step cards.",
             "Window: a restore button next to the X, and it can never be bigger than your screen.",
             "Main hand and off hand upgrades are compared with your two-hander.",
-            "Price gaps: realistic quantities, and auctions that are cancelled and reposted no longer count as sales.",
+            "Sales per day are much more accurate: auctions that are cancelled and reposted no longer count as sales (for herbs, ore, essences and other stackable goods too), and partly bought stacks now count.",
+            "Price gaps: realistic quantities.",
+            "Market > Farm shows \"gold traded per day\" on the whole AH - clearly labelled, it isn't your profit.",
             "Settings cards and stat cards stretch properly when you resize the window.",
         },
         fixed = {

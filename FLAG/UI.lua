@@ -1371,7 +1371,7 @@ do
               end
               return out
           end },
-        { key = "farm", chip = "Farm", title = "BEST TO FARM  -  most gold sold per day",
+        { key = "farm", chip = "Farm", title = "BEST TO FARM  -  gold the whole AH trades per day (not your profit)",
           color = T.positive,
           help = "Materials that sell the most gold per day on your AH, and where to get them. Click a row for a map pin.",
           empty = "Needs about a day of hourly syncs to measure sales.",
@@ -1381,7 +1381,7 @@ do
                   out[#out + 1] = { itemID = f.itemID, name = f.name,
                       detail = f.source or "source unknown",          -- where to get it
                       value = M(f.price) .. " each",
-                      trendText = ns.ColorText(M(f.gold), T.positive),
+                      trendText = ns.ColorText(M(f.gold) .. "/day", T.positive),
                       uiMapID = f.uiMapID, x = f.x, y = f.y, where = f.source,
                       tooltip = function(row)
                           GameTooltip:SetOwner(row, "ANCHOR_CURSOR")
@@ -1389,7 +1389,8 @@ do
                           GameTooltip:AddLine(" ")
                           GameTooltip:AddDoubleLine("Price", M(f.price) .. " each", 0.8, 0.8, 0.8, 1, 1, 1)
                           GameTooltip:AddDoubleLine("Sold in 24h", tostring(f.sold), 0.8, 0.8, 0.8, 1, 1, 1)
-                          GameTooltip:AddDoubleLine("Gold traded per day", M(f.gold), 0.8, 0.8, 0.8, 0.3, 0.85, 0.45)
+                          GameTooltip:AddDoubleLine("Gold traded per day (whole AH)", M(f.gold), 0.8, 0.8, 0.8, 0.3, 0.85, 0.45)
+                          GameTooltip:AddLine("How big the market is - what everyone sells together, not what you would earn.", 0.6, 0.6, 0.6, true)
                           GameTooltip:AddLine(" ")
                           GameTooltip:AddLine("Where to get it", 1, 0.78, 0.25)
                           GameTooltip:AddLine(f.source or "Unknown", 1, 1, 1, true)
