@@ -784,7 +784,7 @@ end
 -- Tabs -----------------------------------------------------------------
 -- Tab name + what it does (shown when you hover the tab).
 local TABS = {
-    { "Post to AH", "Items in your bags worth more on the Auction House. Click Post Next Item once per auction." },
+    { "Post to AH", "Items in your bags worth more on the Auction House. Click Post Next Item once per auction. Right-click an item to keep it (never posted)." },
     { "Vendor & DE", "Gray junk and items worth more at a vendor (one button sells them all), plus gear worth more disenchanted." },
     { "Market",     "Market tips: price gaps with Blackwater, flips, crafting, best items to farm, gear deals, trends - and your price Alerts. The number = price alerts that triggered." },
     { "Farming",    "Which mobs drop the most gold per kill, where they are, and your own loot records. Click a row for a map pin." },
@@ -931,7 +931,10 @@ do
             row.cols[6]:SetText(ns.ColorText("?", T.muted))
         end
     end, "Nothing worth posting right now.\nItems appear here when the AH beats the vendor by your minimum profit.", 100,
-    function(e) UI.SearchAH(e) end)   -- click an item at the AH: search it
+    function(e, button)   -- click: search it at the AH; right-click: keep it (never posted)
+        if button == "RightButton" and e.itemID then ns.ToggleKeep(e.itemID, e.name)
+        else UI.SearchAH(e) end
+    end)
 
     local footer = Footer(page, 100)
     -- The Post button never moves, so you can click it over and over.

@@ -586,9 +586,16 @@ function ns.EvaluateItem(itemID, opts)
         e.bucket, e.reason, e.tool = nil, "Profession tool - always kept", true
     end
 
-    -- You chose to keep this item (right-click in Vendor & DE): never list it
-    if db.keep and db.keep[itemID] and e.bucket ~= ns.BUCKET.POST_AH and e.bucket ~= ns.BUCKET.HOLD_TREND then
-        e.bucket, e.reason, e.kept = nil, "You chose to keep this", true
+    -- Your class's spell reagent (Rebirth seeds, Ankhs, candles...): always kept
+    local myReagents = C.classReagents and C.classReagents[select(2, UnitClass("player"))]
+    if myReagents and myReagents[itemID] then
+        e.bucket, e.reason, e.reagent = nil, "Reagent for " .. myReagents[itemID] .. " - always kept", true
+    end
+
+    -- You chose to keep this item (right-click it in Post to AH or Vendor & DE):
+    -- never on any sell list - AH, vendor or disenchant
+    if db.keep and db.keep[itemID] then
+        e.bucket, e.reason, e.kept = nil, "You chose to keep this (/flag unkeep to undo)", true
     end
 
     -- An upgrade for you is never put on the vendor/AH/disenchant lists
@@ -1014,7 +1021,7 @@ end
 function ns.ToggleKeep(itemID, name)
     ns.db.keep = ns.db.keep or {}
     ns.db.keep[itemID] = not ns.db.keep[itemID] or nil
-    ns.Print(ns.db.keep[itemID] and ("Keeping " .. (name or "item") .. " - it won't be sold or disenchanted.")
+    ns.Print(ns.db.keep[itemID] and ("Keeping " .. (name or "item") .. " - it won't be posted, sold or disenchanted. (/flag unkeep to undo)")
         or ((name or "Item") .. " can be listed again."))
     ns.Scan()
 end

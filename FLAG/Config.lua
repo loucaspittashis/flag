@@ -106,6 +106,19 @@ ns.Config = {
     -- (0 gray, 1 white, 2 green, 3 blue, 4 epic, 5 legendary).
     neverSellQualityAtOrAbove = 4,
 
+    -- Your class's spell reagents: never suggested for the AH, vendor or DE
+    -- (only for the class that uses them - a warrior can still sell Ankhs).
+    classReagents = {
+        DRUID   = { [17034] = "Rebirth", [17035] = "Rebirth", [17036] = "Rebirth", [17037] = "Rebirth",
+                    [17038] = "Rebirth", [17021] = "Gift of the Wild", [17026] = "Gift of the Wild" },
+        SHAMAN  = { [17030] = "Reincarnation", [17058] = "Water Walking", [17057] = "Water Breathing" },
+        PALADIN = { [17033] = "Divine Intervention", [21177] = "Greater Blessings" },
+        PRIEST  = { [17028] = "Prayer of Fortitude", [17029] = "Prayer of Spirit", [17056] = "Levitate" },
+        MAGE    = { [17020] = "Arcane Brilliance", [17031] = "Teleport", [17032] = "Portal", [17056] = "Slow Fall" },
+        ROGUE   = { [5140] = "Vanish", [5530] = "Blind" },
+        WARLOCK = { [5565] = "Inferno", [16583] = "Ritual of Doom" },
+    },
+
     -- Profession tools: never vendored, disenchanted or listed (soulbound or not).
     -- All fishing poles are protected automatically. Add item IDs here if needed.
     protectedItems = {

@@ -44,6 +44,8 @@ ns.PatchNotes = {
             "Quest reward picker: marks the best reward at turn-in - the upgrade for you, or the one worth the most gold.",
             "Best day and time to sell, shown on your own clock.",
             "Tooltips show where you have the item: this character and your alts - bags, bank and worn (alts update when you log in on them; banks when you open them).",
+            "Your class's reagents are always kept - Rebirth seeds, Ankhs, Symbols, candles, powders, runes - never suggested for the AH or a vendor.",
+            "Right-click an item in Post to AH to keep it: it's never posted, sold or disenchanted (/flag unkeep to undo).",
             "Patch notes tab (this one!).",
         },
         improved = {
