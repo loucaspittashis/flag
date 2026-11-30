@@ -298,9 +298,19 @@ function UI.List(parent, columns, render, emptyText, onClick)
     end
     list:UpdateHeaders()
     LayoutColumns(head, columns, headStrings, 44)
+    local hits = {}
+    -- change a column's title (and its help) - e.g. "Profit" becomes "Sold / day"
+    function list:SetColumnTitle(i, title, tip)
+        local col = columns[i]
+        if not col or (col.title == title and col.tip == tip) then return end
+        col.title, col.tip = title, tip
+        if hits[i] then UI.AddHelp(hits[i], title, tip or "") end
+        self:UpdateHeaders()
+    end
     for i, col in ipairs(columns) do
         if col.tip or col.sortKey then
             local hit = CreateFrame("Button", nil, head)
+            hits[i] = hit
             hit:SetPoint("TOPLEFT", headStrings[i], "TOPLEFT", 0, 6)
             hit:SetPoint("BOTTOMRIGHT", headStrings[i], "BOTTOMRIGHT", 0, -6)
             local help = col.tip or ""
@@ -1371,7 +1381,7 @@ do
               end
               return out
           end },
-        { key = "farm", chip = "Farm", title = "BEST TO FARM  -  gold the whole AH trades per day (not your profit)",
+        { key = "farm", chip = "Farm", title = "BEST TO FARM  -  sales per day in gold on your whole AH (not your profit)",
           color = T.positive,
           help = "Materials that sell the most gold per day on your AH, and where to get them. Click a row for a map pin.",
           empty = "Needs about a day of hourly syncs to measure sales.",
@@ -1505,6 +1515,19 @@ do
 
     function page:Refresh()
         local showAlerts = filter == "alerts"
+        -- the last column means different things per section: say which
+        local COLUMN = {
+            gaps     = { "Profit", "What you make: buy on Blackwater, sell on your faction's AH (after the 5% cut)." },
+            flips    = { "Profit", "What you make reselling on the same AH (after the 5% cut)." },
+            crafts   = { "Profit", "Crafted item's price after the AH cut, minus the materials (per craft)." },
+            farm     = { "Sales / day", "Gold the WHOLE auction house trades in this item per day (price x sales per day). How big the market is - not your profit." },
+            snipes   = { "Saving", "How much cheaper than the usual price it's listed." },
+            bank     = { "24h change", "How much the price moved in the last 24 hours." },
+            trending = { "24h change", "How much the price moved in the last 24 hours." },
+            supply   = { "24h change", "How much the price moved in the last 24 hours." },
+        }
+        local c = COLUMN[filter] or { "Profit / change", "Gold you can make (green), the 24h price change (%), or for Best to farm the gold the whole AH trades per day. A dash means there is no 24h history yet." }
+        list:SetColumnTitle(4, c[1], c[2])
         list:SetShown(not showAlerts)
         footer:SetShown(not showAlerts)
         alertsHost:SetShown(showAlerts)
