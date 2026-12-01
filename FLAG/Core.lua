@@ -1461,8 +1461,6 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         if not on and ns.StopLiveCheck then ns.StopLiveCheck() end
         ns.Print(on and "Live AH price checks ON (searches your Post queue when you open the AH)."
             or "Live AH price checks OFF (posting uses the hourly synced prices).")
-    elseif cmd == "debugkeep" then
-        if ns.Overlays and ns.Overlays.DebugKeep then ns.Overlays.DebugKeep() end
     elseif cmd == "debugbank" then
         if ns.DebugBank then ns.DebugBank() end
     elseif cmd == "resetblocked" then
