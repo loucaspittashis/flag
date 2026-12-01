@@ -274,6 +274,13 @@ ns.Config = {
     levelCap = 60,   -- under this level the leveling values are used
     -- Forever tooltips can show ratings instead of %: this many rating = 1%
     ratingPerPercent = { CRIT = 14, HIT = 10, DODGE = 12, PARRY = 15, BLOCK = 5, HASTE = 10 },
+    -- Stat values that depend on a talent: without it, the stat is worth "without" x its
+    -- value (rising to full value at max ranks). Affliction: DoT crits only hit hard
+    -- with Pandemic (crit bonus 1.5x -> 2x), so crit is worth ~60% without it.
+    talentStatAdjust = {
+        WARLOCK_1 = { { talent = "Pandemic", stat = "CRIT", without = 0.6 } },
+    },
+
     -- Force a spec instead of reading your talents, e.g. "WARRIOR_3" or "DRUID_2_BEAR" (nil = automatic)
     upgradeSpec = nil,
     upgradeMinPct      = 1,   -- under this % better counts as "about the same"

@@ -301,6 +301,51 @@ function ns.HitInfo(weights, key)
     return { have = have, cap = cap, factor = factor, caster = caster, from = from, incomplete = incomplete }
 end
 
+-- Ranks you have in a talent, by its name: rank, max ranks (nil = can't read talents)
+local function TalentRank(talentName)
+    if not (C_ClassTalents and C_ClassTalents.GetActiveConfigID and C_Traits) then return nil end
+    local ok, configID = pcall(C_ClassTalents.GetActiveConfigID)
+    if not ok or not configID then return nil end
+    local okC, cfg = pcall(C_Traits.GetConfigInfo, configID)
+    if not (okC and cfg and cfg.treeIDs) then return nil end
+    local want = talentName:lower()
+    for _, treeID in ipairs(cfg.treeIDs) do
+        local okN, nodes = pcall(C_Traits.GetTreeNodes, treeID)
+        for _, nodeID in ipairs(okN and nodes or {}) do
+            local okI, ni = pcall(C_Traits.GetNodeInfo, configID, nodeID)
+            if okI and ni and ni.entryIDs and ni.entryIDs[1] then
+                local okE, entry = pcall(C_Traits.GetEntryInfo, configID, ni.entryIDs[1])
+                local okD, def = pcall(C_Traits.GetDefinitionInfo, okE and entry and entry.definitionID)
+                local spellID = okD and def and (def.spellID or def.overriddenSpellID)
+                local name
+                if spellID and C_Spell and C_Spell.GetSpellName then local okS, n = pcall(C_Spell.GetSpellName, spellID); name = okS and n end
+                if not name and spellID and GetSpellInfo then local okS, n = pcall(GetSpellInfo, spellID); name = okS and n end
+                if type(name) == "string" and name:lower() == want then
+                    return ni.ranksPurchased or ni.currentRank or 0, ni.maxRanks or 1   -- zero-ok: talent not taken
+                end
+            end
+        end
+    end
+    return 0, 1   -- zero-ok: not in your tree = not taken
+end
+ns.TalentRank = TalentRank
+
+-- Stats that depend on a talent (Config.talentStatAdjust): e.g. Affliction crit
+-- is worth much less without Pandemic (DoT crits only get big with it).
+local function TalentStatAdjust(w, key)
+    local list = C.talentStatAdjust and C.talentStatAdjust[key]
+    if not list then return end
+    for _, t in ipairs(list) do
+        if w[t.stat] then
+            local rank, maxRank = TalentRank(t.talent)
+            if rank then   -- talents readable: scale between "without" (0 ranks) and full (max ranks)
+                local f = t.without + (1 - t.without) * math.min(1, rank / math.max(1, maxRank))
+                w[t.stat] = w[t.stat] * f
+            end
+        end
+    end
+end
+
 local adjCache = {}
 local function Adjust(weights, key)
     if not weights then return nil end
@@ -310,6 +355,7 @@ local function Adjust(weights, key)
     local w = {}
     for k, v in pairs(weights) do w[k] = v end
     if hit and hit.factor < 1 then w.HIT = weights.HIT * hit.factor end
+    TalentStatAdjust(w, key)
     local share = key and SCHOOL_SHARE[key]
     if share and weights.SP then
         for school, f in pairs(share) do w["SP_" .. school] = weights.SP * f end
