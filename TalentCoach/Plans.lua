@@ -46,7 +46,6 @@ ns.Plans = {
                 { "Gift of Nature",      1, 3, "Stronger healing spells." },
             },
             notes = {
-                "Older guides (before 2 Nov) put Furor and Heart of the Wild in Restoration. In the live game they're in Feral - this plan follows the game.",
                 "Capstone choice: Shifting Power for Cat damage, Primal Bite if you tank in Bear form.",
                 "WoW: Forever change: Berserk was removed - don't wait for it.",
             },

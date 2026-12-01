@@ -364,7 +364,7 @@ ns.BuildSwitch, ns.UpdateSwitch = BuildSwitch, UpdateSwitch
 
 -- ---------------------------------------------------------------------
 --  Coach tab - clean, sectioned panel
---  [title bar] [build picker] NEXT POINT / COMING UP / NOTES / PLAN CHECK
+--  [title bar] [build picker] [tree hints] NEXT POINT / COMING UP / NOTES
 --  [footer: plan at 60, sources, overlay toggle]  - scrolls if needed
 -- ---------------------------------------------------------------------
 local C = {
@@ -592,21 +592,14 @@ function ns.Refresh()
         b.rank:SetText(format("Rank %d of %d%s", a.nextStep.want, node and node.max or a.nextStep.entry[2], lvl))
         b.why:SetWidth(W - PAD * 2 - 20)
         b.why:SetText(a.nextStep.entry[4])
-        local pc, pillText
-        if not node then pc, pillText = C.red, "Not found in your talent tree"
-        elseif node.col ~= a.nextStep.entry[3] then pc, pillText = C.amber, "Fits your tree (guide said another tree)"
-        else pc, pillText = C.green, "Checked: fits your talent tree" end
-        b.pill.text:SetText(pillText)
-        b.pill.text:SetTextColor(pc[1], pc[2], pc[3])
-        Skin(b.pill, { pc[1] * 0.18, pc[2] * 0.18, pc[3] * 0.18 }, pc)
-        b.pill:SetWidth((b.pill.text:GetStringWidth() or 60) + 16)
-        local h = 10 + 36 + 8 + (b.why:GetStringHeight() or 14) + 8 + 18 + 10
+        b.pill:Hide()   -- just guidance: talent, rank, why
+        local h = 10 + 36 + 8 + (b.why:GetStringHeight() or 14) + 12
         b:SetPoint("TOPLEFT", content, "TOPLEFT", PAD, -y)
         b:SetPoint("RIGHT", content, "RIGHT", -PAD, 0)
         b:SetHeight(h)
         y = y + h + 14
     else
-        Note("Plan complete - every point is spent the way the guides suggest.", C.green)
+        Note("Build complete - every point is spent.", C.green)
         y = y + 6
     end
 
@@ -632,23 +625,11 @@ function ns.Refresh()
         y = y + 10
     end
 
-    -- PLAN CHECK (only when something doesn't fit the real tree)
-    local problems = ns.CheckPlan(true)
-    if #problems > 0 then
-        Heading("Plan check")
-        Note(#problems == 1 and "1 step in this plan doesn't fit your real talent tree:"
-            or format("%d steps in this plan don't fit your real talent tree:", #problems), C.red)
-        for i = 1, math.min(3, #problems) do Note(problems[i], C.red) end
-        if #problems > 3 then Note("Type /tc check for the full list.", C.muted) end
-        y = y + 4
+    -- NOTES (tips only - plan checks stay behind /tc check)
+    if plan.notes and #plan.notes > 0 then
+        Heading("Notes")
+        for _, n in ipairs(plan.notes) do Note(n) end
     end
-
-    -- NOTES
-    Heading("Notes")
-    for _, n in ipairs(a.offPlan) do
-        Note(format("You have %s (%d/%d) - not in this plan.", n.name, n.rank, n.max), C.amber)
-    end
-    for _, n in ipairs(plan.notes) do Note(n) end
     y = y + 4
 
     content:SetHeight(y + 10)
@@ -699,10 +680,8 @@ ev:SetScript("OnEvent", function(_, event, arg)
     elseif event == "PLAYER_LOGIN" then
         HookWindow()
         C_Timer.After(5, function()
-            local problems = ns.CheckPlan(true)
             if CurrentPlan() then
-                Print(#problems == 0 and "Preview loaded - open your talents (N) to see the Coach tab."
-                    or format("Preview loaded - %d plan problem(s) vs your real tree: type /tc check.", #problems))
+                Print("Ready - open your talents (N) to see the Coach tab.")
             end
         end)
     elseif tab:IsShown() then
