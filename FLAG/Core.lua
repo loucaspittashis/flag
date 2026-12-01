@@ -847,11 +847,11 @@ end
 
 -- While the bank is open: learn each tab's size from the game's own bank buttons
 function ns.LearnBankTabSizes()
-    if not (ns.db and BankFrame) then return end
+    if not (ns.db and (BankFrame or BankPanel)) then return end
     ns.db.bankTabSize = ns.db.bankTabSize or {}
     local found = {}
     local function Walk(f, depth)
-        if depth > 8 or not f or not f.GetChildren then return end
+        if depth > 8 or type(f) ~= "table" or not f.GetChildren then return end
         for _, child in ipairs({ f:GetChildren() }) do
             if child.GetBankTabID and child.GetContainerSlotID then
                 local okT, tab = pcall(child.GetBankTabID, child)
@@ -864,7 +864,9 @@ function ns.LearnBankTabSizes()
             end
         end
     end
-    Walk(BankFrame, 0)
+    if BankFrame then Walk(BankFrame, 0) end
+    if BankPanel then Walk(BankPanel, 0) end                       -- newer clients: the tab panel is its own frame
+    if BankFrame and type(rawget(BankFrame, "BankPanel")) == "table" then Walk(BankFrame.BankPanel, 0) end
     for tab, size in pairs(found) do
         ns.db.bankTabSize[tab] = size
         ns.db.bankTabSize.any = math.max(ns.db.bankTabSize.any or 0, size)
@@ -976,9 +978,12 @@ function ns.Scan()
 
     -- Forget "already posted" for slots that now hold something else (or
     -- nothing): new loot in a reused bag slot must show up again.
-    for key, postedID in pairs(ns.session.posted) do
+    -- ...or more of the same item: a slot that got more after posting is new stock
+    for key, posted in pairs(ns.session.posted) do
         local r = ns.results[key]
-        if not r or r.itemID ~= postedID then ns.session.posted[key] = nil end
+        local id, count = posted, nil
+        if type(posted) == "table" then id, count = posted.id, posted.count end
+        if not r or r.itemID ~= id or (count and (r.count or 0) > count) then ns.session.posted[key] = nil end   -- zero-ok: an empty count
     end
 
     -- Build the lists the UI shows ------------------------------------
@@ -987,6 +992,13 @@ function ns.Scan()
     local t = { postCount = 0, postNet = 0, postExtra = 0, vendorCount = 0, vendorTotal = 0, junk = 0, deCount = 0, deValue = 0 }
 
     for key, e in pairs(ns.results) do
+        -- held back from the Post list this session (the tooltip says so)
+        e.heldBack = nil
+        if (e.bucket == "POST_AH" or e.bucket == "HOLD_TREND") and not e.inBank then
+            if ns.session.skipped[e.itemID] then e.heldBack = "skipped"
+            elseif ns.session.posted[key] then e.heldBack = "posted" end
+            if e.heldBack then t.heldBack = (t.heldBack or 0) + 1 end
+        end
         if not e.inBank and not e.locked then
             if (e.bucket == "POST_AH" or e.bucket == "HOLD_TREND")
                 and not ns.session.skipped[e.itemID] and not ns.session.posted[key] then
@@ -1244,7 +1256,9 @@ function ns.PostNext()
 
     ns.lastPost = { itemID = e.itemID, name = e.link or e.name, key = e.key, time = GetTime() }
     ns.Fire("POSTED", e, count, isCommodity and RoundPrice(e.ahUnit) * count or RoundPrice((e.ahUnit - ns.db.undercutCopper) * count))
-    ns.session.posted[e.key] = e.itemID   -- this slot's item was posted
+    -- this slot's item was posted; remember what was left, so a bigger stack later shows again
+    local left = (e.count or count) - count
+    ns.session.posted[e.key] = { id = e.itemID, count = math.max(0, left) }
     ns.postBusy = true
     table.remove(ns.lists.post, 1)
     ns.Fire("SCAN_DONE")

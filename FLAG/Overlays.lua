@@ -233,6 +233,16 @@ function ns.DebugBank()
         end
     end
     ns.Print("Containers (bag:items/slots, * = FLAG reads it as bank): " .. table.concat(parts, "  "))
+    local learned = {}
+    for k, v in pairs(ns.db.bankTabSize or {}) do learned[#learned + 1] = tostring(k) .. "=" .. tostring(v) end
+    local direct = {}
+    for _, tab in ipairs(ns.BankTabIDs and ns.BankTabIDs() or {}) do
+        local okN, n = pcall(numSlots, tab)
+        local items = 0
+        for slot = 1, 98 do if ns.GetSlotInfo(tab, slot) then items = items + 1 end end
+        direct[#direct + 1] = format("%d: game says %s slots, %d items found", tab, tostring(okN and n), items)
+    end
+    ns.Print("Tab sizes learned: " .. (#learned > 0 and table.concat(learned, " ") or "none") .. " | " .. table.concat(direct, "; "))
     if C_Bank and C_Bank.FetchPurchasedBankTabIDs and Enum and Enum.BankType then
         local okT, tabs = pcall(C_Bank.FetchPurchasedBankTabIDs, Enum.BankType.Character)
         ns.Print("Bank tabs: " .. (okT and type(tabs) == "table" and table.concat(tabs, ", ") or "none"))
@@ -733,6 +743,12 @@ local function AddTooltipLines(tooltip, itemID)
     -- Soulbound and the "Include soulbound items" box is off: say why it isn't listed
     if e.bound and e.isGear and not e.tool and e.quality ~= 0 and not ns.db.includeSoulbound then
         tooltip:AddLine("Soulbound - tick \"Include soulbound items\" in Vendor & DE to list it", 0.55, 0.65, 1, true)
+    end
+
+    if e.heldBack == "skipped" then
+        tooltip:AddLine("Skipped this session - not in Post to AH (Settings > Reset Session Skips brings it back)", 0.95, 0.75, 0.3, true)
+    elseif e.heldBack == "posted" then
+        tooltip:AddLine("Already posted from this bag slot this session - not in Post to AH until you get more", 0.95, 0.75, 0.3, true)
     end
 
     -- no marker: say why ("AH value under 2s - not worth posting"), so an empty slot isn't a mystery
