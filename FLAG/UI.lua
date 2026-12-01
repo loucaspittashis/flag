@@ -1849,6 +1849,45 @@ do
     ns.On("HOUSE_CHANGED", function() if win:IsShown() then win:Refresh() end end)
 end
 
+-- One-time welcome card: the first time FLAG's window opens (once per account),
+-- unless hourly prices are already on. Either button = never shown again.
+do
+    local card = CreateFrame("Frame", "FLAGWelcomeCard", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    card:SetSize(420, 196)
+    card:SetPoint("CENTER", 0, 120)
+    card:SetFrameStrata("FULLSCREEN_DIALOG")
+    card:EnableMouse(true)
+    UI.Skin(card, T.panel, T.accent)
+    card:Hide()
+    local title = UI.Text(card, FS.title, T.text, "LEFT")
+    title:SetPoint("TOPLEFT", 18, -16)
+    title:SetText("Welcome to FLAG")
+    local body = UI.Text(card, FS.normal, T.text, "LEFT")
+    body:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -10)
+    body:SetPoint("RIGHT", -18, 0)
+    body:SetWordWrap(true)
+    body:SetText("FLAG works right away with the prices in this download.\n\n"
+        .. "|cffffc840Want new prices every hour?|r Optional, takes 2 minutes.\n\n"
+        .. "|cff999999You can find this anytime in Settings > Hourly prices.|r")
+    local function Done()
+        card:Hide()
+        if ns.db then ns.db.welcomeSeen = true end
+    end
+    local show = UI.Button(card, "Show me how", 150, 30, "primary", function()
+        Done()
+        if UI.ShowHourlyWindow then UI.ShowHourlyWindow() end
+    end)
+    show:SetPoint("BOTTOMRIGHT", card, "BOTTOM", -6, 16)
+    local later = UI.Button(card, "Not now", 150, 30, "ghost", Done)
+    later:SetPoint("BOTTOMLEFT", card, "BOTTOM", 6, 16)
+
+    frame:HookScript("OnShow", function()
+        if not ns.db or ns.db.welcomeSeen then return end
+        if ns.HourlyPricesOn and ns.HourlyPricesOn() then ns.db.welcomeSeen = true; return end
+        card:Show()
+    end)
+end
+
 -- =====================================================================
 --  4. WIRING
 -- =====================================================================

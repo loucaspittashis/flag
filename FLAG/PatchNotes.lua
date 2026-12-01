@@ -32,6 +32,9 @@ ns.PatchNotes = {
             "Hover a dungeon to see each upgrade with its boss, drop chance and how much better it is, plus the most valuable drops.",
             "Ask FLAG: \"best dungeon\".",
         },
+        improved = {
+            "A short welcome card the first time you open FLAG, showing how to get new prices every hour (optional). It only appears once.",
+        },
     },
     {
         version = "1.2.0", date = "2026-12-01", title = "Smarter gold",
