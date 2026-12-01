@@ -432,6 +432,12 @@ local function WeightRows(rows, weights, specName)
             b = e.pct and ns.ColorText(format("%s per 1%%", Num(e.pct)), T.muted) or "",
             value = ns.ColorText(format("%.2f", e.v), i <= 3 and T.positive or T.accent) }
     end
+    -- hit already covered by your talents + gear: say why it ranks low
+    local hit = weights.HIT and ns.HitInfo and ns.HitInfo(weights)
+    if hit and hit.factor < 1 then
+        rows[#rows + 1] = Header(format("HIT: YOU HAVE %d%% (TALENTS + GEAR), YOU NEED ABOUT %d%% HERE - MORE IS WORTH LITTLE",
+            floor(hit.have + 0.5), hit.cap), T.muted)
+    end
     if #percent > 0 then
         rows[#rows + 1] = Header("SHOWN AS % ON GEAR  -  value of 1%", T.muted)
         for _, e in ipairs(percent) do

@@ -33,6 +33,8 @@ ns.PatchNotes = {
             "Ask FLAG: \"best dungeon\".",
         },
         improved = {
+            "Gear: spell school damage counts now - \"Increases damage done by Fire spells\" is worth full spell power to a Fire mage (Shadow for warlocks and shadow priests, Nature for Balance and Elemental, and so on).",
+            "Gear: hit knows what you already have. If your talents and gear already cover the hit you need (for example a mage's Precision talent while leveling), more hit on gear counts for much less.",
             "Patch notes moved to a \"What's new\" button at the top of the window - the tabs always fit, even in a small window.",
             "A short welcome card the first time you open FLAG, showing how to get new prices every hour (optional). It only appears once.",
             "Hourly prices helper: easy to see that it works - \"hourly prices on\" in the window header, a status in Settings > Hourly prices (working / no new prices for a while / off) and a one-time \"working\" message.",

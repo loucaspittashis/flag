@@ -183,6 +183,127 @@ function ns.SetSpecChoice(key)
     if ns.ResetUpgradeCache then ns.ResetUpgradeCache() end
 end
 
+-- ---------------------------------------------------------------------
+--  Spell school damage ("Increases damage done by Fire spells...") counts
+--  as Spell Power x how much of your damage is that school for your spec.
+-- ---------------------------------------------------------------------
+local SCHOOL_SHARE = {
+    MAGE_1 = { ARCANE = 0.7, FROST = 0.5, FIRE = 0.3 },     MAGE_2 = { FIRE = 1, FROST = 0.15, ARCANE = 0.15 },
+    MAGE_3 = { FROST = 1, FIRE = 0.15, ARCANE = 0.15 },
+    WARLOCK_1 = { SHADOW = 1, FIRE = 0.3 },                  WARLOCK_2 = { SHADOW = 0.9, FIRE = 0.4 },
+    WARLOCK_3 = { SHADOW = 0.8, FIRE = 0.6 },
+    PRIEST_1 = { HOLY = 0.5, SHADOW = 0.4 },                 PRIEST_2 = { HOLY = 0.6, SHADOW = 0.3 },
+    PRIEST_3 = { SHADOW = 1, HOLY = 0.1 },
+    SHAMAN_1 = { NATURE = 0.9, FIRE = 0.3, FROST = 0.3 },    SHAMAN_2 = { NATURE = 0.4, FIRE = 0.3, FROST = 0.2 },
+    SHAMAN_3 = { NATURE = 0.4, FIRE = 0.2, FROST = 0.2 },
+    DRUID_1 = { NATURE = 0.6, ARCANE = 0.6 },                DRUID_3 = { NATURE = 0.3, ARCANE = 0.2 },
+    PALADIN_1 = { HOLY = 0.5 },                              PALADIN_3 = { HOLY = 0.3 },
+}
+
+-- ---------------------------------------------------------------------
+--  Hit you already have (talents + gear) vs. what you need. Past the cap,
+--  more hit on gear is worth little. Caps: same-level mobs while leveling,
+--  raid bosses at max level (Config.hitCap can change them).
+-- ---------------------------------------------------------------------
+local HIT_CAP = { leveling = { spell = 3, melee = 5 }, max = { spell = 16, melee = 9 } }
+
+-- hit % from your talents, read from their text ("Chance to hit with all spells increased by 6%")
+local function TalentHit(caster, mainSchool)
+    if not (C_ClassTalents and C_ClassTalents.GetActiveConfigID and C_Traits) then return nil end
+    local ok, configID = pcall(C_ClassTalents.GetActiveConfigID)
+    if not ok or not configID then return nil end
+    local okC, cfg = pcall(C_Traits.GetConfigInfo, configID)
+    if not (okC and cfg and cfg.treeIDs) then return nil end
+    local total = 0
+    for _, treeID in ipairs(cfg.treeIDs) do
+        local okN, nodes = pcall(C_Traits.GetTreeNodes, treeID)
+        for _, nodeID in ipairs(okN and nodes or {}) do
+            local okI, ni = pcall(C_Traits.GetNodeInfo, configID, nodeID)
+            local rank = okI and ni and (ni.ranksPurchased or ni.currentRank or 0) or 0
+            if rank > 0 and ni.entryIDs and ni.entryIDs[1] then
+                local okE, entry = pcall(C_Traits.GetEntryInfo, configID, ni.entryIDs[1])
+                local okD, def = pcall(C_Traits.GetDefinitionInfo, okE and entry and entry.definitionID)
+                local spellID = okD and def and (def.spellID or def.overriddenSpellID)
+                local okT, text = false, nil
+                if spellID and C_Spell and C_Spell.GetSpellDescription then okT, text = pcall(C_Spell.GetSpellDescription, spellID) end
+                if not (okT and type(text) == "string") and spellID and GetSpellDescription then okT, text = pcall(GetSpellDescription, spellID) end
+                if okT and type(text) == "string" then
+                    local low = text:lower()
+                    local pct = tonumber(low:match("chance to hit[^%.]-by (%d+)%%") or low:match("hit chance increased by (%d+)%%"))
+                    local bad = low:find("off%-hand") or low:find("trap") or low:find("to be hit")
+                        or low:find("their chance to hit") or low:find("decreas")
+                    if pct and not bad then
+                        local school = low:match("with (%a+) spells")
+                        local spells = low:find("spell") ~= nil
+                        local counts
+                        if school and school ~= "all" then counts = caster and mainSchool == school:upper()
+                        elseif spells then counts = caster
+                        else counts = true end   -- "Improves your chance to hit by 3%"
+                        -- the text may describe rank 1 or the full talent; reading it as the full
+                        -- talent errs on the safe side (hit keeps more of its value, never less)
+                        if counts then total = total + pct * rank / math.max(rank, ni.maxRanks or rank) end
+                    end
+                end
+            end
+        end
+    end
+    return total
+end
+
+-- hit % on the gear you wear
+local function GearHit()
+    local total = 0
+    for slot = 1, 18 do
+        local link = GetInventoryItemLink("player", slot)
+        if link and ns.ItemStats then total = total + (ns.ItemStats(link).HIT or 0) end
+    end
+    return total
+end
+
+local function CurrentHit(caster, mainSchool)
+    -- the game's own number (talents + gear) when this client has it
+    local api, got = 0, false
+    local f = caster and GetSpellHitModifier or GetHitModifier
+    if f then local ok, v = pcall(f); if ok and type(v) == "number" and v > 0 then api, got = api + v, true end end
+    if GetCombatRatingBonus then
+        local cr = caster and CR_HIT_SPELL or CR_HIT_MELEE
+        if cr then local ok, v = pcall(GetCombatRatingBonus, cr); if ok and type(v) == "number" and v > 0 then api, got = api + v, true end end
+    end
+    if got then return api, "game" end
+    -- otherwise: your talents + your gear
+    return (TalentHit(caster, mainSchool) or 0) + GearHit(), "talents"
+end
+
+function ns.HitInfo(weights, key)
+    weights = weights or {}
+    local caster = (weights.SP or 0) >= 0.5 and (weights.AP or 0) < 0.3
+    local mainSchool
+    for school, f in pairs(key and SCHOOL_SHARE[key] or {}) do if f >= 0.9 then mainSchool = school end end
+    local caps = (C.hitCap or HIT_CAP)[UnitLevel("player") < (C.levelCap or 60) and "leveling" or "max"]
+    local cap = caster and caps.spell or caps.melee
+    local have, from = CurrentHit(caster, mainSchool)
+    local left = cap - have
+    local factor = left <= 0 and 0.15 or (left < 1 and 0.5 or 1)
+    return { have = have, cap = cap, factor = factor, caster = caster, from = from }
+end
+
+local adjCache = {}
+local function Adjust(weights, key)
+    if not weights then return nil end
+    local ck = tostring(key) .. ":" .. tostring(weights)
+    if adjCache[ck] then return adjCache[ck].w, adjCache[ck].hit end
+    local hit = weights.HIT and ns.HitInfo(weights, key) or nil
+    local w = {}
+    for k, v in pairs(weights) do w[k] = v end
+    if hit and hit.factor < 1 then w.HIT = weights.HIT * hit.factor end
+    local share = key and SCHOOL_SHARE[key]
+    if share and weights.SP then
+        for school, f in pairs(share) do w["SP_" .. school] = weights.SP * f end
+    end
+    adjCache[ck] = { w = w, hit = hit }
+    return w, hit
+end
+
 function ns.UpgradeSpec()
     local class = select(2, UnitClass("player"))
     local chosen = ChosenSpec()
@@ -215,6 +336,9 @@ function ns.UpgradeSpec()
     if leveling and name then name = name .. ", leveling" end
     if chosen and name then name = name .. " (your pick)" end
     if coach and not chosen and name then name = name .. " (Talent Coach: " .. coach .. ")" end
+    local hit
+    weights, hit = Adjust(weights, key)
+    info.key, info.hit = key, hit
     return weights, name, info
 end
 
@@ -275,7 +399,68 @@ local STAT_NAMES = {
     DEF = "Defense", DODGE = "% Dodge", PARRY = "% Parry", BLOCK = "% Block", BLOCKVALUE = "Block value",
     HASTE = "% Haste", EXPERTISE = "% Expertise", RDPS = "Ranged weapon DPS", WAND = "Wand DPS",
     FERALAP = "Feral Attack Power",
+    SP_ARCANE = "Arcane spell damage", SP_FIRE = "Fire spell damage", SP_FROST = "Frost spell damage",
+    SP_NATURE = "Nature spell damage", SP_SHADOW = "Shadow spell damage", SP_HOLY = "Holy spell damage",
 }
+
+-- "Equip:" lines GetItemStats doesn't report (spell school damage and
+-- older-style effects) - read from the item's tooltip
+local scanTip
+local function TooltipLines(link)
+    local lines = {}
+    if C_TooltipInfo and C_TooltipInfo.GetHyperlink then
+        local ok, data = pcall(C_TooltipInfo.GetHyperlink, link)
+        if ok and data and data.lines then
+            for _, l in ipairs(data.lines) do
+                if type(l.leftText) == "string" then lines[#lines + 1] = l.leftText end
+            end
+            return lines
+        end
+    end
+    if not scanTip then
+        scanTip = CreateFrame("GameTooltip", "FLAGScanTip", nil, "GameTooltipTemplate")
+        scanTip:SetOwner(WorldFrame or UIParent, "ANCHOR_NONE")
+    end
+    scanTip:ClearLines()
+    if not pcall(scanTip.SetHyperlink, scanTip, link) then return lines end
+    for i = 2, scanTip:NumLines() do
+        local fs = _G["FLAGScanTipTextLeft" .. i]
+        local t = fs and fs:GetText()
+        if type(t) == "string" then lines[#lines + 1] = t end
+    end
+    return lines
+end
+local EQUIP_PATTERNS = {
+    { "damage done by (%a+) spells and effects by up to (%d+)", "SCHOOL" },
+    { "damage and healing done by magical spells and effects by up to (%d+)", "SP" },
+    { "healing done by spells and effects by up to (%d+)", "HEAL" },
+    { "chance to hit with spells by (%d+)%%", "HIT" },
+    { "chance to get a critical strike with spells by (%d+)%%", "CRIT" },
+    { "chance to hit by (%d+)%%", "HIT" },
+    { "chance to get a critical strike by (%d+)%%", "CRIT" },
+    { "(%d+) mana per 5 sec", "MP5" },
+    { "^Equip: %+(%d+) Attack Power", "AP" },
+}
+local function EquipEffects(link, out)
+    local ok, lines = pcall(TooltipLines, link)
+    if not ok then return end
+    for _, line in ipairs(lines) do
+        if line:find("Equip:") then
+            for _, p in ipairs(EQUIP_PATTERNS) do
+                local a, b = line:match(p[1])
+                if a then
+                    if p[2] == "SCHOOL" then
+                        local key = "SP_" .. a:upper()
+                        out[key] = (out[key] or 0) + tonumber(b)
+                    elseif not out[p[2]] then     -- GetItemStats already had it: don't count twice
+                        out[p[2]] = tonumber(a)
+                    end
+                    break
+                end
+            end
+        end
+    end
+end
 
 -- An item's stats as { STR = 10, SP = 12, ... } (only stats we know)
 local statCache = {}
@@ -289,6 +474,7 @@ local function ShortStats(link)
         local short = STAT_KEYS[key]
         if short and type(value) == "number" then out[short] = (out[short] or 0) + value end
     end
+    EquipEffects(link, out)
     -- Forever tooltips may give ratings (e.g. 28 crit rating) instead of % (2%):
     -- small numbers are already %, bigger ones are converted
     for k, perPct in pairs(C.ratingPerPercent or {}) do
@@ -406,6 +592,7 @@ end
 
 -- For the Gear tab
 ns.ShortStats, ns.StatNames = ShortStats, STAT_NAMES
+ns.ItemStats = ShortStats
 ns.CanUseGear, ns.GearSlots = CanUse, SLOTS
 
 -- Weights for any spec of your class (the AH upgrade finder can look at a spec
@@ -417,7 +604,7 @@ function ns.WeightsForSpec(key)
     end
     local class = select(2, UnitClass("player"))
     local leveling = UnitLevel("player") < (C.levelCap or 60) and C.statWeightsLeveling
-    local w = (leveling and leveling[key]) or C.statWeights[key]
+    local w = Adjust((leveling and leveling[key]) or C.statWeights[key], key)
     local tab = tonumber(key:match("_(%d)"))
     local name = key == "DRUID_2_BEAR" and "Guardian (bear)" or (tab and TREE_NAMES[class] and TREE_NAMES[class][tab])
     return w, name
@@ -453,7 +640,7 @@ end
 -- Settings toggle / gear changed / level up / new talents: recalculate
 function ns.ResetUpgradeCache()
     specCache = nil
-    wipe(scoreCache); wipe(statCache); wipe(upgradeCache)
+    wipe(scoreCache); wipe(statCache); wipe(upgradeCache); wipe(adjCache)
     if ns.RequestScan then ns.RequestScan() end
 end
 
@@ -464,6 +651,7 @@ for _, e in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "CHARACTER_P
 end
 ev:SetScript("OnEvent", function()
     specCache = nil          -- talents may have changed
+    wipe(adjCache)           -- hit from gear/talents may have changed
     wipe(scoreCache)
     wipe(statCache)
     wipe(upgradeCache)
