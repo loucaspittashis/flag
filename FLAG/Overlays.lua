@@ -360,25 +360,6 @@ if type(SetItemButtonCount) == "function" then hooksecurefunc("SetItemButtonCoun
 if type(SetItemButtonTexture) == "function" then hooksecurefunc("SetItemButtonTexture", OnSlotFilled) end
 Overlays.ForeignBagSlotOf = ForeignBagSlot
 
--- /flag debugslot: hover a bag slot (any bag addon) and type it - what FLAG sees
-function Overlays.DebugSlot()
-    local focus = (GetMouseFoci and GetMouseFoci()[1]) or (GetMouseFocus and GetMouseFocus())
-    for _ = 1, 4 do
-        if not focus then break end
-        local name = focus.GetName and focus:GetName() or "?"
-        local bag, slot = ForeignBagSlot(focus)
-        local bgr = rawget(focus, "BGR")
-        local okB, gb = false, nil
-        if focus.GetBagID then okB, gb = pcall(focus.GetBagID, focus) end
-        ns.Print(format("%s | blizz %s | bagID %s bag %s BGR %s GetBagID %s | id %s | parent id %s | FLAG sees %s:%s | seen %s",
-            tostring(name), tostring(rawget(focus, "fgrBlizzard")), tostring(rawget(focus, "bagID")), tostring(rawget(focus, "bag")),
-            bgr and tostring(bgr.itemID) or "-", okB and tostring(gb) or "-",
-            tostring(focus.GetID and focus:GetID()), tostring(focus.GetParent and focus:GetParent() and focus:GetParent().GetID and focus:GetParent():GetID()),
-            tostring(bag), tostring(slot), tostring(foreign[focus] ~= nil)))
-        if bag then return end
-        focus = focus.GetParent and focus:GetParent()
-    end
-end
 
 ns.On("READY", HookFrames)
 ns.On("SCAN_DONE", Overlays.RefreshAll)
@@ -457,6 +438,7 @@ function Overlays.SetKeepMode(on)
     if keepMode == on then return end
     keepMode = on
     StyleKeepButtons()
+    if ns.Bags and ns.Bags.ShowKeepMode then pcall(ns.Bags.ShowKeepMode, on) end   -- FLAG Bags' header button
     if on then
         ns.Print("Keep mode: click items in your bags or bank to keep them (green KEEP marker) - click again to unkeep. Click Done when finished.")
     else

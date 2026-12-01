@@ -7,12 +7,14 @@ Releases are staged: features are already in the code but switched off in
 |---------|-------------------|--------------------------------|------------|
 | 1.2.0   | -                 | Smarter gold                   | 2026-12-01 |
 | 1.3.0   | `bestDungeon`     | Best dungeon for you           | 2026-12-01 |
-| 1.4.0   | `rollAdvisor`     | Need or Greed?                 | 2026-12-03 |
-| 1.5.0   | `marketWarnings`  | Market crash & spike warnings  | 2026-12-04 |
-| 1.6.0   | `lootCard`        | Bags full? Toss or leave       | 2026-12-05 |
+| 1.4.0   | `rollAdvisor,hourlyStatus,marketWarnings,lootCard,flagBags` | FLAG Bags, loot & market | 2026-12-01 |
+
+All staged features shipped together in 1.4.0 (the user's choice). New features
+can still be staged the same way: add a switch set to `false`, list it in the
+release's `feature = "..."` in PatchNotes.lua, and turn it on on release day.
 
 Some releases switch on two features (`feature = "a,b"` in PatchNotes.lua):
-1.3.0 also turns on `welcomeCard`, 1.4.0 also `hourlyStatus`. Turn on every switch listed.
+1.3.0 also turned on `welcomeCard`. Turn on every switch listed.
 
 ## Each release
 

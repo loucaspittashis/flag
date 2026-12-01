@@ -140,7 +140,7 @@ local function IconButton(parent, icon, tip, onClick)
     b:SetScript("OnClick", onClick)
     function b:SetOn(on)
         self.on = on
-        Skin(self, on and { T.accent[1] * 0.25, T.accent[2] * 0.25, T.accent[3] * 0.25, 1 } or T.panel, on and T.accent or T.border)
+        Skin(self, on and { T.accent[1] * 0.4, T.accent[2] * 0.4, T.accent[3] * 0.4, 1 } or T.panel, on and T.accent or T.border)
     end
     return b
 end
@@ -560,15 +560,29 @@ function Bags.Refresh()
     frame.laidOut = true
 
     -- header + footer numbers
-    frame.worth:SetText(total > 0 and ("worth " .. ns.Money(total, true) .. (unknown > 0 and " +" or "")) or "")
+    frame.worthText = total > 0 and ("worth " .. ns.Money(total, true) .. (unknown > 0 and " +" or "")) or ""
     local pct = slots > 0 and used / slots or 0
     frame.bar:SetWidth(max(1, 120 * pct))
     local barColor = pct > 0.9 and T.negative or (pct > 0.75 and T.accent or T.positive)
     frame.bar:SetColorTexture(barColor[1], barColor[2], barColor[3], 1)
     frame.free:SetText(format("%d free of %d", free, slots))
     frame.money:SetText(GetCoinTextureString and GetCoinTextureString(GetMoney()) or ns.Money(GetMoney()))
-    frame.keep:SetOn(ns.Overlays and ns.Overlays.IsKeepMode and ns.Overlays.IsKeepMode())
+    Bags.ShowKeepMode(ns.Overlays and ns.Overlays.IsKeepMode and ns.Overlays.IsKeepMode())
     Bags.ApplySearch()
+end
+
+-- Keep mode on: the header's Keep button lights up gold, and the line next to
+-- the title says what to do. Off: back to the bags' value.
+function Bags.ShowKeepMode(on)
+    if not frame then return end
+    frame.keep:SetOn(on)
+    if on then
+        frame.worth:SetTextColor(unpack(T.positive))
+        frame.worth:SetText("Keep mode: click items to keep or unkeep")
+    else
+        frame.worth:SetTextColor(unpack(T.muted))
+        frame.worth:SetText(frame.worthText or "")
+    end
 end
 
 -- Many events at once (looting a stack): one refresh a moment later.

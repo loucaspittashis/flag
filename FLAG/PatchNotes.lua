@@ -10,43 +10,21 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
-        version = "1.7.0", date = "2026-12-06", title = "FLAG Bags", feature = "flagBags",
+        version = "1.4.0", date = "2026-12-01", title = "FLAG Bags, loot & market",
+        feature = "rollAdvisor,hourlyStatus,marketWarnings,lootCard,flagBags",
         new = {
             "FLAG Bags: one compact bag window in four groups - Upgrades, Quest, Sell (AH, disenchant and vendor, with their gold value) and Everything else (gear, consumables, trade goods, tools, keys...) - each neatly sorted inside.",
-            "All your empty slots fold into one free slot at the end (drop an item on it), so the window stays short.",
-            "Click a group's name to fold it. Search by item name or by kind (\"vendor\", \"gear\", \"potion\"...). The bar at the bottom shows how full your bags are.",
-            "Items never move while your mouse is over the window, so a quick second right-click at a vendor can't sell the wrong item. Your bank bags still open as usual.",
-            "Clicking, using, selling and dragging items work exactly like the game's bags. The FLAG Keep button sits in the window's header.",
-            "Optional: turn it off in Settings > Display > FLAG Bags (or /flag bags off) and the game's own bags are back at once. If you use another bag addon, FLAG Bags stays off unless you turn it on.",
-        },
-    },
-    {
-        version = "1.6.0", date = "2026-12-05", title = "Bags full? Toss or leave", feature = "lootCard",
-        new = {
-            "Bags full while looting: a small card next to the loot window compares the loot with the cheapest things in your bags (AH, vendor or disenchant value - whichever is best) and says what to toss, or to leave it.",
-            "Click an item in the list to pick it up - FLAG never deletes anything. Upgrades, quest items, reagents and kept items are never suggested.",
-            "Loot that fits on a stack you already have doesn't count - it needs no free slot.",
-        },
-    },
-    {
-        version = "1.5.0", date = "2026-12-04", title = "Market crash & spike warnings", feature = "marketWarnings",
-        new = {
-            "Market warnings for items you own: when something is bought out on your auction house, FLAG tells you to hold it (the price is likely going up); when it's flooded, it tells you to wait before posting.",
-            "Shown once per price update in chat, in the daily briefing and in item tooltips.",
-            "Ask FLAG: \"any market crash?\" lists the items you own that are affected right now.",
-        },
-    },
-    {
-        version = "1.4.0", date = "2026-12-03", title = "Need or Greed?", feature = "rollAdvisor,hourlyStatus",
-        new = {
-            "Loot roll advisor: every group loot roll shows NEED (an upgrade for your spec, and by how much) or GREED (what the item is worth on your auction house, and how fast it sells).",
-            "Bind-on-pickup items are valued by vendor or disenchant price, because they can't be sold on the auction house.",
-            "Never suggests NEED when the game doesn't let you need the item.",
+            "FLAG Bags: all your empty slots fold into one free slot at the end (drop an item on it). Click a group's name to fold it. Search by item name or by kind (\"vendor\", \"gear\", \"potion\"...). The bar at the bottom shows how full your bags are.",
+            "FLAG Bags: clicking, using, selling and dragging items work exactly like the game's bags, and items never move while your mouse is over the window. Your bank bags open as usual.",
+            "FLAG Bags is optional: turn it off in Settings > Display > FLAG Bags (or /flag bags off) and the game's own bags are back at once. If you use another bag addon, FLAG Bags stays off unless you turn it on.",
+            "Loot roll advisor: every group loot roll shows NEED (an upgrade for your spec, and by how much) or GREED (what the item is worth on your auction house, and how fast it sells). Bind-on-pickup items are valued by vendor or disenchant price, and it never suggests NEED when the game doesn't let you need the item.",
+            "Market warnings for items you own: when something is bought out on your auction house, FLAG tells you to hold it (the price is likely going up); when it's flooded, it tells you to wait before posting. Shown once per price update in chat, in the daily briefing and in item tooltips. Ask FLAG: \"any market crash?\"",
+            "Bags full while looting: a small card next to the loot window compares the loot with the cheapest things in your bags (AH, vendor or disenchant value - whichever is best) and says what to toss, or to leave it. Click an item to pick it up - FLAG never deletes anything, and never suggests upgrades, quest items, reagents or kept items.",
         },
         improved = {
-            "Hourly prices helper: \"hourly prices on\" in the window header when it's working, and a one-time \"working\" message the first time its prices load.",
             "Bag addons: FLAG's bag markers (UP, AH, HOT, VEND, DE, QUEST, KEEP) now show in Baganator, Bagnon, BetterBags and other bag addons, not just the game's own bags. The FLAG Keep button sits beside their bag window. Markers only show on your current character's bags, never on an alt's bags.",
             "Window: Settings is now a cog in the header, next to What's new. The tabs have more room and a divider between them, and squeeze neatly when the window is small.",
+            "Hourly prices helper: \"hourly prices on\" in the window header when it's working, and a one-time \"working\" message the first time its prices load.",
         },
         fixed = {
             "Bank items no longer get the SELL marker just because their price went up: only items worth posting on the AH do. Cheap stacks (under 2s on the AH) and quest, kept, reagent and upgrade items keep their normal advice.",

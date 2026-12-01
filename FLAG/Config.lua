@@ -16,12 +16,12 @@ ns.Config = {
     -- (see PatchNotes.lua). "/flag preview on" shows them early on your PC.
     features = {
         bestDungeon    = true,    -- 1.3.0  Farming > Best dungeon
-        rollAdvisor    = false,   -- 1.4.0  Need / Greed advice on loot rolls
-        marketWarnings = false,   -- 1.5.0  crash & spike warnings for items you own
+        rollAdvisor    = true,    -- 1.4.0  Need / Greed advice on loot rolls
+        marketWarnings = true,    -- 1.4.0  crash & spike warnings for items you own
         welcomeCard    = true,    -- 1.3.0  one-time welcome card (hourly prices)
-        hourlyStatus   = false,   -- 1.4.0  "hourly prices on" in the header + one-time message
-        lootCard       = false,   -- 1.6.0  bags-full loot card (what to toss)
-        flagBags       = false,   -- 1.7.0  FLAG Bags: bag window sorted by advice (Bags.lua)
+        hourlyStatus   = true,    -- 1.4.0  "hourly prices on" in the header + one-time message
+        lootCard       = true,    -- 1.4.0  bags-full loot card (what to toss)
+        flagBags       = true,    -- 1.4.0  FLAG Bags: bag window sorted by advice (Bags.lua)
     },
 
     defaults = {

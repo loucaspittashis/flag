@@ -35,8 +35,12 @@ The prices inside the download are updated with each FLAG release. For **new pri
 | **Gear** | Upgrades for your spec, plus the best gear for sale on your AH within a budget. |
 | **XP** | XP per hour, time to level, quest XP waiting and level history. |
 | **My Gold** | Gold per hour, gold waiting in the mailbox, your auctions and a goal planner. |
-| **Patch notes** | What's new in each version. |
-| **Settings** | Every option, grouped. |
+| **What's new** (header button) | What's new in each version. |
+| **Settings** (cog in the header) | Every option, grouped. |
+
+**FLAG Bags.** Press B: one compact bag window in four groups - Upgrades, Quest, Sell (with its gold value) and Everything else - with all empty slots folded into one. Search by name or kind ("vendor", "gear"). Optional: Settings > Display > FLAG Bags, or `/flag bags off` for the game's own bags. It stays off if you use another bag addon.
+
+**Loot help.** Need or Greed advice on group loot rolls, and a small card when your bags are full while looting that says what to toss.
 
 **Bag badges.** Each item gets a colour, a corner icon and a short tag:
 - **UP** (green arrow): an upgrade for you.
@@ -73,7 +77,7 @@ The prices inside the download are updated with each FLAG release. For **new pri
 
 ## Good to know
 
-- Badges show on the game's own bags and in bag addons like Baganator, Bagnon and BetterBags (from 1.4.0). They show only on your current character's bags, not when a bag addon shows an alt's bags.
+- Badges show on the game's own bags and in bag addons like Baganator, Bagnon and BetterBags . They show only on your current character's bags, not when a bag addon shows an alt's bags.
 - Bank items use your bank's contents from the last time you opened it.
 - Posting uses the latest synced price. If the market just moved, check the price before you click.
 
