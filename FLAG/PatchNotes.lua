@@ -46,6 +46,9 @@ ns.PatchNotes = {
         improved = {
             "A short welcome card the first time you open FLAG, showing how to get new prices every hour (optional). It only appears once.",
         },
+        fixed = {
+            "Gear: Enhancement shamans while leveling now value Strength above Intellect (Intellect only adds attack power through Mental Dexterity).",
+        },
     },
     {
         version = "1.2.1", date = "2026-12-01", title = "Fixes",
