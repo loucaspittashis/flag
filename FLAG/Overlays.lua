@@ -59,8 +59,18 @@ local function HideBadge(button)
     if button.fgrBadge then button.fgrBadge:Hide() end
 end
 
+-- The game's own yellow "upgrade" arrow only compares item level (a caster staff
+-- gets it for a Feral druid). With FLAG's badges on, it's hidden so only FLAG's
+-- spec-based UP marker shows; badges off = the game's arrow is back. Alpha, not
+-- Hide(): the game shows/hides the arrow itself on every bag update.
+local function GameUpgradeArrow(button, hide)
+    local icon = button.UpgradeIcon
+    if icon and icon.SetAlpha then icon:SetAlpha(hide and 0 or 1) end
+end
+
 function Overlays.Apply(button, bag, slot)
     if not button or not bag or not slot then return end
+    GameUpgradeArrow(button, ns.db and ns.db.showBadges)
     if not (ns.db and ns.db.showBadges) then HideBadge(button); return end
 
     local key = ns.Key(bag, slot)

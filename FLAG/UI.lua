@@ -1690,7 +1690,7 @@ do
         { "includeSoulbound", "Sell soulbound gear",    "List soulbound items in Vendor & DE (never your upgrades)." },
     })
     ToggleCard("Display", 2, 0, {
-        { "showBadges",       "Bag & bank badges",      "UP green = upgrade, AH blue = post, HOT orange = rising, VEND red, DE purple." },
+        { "showBadges",       "Bag & bank badges",      "UP green = upgrade for your spec, AH blue, HOT orange, VEND red, DE purple. Hides the game's item-level arrow." },
         { "showTooltip",      "Tooltip details",        "Vendor, AH value, profit, trend, upgrade - and who has the item (bags, bank, alts)." },
         { "bagsFullHelper",   "Bags-full helper",       "Skull on your least valuable item when bags are almost full." },
         { "replaceXPBar",     "FLAG XP bar",         "Replace Blizzard's XP bar (quest XP, rested, time to level).",

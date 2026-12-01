@@ -54,6 +54,7 @@ ns.PatchNotes = {
             "Items with no AH price are no longer valued at their vendor price: no more \"toss your BoE blue\" and no \"disenchant it\" for gear that may sell for much more.",
             "Disenchant values, gold per kill, best dungeon, profession costs and gold per hour skip prices that aren't known yet, and say so, instead of counting them as 0.",
             "Live AH prices ignore impossible results (more than 5x the usual price).",
+            "Bags: the game's own yellow upgrade arrow is hidden while FLAG's badges are on - it only compares item level (a caster staff got it for a Feral druid). FLAG's green UP marker compares the stats for your spec. Turn the badges off to get the game's arrow back.",
             "Gear: a build picked in Talent Compass no longer overrides your real talents. FLAG uses it only while you have few talent points, or when it matches your talents (for example Cat or Bear). Your own pick in FLAG's Gear tab still comes first.",
         },
     },
