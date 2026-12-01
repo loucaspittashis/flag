@@ -10,6 +10,13 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.4.6", date = "2026-12-01", title = "Fix: bank tabs in FLAG Bank",
+        fixed = {
+            "FLAG Bank now shows your bank tabs, not just the main bank. Some game versions report bank tabs as empty to addons; FLAG now learns each tab's size from the game's own bank window and reads every item in it.",
+            "FLAG no longer thinks you left the bank when FLAG Bank hides the game's bank window, so bank items get their markers and advice.",
+        },
+    },
+    {
         version = "1.4.5", date = "2026-12-01", title = "Fix: the whole bank in FLAG Bank",
         fixed = {
             "FLAG Bank showed only part of your bank (for example one bag). It now shows every part of it: the main bank, every bank bag and every bank tab. Bank items also get their markers and advice again.",

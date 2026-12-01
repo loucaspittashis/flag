@@ -225,7 +225,7 @@ function ns.DebugBank()
     for _, bag in ipairs(ns.BankBags and ns.BankBags() or {}) do mine[bag] = true end
     local parts = {}
     for bag = -5, 30 do
-        local okN, n = pcall(numSlots, bag)
+        local okN, n = pcall(ns.ContainerSize or numSlots, bag)
         if okN and n and n > 0 then
             local items = 0
             for slot = 1, n do if ns.GetSlotInfo(bag, slot) then items = items + 1 end end

@@ -118,6 +118,7 @@ function ns.BankBags()
     if Enum and Enum.BagIndex and Enum.BagIndex.CharacterBankTab_1 then
         for i = 1, 6 do Add(Enum.BagIndex["CharacterBankTab_" .. i]) end
     end
+    if ns.BankTabIDs then for _, id in ipairs(ns.BankTabIDs()) do Add(id) end end
     -- At the bank: every other container with slots that isn't one of your
     -- bags (or the keyring) is bank too - whatever numbers this client uses.
     if ns.atBank then
@@ -820,8 +821,58 @@ local function ItemGUID(bag, slot)
     return ok and guid or nil
 end
 
+-- Your purchased character bank tabs (newer clients), or {}
+function ns.BankTabIDs()
+    if not (C_Bank and C_Bank.FetchPurchasedBankTabIDs and Enum and Enum.BankType) then return {} end
+    local ok, tabs = pcall(C_Bank.FetchPurchasedBankTabIDs, Enum.BankType.Character)
+    return ok and type(tabs) == "table" and tabs or {}
+end
+
+-- How many slots a bag or bank part has. Some clients report 0 for bank tabs
+-- through the usual call; then the size comes from the game's own bank window
+-- (learned while it's open), and every slot that holds an item is counted.
+local TAB_MAX = 98
+function ns.ContainerSize(bag)
+    local ok, n = pcall(GetNumSlots, bag)
+    n = ok and n or 0   -- zero-ok: no such container
+    if n > 0 then return n end
+    local isTab = false
+    for _, id in ipairs(ns.BankTabIDs()) do if id == bag then isTab = true end end
+    if not isTab or not ns.atBank then return 0 end   -- zero-ok: not a bank tab, or away from the bank
+    local learned = ns.db and ns.db.bankTabSize and (ns.db.bankTabSize[bag] or ns.db.bankTabSize.any) or 0   -- zero-ok: not learned yet
+    local highest = 0
+    for slot = 1, TAB_MAX do if ns.GetSlotInfo(bag, slot) then highest = slot end end
+    return math.max(learned, highest)
+end
+
+-- While the bank is open: learn each tab's size from the game's own bank buttons
+function ns.LearnBankTabSizes()
+    if not (ns.db and BankFrame) then return end
+    ns.db.bankTabSize = ns.db.bankTabSize or {}
+    local found = {}
+    local function Walk(f, depth)
+        if depth > 8 or not f or not f.GetChildren then return end
+        for _, child in ipairs({ f:GetChildren() }) do
+            if child.GetBankTabID and child.GetContainerSlotID then
+                local okT, tab = pcall(child.GetBankTabID, child)
+                local okS, slot = pcall(child.GetContainerSlotID, child)
+                if okT and okS and type(tab) == "number" and type(slot) == "number" then
+                    found[tab] = math.max(found[tab] or 0, slot)
+                end
+            else
+                Walk(child, depth + 1)
+            end
+        end
+    end
+    Walk(BankFrame, 0)
+    for tab, size in pairs(found) do
+        ns.db.bankTabSize[tab] = size
+        ns.db.bankTabSize.any = math.max(ns.db.bankTabSize.any or 0, size)
+    end
+end
+
 local function ScanBag(bag, inBank, out, seen)
-    local numSlots = GetNumSlots(bag) or 0
+    local numSlots = ns.ContainerSize(bag)
     for slot = 1, numSlots do
         local info = ns.GetSlotInfo(bag, slot)
         local guid = seen and info and info.itemID and ItemGUID(bag, slot)
@@ -1348,7 +1399,12 @@ function handlers.PLAYER_LOGIN()
     -- Also watch the bank window itself, in case this client's bank event differs
     if BankFrame and BankFrame.HookScript then
         BankFrame:HookScript("OnShow", function() ns.atBank = true; ns.RequestScan() end)
-        BankFrame:HookScript("OnHide", function() ns.atBank = false; ns.RequestScan() end)
+        BankFrame:HookScript("OnHide", function()
+            -- FLAG Bank hides the game's bank window by parking it under a hidden
+            -- frame: it is still open (IsShown), you're still at the bank
+            if BankFrame:IsShown() then return end
+            ns.atBank = false; ns.RequestScan()
+        end)
     end
     ns.Fire("READY")
     -- backup for the vendor events too (e.g. a /reload while talking to a vendor)
@@ -1374,7 +1430,12 @@ function handlers.GET_ITEM_INFO_RECEIVED()
     C_Timer.After(0.3, function() itemInfoPending = false; ns.Fire("ITEM_INFO") end)
 end
 
-function handlers.BANKFRAME_OPENED() ns.atBank = true; ns.RequestScan() end
+function handlers.BANKFRAME_OPENED()
+    ns.atBank = true
+    ns.RequestScan()
+    -- learn the bank tabs' sizes from the game's bank window once it has drawn
+    C_Timer.After(0.5, function() if ns.atBank and ns.LearnBankTabSizes then ns.LearnBankTabSizes(); ns.RequestScan() end end)
+end
 function handlers.BANKFRAME_CLOSED() ns.atBank = false; ns.RequestScan() end
 
 function handlers.AUCTION_HOUSE_SHOW()

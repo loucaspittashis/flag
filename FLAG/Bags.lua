@@ -490,7 +490,7 @@ function View:Refresh()
     local groups, total, unknown, used, slots = {}, 0, 0, 0, 0
     local firstFree, shardSlot, classCount = nil, nil, 0
     for _, bag in ipairs(self.cfg.bags()) do
-        local n = GetNumSlots(bag) or 0      -- zero-ok: no bag in that bag slot
+        local n = ns.ContainerSize(bag)      -- also bank tabs the game reports as 0 slots
         for slot = 1, n do
             slots = slots + 1
             local info = ns.GetSlotInfo(bag, slot)
@@ -757,7 +757,7 @@ local bagsView = NewView({
 local function BankList()
     local list = {}
     for _, bag in ipairs(ns.BankBags and ns.BankBags() or {}) do
-        if (GetNumSlots(bag) or 0) > 0 then list[#list + 1] = bag end   -- zero-ok: a bank bag slot without a bag
+        if ns.ContainerSize(bag) > 0 then list[#list + 1] = bag end
     end
     return list
 end
