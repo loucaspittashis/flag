@@ -4,6 +4,7 @@
 ## Version: 1.0.0
 ## SavedVariables: TalentCoachDB
 ## IconTexture: Interface\AddOns\TalentCoach\Media\icon
+## X-Curse-Project-ID: 1844433
 ## X-Website: https://github.com/loucaspittashis/flag
 ## X-Credits: Builds based on wowforever.gg guides. Talent data: talentsforever.com (CC BY 4.0).
 ## X-License: GPL-3.0
