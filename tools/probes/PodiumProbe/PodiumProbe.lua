@@ -146,34 +146,47 @@ local function FirstValues(v, out, depth)
     return out
 end
 
+-- one value: is it hidden, can a label / bar show it, can we do math with it?
+local function CheckValue(res, label, x)
+    local okText = pcall(testText.SetText, testText, x)
+    local okBar = pcall(testBar.SetValue, testBar, x)
+    local okMath = pcall(function() return x + 1 end)
+    local okCompare = pcall(function() return x > 0 end)
+    res.calls[#res.calls + 1] = format("%s: type=%s secret=%s showText=%s showBar=%s math=%s compare=%s",
+        label, type(x), tostring(IsSecret(x)), tostring(okText), tostring(okBar), tostring(okMath), tostring(okCompare))
+end
+
+-- direct calls only (the first snapshot told us the names): fast enough for combat
 local function LiveTest()
     local res = { time = time(), inCombat = InCombatLockdown(), calls = {} }
-    for apiName, api in pairs(_G) do
-        if type(apiName) == "string" and apiName:find("Meter") and type(api) == "table" then
-            for fn, f in pairs(api) do
-                if type(f) == "function" and fn:find("^Get") then
-                    local tries = { {} }
-                    for ename, evals in pairs(Enum or {}) do
-                        if type(ename) == "string" and (ename:find("Damage") or ename:find("Meter")) and type(evals) == "table" then
-                            for _, vv in pairs(evals) do tries[#tries + 1] = { vv } end
-                        end
+    local DM = C_DamageMeter
+    local ST, MT = Enum and Enum.DamageMeterSessionType, Enum and Enum.DamageMeterType
+    if not (DM and ST and MT and DM.GetCombatSessionFromType) then
+        res.calls[1] = "no C_DamageMeter"
+    else
+        for _, meter in ipairs({ "DamageDone", "Dps", "HealingDone", "DamageTaken", "Interrupts", "Deaths" }) do
+            local ok, session = pcall(DM.GetCombatSessionFromType, ST.Current, MT[meter])
+            if not ok then
+                res.calls[#res.calls + 1] = meter .. ": ERR " .. tostring(session)
+            elseif session == nil then
+                res.calls[#res.calls + 1] = meter .. ": nil"
+            elseif IsSecret(session) then
+                res.calls[#res.calls + 1] = meter .. ": whole session SECRET"
+            else
+                local sources = session.combatSources
+                local n = 0
+                if type(sources) == "table" and not IsSecret(sources) then
+                    for _, src in pairs(sources) do
+                        n = n + 1
+                        if n > 2 then break end
+                        CheckValue(res, meter .. ".totalAmount", src.totalAmount)
+                        CheckValue(res, meter .. ".amountPerSecond", src.amountPerSecond)
+                        CheckValue(res, meter .. ".name", src.name)
                     end
-                    for _, args in ipairs(tries) do
-                        local ok, r = pcall(f, unpack(args))
-                        if ok and r ~= nil then
-                            local vals = FirstValues(r)
-                            for _, x in ipairs(vals) do
-                                local secret = IsSecret(x)
-                                local okText = pcall(testText.SetText, testText, x)
-                                local okBar = pcall(testBar.SetValue, testBar, x)
-                                local okMath = pcall(function() return x + 1 end)
-                                res.calls[#res.calls + 1] = format("%s.%s(%s): secret=%s showText=%s showBar=%s math=%s",
-                                    apiName, fn, tostring(args[1] or ""), tostring(secret), tostring(okText), tostring(okBar), tostring(okMath))
-                                if #res.calls > 30 then break end
-                            end
-                        end
-                    end
+                else
+                    res.calls[#res.calls + 1] = meter .. ": combatSources " .. (IsSecret(sources) and "SECRET" or type(sources))
                 end
+                CheckValue(res, meter .. ".durationSeconds", session.durationSeconds)
             end
         end
     end
