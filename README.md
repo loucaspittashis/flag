@@ -73,7 +73,7 @@ The prices inside the download are updated with each FLAG release. For **new pri
 
 ## Good to know
 
-- Badges show on Blizzard's default bags. Bag addons like Bagnon draw their own slots, so you won't see badges there, but tooltips and the window still work.
+- Badges show on the game's own bags and in bag addons like Baganator, Bagnon and BetterBags (from 1.4.0). They show only on your current character's bags, not when a bag addon shows an alt's bags.
 - Bank items use your bank's contents from the last time you opened it.
 - Posting uses the latest synced price. If the market just moved, check the price before you click.
 

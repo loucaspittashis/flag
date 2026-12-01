@@ -4,8 +4,9 @@
 --  2) Extra lines on item tooltips
 --
 --  Badge look (icon / border / both, sizes) is set in Config.lua.
---  Works with Blizzard's default bags. Bag replacement addons (Bagnon,
---  ArkInventory, ...) draw their own buttons and won't show badges.
+--  Works with Blizzard's default bags and with bag addons that fill their
+--  slots through the game's item button functions (Bagnon, Baganator,
+--  BetterBags, BagSmith ...) - see "Bag addons" below.
 -- =====================================================================
 local ADDON, ns = ...
 local C = ns.Config
@@ -17,7 +18,7 @@ ns.Overlays = Overlays
 --  Badge drawing
 -- ---------------------------------------------------------------------
 local function GetBadge(button)
-    if button.fgrBadge then return button.fgrBadge end
+    if rawget(button, "fgrBadge") then return button.fgrBadge end
     local b = CreateFrame("Frame", nil, button)
     b:SetAllPoints()
     b:SetFrameLevel(button:GetFrameLevel() + 5)
@@ -66,7 +67,7 @@ local function GetBadge(button)
 end
 
 local function HideBadge(button)
-    if button.fgrBadge then button.fgrBadge:Hide() end
+    if rawget(button, "fgrBadge") then button.fgrBadge:Hide() end
 end
 
 -- The game's own yellow "upgrade" arrow only compares item level (a caster staff
@@ -137,13 +138,14 @@ local function ForContainerFrame(frame, fn)
     if not frame or not frame:IsShown() then return end
     if frame.EnumerateValidItems then
         for _, button in frame:EnumerateValidItems() do
+            button.fgrBlizzard = true
             fn(button, ButtonBagSlot(button))
         end
     else
         local name, bag = frame:GetName(), frame:GetID()
         for i = 1, (frame.size or 36) do
             local button = _G[name .. "Item" .. i]
-            if button and button:IsShown() then fn(button, bag, button:GetID()) end
+            if button and button:IsShown() then button.fgrBlizzard = true; fn(button, bag, button:GetID()) end
         end
     end
 end
@@ -187,6 +189,16 @@ local function ForEachItemButton(fn)
     end
     ForContainerFrame(_G.ContainerFrameCombinedBags, fn)
 
+    -- slots drawn by bag addons (see "Bag addons" below)
+    if Overlays.foreignButtons and Overlays.ForeignBagSlotOf then
+        for button in pairs(Overlays.foreignButtons) do
+            if button:IsVisible() then
+                local bag, slot = Overlays.ForeignBagSlotOf(button)
+                if bag then fn(button, bag, slot) end
+            end
+        end
+    end
+
     -- Bank (classic bank, modern bank, tabbed bank panel)
     local seen = {}
     if BankFrame and BankFrame:IsShown() then WalkBank(BankFrame, fn, 0, seen) end
@@ -217,8 +229,12 @@ function Overlays.RefreshAll()
         pending = false
         -- each slot on its own: one odd button can't stop the others
         local ok, err = pcall(ForEachItemButton, function(b, bag, slot)
-            pcall(Overlays.Apply, b, bag, slot)
-            if Overlays.UpdateCatcher then pcall(Overlays.UpdateCatcher, b, bag, slot) end
+            if Overlays.foreignButtons and Overlays.foreignButtons[b] and not rawget(b, "fgrBlizzard") then
+                pcall(Overlays.ApplyForeign, b)   -- checks it's the live item, not an alt's
+            else
+                pcall(Overlays.Apply, b, bag, slot)
+                if Overlays.UpdateCatcher then pcall(Overlays.UpdateCatcher, b, bag, slot) end
+            end
         end)
         if not ok and ns.debug then ns.Print("Overlay error: " .. tostring(err)) end
     end)
@@ -239,6 +255,92 @@ local function HookFrames()
         hooksecurefunc("ContainerFrame_Update", Overlays.RefreshAll)
     end
 end
+
+
+-- ---------------------------------------------------------------------
+--  Bag addons (Bagnon, Baganator, BetterBags, BagSmith ...)
+--  They draw their own item slots, but every one of them fills a slot
+--  through the game's shared SetItemButtonCount / SetItemButtonTexture.
+--  FLAG listens to those two, works out which bag + slot the button shows,
+--  and puts the same badge on it.
+--  A bag addon can also show an alt's bags or a closed bank from its cache:
+--  the badge only shows when the button's item really is the item in that
+--  bag slot right now.
+-- ---------------------------------------------------------------------
+local MAX_BAG = 20   -- bags, bank bags and bank tabs all fit under this; negative = special bank containers
+
+-- Which bag + slot a bag addon's button shows (nil = not a bag item button)
+local function ForeignBagSlot(button)
+    if type(button) ~= "table" or rawget(button, "fgrBlizzard") or not button.GetID then return end
+    local bag
+    local raw = rawget(button, "bagID")                                  -- BetterBags, Blizzard template
+    if type(raw) == "number" then bag = raw end
+    if not bag and type(rawget(button, "bag")) == "number" and button.GetBag then bag = button.bag end   -- Bagnon
+    if not bag and type(rawget(button, "BGR")) == "table" then                                        -- Baganator
+        local parent = button:GetParent()
+        bag = parent and parent.GetID and parent:GetID()
+    end
+    if type(bag) ~= "number" or bag > MAX_BAG or bag < -5 then return end
+    local ok, slot = pcall(button.GetID, button)
+    if not ok or type(slot) ~= "number" or slot < 1 then return end
+    return bag, slot
+end
+
+-- The item the bag addon says this button shows, when it tells us
+local function ShownItemID(button)
+    local bgr = rawget(button, "BGR")
+    if type(bgr) == "table" then return bgr.itemID or (bgr.itemLink and tonumber(tostring(bgr.itemLink):match("item:(%d+)"))) end
+    local info = rawget(button, "info")
+    if type(info) == "table" then return info.itemID end
+end
+
+local foreign = setmetatable({}, { __mode = "k" })   -- bag addon buttons seen so far
+Overlays.foreignButtons = foreign
+
+local function ApplyForeign(button)
+    local bag, slot = ForeignBagSlot(button)
+    if not bag then return end
+    local live = ns.GetSlotInfo(bag, slot)
+    local shown = ShownItemID(button)
+    if not (live and live.itemID) or (shown and shown ~= live.itemID) then
+        -- empty, or an alt's / cached bag: no badge
+        if rawget(button, "fgrBadge") then button.fgrBadge:Hide() end
+        if rawget(button, "fgrCatch") then button.fgrCatch:Hide() end
+        return
+    end
+    Overlays.Apply(button, bag, slot)
+    if Overlays.UpdateCatcher then Overlays.UpdateCatcher(button, bag, slot) end
+    -- the bag addon's window gets the FLAG Keep button too (once)
+    if not rawget(button, "fgrWindowDone") and Overlays.AddKeepButton then
+        button.fgrWindowDone = true
+        local f, depth = button, 0
+        while f.GetParent and f:GetParent() and f:GetParent() ~= UIParent and depth < 12 do
+            f, depth = f:GetParent(), depth + 1
+        end
+        if f ~= button and f.GetParent and f:GetParent() == UIParent then pcall(Overlays.AddKeepButton, f) end
+    end
+end
+Overlays.ApplyForeign = ApplyForeign
+
+-- Coalesced: many slots update at once, badges are drawn once a moment later
+local queue, queued = {}, false
+local function Flush()
+    queued = false
+    for button in pairs(queue) do
+        queue[button] = nil
+        pcall(ApplyForeign, button)
+    end
+end
+local function OnSlotFilled(button)
+    if type(button) ~= "table" or rawget(button, "fgrBlizzard") then return end
+    if not ForeignBagSlot(button) then return end
+    foreign[button] = true
+    queue[button] = true
+    if not queued then queued = true; C_Timer.After(0, Flush) end
+end
+if type(SetItemButtonCount) == "function" then hooksecurefunc("SetItemButtonCount", OnSlotFilled) end
+if type(SetItemButtonTexture) == "function" then hooksecurefunc("SetItemButtonTexture", OnSlotFilled) end
+Overlays.ForeignBagSlotOf = ForeignBagSlot
 
 ns.On("READY", HookFrames)
 ns.On("SCAN_DONE", Overlays.RefreshAll)
@@ -375,6 +477,8 @@ local function AddKeepButton(frame)
     keepButtons[#keepButtons + 1] = kb
     StyleKeepButtons()
 end
+
+Overlays.AddKeepButton = AddKeepButton   -- bag addons' windows too (see "Bag addons")
 
 ns.On("READY", function()
     AddKeepButton(_G.ContainerFrame1)
