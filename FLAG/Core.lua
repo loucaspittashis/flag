@@ -696,7 +696,7 @@ function ns.EvaluateItem(itemID, opts)
     -- You chose to keep this item (right-click it in Post to AH or Vendor & DE):
     -- never on any sell list - AH, vendor or disenchant
     if db.keep and db.keep[itemID] then
-        e.bucket, e.reason, e.kept = nil, "You chose to keep this (Keep button beside your bags to undo)", true
+        e.bucket, e.reason, e.kept = nil, "You chose to keep this (Keep/Unkeep button in your bags to undo)", true
     end
 
     -- An active quest still needs it ("2/10"): kept until the quest is done,
