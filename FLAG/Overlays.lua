@@ -328,7 +328,7 @@ local function ApplyForeign(button)
         while f.GetParent and f:GetParent() and f:GetParent() ~= UIParent and depth < 12 do
             f, depth = f:GetParent(), depth + 1
         end
-        if f ~= button and f.GetParent and f:GetParent() == UIParent then pcall(Overlays.AddKeepButton, f) end
+        if f ~= button and f.GetParent and f:GetParent() == UIParent then pcall(Overlays.AddKeepButton, f, true) end
     end
 end
 Overlays.ApplyForeign = ApplyForeign
@@ -469,7 +469,7 @@ function Overlays.SetKeepMode(on)
 end
 function Overlays.IsKeepMode() return keepMode end
 
-local function AddKeepButton(frame)
+local function AddKeepButton(frame, fromBagAddon)
     if not frame or rawget(frame, "fgrKeepBtn") then return end
     local kb = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     kb:SetSize(84, 18)
@@ -488,7 +488,11 @@ local function AddKeepButton(frame)
         kb:SetFrameStrata(frame:GetFrameStrata())
         kb:SetFrameLevel(math.min(top + 5, 9000))
         local title = rawget(frame, "TitleContainer")
-        if title and (frame:GetWidth() or 0) >= 300 then
+        if fromBagAddon then
+            -- a bag addon's window has its own buttons on the title bar:
+            -- sit just above its top-left corner instead
+            kb:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 4, 2)
+        elseif title and (frame:GetWidth() or 0) >= 300 then
             kb:SetPoint("LEFT", title, "LEFT", 4, 0)
         else
             kb:SetPoint("TOPRIGHT", frame, "TOPLEFT", -2, -28)
