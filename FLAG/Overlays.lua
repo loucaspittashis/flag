@@ -298,7 +298,7 @@ Overlays.UpdateCatcher = UpdateCatcher
 
 local function StyleKeepButtons()
     for _, kb in ipairs(keepButtons) do
-        kb:SetText(keepMode and "|cff4cd964Done|r" or "Keep/Unkeep")
+        kb:SetText(keepMode and "|cffffc840FLAG|r |cff4cd964Done|r" or "|cffffc840FLAG|r Keep/Unkeep")
     end
 end
 
@@ -353,8 +353,8 @@ end
 local function AddKeepButton(frame)
     if not frame or rawget(frame, "fgrKeepBtn") then return end
     local kb = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    kb:SetSize(86, 18)
-    kb:SetText("Keep/Unkeep")
+    kb:SetSize(118, 18)
+    kb:SetText("|cffffc840FLAG|r Keep/Unkeep")
     -- In the title bar, in the empty space between the bag portrait and the
     -- centred title. A bag too narrow for that (one small bag) gets it just
     -- outside its top-left corner instead.
