@@ -34,28 +34,36 @@ local HEAD_H, SECTION_H, FOOT_H = 64, 26, 40
 
 -- Section order and look. key = FLAG bucket, or a marker / group of our own.
 local SECTIONS = {
-    { key = "UPGRADE",    short = "Upgrades", label = "Upgrades",        hint = "Better for your spec - never sold" },
-    { key = "QUEST",      short = "Quest", label = "Quest items",     hint = "Quest items - and items your active quests still need" },
-    { key = "POST_AH",    short = "Post on AH", label = "Post on AH",      hint = "Worth more on the auction house" },
-    { key = "HOLD_TREND", short = "Trending", label = "Trending",        hint = "Prices moving - see the tooltip" },
-    { key = "BANK_ALERT", short = "Sell soon", label = "Sell soon",       hint = "Worth selling from the bank" },
-    { key = "DISENCHANT", short = "Disenchant", label = "Disenchant",      hint = "Materials are worth more" },
-    { key = "VENDOR",     short = "Vendor", label = "Vendor",          hint = "Sell to any merchant" },
-    { key = "KEEP",       short = "Kept", label = "Kept",            hint = "You chose to keep these" },
-    { key = "GEAR",       short = "Gear", label = "Gear", hint = "Weapons and armour with no sale advice (bound, or worn sets)" },
-    { key = "CONSUMABLE", short = "Consumables", label = "Consumables", hint = "Food, drink, potions, scrolls, bandages" },
-    { key = "TRADE",      short = "Trade goods", label = "Trade goods", hint = "Crafting materials" },
-    { key = "TOOLS",      short = "Tools & reagents", label = "Tools & reagents", hint = "Profession tools and your class reagents - always kept" },
-    { key = "KEYS",       short = "Keys", label = "Keys", hint = "Keys and key-like items" },
-    { key = "OTHER",      short = "Misc", label = "Misc", hint = "Everything else with no sale advice" },
-    { key = "EMPTY",      short = "Free", label = "Empty slots",     hint = "Drop items here" },
+    { key = "UPGRADE", label = "Upgrades",        hint = "Better for your spec - never sold" },
+    { key = "QUEST",   label = "Quest",           hint = "Quest items - and items your active quests still need" },
+    { key = "SELL",    label = "Sell",            hint = "Post on the AH, disenchant or vendor - each item's marker says which (AH, HOT, SELL, DE, VEND)" },
+    { key = "OTHER",   label = "Everything else", hint = "Gear, consumables, trade goods, tools, keys and kept items. The last slot is a free slot: drop an item on it." },
+}
+-- the detailed kind of an item: which group it joins, its order inside the
+-- group, and words the search box finds it by
+local KINDS = {
+    UPGRADE    = { "UPGRADE", 1,  "upgrade" },
+    QUEST      = { "QUEST",   2,  "quest" },
+    POST_AH    = { "SELL",    3,  "post auction ah sell" },
+    HOLD_TREND = { "SELL",    4,  "trending hot sell" },
+    BANK_ALERT = { "SELL",    5,  "sell soon bank" },
+    DISENCHANT = { "SELL",    6,  "disenchant de sell" },
+    VENDOR     = { "SELL",    7,  "vendor junk sell" },
+    GEAR       = { "OTHER",   8,  "gear armor armour weapon" },
+    CONSUMABLE = { "OTHER",   9,  "consumables food drink potion" },
+    TRADE      = { "OTHER",   10, "trade goods materials" },
+    TOOLS      = { "OTHER",   11, "tools reagents" },
+    KEYS       = { "OTHER",   12, "keys" },
+    KEEP       = { "OTHER",   13, "kept keep" },
+    OTHER      = { "OTHER",   14, "misc" },
 }
 local OTHER_COLOR = { 0.62, 0.66, 0.74 }
 local EMPTY_COLOR = { 0.40, 0.43, 0.50 }
 
 local function SectionStyle(key)
+    if key == "SELL" then return C.buckets.POST_AH.color, nil end
     local b = C.buckets[key] or (C.markers and C.markers[key])
-    if b then return b.color, b.icon end
+    if b then return b.color, nil end
     if key == "EMPTY" then return EMPTY_COLOR, nil end
     return OTHER_COLOR, nil
 end
@@ -382,37 +390,27 @@ local function SectionFrame(i)
     local s = sectionFrames[i]
     if s then return s end
     local def = SECTIONS[i]
-    local color, icon = SectionStyle(def.key)
+    local color = SectionStyle(def.key)
     s = CreateFrame("Button", nil, content)
     s:SetHeight(HDR_H)
-    s.line = s:CreateTexture(nil, "ARTWORK")
-    s.line:SetColorTexture(color[1], color[2], color[3], 0.55)
-    s.line:SetPoint("BOTTOMLEFT", 0, 3); s.line:SetPoint("BOTTOMRIGHT", 0, 3); s.line:SetHeight(1)
-    s.hl = s:CreateTexture(nil, "BACKGROUND")
-    s.hl:SetAllPoints()
-    s.hl:SetColorTexture(color[1], color[2], color[3], 0.12)
-    s.hl:Hide()
-    local x = 0
-    if icon then
-        s.icon = s:CreateTexture(nil, "OVERLAY")
-        s.icon:SetSize(11, 11)
-        s.icon:SetPoint("LEFT", 0, 2)
-        s.icon:SetTexture(icon)
-        x = 14
-    end
     s.label = Text(s, FS.small + 1, { color[1], color[2], color[3], 1 })
-    s.label:SetPoint("LEFT", x, 2)
+    s.label:SetPoint("LEFT", 0, 1)
     s.count = Text(s, FS.small, T.muted)
-    s.count:SetPoint("LEFT", s.label, "RIGHT", 4, 0)
+    s.count:SetPoint("LEFT", s.label, "RIGHT", 5, 0)
     s.value = Text(s, FS.small, T.text, "RIGHT")
-    s.value:SetPoint("RIGHT", 0, 2)
+    s.value:SetPoint("RIGHT", 0, 1)
+    s.line = s:CreateTexture(nil, "ARTWORK")
+    s.line:SetColorTexture(color[1], color[2], color[3], 0.35)
+    s.line:SetHeight(1)
+    s.line:SetPoint("LEFT", s.count, "RIGHT", 8, 0)
+    s.line:SetPoint("RIGHT", s.value, "LEFT", -8, 0)
     s:SetScript("OnClick", function()
         ns.db.bagsFolded = ns.db.bagsFolded or {}
         ns.db.bagsFolded[def.key] = not ns.db.bagsFolded[def.key] or nil
         Bags.Refresh()
     end)
     s:SetScript("OnEnter", function(self)
-        self.hl:Show()
+        self.line:SetColorTexture(color[1], color[2], color[3], 0.8)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine(def.label, color[1], color[2], color[3])
         GameTooltip:AddLine(def.hint, 1, 1, 1, true)
@@ -420,7 +418,7 @@ local function SectionFrame(i)
         GameTooltip:AddLine((ns.db.bagsFolded or {})[def.key] and "Click to show" or "Click to fold", 0.6, 0.6, 0.6)
         GameTooltip:Show()
     end)
-    s:SetScript("OnLeave", function(self) self.hl:Hide(); GameTooltip:Hide() end)
+    s:SetScript("OnLeave", function(self) self.line:SetColorTexture(color[1], color[2], color[3], 0.35); GameTooltip:Hide() end)
     sectionFrames[i] = s
     return s
 end
@@ -428,6 +426,8 @@ end
 -- Items of one section, best first
 local function SortItems(list)
     table.sort(list, function(a, b)
+        if (a.isFree or false) ~= (b.isFree or false) then return not a.isFree end
+        if (a.rank or 99) ~= (b.rank or 99) then return (a.rank or 99) < (b.rank or 99) end
         local wa, wb = a.worth or -1, b.worth or -1
         if wa ~= wb then return wa > wb end
         if (a.name or "") ~= (b.name or "") then return (a.name or "") < (b.name or "") end
@@ -450,6 +450,7 @@ function Bags.Refresh()
 
     -- every slot, sorted into its section
     local groups, total, unknown, used, slots = {}, 0, 0, 0, 0
+    local firstFree
     for _, bag in ipairs(BagList()) do
         local n = GetNumSlots(bag) or 0      -- zero-ok: no bag in that bag slot
         for slot = 1, n do
@@ -457,18 +458,25 @@ function Bags.Refresh()
             local info = ns.GetSlotInfo(bag, slot)
             local e = info and ns.results[ns.Key(bag, slot)]
             if e and e.itemID ~= info.itemID then e = nil end   -- scan not caught up yet
-            local key = SectionOf(e, info)
-            local w = (key ~= "EMPTY") and Worth(e) or nil
-            if info then
+            local kind = SectionOf(e, info)
+            if kind == "EMPTY" then
+                firstFree = firstFree or { bag = bag, slot = slot, isFree = true }
+            else
+                local k = KINDS[kind] or KINDS.OTHER
+                local w = Worth(e)
                 used = used + 1
-                if w then total = total + w elseif C.buckets[key] then unknown = unknown + 1 end
+                if w then total = total + w elseif C.buckets[kind] then unknown = unknown + 1 end
+                groups[k[1]] = groups[k[1]] or {}
+                local list = groups[k[1]]
+                list[#list + 1] = { bag = bag, slot = slot, worth = w, name = e and e.name, info = info, rank = k[2] }
             end
-            groups[key] = groups[key] or {}
-            local list = groups[key]
-            list[#list + 1] = { bag = bag, slot = slot, worth = w, name = e and e.name, info = info }
         end
     end
     local free = slots - used
+    if firstFree then                                   -- all empty slots as one, last in Everything else
+        groups.OTHER = groups.OTHER or {}
+        table.insert(groups.OTHER, firstFree)
+    end
 
     -- hide every button first; shown ones are placed below
     for _, perBag in pairs(buttons) do for _, b in pairs(perBag) do b:Hide() end end
@@ -496,9 +504,9 @@ function Bags.Refresh()
         local list = groups[def.key]
         local s = SectionFrame(i)
         if list and #list > 0 then
-            if def.key ~= "EMPTY" then SortItems(list) end
+            SortItems(list)
             local isFolded = folded[def.key]
-            local shownItems = (def.key == "EMPTY") and 1 or #list     -- empty slots: one "Free" slot
+            local shownItems = #list
             local bc = max(MIN_COLS, min(cols, shownItems))
             local bw = bc * SLOT + (bc - 1) * GAP
             local rows = isFolded and 0 or math.ceil(shownItems / bc)
@@ -511,9 +519,10 @@ function Bags.Refresh()
             s:ClearAllPoints()
             s:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
             s:SetWidth(bw)
-            s.label:SetText(def.short or def.label)
-            s.count:SetText(def.key == "EMPTY" and free or #list)
-            if def.key == "EMPTY" or (sum == 0 and missing == 0) then s.value:SetText(""); s.full = nil
+            s.label:SetText(def.label)
+            local items = #list - ((list[#list] and list[#list].isFree) and 1 or 0)
+            s.count:SetText(items)
+            if (sum == 0 and missing == 0) then s.value:SetText(""); s.full = nil
             elseif sum == 0 then s.value:SetText("|cff8c94a3?|r"); s.full = "not known yet (no price data)"
             else
                 s.value:SetText(ShortMoney(sum) .. (missing > 0 and "+" or ""))
@@ -529,7 +538,7 @@ function Bags.Refresh()
                     local col, row = (n - 1) % bc, floor((n - 1) / bc)
                     b:ClearAllPoints()
                     b:SetPoint("TOPLEFT", content, "TOPLEFT", x + col * (SLOT + GAP), -(y + HDR_H + row * (SLOT + GAP)))
-                    b.fgrFree = def.key == "EMPTY" and free or nil
+                    b.fgrFree = it.isFree and free or nil
                     UpdateButton(b, it.bag, it.slot, b.fgrFree)
                     b:Show()
                 end
@@ -628,8 +637,11 @@ function Bags.ApplySearch()
                     local info = ns.GetSlotInfo(bag, slot)
                     local e = info and ns.results[ns.Key(bag, slot)]
                     local name = (e and e.name) or (info and info.hyperlink and info.hyperlink:match("%[(.-)%]")) or ""
+                    local kind = info and KINDS[SectionOf(e, info)] or nil
                     local section
-                    for _, def in ipairs(SECTIONS) do if def.key == SectionOf(e, info) then section = def.label end end
+                    if kind then
+                        for _, def in ipairs(SECTIONS) do if def.key == kind[1] then section = def.label .. " " .. kind[3] end end
+                    end
                     match = name:lower():find(q, 1, true) ~= nil or (section and section:lower():find(q, 1, true) ~= nil) or false
                 end
                 b:SetAlpha(match and 1 or 0.2)

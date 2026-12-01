@@ -12,9 +12,9 @@ ns.PatchNotes = {
     {
         version = "1.7.0", date = "2026-12-06", title = "FLAG Bags", feature = "flagBags",
         new = {
-            "FLAG Bags: one compact bag window sorted by what to do with each item - Upgrades, Quest, Post on AH, Trending, Disenchant, Vendor and Kept - then Gear, Consumables, Trade goods, Tools & reagents and Misc. Each section shows its gold value.",
-            "Small sections sit side by side, and all your empty slots fold into one Free slot (drop an item on it), so the window stays short.",
-            "Click a section title to fold it. Search by item name or by section (\"vendor\", \"gear\"...). The bar at the bottom shows how full your bags are.",
+            "FLAG Bags: one compact bag window in four groups - Upgrades, Quest, Sell (AH, disenchant and vendor, with their gold value) and Everything else (gear, consumables, trade goods, tools, keys...) - each neatly sorted inside.",
+            "All your empty slots fold into one free slot at the end (drop an item on it), so the window stays short.",
+            "Click a group's name to fold it. Search by item name or by kind (\"vendor\", \"gear\", \"potion\"...). The bar at the bottom shows how full your bags are.",
             "Items never move while your mouse is over the window, so a quick second right-click at a vendor can't sell the wrong item. Your bank bags still open as usual.",
             "Clicking, using, selling and dragging items work exactly like the game's bags. The FLAG Keep button sits in the window's header.",
             "Optional: turn it off in Settings > Display > FLAG Bags (or /flag bags off) and the game's own bags are back at once. If you use another bag addon, FLAG Bags stays off unless you turn it on.",
