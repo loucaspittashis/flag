@@ -15,10 +15,10 @@ ns.Config = {
     -- Features that ship switched off and are turned on one per release
     -- (see PatchNotes.lua). "/flag preview on" shows them early on your PC.
     features = {
-        bestDungeon    = false,   -- 1.3.0  Farming > Best dungeon
+        bestDungeon    = true,    -- 1.3.0  Farming > Best dungeon
         rollAdvisor    = false,   -- 1.4.0  Need / Greed advice on loot rolls
         marketWarnings = false,   -- 1.5.0  crash & spike warnings for items you own
-        welcomeCard    = false,   -- 1.3.0  one-time welcome card (hourly prices)
+        welcomeCard    = true,    -- 1.3.0  one-time welcome card (hourly prices)
         hourlyStatus   = false,   -- 1.4.0  "hourly prices on" in the header + one-time message
         lootCard       = false,   -- 1.6.0  bags-full loot card (what to toss)
     },

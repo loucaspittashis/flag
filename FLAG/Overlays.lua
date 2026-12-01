@@ -566,7 +566,7 @@ local function AddTooltipLines(tooltip, itemID)
     if e.tool then
         tooltip:AddLine("Profession tool - never sold or disenchanted", 0.3, 0.85, 0.45)
     elseif e.kept then
-        tooltip:AddLine("You chose to keep this - never sold or disenchanted (Keep/Unkeep button in your bags to undo)", 0.3, 0.85, 0.45, true)
+        tooltip:AddLine("You chose to keep this - never sold or disenchanted (FLAG Keep button on your bags to undo)", 0.3, 0.85, 0.45, true)
     end
     if e.questNeed then
         local q = e.questNeed

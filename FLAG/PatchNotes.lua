@@ -37,7 +37,7 @@ ns.PatchNotes = {
         },
     },
     {
-        version = "1.3.0", date = "2026-12-02", title = "Best dungeon for you", feature = "bestDungeon,welcomeCard",
+        version = "1.3.0", date = "2026-12-01", title = "Best dungeon for you", feature = "bestDungeon,welcomeCard",
         new = {
             "Farming > Best dungeon: every dungeon near your level, scored by the boss drops that are upgrades for your spec and the gold per run at your auction house's prices.",
             "Hover a dungeon to see each upgrade with its boss, drop chance and how much better it is, plus the most valuable drops.",
@@ -46,7 +46,7 @@ ns.PatchNotes = {
         improved = {
             "Quest items: anything your active quests still need (\"2/10\") is kept with a yellow QUEST marker and never offered for sale, however well it sells. A small second tag still shows what the market says (HOT, AH...), and normal advice returns once the quest is done.",
             "Items you chose to keep now show a KEEP marker in your bags, so they don't look forgotten.",
-            "Keep/Unkeep button on your bag window's title bar: click it, then click items in your bags or bank to keep them - click a kept item again to unkeep it. Click Done when finished (or /flag keep).",
+            "FLAG Keep button on your bag window's title bar: click it, then click items in your bags or bank to keep them - click a kept item again to unkeep it. Click FLAG Done when finished (or type /flag keep).",
             "A short welcome card the first time you open FLAG, showing how to get new prices every hour (optional). It only appears once.",
         },
     },
