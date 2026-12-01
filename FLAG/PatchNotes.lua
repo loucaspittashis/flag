@@ -14,7 +14,7 @@ ns.PatchNotes = {
         improved = {
             "FLAG Bags: your class's supplies get their own group - Soul Shards for Warlocks (all shards in one slot with the total), Ammo for Hunters, Poisons for Rogues, Class reagents for everyone else. The count turns red when you're running low (under 3 shards or 200 shots).",
             "Soul Shards are now on the Warlock reagent list: never suggested for sale.",
-            "Gear scores read your talents for more than hit: Affliction Warlocks value critical strike lower until they take Pandemic (DoT crits only hit hard with it), rising to full value at 3/3.",
+            "Gear scores read your talents for more than hit, for every class: crit is worth less until you take the talent that makes crits hit harder (Pandemic, Ruin, Ice Shards, Ignite, Arcane Mind, Shadowform, Elemental Fury, Vengeance, Impale, Mortal Shots, Lethality, Natural Instinct), and Intellect or Spirit count for less until talents like Champion of the Light, Careful Aim, Mental Dexterity or Spiritual Guidance turn them into damage, attack power or healing.",
         },
         new = {
             "Restock reminder: at a vendor that sells what your class uses (Ankhs, candles, runes, powders, Infernal Stones...) or the ammo you have equipped, a small card next to the merchant window lists what you're low on and what it costs. Nothing is bought until you click Buy.",

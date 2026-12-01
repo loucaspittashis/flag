@@ -326,7 +326,9 @@ local function TalentRank(talentName)
             end
         end
     end
-    return 0, 1   -- zero-ok: not in your tree = not taken
+    -- every talent of your class is in your tree, so not finding it means the
+    -- name didn't match: unknown, and the stat keeps its full value
+    return nil
 end
 ns.TalentRank = TalentRank
 
@@ -335,12 +337,24 @@ ns.TalentRank = TalentRank
 local function TalentStatAdjust(w, key)
     local list = C.talentStatAdjust and C.talentStatAdjust[key]
     if not list then return end
+    local base = {}
+    for k, v in pairs(w) do base[k] = v end
+    local ranks = {}
     for _, t in ipairs(list) do
-        if w[t.stat] then
-            local rank, maxRank = TalentRank(t.talent)
-            if rank then   -- talents readable: scale between "without" (0 ranks) and full (max ranks)
-                local f = t.without + (1 - t.without) * math.min(1, rank / math.max(1, maxRank))
-                w[t.stat] = w[t.stat] * f
+        if ranks[t.talent] == nil then
+            local r, m = TalentRank(t.talent)
+            ranks[t.talent] = r and math.min(1, r / math.max(1, m)) or false   -- false: talents can't be read
+        end
+        local frac = ranks[t.talent]
+        if frac then
+            if t.without and w[t.stat] then
+                w[t.stat] = w[t.stat] * (t.without + (1 - t.without) * frac)
+            elseif t.pct and w[t.stat] then
+                w[t.stat] = w[t.stat] * (1 + t.pct * frac) / (1 + t.pct)
+            elseif t.convert and w[t.convert] then
+                local share = 0
+                for to, ratio in pairs(t.to) do share = share + ratio * (base[to] or 0) end
+                w[t.convert] = math.max(0, w[t.convert] - (1 - frac) * share)
             end
         end
     end

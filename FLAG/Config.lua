@@ -274,11 +274,41 @@ ns.Config = {
     levelCap = 60,   -- under this level the leveling values are used
     -- Forever tooltips can show ratings instead of %: this many rating = 1%
     ratingPerPercent = { CRIT = 14, HIT = 10, DODGE = 12, PARRY = 15, BLOCK = 5, HASTE = 10 },
-    -- Stat values that depend on a talent: without it, the stat is worth "without" x its
-    -- value (rising to full value at max ranks). Affliction: DoT crits only hit hard
-    -- with Pandemic (crit bonus 1.5x -> 2x), so crit is worth ~60% without it.
+    -- Stat values that depend on a talent (names and numbers from WoW: Forever's
+    -- talent data). The spec values above assume the talent is taken; FLAG reads
+    -- your ranks and scales down what you don't have yet:
+    --   without = crit-damage talents: the stat is worth "without" x its value at
+    --             0 ranks, full value at max ranks (+100% crit bonus -> ~0.6;
+    --             +20-30% melee crit bonus -> ~0.85)
+    --   convert = a stat that feeds another: e.g. Intellect -> spell damage (60%);
+    --             the missing ranks' share of that is taken off
+    --   pct     = "+10% Intellect" talents: the stat is worth (1 + pct x ranks/max) / (1 + pct)
     talentStatAdjust = {
+        WARRIOR_1 = { { talent = "Impale", stat = "CRIT", without = 0.85 } },
+        PALADIN_1 = { { talent = "Divine Strength", stat = "STR", pct = 0.10 } },
+        PALADIN_2 = { { talent = "Divine Intellect", stat = "INT", pct = 0.10 } },
+        PALADIN_3 = { { talent = "Champion of the Light", convert = "INT", to = { SP = 0.6 } } },
+        HUNTER_2  = { { talent = "Mortal Shots", stat = "CRIT", without = 0.8 },
+                      { talent = "Careful Aim", convert = "INT", to = { AP = 1.0 } } },
+        HUNTER_3  = { { talent = "Lightning Reflexes", stat = "AGI", pct = 0.15 } },
+        ROGUE_1   = { { talent = "Lethality", stat = "CRIT", without = 0.85 } },
+        PRIEST_1  = { { talent = "Mental Strength", stat = "INT", pct = 0.10 } },
+        PRIEST_2  = { { talent = "Spiritual Guidance", convert = "SPI", to = { HEAL = 0.25, SP = 0.08 } } },
+        PRIEST_3  = { { talent = "Shadowform", stat = "CRIT", without = 0.6 } },
+        SHAMAN_1  = { { talent = "Elemental Fury", stat = "CRIT", without = 0.6 } },
+        SHAMAN_2  = { { talent = "Mental Dexterity", convert = "INT", to = { AP = 1.0 } },
+                      { talent = "Mental Quickness", convert = "INT", to = { SP = 0.3 } },
+                      { talent = "Ancestral Knowledge", stat = "INT", pct = 0.10 } },
+        MAGE_1    = { { talent = "Arcane Mind", stat = "CRIT", without = 0.6 },
+                      { talent = "Arcane Mind", stat = "INT", pct = 0.10 } },
+        MAGE_2    = { { talent = "Ignite", stat = "CRIT", without = 0.75 } },
+        MAGE_3    = { { talent = "Ice Shards", stat = "CRIT", without = 0.6 } },
         WARLOCK_1 = { { talent = "Pandemic", stat = "CRIT", without = 0.6 } },
+        WARLOCK_3 = { { talent = "Ruin", stat = "CRIT", without = 0.6 } },
+        DRUID_1   = { { talent = "Vengeance", stat = "CRIT", without = 0.6 } },
+        DRUID_2   = { { talent = "Natural Instinct", stat = "CRIT", without = 0.85 } },
+        DRUID_3   = { { talent = "Heart of the Wild", stat = "INT", pct = 0.10 },
+                      { talent = "Living Spirit", stat = "SPI", pct = 0.15 } },
     },
 
     -- Force a spec instead of reading your talents, e.g. "WARRIOR_3" or "DRUID_2_BEAR" (nil = automatic)
