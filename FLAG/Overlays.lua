@@ -219,6 +219,24 @@ function ns.DebugBank()
     end)
     ns.Print(string.format("Bank open: %s | bank items priced: %d | bank slots found: %d | %s%s",
         tostring(ns.atBank), scanned, found, table.concat(sample, ", "), ok and "" or (" | error: " .. tostring(err))))
+    -- every container the game has, with slots and items: shows which numbers this client's bank uses
+    local numSlots = (C_Container and C_Container.GetContainerNumSlots) or GetContainerNumSlots
+    local mine = {}
+    for _, bag in ipairs(ns.BankBags and ns.BankBags() or {}) do mine[bag] = true end
+    local parts = {}
+    for bag = -5, 30 do
+        local okN, n = pcall(numSlots, bag)
+        if okN and n and n > 0 then
+            local items = 0
+            for slot = 1, n do if ns.GetSlotInfo(bag, slot) then items = items + 1 end end
+            parts[#parts + 1] = format("%d:%d/%d%s", bag, items, n, mine[bag] and "*" or "")
+        end
+    end
+    ns.Print("Containers (bag:items/slots, * = FLAG reads it as bank): " .. table.concat(parts, "  "))
+    if C_Bank and C_Bank.FetchPurchasedBankTabIDs and Enum and Enum.BankType then
+        local okT, tabs = pcall(C_Bank.FetchPurchasedBankTabIDs, Enum.BankType.Character)
+        ns.Print("Bank tabs: " .. (okT and type(tabs) == "table" and table.concat(tabs, ", ") or "none"))
+    end
 end
 
 -- Refresh all visible buttons (coalesced to once per frame).
