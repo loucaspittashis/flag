@@ -31,3 +31,4 @@ Gear.lua
 Professions.lua
 Extras.lua
 LootHelper.lua
+Restock.lua

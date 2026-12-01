@@ -15,6 +15,10 @@ ns.PatchNotes = {
             "FLAG Bags: your class's supplies get their own group - Soul Shards for Warlocks (all shards in one slot with the total), Ammo for Hunters, Poisons for Rogues, Class reagents for everyone else. The count turns red when you're running low (under 3 shards or 200 shots).",
             "Soul Shards are now on the Warlock reagent list: never suggested for sale.",
         },
+        new = {
+            "Restock reminder: at a vendor that sells what your class uses (Ankhs, candles, runes, powders, Infernal Stones...) or the ammo you have equipped, a small card next to the merchant window lists what you're low on and what it costs. Nothing is bought until you click Buy.",
+            "Use -/+ to choose how many to keep, and x to stop suggesting an item. Only reagents you have used before are suggested. Turn it off in Settings > Helpers (or /flag restock).",
+        },
     },
     {
         version = "1.4.1", date = "2026-12-01", title = "Roomier window",

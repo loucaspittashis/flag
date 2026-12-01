@@ -1471,6 +1471,14 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         ns.db.notAuctionable = {}
         ns.Print("Items the AH refused can be suggested for posting again.")
         ns.Scan()
+    elseif cmd == "restock" then
+        if arg == "reset" then
+            ns.db.restockOff, ns.db.restockTarget = {}, {}
+            ns.Print("Restock: every item is suggested again, with the normal amounts.")
+        else
+            ns.SetOption("restockReminder", not (ns.db.restockReminder ~= false))
+            ns.Print("Restock reminder " .. (ns.db.restockReminder and "on" or "off") .. ".")
+        end
     elseif cmd == "bags" then
         if not ns.Bags then return end
         if arg == "on" then ns.Bags.SetEnabled(true)

@@ -32,6 +32,7 @@ ns.Config = {
         autoOpenAtVendor = true,
         showBadges       = true,  -- colored markers on bag / bank slots
         bagColumns       = 12,    -- FLAG Bags: slots per row
+        restockReminder  = true,  -- at a vendor: offer to buy the class reagents / ammo you're low on
         showTooltip      = true,  -- extra lines on item tooltips
         smartPricing     = true,  -- adjust price by sales speed (see below)
         suggestDisenchant = true, -- mark gear whose materials are worth more than AH/vendor
@@ -122,6 +123,29 @@ ns.Config = {
         MAGE    = { [17020] = "Arcane Brilliance", [17031] = "Teleport", [17032] = "Portal", [17056] = "Slow Fall" },
         ROGUE   = { [5140] = "Vanish", [5530] = "Blind" },
         WARLOCK = { [6265] = "Soul Shard spells", [5565] = "Inferno", [16583] = "Ritual of Doom" },
+    },
+
+    -- Restock reminder: how many of each class reagent to keep (players change it with -/+).
+    -- Ammo: 1000 shots of the type you have equipped.
+    restockDefaults = {
+        [17030] = 5,  -- Ankh
+        [17058] = 10, -- Fish Oil
+        [17057] = 10, -- Shiny Fish Scales
+        [17033] = 5,  -- Symbol of Divinity
+        [21177] = 40, -- Symbol of Kings
+        [17028] = 20, -- Holy Candle
+        [17029] = 20, -- Sacred Candle
+        [17056] = 10, -- Light Feather
+        [17020] = 20, -- Arcane Powder
+        [17031] = 10, -- Rune of Teleportation
+        [17032] = 5,  -- Rune of Portals
+        [5140]  = 20, -- Flash Powder
+        [5530]  = 10, -- Blinding Powder
+        [5565]  = 5,  -- Infernal Stone
+        [16583] = 5,  -- Demonic Figurine
+        [17021] = 20, -- Wild Berries
+        [17026] = 20, -- Wild Thornroot
+        [17034] = 5, [17035] = 5, [17036] = 5, [17037] = 5, [17038] = 5,   -- Rebirth seeds
     },
 
     -- Profession tools: never vendored, disenchanted or listed (soulbound or not).
