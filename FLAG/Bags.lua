@@ -34,16 +34,20 @@ local HEAD_H, SECTION_H, FOOT_H = 64, 26, 40
 
 -- Section order and look. key = FLAG bucket, or a marker / group of our own.
 local SECTIONS = {
-    { key = "UPGRADE",    label = "Upgrades",        hint = "Better for your spec - never sold" },
-    { key = "QUEST",      label = "Quest items",     hint = "Your active quests still need these" },
-    { key = "POST_AH",    label = "Post on AH",      hint = "Worth more on the auction house" },
-    { key = "HOLD_TREND", label = "Trending",        hint = "Prices moving - see the tooltip" },
-    { key = "BANK_ALERT", label = "Sell soon",       hint = "Worth selling from the bank" },
-    { key = "DISENCHANT", label = "Disenchant",      hint = "Materials are worth more" },
-    { key = "VENDOR",     label = "Vendor",          hint = "Sell to any merchant" },
-    { key = "KEEP",       label = "Kept",            hint = "You chose to keep these" },
-    { key = "OTHER",      label = "Everything else", hint = "Bound, tools, reagents and items with no sale advice" },
-    { key = "EMPTY",      label = "Empty slots",     hint = "Drop items here" },
+    { key = "UPGRADE",    short = "Upgrades", label = "Upgrades",        hint = "Better for your spec - never sold" },
+    { key = "QUEST",      short = "Quest", label = "Quest items",     hint = "Your active quests still need these" },
+    { key = "POST_AH",    short = "Post on AH", label = "Post on AH",      hint = "Worth more on the auction house" },
+    { key = "HOLD_TREND", short = "Trending", label = "Trending",        hint = "Prices moving - see the tooltip" },
+    { key = "BANK_ALERT", short = "Sell soon", label = "Sell soon",       hint = "Worth selling from the bank" },
+    { key = "DISENCHANT", short = "Disenchant", label = "Disenchant",      hint = "Materials are worth more" },
+    { key = "VENDOR",     short = "Vendor", label = "Vendor",          hint = "Sell to any merchant" },
+    { key = "KEEP",       short = "Kept", label = "Kept",            hint = "You chose to keep these" },
+    { key = "GEAR",       short = "Gear", label = "Gear", hint = "Weapons and armour with no sale advice (bound, or worn sets)" },
+    { key = "CONSUMABLE", short = "Consumables", label = "Consumables", hint = "Food, drink, potions, scrolls, bandages" },
+    { key = "TRADE",      short = "Trade goods", label = "Trade goods", hint = "Crafting materials" },
+    { key = "TOOLS",      short = "Tools & reagents", label = "Tools & reagents", hint = "Profession tools and your class reagents - always kept" },
+    { key = "OTHER",      short = "Misc", label = "Misc", hint = "Everything else with no sale advice" },
+    { key = "EMPTY",      short = "Free", label = "Empty slots",     hint = "Drop items here" },
 }
 local OTHER_COLOR = { 0.62, 0.66, 0.74 }
 local EMPTY_COLOR = { 0.40, 0.43, 0.50 }
@@ -131,7 +135,7 @@ local function IconButton(parent, icon, tip, onClick)
     return b
 end
 
-local function Columns() return min(16, max(6, (ns.db and ns.db.bagColumns) or 10)) end
+local function Columns() return min(16, max(6, (ns.db and ns.db.bagColumns) or 12)) end
 
 local function BuildFrame()
     if frame then return end
@@ -224,7 +228,7 @@ local function BuildFrame()
 
     -- the item area
     content = CreateFrame("Frame", nil, frame)
-    content:SetPoint("TOPLEFT", PAD, -HEAD_H - 4)
+    content:SetPoint("TOPLEFT", PAD, -HEAD_H - 6)
 
     -- footer: free space bar + money
     local foot = CreateFrame("Frame", nil, frame)
@@ -286,16 +290,35 @@ local function GetButton(bag, slot)
 end
 
 local SetQuality = _G.SetItemButtonQuality
-local function UpdateButton(b, bag, slot)
+
+-- Parts of the game's slot art FLAG doesn't use (new-item glow, shop glow,
+-- search and context overlays...): switched off, so no stray blue glows.
+local GAME_OVERLAYS = { "NewItemTexture", "BattlepayItemTexture", "ExtendedSlot", "ItemContextOverlay",
+    "SearchOverlay", "IconOverlay2", "JunkIcon", "IconQuestTexture", "ExtendedOverlay", "ExtendedOverlay2",
+    "BagIndicator", "UpgradeIcon", "flash", "ItemSlotBackground" }
+local GAME_ANIMS = { "newitemglowAnim", "flashAnim" }
+local function QuietGameArt(b)
+    for _, k in ipairs(GAME_OVERLAYS) do
+        local t = rawget(b, k)
+        if type(t) == "table" and t.Hide then t:Hide() end
+    end
+    for _, k in ipairs(GAME_ANIMS) do
+        local a = rawget(b, k)
+        if type(a) == "table" and a.Stop then a:Stop() end
+    end
+end
+
+local function UpdateButton(b, bag, slot, freeCount)
     local info = ns.GetSlotInfo(bag, slot)
     b.info = info and { itemID = info.itemID } or nil    -- tells FLAG's badges which item this is
     b.hasItem = info ~= nil
     SetItemButtonTexture(b, info and info.iconFileID or EMPTY_ICON)
-    SetItemButtonCount(b, info and info.stackCount or 0)
+    SetItemButtonCount(b, info and info.stackCount or freeCount or 0)
     if SetQuality then pcall(SetQuality, b, info and info.quality, info and info.hyperlink) end
     if SetItemButtonDesaturated then SetItemButtonDesaturated(b, info and info.isLocked) end
     local icon = rawget(b, "icon") or _G[b:GetName() .. "IconTexture"]
-    if type(icon) == "table" and icon.SetVertexColor then icon:SetVertexColor(1, 1, 1, info and 1 or 0.45) end
+    if type(icon) == "table" and icon.SetVertexColor then icon:SetVertexColor(1, 1, 1, info and 1 or 0.5) end
+    QuietGameArt(b)
     local cd = rawget(b, "Cooldown") or _G[b:GetName() .. "Cooldown"]
     if type(cd) ~= "table" then cd = nil end
     if cd and info and C_Container and C_Container.GetContainerItemCooldown and CooldownFrame_Set then
@@ -316,56 +339,80 @@ local function Worth(e)
     return best
 end
 
+-- item class: 0 consumable, 2 weapon, 4 armour, 5 reagent, 7 trade goods
+local function GetItemClass(itemID)
+    local f = (C_Item and C_Item.GetItemInfoInstant) or _G.GetItemInfoInstant
+    if not f or not itemID then return nil end
+    local ok, _, _, _, _, _, classID = pcall(f, itemID)
+    return ok and classID or nil
+end
+
 local function SectionOf(e, info)
     if not info then return "EMPTY" end
-    if not e then return "OTHER" end
-    if e.bucket and C.buckets[e.bucket] then return e.bucket end
-    if e.questNeed then return "QUEST" end
-    if e.kept then return "KEEP" end
+    if e and e.bucket and C.buckets[e.bucket] then return e.bucket end
+    if e and e.questNeed then return "QUEST" end
+    if e and e.kept then return "KEEP" end
+    if e and (e.tool or e.reagent) then return "TOOLS" end
+    local classID = GetItemClass(info.itemID)
+    if classID == 2 or classID == 4 then return "GEAR" end
+    if classID == 0 then return "CONSUMABLE" end
+    if classID == 7 or classID == 5 then return "TRADE" end
     return "OTHER"
 end
 
+-- Short money for section headers: 12g / 15s / 34c
+local function ShortMoney(c)
+    if c >= 10000 then return floor(c / 10000) .. "|cffffd100g|r" end
+    if c >= 100 then return floor(c / 100) .. "|cffc7c7cfs|r" end
+    return floor(c) .. "|cffeda55fc|r"
+end
+
+local HDR_H, BLOCK_GAP, ROW_GAP, MIN_COLS = 20, 14, 8, 3
+
+-- A section's small header: icon, name, count, value - underlined in its colour
 local function SectionFrame(i)
     local s = sectionFrames[i]
     if s then return s end
     local def = SECTIONS[i]
     local color, icon = SectionStyle(def.key)
     s = CreateFrame("Button", nil, content)
-    s:SetHeight(SECTION_H - 4)
-    s.bar = s:CreateTexture(nil, "ARTWORK")
-    s.bar:SetColorTexture(color[1], color[2], color[3], 1)
-    s.bar:SetPoint("TOPLEFT", 0, -3); s.bar:SetPoint("BOTTOMLEFT", 0, 3); s.bar:SetWidth(3)
-    s.bg = s:CreateTexture(nil, "BACKGROUND")
-    s.bg:SetAllPoints()
-    s.bg:SetColorTexture(color[1], color[2], color[3], 0.08)
-    s.arrow = Text(s, FS.small, T.muted)
-    s.arrow:SetPoint("LEFT", 9, 0)
+    s:SetHeight(HDR_H)
+    s.line = s:CreateTexture(nil, "ARTWORK")
+    s.line:SetColorTexture(color[1], color[2], color[3], 0.55)
+    s.line:SetPoint("BOTTOMLEFT", 0, 3); s.line:SetPoint("BOTTOMRIGHT", 0, 3); s.line:SetHeight(1)
+    s.hl = s:CreateTexture(nil, "BACKGROUND")
+    s.hl:SetAllPoints()
+    s.hl:SetColorTexture(color[1], color[2], color[3], 0.12)
+    s.hl:Hide()
+    local x = 0
     if icon then
         s.icon = s:CreateTexture(nil, "OVERLAY")
-        s.icon:SetSize(13, 13)
-        s.icon:SetPoint("LEFT", 22, 0)
+        s.icon:SetSize(11, 11)
+        s.icon:SetPoint("LEFT", 0, 2)
         s.icon:SetTexture(icon)
+        x = 14
     end
-    s.label = Text(s, FS.normal, { color[1], color[2], color[3], 1 })
-    s.label:SetPoint("LEFT", icon and 40 or 22, 0)
+    s.label = Text(s, FS.small + 1, { color[1], color[2], color[3], 1 })
+    s.label:SetPoint("LEFT", x, 2)
     s.count = Text(s, FS.small, T.muted)
-    s.count:SetPoint("LEFT", s.label, "RIGHT", 6, 0)
+    s.count:SetPoint("LEFT", s.label, "RIGHT", 4, 0)
     s.value = Text(s, FS.small, T.text, "RIGHT")
-    s.value:SetPoint("RIGHT", -6, 0)
+    s.value:SetPoint("RIGHT", 0, 2)
     s:SetScript("OnClick", function()
         ns.db.bagsFolded = ns.db.bagsFolded or {}
         ns.db.bagsFolded[def.key] = not ns.db.bagsFolded[def.key] or nil
         Bags.Refresh()
     end)
     s:SetScript("OnEnter", function(self)
-        self.bg:SetColorTexture(color[1], color[2], color[3], 0.16)
+        self.hl:Show()
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine(def.label, color[1], color[2], color[3])
         GameTooltip:AddLine(def.hint, 1, 1, 1, true)
-        GameTooltip:AddLine("Click to fold / unfold", 0.6, 0.6, 0.6)
+        if self.full then GameTooltip:AddLine("Worth " .. self.full, 1, 0.82, 0.25) end
+        GameTooltip:AddLine((ns.db.bagsFolded or {})[def.key] and "Click to show" or "Click to fold", 0.6, 0.6, 0.6)
         GameTooltip:Show()
     end)
-    s:SetScript("OnLeave", function(self) self.bg:SetColorTexture(color[1], color[2], color[3], 0.08); GameTooltip:Hide() end)
+    s:SetScript("OnLeave", function(self) self.hl:Hide(); GameTooltip:Hide() end)
     sectionFrames[i] = s
     return s
 end
@@ -383,6 +430,9 @@ end
 
 -- ---------------------------------------------------------------------
 --  Layout + refresh
+--  Sections are blocks packed side by side, left to right, like words in a
+--  line: small sections share a row, big ones take the full width. All empty
+--  slots fold into one "Free" slot (drop an item on it to put it in a free slot).
 -- ---------------------------------------------------------------------
 local refreshQueued = false
 function Bags.Refresh()
@@ -403,60 +453,78 @@ function Bags.Refresh()
             local w = (key ~= "EMPTY") and Worth(e) or nil
             if info then
                 used = used + 1
-                if w then total = total + w elseif key ~= "OTHER" then unknown = unknown + 1 end
+                if w then total = total + w elseif C.buckets[key] then unknown = unknown + 1 end
             end
             groups[key] = groups[key] or {}
             local list = groups[key]
             list[#list + 1] = { bag = bag, slot = slot, worth = w, name = e and e.name, info = info }
         end
     end
+    local free = slots - used
 
     -- hide every button first; shown ones are placed below
     for _, perBag in pairs(buttons) do for _, b in pairs(perBag) do b:Hide() end end
 
-    local y = 0
     local folded = ns.db.bagsFolded or {}
+    local x, y, rowH = 0, 0, 0
     for i, def in ipairs(SECTIONS) do
         local list = groups[def.key]
         local s = SectionFrame(i)
         if list and #list > 0 then
             if def.key ~= "EMPTY" then SortItems(list) end
+            local isFolded = folded[def.key]
+            local shownItems = (def.key == "EMPTY") and 1 or #list     -- empty slots: one "Free" slot
+            local bc = max(MIN_COLS, min(cols, shownItems))
+            local bw = bc * SLOT + (bc - 1) * GAP
+            local rows = isFolded and 0 or math.ceil(shownItems / bc)
+            local bh = HDR_H + rows * (SLOT + GAP)
+
+            -- next row if this block doesn't fit after the previous one
+            if x > 0 and x + bw > width then
+                y = y + rowH + ROW_GAP
+                x, rowH = 0, 0
+            end
+
             local sum, missing = 0, 0
             for _, it in ipairs(list) do if it.worth then sum = sum + it.worth elseif it.info then missing = missing + 1 end end
             s:ClearAllPoints()
-            s:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
-            s:SetWidth(width)
-            s.label:SetText(def.label)
-            s.count:SetText(#list)
-            s.arrow:SetText(folded[def.key] and "+" or "-")
-            if def.key == "EMPTY" or def.key == "OTHER" and sum == 0 then s.value:SetText("")
-            else s.value:SetText(ns.Money(sum, true) .. (missing > 0 and " +?" or "")) end
+            s:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
+            s:SetWidth(bw)
+            s.label:SetText(def.short or def.label)
+            s.count:SetText(def.key == "EMPTY" and free or #list)
+            if def.key == "EMPTY" or sum == 0 then s.value:SetText(""); s.full = nil
+            else
+                s.value:SetText(ShortMoney(sum) .. (missing > 0 and "+" or ""))
+                s.full = ns.Money(sum) .. (missing > 0 and " (+ items with no price yet)" or "")
+            end
+            s:SetAlpha(isFolded and 0.75 or 1)
             s:Show()
-            y = y + SECTION_H
-            if not folded[def.key] then
-                for n, it in ipairs(list) do
+
+            if not isFolded then
+                for n = 1, shownItems do
+                    local it = list[n]
                     local b = GetButton(it.bag, it.slot)
-                    local col, row = (n - 1) % cols, floor((n - 1) / cols)
+                    local col, row = (n - 1) % bc, floor((n - 1) / bc)
                     b:ClearAllPoints()
-                    b:SetPoint("TOPLEFT", content, "TOPLEFT", col * (SLOT + GAP), -(y + row * (SLOT + GAP)))
-                    UpdateButton(b, it.bag, it.slot)
+                    b:SetPoint("TOPLEFT", content, "TOPLEFT", x + col * (SLOT + GAP), -(y + HDR_H + row * (SLOT + GAP)))
+                    UpdateButton(b, it.bag, it.slot, def.key == "EMPTY" and free or nil)
                     b:Show()
                 end
-                y = y + math.ceil(#list / cols) * (SLOT + GAP) + 4
-            else
-                y = y + 2
             end
+
+            x = x + bw + BLOCK_GAP
+            rowH = max(rowH, bh)
         else
             s:Hide()
         end
     end
+    y = y + rowH
 
     content:SetSize(width, max(1, y))
-    frame:SetSize(width + PAD * 2, HEAD_H + 4 + y + FOOT_H)
+    frame:SetSize(width + PAD * 2, HEAD_H + 6 + y + FOOT_H)
 
     -- header + footer numbers
-    frame.worth:SetText(total > 0 and ("worth " .. ns.Money(total, true) .. (unknown > 0 and " +?" or "")) or "")
-    local free = slots - used
+    frame.worth:SetText(total > 0 and ("worth " .. ns.Money(total, true) .. (unknown > 0 and " +" or "")) or "")
     local pct = slots > 0 and used / slots or 0
     frame.bar:SetWidth(max(1, 120 * pct))
     local barColor = pct > 0.9 and T.negative or (pct > 0.75 and T.accent or T.positive)
@@ -592,6 +660,7 @@ end)
 ns.On("READY", function()
     -- once released: remember the automatic choice, so the Settings toggle shows it
     if ns.db.flagBags == nil and ns.Feature("flagBags") then ns.db.flagBags = OtherBagAddon() == nil end
+    if ns.db.bagColumns == 10 then ns.db.bagColumns = 12 end   -- the first test build's default
     Bags.Apply()
 end)
 ns.On("SCAN_DONE", Bags.RequestRefresh)
