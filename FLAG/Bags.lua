@@ -1,10 +1,12 @@
 -- =====================================================================
 --  FLAG - Bags.lua
---  FLAG Bags: one bag window, sorted by what to do with each item.
+--  FLAG Bags and FLAG Bank: your bags and your bank in one window each,
+--  sorted by what to do with each item.
 --
---  Sections follow FLAG's advice (Upgrades, Quest, Post on AH, Trending,
---  Disenchant, Vendor, Kept, Everything else, Empty slots), each with its
---  colour, item count and gold value. Click a section title to fold it.
+--  Groups: Upgrades, Quest, your class's supplies (Soul Shards, Ammo,
+--  Poisons, reagents), Sell (AH, disenchant, vendor - with their gold value)
+--  and Everything else. All empty slots fold into one free slot. Click a
+--  group's name to fold it. At the banker, FLAG Bank opens next to your bags.
 --
 --  Optional: Settings > Display > "FLAG Bags", or /flag bags. When off, the
 --  game's own bags are back at once. If another bag addon (Baganator,
@@ -100,209 +102,8 @@ function Bags.WantOn()
 end
 
 -- ---------------------------------------------------------------------
---  The window
+--  Slots: what each one shows, and which group it joins
 -- ---------------------------------------------------------------------
-local frame, content, sectionFrames, holders, buttons = nil, nil, {}, {}, {}
-local searchText = ""
-local active = false
-
-local function Skin(f, bg, border)
-    f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
-    f:SetBackdropColor(unpack(bg))
-    f:SetBackdropBorderColor(unpack(border))
-end
-
-local function Text(parent, size, color, justify)
-    local fs = parent:CreateFontString(nil, "OVERLAY")
-    fs:SetFont(C.font, size, "")
-    fs:SetTextColor(unpack(color))
-    fs:SetJustifyH(justify or "LEFT")
-    fs:SetWordWrap(false)
-    return fs
-end
-
--- small square icon button for the header (sort, keep, settings, close)
-local function IconButton(parent, icon, tip, onClick)
-    local b = CreateFrame("Button", nil, parent, BT)
-    b:SetSize(26, 26)
-    Skin(b, T.panel, T.border)
-    b.icon = b:CreateTexture(nil, "ARTWORK")
-    b.icon:SetPoint("TOPLEFT", 4, -4); b.icon:SetPoint("BOTTOMRIGHT", -4, 4)
-    b.icon:SetTexture(icon)
-    b:SetScript("OnEnter", function(self)
-        self:SetBackdropBorderColor(unpack(T.accent))
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:AddLine(tip[1])
-        if tip[2] then GameTooltip:AddLine(tip[2], 1, 1, 1, true) end
-        GameTooltip:Show()
-    end)
-    b:SetScript("OnLeave", function(self)
-        self:SetBackdropBorderColor(unpack(self.on and T.accent or T.border)); GameTooltip:Hide()
-    end)
-    b:SetScript("OnClick", onClick)
-    function b:SetOn(on)
-        self.on = on
-        Skin(self, on and { T.accent[1] * 0.4, T.accent[2] * 0.4, T.accent[3] * 0.4, 1 } or T.panel, on and T.accent or T.border)
-    end
-    return b
-end
-
-local function Columns() return min(16, max(6, (ns.db and ns.db.bagColumns) or 12)) end
-
-local function BuildFrame()
-    if frame then return end
-    frame = CreateFrame("Frame", "FLAGBagsFrame", UIParent, BT)
-    Skin(frame, T.background, T.border)
-    frame:SetFrameStrata("HIGH")
-    frame:SetClampedToScreen(true)
-    frame:SetMovable(true)
-    frame:EnableMouse(true)
-    frame:Hide()
-    tinsert(UISpecialFrames, "FLAGBagsFrame")   -- Esc closes it
-
-    local pos = ns.db and ns.db.bagsPosition
-    if pos then frame:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
-    else frame:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -80, 110) end
-
-    -- gold line along the top
-    local line = frame:CreateTexture(nil, "ARTWORK")
-    line:SetColorTexture(unpack(T.accent))
-    line:SetPoint("TOPLEFT", 1, -1); line:SetPoint("TOPRIGHT", -1, -1); line:SetHeight(2)
-
-    -- header: drag to move
-    local head = CreateFrame("Frame", nil, frame)
-    head:SetPoint("TOPLEFT"); head:SetPoint("TOPRIGHT"); head:SetHeight(HEAD_H)
-    head:EnableMouse(true)
-    head:RegisterForDrag("LeftButton")
-    head:SetScript("OnDragStart", function() frame:StartMoving() end)
-    head:SetScript("OnDragStop", function()
-        frame:StopMovingOrSizing()
-        local p, _, rp, x, y = frame:GetPoint()
-        ns.db.bagsPosition = { p, rp, x, y }
-    end)
-
-    local logo = head:CreateTexture(nil, "ARTWORK")
-    logo:SetSize(22, 22)
-    logo:SetPoint("TOPLEFT", PAD, -10)
-    logo:SetTexture("Interface\\Icons\\INV_Misc_Coin_02")
-    logo:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    local title = Text(head, FS.title, T.accent)
-    title:SetPoint("LEFT", logo, "RIGHT", 8, 0)
-    title:SetText("FLAG Bags")
-    frame.worth = Text(head, FS.small, T.muted)
-    frame.worth:SetPoint("LEFT", title, "RIGHT", 10, -1)
-
-    -- header buttons (right to left)
-    local close = IconButton(head, "Interface\\Buttons\\UI-StopButton", { "Close" }, function() frame:Hide() end)
-    close:SetPoint("TOPRIGHT", -PAD + 4, -8)
-    local cog = IconButton(head, "Interface\\Icons\\Trade_Engineering", { "FLAG Bags settings",
-        "Columns, and turn FLAG Bags off to get the game's own bags back." }, function()
-        if ns.UI and ns.UI.Show then ns.UI.Show(9) end
-    end)
-    cog:SetPoint("RIGHT", close, "LEFT", -4, 0)
-    frame.keep = IconButton(head, "Interface\\TargetingFrame\\UI-RaidTargetingIcon_4", { "Keep / unkeep items",
-        "Click, then click items to keep them - they're never posted, sold or disenchanted. Click a kept item again to unkeep it." },
-        function() if ns.Overlays and ns.Overlays.SetKeepMode then ns.Overlays.SetKeepMode(not ns.Overlays.IsKeepMode()) end end)
-    frame.keep:SetPoint("RIGHT", cog, "LEFT", -4, 0)
-    local sort = IconButton(head, "Interface\\Icons\\INV_Pet_Broom", { "Tidy up bags",
-        "Lets the game stack and tidy your bags. FLAG's sections stay sorted either way." }, function()
-        if C_Container and C_Container.SortBags then C_Container.SortBags() elseif SortBags then SortBags() end
-    end)
-    sort:SetPoint("RIGHT", frame.keep, "LEFT", -4, 0)
-
-    -- search
-    local search = CreateFrame("EditBox", nil, head, BT)
-    Skin(search, T.panel, T.border)
-    search:SetHeight(22)
-    search:SetPoint("TOPLEFT", PAD, -36)
-    search:SetPoint("TOPRIGHT", -PAD, -36)
-    search:SetAutoFocus(false)
-    search:SetFont(C.font, FS.normal, "")
-    search:SetTextColor(unpack(T.text))
-    search:SetTextInsets(24, 8, 0, 0)
-    local glass = search:CreateTexture(nil, "OVERLAY")
-    glass:SetSize(12, 12); glass:SetPoint("LEFT", 7, 0)
-    glass:SetTexture("Interface\\Common\\UI-Searchbox-Icon")
-    glass:SetVertexColor(unpack(T.muted))
-    local ph = Text(search, FS.normal, T.muted)
-    ph:SetPoint("LEFT", 24, 0)
-    ph:SetText("Search items or sections...")
-    search:SetScript("OnTextChanged", function(self)
-        searchText = (self:GetText() or ""):lower()
-        ph:SetShown(searchText == "")
-        Bags.ApplySearch()
-    end)
-    search:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus() end)
-    search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
-    search:SetScript("OnEditFocusGained", function(self) self:SetBackdropBorderColor(unpack(T.accent)) end)
-    search:SetScript("OnEditFocusLost", function(self) self:SetBackdropBorderColor(unpack(T.border)) end)
-    frame.search = search
-
-    -- the item area
-    content = CreateFrame("Frame", nil, frame)
-    content:SetPoint("TOPLEFT", PAD, -HEAD_H - 6)
-
-    -- footer: free space bar + money
-    local foot = CreateFrame("Frame", nil, frame)
-    foot:SetPoint("BOTTOMLEFT"); foot:SetPoint("BOTTOMRIGHT"); foot:SetHeight(FOOT_H)
-    local sep = foot:CreateTexture(nil, "ARTWORK")
-    sep:SetColorTexture(unpack(T.border))
-    sep:SetPoint("TOPLEFT", PAD, 0); sep:SetPoint("TOPRIGHT", -PAD, 0); sep:SetHeight(1)
-    local barBg = foot:CreateTexture(nil, "ARTWORK")
-    barBg:SetColorTexture(unpack(T.panel))
-    barBg:SetSize(120, 6)
-    barBg:SetPoint("LEFT", PAD, -2)
-    frame.bar = foot:CreateTexture(nil, "OVERLAY")
-    frame.bar:SetPoint("LEFT", barBg, "LEFT")
-    frame.bar:SetHeight(6)
-    frame.barBg = barBg
-    frame.free = Text(foot, FS.small, T.muted)
-    frame.free:SetPoint("LEFT", barBg, "RIGHT", 8, 0)
-    frame.money = Text(foot, FS.normal, T.text, "RIGHT")
-    frame.money:SetPoint("RIGHT", -PAD, -2)
-
-    frame:SetScript("OnShow", function()
-        if PlaySound and SOUNDKIT and SOUNDKIT.IG_BACKPACK_OPEN then PlaySound(SOUNDKIT.IG_BACKPACK_OPEN) end
-        Bags.Refresh()
-    end)
-    frame:SetScript("OnHide", function()
-        -- the game's own (hidden) bag windows close too, so Esc and the bag buttons stay in step
-        if CloseAllBags then C_Timer.After(0, function() pcall(CloseAllBags) end) end
-        if PlaySound and SOUNDKIT and SOUNDKIT.IG_BACKPACK_CLOSE then PlaySound(SOUNDKIT.IG_BACKPACK_CLOSE) end
-        if ns.Overlays and ns.Overlays.SetKeepMode then ns.Overlays.SetKeepMode(false) end
-        frame.search:ClearFocus()
-    end)
-end
-
--- ---------------------------------------------------------------------
---  Item buttons: the game's own bag button, one per bag slot
--- ---------------------------------------------------------------------
-local function Holder(bag)
-    if holders[bag] then return holders[bag] end
-    local h = CreateFrame("Frame", nil, content)
-    h:SetID(bag)              -- the game's bag button reads its bag from its parent
-    h:SetAllPoints(content)
-    holders[bag] = h
-    return h
-end
-
-local function GetButton(bag, slot)
-    buttons[bag] = buttons[bag] or {}
-    local b = buttons[bag][slot]
-    if b then return b end
-    local name = format("FLAGBagsItem%d_%d", bag + 10, slot)
-    local ok, made = pcall(CreateFrame, "ItemButton", name, Holder(bag), "ContainerFrameItemButtonTemplate")
-    if not ok or not made then made = CreateFrame("Button", name, Holder(bag), "ContainerFrameItemButtonTemplate") end
-    b = made
-    b:SetID(slot)
-    if b.SetBagID then pcall(b.SetBagID, b, bag) end
-    b.bagID = bag
-    b:SetSize(SLOT, SLOT)
-    b.fgrFlagBags = true
-    buttons[bag][slot] = b
-    return b
-end
-
 local SetQuality = _G.SetItemButtonQuality
 
 -- Parts of the game's slot art FLAG doesn't use (new-item glow, shop glow,
@@ -407,44 +208,6 @@ end
 
 local HDR_H, BLOCK_GAP, ROW_GAP, MIN_COLS = 20, 14, 8, 3
 
--- A section's small header: icon, name, count, value - underlined in its colour
-local function SectionFrame(i)
-    local s = sectionFrames[i]
-    if s then return s end
-    local def = SECTIONS[i]
-    local color = SectionStyle(def.key)
-    s = CreateFrame("Button", nil, content)
-    s:SetHeight(HDR_H)
-    s.label = Text(s, FS.small + 1, { color[1], color[2], color[3], 1 })
-    s.label:SetPoint("LEFT", 0, 1)
-    s.count = Text(s, FS.small, T.muted)
-    s.count:SetPoint("LEFT", s.label, "RIGHT", 5, 0)
-    s.value = Text(s, FS.small, T.text, "RIGHT")
-    s.value:SetPoint("RIGHT", 0, 1)
-    s.line = s:CreateTexture(nil, "ARTWORK")
-    s.line:SetColorTexture(color[1], color[2], color[3], 0.35)
-    s.line:SetHeight(1)
-    s.line:SetPoint("LEFT", s.count, "RIGHT", 8, 0)
-    s.line:SetPoint("RIGHT", s.value, "LEFT", -8, 0)
-    s:SetScript("OnClick", function()
-        ns.db.bagsFolded = ns.db.bagsFolded or {}
-        ns.db.bagsFolded[def.key] = not ns.db.bagsFolded[def.key] or nil
-        Bags.Refresh()
-    end)
-    s:SetScript("OnEnter", function(self)
-        self.line:SetColorTexture(color[1], color[2], color[3], 0.8)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:AddLine(def.label, color[1], color[2], color[3])
-        GameTooltip:AddLine((def.key == "CLASS" and CLASS_GROUP[MY_CLASS] and CLASS_GROUP[MY_CLASS].hint) or def.hint, 1, 1, 1, true)
-        if self.full then GameTooltip:AddLine("Worth " .. self.full, 1, 0.82, 0.25) end
-        GameTooltip:AddLine((ns.db.bagsFolded or {})[def.key] and "Click to show" or "Click to fold", 0.6, 0.6, 0.6)
-        GameTooltip:Show()
-    end)
-    s:SetScript("OnLeave", function(self) self.line:SetColorTexture(color[1], color[2], color[3], 0.35); GameTooltip:Hide() end)
-    sectionFrames[i] = s
-    return s
-end
-
 -- Items of one section, best first
 local function SortItems(list)
     table.sort(list, function(a, b)
@@ -459,21 +222,264 @@ local function SortItems(list)
 end
 
 -- ---------------------------------------------------------------------
---  Layout + refresh
---  Sections are blocks packed side by side, left to right, like words in a
---  line: small sections share a row, big ones take the full width. All empty
---  slots fold into one "Free" slot (drop an item on it to put it in a free slot).
+--  Shared look
 -- ---------------------------------------------------------------------
-local refreshQueued = false
-function Bags.Refresh()
+local active = false
+
+local function Skin(f, bg, border)
+    f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+    f:SetBackdropColor(unpack(bg))
+    f:SetBackdropBorderColor(unpack(border))
+end
+
+local function Text(parent, size, color, justify)
+    local fs = parent:CreateFontString(nil, "OVERLAY")
+    fs:SetFont(C.font, size, "")
+    fs:SetTextColor(unpack(color))
+    fs:SetJustifyH(justify or "LEFT")
+    fs:SetWordWrap(false)
+    return fs
+end
+
+-- small square icon button for the header (sort, keep, settings, close)
+local function IconButton(parent, icon, tip, onClick)
+    local b = CreateFrame("Button", nil, parent, BT)
+    b:SetSize(26, 26)
+    Skin(b, T.panel, T.border)
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetPoint("TOPLEFT", 4, -4); b.icon:SetPoint("BOTTOMRIGHT", -4, 4)
+    b.icon:SetTexture(icon)
+    b:SetScript("OnEnter", function(self)
+        self:SetBackdropBorderColor(unpack(T.accent))
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(tip[1])
+        if tip[2] then GameTooltip:AddLine(tip[2], 1, 1, 1, true) end
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function(self)
+        self:SetBackdropBorderColor(unpack(self.on and T.accent or T.border)); GameTooltip:Hide()
+    end)
+    b:SetScript("OnClick", onClick)
+    function b:SetOn(on)
+        self.on = on
+        Skin(self, on and { T.accent[1] * 0.4, T.accent[2] * 0.4, T.accent[3] * 0.4, 1 } or T.panel, on and T.accent or T.border)
+    end
+    return b
+end
+
+local function Columns() return min(16, max(6, (ns.db and ns.db.bagColumns) or 12)) end
+
+-- ---------------------------------------------------------------------
+--  A view: one FLAG window over a list of bags (your bags, or your bank).
+--  Both use the same groups, layout, search, keep mode and free slot.
+-- ---------------------------------------------------------------------
+local View = {}
+View.__index = View
+local views = {}
+
+local function NewView(cfg)
+    local v = setmetatable({ cfg = cfg, sectionFrames = {}, holders = {}, buttons = {}, searchText = "" }, View)
+    views[#views + 1] = v
+    return v
+end
+
+function View:Build()
+    if self.frame then return end
+    local v, cfg = self, self.cfg
+    local frame = CreateFrame("Frame", cfg.frameName, UIParent, BT)
+    self.frame = frame
+    Skin(frame, T.background, T.border)
+    frame:SetFrameStrata("HIGH")
+    frame:SetClampedToScreen(true)
+    frame:SetMovable(true)
+    frame:EnableMouse(true)
+    frame:Hide()
+    tinsert(UISpecialFrames, cfg.frameName)   -- Esc closes it
+
+    local pos = ns.db and ns.db[cfg.posKey]
+    if pos then frame:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
+    else cfg.defaultPoint(frame) end
+
+    -- gold line along the top
+    local line = frame:CreateTexture(nil, "ARTWORK")
+    line:SetColorTexture(unpack(T.accent))
+    line:SetPoint("TOPLEFT", 1, -1); line:SetPoint("TOPRIGHT", -1, -1); line:SetHeight(2)
+
+    -- header: drag to move
+    local head = CreateFrame("Frame", nil, frame)
+    head:SetPoint("TOPLEFT"); head:SetPoint("TOPRIGHT"); head:SetHeight(HEAD_H)
+    head:EnableMouse(true)
+    head:RegisterForDrag("LeftButton")
+    head:SetScript("OnDragStart", function() frame:StartMoving() end)
+    head:SetScript("OnDragStop", function()
+        frame:StopMovingOrSizing()
+        local p, _, rp, x, y = frame:GetPoint()
+        ns.db[cfg.posKey] = { p, rp, x, y }
+    end)
+
+    local logo = head:CreateTexture(nil, "ARTWORK")
+    logo:SetSize(22, 22)
+    logo:SetPoint("TOPLEFT", PAD, -10)
+    logo:SetTexture(cfg.icon)
+    logo:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    local title = Text(head, FS.title, T.accent)
+    title:SetPoint("LEFT", logo, "RIGHT", 8, 0)
+    title:SetText(cfg.title)
+    frame.worth = Text(head, FS.small, T.muted)
+    frame.worth:SetPoint("LEFT", title, "RIGHT", 10, -1)
+
+    -- header buttons, right to left
+    local prev
+    for _, def in ipairs(cfg.buttons(v)) do
+        local b = IconButton(head, def.icon, def.tip, def.click)
+        if prev then b:SetPoint("RIGHT", prev, "LEFT", -4, 0) else b:SetPoint("TOPRIGHT", -PAD + 4, -8) end
+        if def.key then frame[def.key] = b end
+        prev = b
+    end
+
+    -- search
+    local search = CreateFrame("EditBox", nil, head, BT)
+    Skin(search, T.panel, T.border)
+    search:SetHeight(22)
+    search:SetPoint("TOPLEFT", PAD, -36)
+    search:SetPoint("TOPRIGHT", -PAD, -36)
+    search:SetAutoFocus(false)
+    search:SetFont(C.font, FS.normal, "")
+    search:SetTextColor(unpack(T.text))
+    search:SetTextInsets(24, 8, 0, 0)
+    local glass = search:CreateTexture(nil, "OVERLAY")
+    glass:SetSize(12, 12); glass:SetPoint("LEFT", 7, 0)
+    glass:SetTexture("Interface\\Common\\UI-Searchbox-Icon")
+    glass:SetVertexColor(unpack(T.muted))
+    local ph = Text(search, FS.normal, T.muted)
+    ph:SetPoint("LEFT", 24, 0)
+    ph:SetText("Search items or sections...")
+    search:SetScript("OnTextChanged", function(self)
+        v.searchText = (self:GetText() or ""):lower()
+        ph:SetShown(v.searchText == "")
+        v:ApplySearch()
+    end)
+    search:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus() end)
+    search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    search:SetScript("OnEditFocusGained", function(self) self:SetBackdropBorderColor(unpack(T.accent)) end)
+    search:SetScript("OnEditFocusLost", function(self) self:SetBackdropBorderColor(unpack(T.border)) end)
+    frame.search = search
+
+    -- the item area
+    self.content = CreateFrame("Frame", nil, frame)
+    self.content:SetPoint("TOPLEFT", PAD, -HEAD_H - 6)
+
+    -- footer: free space bar + money
+    local foot = CreateFrame("Frame", nil, frame)
+    foot:SetPoint("BOTTOMLEFT"); foot:SetPoint("BOTTOMRIGHT"); foot:SetHeight(FOOT_H)
+    local sep = foot:CreateTexture(nil, "ARTWORK")
+    sep:SetColorTexture(unpack(T.border))
+    sep:SetPoint("TOPLEFT", PAD, 0); sep:SetPoint("TOPRIGHT", -PAD, 0); sep:SetHeight(1)
+    local barBg = foot:CreateTexture(nil, "ARTWORK")
+    barBg:SetColorTexture(unpack(T.panel))
+    barBg:SetSize(120, 6)
+    barBg:SetPoint("LEFT", PAD, -2)
+    frame.bar = foot:CreateTexture(nil, "OVERLAY")
+    frame.bar:SetPoint("LEFT", barBg, "LEFT")
+    frame.bar:SetHeight(6)
+    frame.free = Text(foot, FS.small, T.muted)
+    frame.free:SetPoint("LEFT", barBg, "RIGHT", 8, 0)
+    frame.money = Text(foot, FS.normal, T.text, "RIGHT")
+    frame.money:SetPoint("RIGHT", -PAD, -2)
+
+    frame:SetScript("OnShow", function()
+        if cfg.onShow then cfg.onShow(v) end
+        v:Refresh()
+    end)
+    frame:SetScript("OnHide", function()
+        if cfg.onHide then cfg.onHide(v) end
+        if ns.Overlays and ns.Overlays.SetKeepMode then ns.Overlays.SetKeepMode(false) end
+        frame.search:ClearFocus()
+    end)
+end
+
+-- the game's bag button reads its bag from its parent: one holder frame per bag
+function View:Holder(bag)
+    if self.holders[bag] then return self.holders[bag] end
+    local h = CreateFrame("Frame", nil, self.content)
+    h:SetID(bag)
+    h:SetAllPoints(self.content)
+    self.holders[bag] = h
+    return h
+end
+
+function View:Button(bag, slot)
+    self.buttons[bag] = self.buttons[bag] or {}
+    local b = self.buttons[bag][slot]
+    if b then return b end
+    local name = format(self.cfg.itemName, bag + 10, slot)
+    local ok, made = pcall(CreateFrame, "ItemButton", name, self:Holder(bag), "ContainerFrameItemButtonTemplate")
+    if not ok or not made then made = CreateFrame("Button", name, self:Holder(bag), "ContainerFrameItemButtonTemplate") end
+    b = made
+    b:SetID(slot)
+    if b.SetBagID then pcall(b.SetBagID, b, bag) end
+    b.bagID = bag
+    b:SetSize(SLOT, SLOT)
+    b.fgrFlagBags = true
+    self.buttons[bag][slot] = b
+    return b
+end
+
+-- A group's small header: name, count, a thin line, value
+function View:Section(i)
+    local s = self.sectionFrames[i]
+    if s then return s end
+    local v, def = self, SECTIONS[i]
+    local color = SectionStyle(def.key)
+    s = CreateFrame("Button", nil, self.content)
+    s:SetHeight(HDR_H)
+    s.label = Text(s, FS.small + 1, { color[1], color[2], color[3], 1 })
+    s.label:SetPoint("LEFT", 0, 1)
+    s.count = Text(s, FS.small, T.muted)
+    s.count:SetPoint("LEFT", s.label, "RIGHT", 5, 0)
+    s.value = Text(s, FS.small, T.text, "RIGHT")
+    s.value:SetPoint("RIGHT", 0, 1)
+    s.line = s:CreateTexture(nil, "ARTWORK")
+    s.line:SetColorTexture(color[1], color[2], color[3], 0.35)
+    s.line:SetHeight(1)
+    s.line:SetPoint("LEFT", s.count, "RIGHT", 8, 0)
+    s.line:SetPoint("RIGHT", s.value, "LEFT", -8, 0)
+    local foldKey = self.cfg.foldKey
+    s:SetScript("OnClick", function()
+        ns.db[foldKey] = ns.db[foldKey] or {}
+        ns.db[foldKey][def.key] = not ns.db[foldKey][def.key] or nil
+        v:Refresh()
+    end)
+    s:SetScript("OnEnter", function(self)
+        self.line:SetColorTexture(color[1], color[2], color[3], 0.8)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(def.label, color[1], color[2], color[3])
+        GameTooltip:AddLine((def.key == "CLASS" and CLASS_GROUP[MY_CLASS] and CLASS_GROUP[MY_CLASS].hint) or def.hint, 1, 1, 1, true)
+        if self.full then GameTooltip:AddLine("Worth " .. self.full, 1, 0.82, 0.25) end
+        GameTooltip:AddLine((ns.db[foldKey] or {})[def.key] and "Click to show" or "Click to fold", 0.6, 0.6, 0.6)
+        GameTooltip:Show()
+    end)
+    s:SetScript("OnLeave", function(self) self.line:SetColorTexture(color[1], color[2], color[3], 0.35); GameTooltip:Hide() end)
+    self.sectionFrames[i] = s
+    return s
+end
+
+-- ---------------------------------------------------------------------
+--  Layout + refresh
+--  Groups are blocks packed side by side on shelves: a block goes on the
+--  first shelf with room for it, else on a new shelf at the bottom. All
+--  empty slots fold into one free slot at the end of Everything else.
+-- ---------------------------------------------------------------------
+function View:Refresh()
+    local frame, content = self.frame, self.content
     if not (frame and frame:IsShown()) then return end
     local cols = Columns()
     local width = cols * SLOT + (cols - 1) * GAP
 
-    -- every slot, sorted into its section
+    -- every slot, sorted into its group
     local groups, total, unknown, used, slots = {}, 0, 0, 0, 0
     local firstFree, shardSlot, classCount = nil, nil, 0
-    for _, bag in ipairs(BagList()) do
+    for _, bag in ipairs(self.cfg.bags()) do
         local n = GetNumSlots(bag) or 0      -- zero-ok: no bag in that bag slot
         for slot = 1, n do
             slots = slots + 1
@@ -507,17 +513,15 @@ function Bags.Refresh()
         end
     end
     local free = slots - used
-    if firstFree then                                   -- all empty slots as one, last in Everything else
+    if firstFree then
         groups.OTHER = groups.OTHER or {}
         table.insert(groups.OTHER, firstFree)
     end
 
     -- hide every button first; shown ones are placed below
-    for _, perBag in pairs(buttons) do for _, b in pairs(perBag) do b:Hide() end end
+    for _, perBag in pairs(self.buttons) do for _, b in pairs(perBag) do b:Hide() end end
 
-    local folded = ns.db.bagsFolded or {}
-    -- shelves: rows of blocks. A block goes on the first shelf with room for it
-    -- (and not taller than that shelf), else on a new shelf at the bottom.
+    local folded = ns.db[self.cfg.foldKey] or {}
     local shelves = {}
     local function Place(bw, bh)
         for n, sh in ipairs(shelves) do
@@ -536,7 +540,7 @@ function Bags.Refresh()
     end
     for i, def in ipairs(SECTIONS) do
         local list = groups[def.key]
-        local s = SectionFrame(i)
+        local s = self:Section(i)
         if list and #list > 0 then
             SortItems(list)
             local isFolded = folded[def.key]
@@ -545,7 +549,6 @@ function Bags.Refresh()
             local bw = bc * SLOT + (bc - 1) * GAP
             local rows = isFolded and 0 or math.ceil(shownItems / bc)
             local bh = HDR_H + rows * (SLOT + GAP)
-
             local x, y = Place(bw, bh)
 
             local sum, missing = 0, 0
@@ -558,7 +561,7 @@ function Bags.Refresh()
             local items = #list - ((list[#list] and list[#list].isFree) and 1 or 0)
             if def.key == "CLASS" and (MY_CLASS == "WARLOCK" or MY_CLASS == "HUNTER") then items = classCount end
             s.count:SetText(items)
-            local low = cg and cg.low and classCount < cg.low
+            local low = cg and cg.low and classCount < cg.low and not self.cfg.isBank
             s.count:SetTextColor(unpack(low and T.negative or T.muted))
             if (sum == 0 and missing == 0) then s.value:SetText(""); s.full = nil
             elseif sum == 0 then s.value:SetText("|cff8c94a3?|r"); s.full = "not known yet (no price data)"
@@ -572,7 +575,7 @@ function Bags.Refresh()
             if not isFolded then
                 for n = 1, shownItems do
                     local it = list[n]
-                    local b = GetButton(it.bag, it.slot)
+                    local b = self:Button(it.bag, it.slot)
                     local col, row = (n - 1) % bc, floor((n - 1) / bc)
                     b:ClearAllPoints()
                     b:SetPoint("TOPLEFT", content, "TOPLEFT", x + col * (SLOT + GAP), -(y + HDR_H + row * (SLOT + GAP)))
@@ -581,7 +584,6 @@ function Bags.Refresh()
                     b:Show()
                 end
             end
-
         else
             s:Hide()
         end
@@ -592,7 +594,7 @@ function Bags.Refresh()
     content:SetSize(width, max(1, y))
     local h = HEAD_H + 6 + y + FOOT_H
     frame:SetSize(width + PAD * 2, h)
-    -- (10) never taller than the screen: shrink the whole window to fit
+    -- never taller than the screen: shrink the whole window to fit
     local screenH = (UIParent:GetHeight() or 768) * 0.92
     frame:SetScale(h > screenH and screenH / h or 1)
     frame.laidOut = true
@@ -605,15 +607,15 @@ function Bags.Refresh()
     frame.bar:SetColorTexture(barColor[1], barColor[2], barColor[3], 1)
     frame.free:SetText(format("%d free of %d", free, slots))
     frame.money:SetText(GetCoinTextureString and GetCoinTextureString(GetMoney()) or ns.Money(GetMoney()))
-    Bags.ShowKeepMode(ns.Overlays and ns.Overlays.IsKeepMode and ns.Overlays.IsKeepMode())
-    Bags.ApplySearch()
+    self:ShowKeepMode(ns.Overlays and ns.Overlays.IsKeepMode and ns.Overlays.IsKeepMode())
+    self:ApplySearch()
 end
 
--- Keep mode on: the header's Keep button lights up gold, and the line next to
--- the title says what to do. Off: back to the bags' value.
-function Bags.ShowKeepMode(on)
+-- Keep mode on: the Keep button lights up gold and the header says what to do
+function View:ShowKeepMode(on)
+    local frame = self.frame
     if not frame then return end
-    frame.keep:SetOn(on)
+    if frame.keep then frame.keep:SetOn(on) end
     if on then
         frame.worth:SetTextColor(unpack(T.positive))
         frame.worth:SetText("Keep mode: click items to keep or unkeep")
@@ -623,46 +625,46 @@ function Bags.ShowKeepMode(on)
     end
 end
 
--- Many events at once (looting a stack): one refresh a moment later.
--- While the mouse is over the window, slots never move: they only redraw in
--- place (a fast second right-click at a vendor can't hit an item that slid
--- under the cursor). The re-sort happens once the mouse leaves.
-local layoutWaiting = false
-local function RedrawInPlace()
-    for bag, perBag in pairs(buttons) do
+-- While the mouse is over the window, slots never move: they redraw in place
+-- (a fast second right-click can't hit an item that slid under the cursor).
+-- The re-sort happens once the mouse leaves.
+function View:RedrawInPlace()
+    for bag, perBag in pairs(self.buttons) do
         for slot, b in pairs(perBag) do
             if b:IsShown() then UpdateButton(b, bag, slot, rawget(b, "fgrFree")) end
         end
     end
 end
-local function WaitForMouseLeave()
-    if layoutWaiting then return end
-    layoutWaiting = true
+function View:WaitForMouseLeave()
+    if self.layoutWaiting then return end
+    self.layoutWaiting = true
+    local v = self
     local function Check()
-        if not (frame and frame:IsShown()) then layoutWaiting = false; return end
-        if frame:IsMouseOver() then C_Timer.After(0.25, Check); return end
-        layoutWaiting = false
-        Bags.Refresh()
+        if not (v.frame and v.frame:IsShown()) then v.layoutWaiting = false; return end
+        if v.frame:IsMouseOver() then C_Timer.After(0.25, Check); return end
+        v.layoutWaiting = false
+        v:Refresh()
     end
     C_Timer.After(0.25, Check)
 end
-function Bags.RequestRefresh()
-    if refreshQueued or not (frame and frame:IsShown()) then return end
-    refreshQueued = true
+function View:RequestRefresh()
+    if self.refreshQueued or not (self.frame and self.frame:IsShown()) then return end
+    self.refreshQueued = true
+    local v = self
     C_Timer.After(0.05, function()
-        refreshQueued = false
-        if frame and frame.laidOut and frame:IsMouseOver() then
-            RedrawInPlace()
-            WaitForMouseLeave()
+        v.refreshQueued = false
+        if v.frame and v.frame.laidOut and v.frame:IsMouseOver() then
+            v:RedrawInPlace()
+            v:WaitForMouseLeave()
         else
-            Bags.Refresh()
+            v:Refresh()
         end
     end)
 end
 
-function Bags.UpdateCooldowns()
-    if not (frame and frame:IsShown()) or not (C_Container and C_Container.GetContainerItemCooldown and CooldownFrame_Set) then return end
-    for bag, perBag in pairs(buttons) do
+function View:UpdateCooldowns()
+    if not (self.frame and self.frame:IsShown()) or not (C_Container and C_Container.GetContainerItemCooldown and CooldownFrame_Set) then return end
+    for bag, perBag in pairs(self.buttons) do
         for slot, b in pairs(perBag) do
             local cd = b:IsShown() and (rawget(b, "Cooldown") or _G[b:GetName() .. "Cooldown"])
             if type(cd) == "table" and ns.GetSlotInfo(bag, slot) then
@@ -673,15 +675,15 @@ function Bags.UpdateCooldowns()
     end
 end
 
--- Search: dim what doesn't match (name, or a section name like "vendor")
-function Bags.ApplySearch()
-    if not frame then return end
-    local q = searchText
+-- Search: dim what doesn't match (name, or a kind like "vendor", "gear")
+function View:ApplySearch()
+    if not self.frame then return end
+    local q = self.searchText
     for i, def in ipairs(SECTIONS) do
-        local s = sectionFrames[i]
+        local s = self.sectionFrames[i]
         if s then s:SetAlpha((q == "" or def.label:lower():find(q, 1, true)) and 1 or 0.55) end
     end
-    for bag, perBag in pairs(buttons) do
+    for bag, perBag in pairs(self.buttons) do
         for slot, b in pairs(perBag) do
             if b:IsShown() then
                 local match = true
@@ -702,11 +704,97 @@ function Bags.ApplySearch()
     end
 end
 
+-- every view at once (both windows show the same items' advice)
+function Bags.Refresh() for _, v in ipairs(views) do v:Refresh() end end
+function Bags.RequestRefresh() for _, v in ipairs(views) do v:RequestRefresh() end end
+function Bags.ApplySearch() for _, v in ipairs(views) do v:ApplySearch() end end
+function Bags.ShowKeepMode(on) for _, v in ipairs(views) do v:ShowKeepMode(on) end end
+function Bags.UpdateCooldowns() for _, v in ipairs(views) do v:UpdateCooldowns() end end
+
+-- ---------------------------------------------------------------------
+--  The two windows
+-- ---------------------------------------------------------------------
+local function ToggleKeep()
+    if ns.Overlays and ns.Overlays.SetKeepMode then ns.Overlays.SetKeepMode(not ns.Overlays.IsKeepMode()) end
+end
+local KEEP_TIP = { "Keep / unkeep items",
+    "Click, then click items to keep them - they're never posted, sold or disenchanted. Click a kept item again to unkeep it." }
+
+local bagsView = NewView({
+    frameName = "FLAGBagsFrame", itemName = "FLAGBagsItem%d_%d", title = "FLAG Bags",
+    icon = "Interface\\Icons\\INV_Misc_Coin_02", posKey = "bagsPosition", foldKey = "bagsFolded",
+    bags = BagList,
+    defaultPoint = function(f) f:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -80, 110) end,
+    buttons = function(v) return {
+        { icon = "Interface\\Buttons\\UI-StopButton", tip = { "Close" }, click = function() v.frame:Hide() end },
+        { icon = "Interface\\Icons\\Trade_Engineering", tip = { "FLAG Bags settings", "Columns, and turn FLAG Bags off to get the game's own bags back." },
+          click = function() if ns.UI and ns.UI.Show then ns.UI.Show(9) end end },
+        { key = "keep", icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_4", tip = KEEP_TIP, click = ToggleKeep },
+        { icon = "Interface\\Icons\\INV_Pet_Broom", tip = { "Tidy up bags", "Lets the game stack and tidy your bags. FLAG's groups stay sorted either way." },
+          click = function() if C_Container and C_Container.SortBags then C_Container.SortBags() elseif SortBags then SortBags() end end },
+    } end,
+    onShow = function()
+        if PlaySound and SOUNDKIT and SOUNDKIT.IG_BACKPACK_OPEN then PlaySound(SOUNDKIT.IG_BACKPACK_OPEN) end
+    end,
+    onHide = function()
+        -- the game's own (hidden) bag windows close too, so Esc and the bag buttons stay in step
+        if CloseAllBags then C_Timer.After(0, function() pcall(CloseAllBags) end) end
+        if PlaySound and SOUNDKIT and SOUNDKIT.IG_BACKPACK_CLOSE then PlaySound(SOUNDKIT.IG_BACKPACK_CLOSE) end
+    end,
+})
+
+-- Your bank: the bank bags / bank tabs that have slots
+local function BankList()
+    local list = {}
+    for _, bag in ipairs(ns.BankBags and ns.BankBags() or {}) do
+        if (GetNumSlots(bag) or 0) > 0 then list[#list + 1] = bag end   -- zero-ok: a bank bag slot without a bag
+    end
+    return list
+end
+
+local hiddenParent = CreateFrame("Frame")
+hiddenParent:Hide()
+
+-- The game's bank window, for what FLAG Bank doesn't do (buying bank tabs or
+-- slots, depositing gold): the "Game bank" button shows it, again hides it.
+local gameBankShown = false
+local function PlaceGameBank()
+    if not BankFrame or (InCombatLockdown and InCombatLockdown()) then return end
+    local hide = active and ns.atBank and not gameBankShown
+    BankFrame:SetParent(hide and hiddenParent or UIParent)
+end
+local function CloseBank()
+    local f = (C_Bank and C_Bank.CloseBankFrame) or _G.CloseBankFrame
+    if f then pcall(f) end
+end
+
+local bankView = NewView({
+    frameName = "FLAGBankFrame", itemName = "FLAGBankItem%d_%d", title = "FLAG Bank", isBank = true,
+    icon = "Interface\\Icons\\INV_Misc_Bag_10", posKey = "bankPosition", foldKey = "bankFolded",
+    bags = BankList,
+    defaultPoint = function(f)
+        if bagsView.frame then f:SetPoint("TOPRIGHT", bagsView.frame, "TOPLEFT", -10, 0)
+        else f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 60, -120) end
+    end,
+    buttons = function(v) return {
+        { icon = "Interface\\Buttons\\UI-StopButton", tip = { "Close the bank" }, click = function() v.frame:Hide() end },
+        { icon = "Interface\\Icons\\INV_Misc_Note_01", tip = { "Game bank window", "Shows the game's own bank window too - for buying bank tabs or slots and depositing gold. Click again to hide it." },
+          click = function() gameBankShown = not gameBankShown; PlaceGameBank() end },
+        { key = "keep", icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_4", tip = KEEP_TIP, click = ToggleKeep },
+        { icon = "Interface\\Icons\\INV_Pet_Broom", tip = { "Tidy up bank", "Lets the game stack and tidy your bank." },
+          click = function()
+              if C_Container and C_Container.SortBankBags then C_Container.SortBankBags() elseif SortBankBags then SortBankBags() end
+          end },
+    } end,
+    onHide = function()
+        gameBankShown = false
+        if ns.atBank then CloseBank() end    -- closing FLAG Bank ends the bank visit, like the game's window
+    end,
+})
+
 -- ---------------------------------------------------------------------
 --  Taking over from the game's bags
 -- ---------------------------------------------------------------------
-local hiddenParent = CreateFrame("Frame")
-hiddenParent:Hide()
 local LAST_BAG = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4
 local function IsPlayerBag(id) return type(id) == "number" and id >= 0 and id <= LAST_BAG end
 
@@ -736,6 +824,7 @@ local function PlaceGameFrames()
             elseif f:GetParent() == hiddenParent then f:SetParent(UIParent) end
         end
     end
+    PlaceGameBank()
 end
 
 local pendingApply = false
@@ -745,9 +834,12 @@ function Bags.Apply()
     local want = Bags.WantOn()
     if want == active then return end
     active = want
-    if want then BuildFrame(); HookNumberedFrames() end
+    if want then bagsView:Build(); bankView:Build(); HookNumberedFrames() end
     PlaceGameFrames()
-    if not want and frame then frame:Hide() end
+    if not want then
+        if bagsView.frame then bagsView.frame:Hide() end
+        if bankView.frame then bankView.frame:Hide() end
+    end
 end
 function Bags.IsActive() return active end
 
@@ -758,6 +850,7 @@ local want, wantQueued = nil, false
 local function Resolve()
     wantQueued = false
     local w = want; want = nil
+    local frame = bagsView.frame
     if not active or not frame then return end
     if w == "toggle" then frame:SetShown(not frame:IsShown())
     elseif w == "open" then frame:Show()
@@ -800,11 +893,28 @@ function Bags.SetEnabled(on)
     ns.Print(active and "FLAG Bags on - press B to open them." or "FLAG Bags off - the game's own bags are back.")
 end
 
+-- At the banker: FLAG Bank opens (with your bags), the game's bank window steps aside
+function Bags.OnBankOpened()
+    if not active then return end
+    gameBankShown = false
+    PlaceGameBank()
+    bankView:Build()
+    bankView.frame:Show()
+    Want("open")
+end
+function Bags.OnBankClosed()
+    gameBankShown = false
+    if bankView.frame then bankView.frame:Hide() end
+    if BankFrame and not (InCombatLockdown and InCombatLockdown()) then BankFrame:SetParent(UIParent) end
+end
+
 -- ---------------------------------------------------------------------
 --  Events
 -- ---------------------------------------------------------------------
 local ev = CreateFrame("Frame")
-for _, e in ipairs({ "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BAG_UPDATE_COOLDOWN", "PLAYER_MONEY", "PLAYER_REGEN_ENABLED", "BAG_CONTAINER_UPDATE" }) do
+for _, e in ipairs({ "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BAG_UPDATE_COOLDOWN", "PLAYER_MONEY", "PLAYER_REGEN_ENABLED",
+                     "BAG_CONTAINER_UPDATE", "PLAYERBANKSLOTS_CHANGED", "PLAYERBANKBAGSLOTS_CHANGED", "BANK_TABS_CHANGED",
+                     "BANKFRAME_OPENED", "BANKFRAME_CLOSED" }) do
     pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, event)
@@ -812,6 +922,8 @@ ev:SetScript("OnEvent", function(_, event)
         if pendingApply then Bags.Apply() end
         return
     end
+    if event == "BANKFRAME_OPENED" then C_Timer.After(0, Bags.OnBankOpened); return end
+    if event == "BANKFRAME_CLOSED" then Bags.OnBankClosed(); return end
     if event == "BAG_UPDATE_COOLDOWN" then Bags.UpdateCooldowns(); return end
     Bags.RequestRefresh()
 end)

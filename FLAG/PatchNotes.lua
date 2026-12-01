@@ -10,13 +10,15 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
-        version = "1.4.2", date = "2026-12-01", title = "Class supplies",
+        version = "1.4.2", date = "2026-12-01", title = "FLAG Bank & class supplies",
         improved = {
             "FLAG Bags: your class's supplies get their own group - Soul Shards for Warlocks (all shards in one slot with the total), Ammo for Hunters, Poisons for Rogues, Class reagents for everyone else. The count turns red when you're running low (under 3 shards or 200 shots).",
             "Soul Shards are now on the Warlock reagent list: never suggested for sale.",
             "Gear scores read your talents for more than hit, for every class: crit is worth less until you take the talent that makes crits hit harder (Pandemic, Ruin, Ice Shards, Ignite, Arcane Mind, Shadowform, Elemental Fury, Vengeance, Impale, Mortal Shots, Lethality, Natural Instinct), and Intellect or Spirit count for less until talents like Champion of the Light, Careful Aim, Mental Dexterity or Spiritual Guidance turn them into damage, attack power or healing.",
         },
         new = {
+            "FLAG Bank: at the banker, your bank opens in the same FLAG design next to your bags - Upgrades, Quest, class supplies, Sell (with gold value) and Everything else, empty slots folded into one, search and Keep. Right-click an item to move it between bank and bags, as usual.",
+            "The note button in FLAG Bank's header shows the game's own bank window too, for buying bank tabs or slots and depositing gold.",
             "Restock reminder: at a vendor that sells what your class uses (Ankhs, candles, runes, powders, Infernal Stones...) or the ammo you have equipped, a small card next to the merchant window lists what you're low on and what it costs. Nothing is bought until you click Buy.",
             "Use -/+ to choose how many to keep, and x to stop suggesting an item. Only reagents you have used before are suggested. Turn it off in Settings > Helpers (or /flag restock).",
         },
