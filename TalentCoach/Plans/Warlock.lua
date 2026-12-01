@@ -47,7 +47,7 @@ ns.Plans.WARLOCK = {
         optional = {
             { "Soul Harvest", 2, 1, "Drain Soul kills refill mana - less Life Tap between pulls.", instead = "Improved Life Tap" },
         },
-        stats = { "Stamina", "Spell Power", "Intellect", "Spirit", "Hit" },
+        stats = { "Hit", "Spell Power", "Intellect", "Critical Strike", "Mana per 5", "Spirit" },   -- from FLAG WARLOCK_1
     },
     {
         key = "affliction_dps_pve", name = "Affliction damage", mode = "PvE",
@@ -89,7 +89,7 @@ ns.Plans.WARLOCK = {
         optional = {
             { "Fel Concentration", 2, 1, "Drains and Wrack resist pushback from raid damage.", instead = "Grim Reach" },
         },
-        stats = { "Spell Power", "Hit", "Critical Strike", "Intellect", "Stamina" },
+        stats = { "Hit", "Spell Power", "Critical Strike", "Haste", "Intellect", "Mana per 5" },   -- from FLAG WARLOCK_1
     },
     {
         key = "destruction_dps_pve", name = "Destruction damage", mode = "PvE",
@@ -124,7 +124,7 @@ ns.Plans.WARLOCK = {
         notes = {
             "WoW: Forever change: Shadow and Flame raises Shadow or Fire damage by 20%, and Conflagrate keeps Immolate.",
         },
-        stats = { "Spell Power", "Hit", "Critical Strike", "Intellect", "Stamina" },
+        stats = { "Hit", "Spell Power", "Critical Strike", "Haste", "Intellect", "Mana per 5" },   -- from FLAG WARLOCK_3
     },
     {
         key = "affliction_dps_pvp", name = "Affliction PvP", mode = "PvP",
@@ -164,6 +164,6 @@ ns.Plans.WARLOCK = {
         notes = {
             "Siphon Life helps, but it won't save you from focus fire - Fear or run first.",
         },
-        stats = { "Stamina", "Spell Power", "Hit", "Intellect", "Critical Strike" },
+        stats = { "Hit", "Spell Power", "Critical Strike", "Haste", "Intellect", "Mana per 5" },   -- from FLAG WARLOCK_1
     },
 }

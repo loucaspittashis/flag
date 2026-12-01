@@ -52,13 +52,7 @@ ns.Plans.ROGUE = {
             optional = {
                 { "Improved Gouge",                2, 1, "Longer Gouge - time to bandage or escape when a pull goes wrong.", instead = "Lethality" },
             },
-            stats = {
-                "Agility",
-                "Hit",
-                "Critical Strike",
-                "Attack Power",
-                "Stamina",
-            },
+            stats = { "Hit", "Agility", "Critical Strike", "Haste", "Strength", "Attack Power" },   -- from FLAG ROGUE_2
         },
         {
             key = "combat_dps_pve", name = "Combat damage", mode = "PvE",
@@ -97,13 +91,7 @@ ns.Plans.ROGUE = {
                 "Since the 20 Nov hotfix Blade Flurry also copies Shank's damage to a second target.",
                 "Don't waste Adrenaline Rush during forced downtime - save it for time on the boss.",
             },
-            stats = {
-                "Hit",
-                "Agility",
-                "Critical Strike",
-                "Attack Power",
-                "Weapon Skill",
-            },
+            stats = { "Hit", "Agility", "Critical Strike", "Haste", "Strength", "Attack Power" },   -- from FLAG ROGUE_2
         },
         {
             key = "assassination_dps_pve", name = "Assassination damage", mode = "PvE",
@@ -142,13 +130,7 @@ ns.Plans.ROGUE = {
                 "WoW: Forever: Venom is passive - Shank boosts your poisons for 6 sec, so keep Shank rolling.",
                 "Needs daggers for Mutilate; check poisons before every pull.",
             },
-            stats = {
-                "Hit",
-                "Agility",
-                "Critical Strike",
-                "Attack Power",
-                "Stamina",
-            },
+            stats = { "Hit", "Agility", "Critical Strike", "Haste", "Attack Power", "Strength" },   -- from FLAG ROGUE_1
         },
         {
             key = "subtlety_dps_pvp", name = "Subtlety PvP", mode = "PvP",
@@ -197,12 +179,6 @@ ns.Plans.ROGUE = {
             optional = {
                 { "Opportunity",                   3, 3, "More Backstab and Ambush damage if you rarely need stealth depth.", instead = "Master of Deception" },
             },
-            stats = {
-                "Stamina",
-                "Agility",
-                "Hit",
-                "Critical Strike",
-                "Attack Power",
-            },
+            stats = { "Hit", "Agility", "Critical Strike", "Haste", "Strength", "Attack Power" },   -- from FLAG ROGUE_3
         },
 }

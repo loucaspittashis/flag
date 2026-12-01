@@ -597,6 +597,28 @@ ns.CanUseGear, ns.GearSlots = CanUse, SLOTS
 
 -- Weights for any spec of your class (the AH upgrade finder can look at a spec
 -- you don't play yet). key = "DRUID_3" etc.; nil = your current spec.
+-- Stat order for a spec, best first, as "value of 1 point on gear" (the Gear >
+-- Stat values list). Hit already covered by your talents/gear drops down.
+-- Global so Talent Coach shows the same order: FLAG_StatOrder("DRUID_2", true)
+local ORDER_LABEL = { STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "Intellect", SPI = "Spirit",
+    SP = "Spell Power", HEAL = "Healing Power", AP = "Attack Power", CRIT = "Critical Strike", HIT = "Hit",
+    HASTE = "Haste", MP5 = "Mana per 5", DEF = "Defense", DODGE = "Dodge", PARRY = "Parry", BLOCK = "Block",
+    BLOCKVALUE = "Block Value", ARMOR = "Armor" }
+function FLAG_StatOrder(key, leveling, count)
+    if type(key) ~= "string" then return nil end
+    local base = (leveling and C.statWeightsLeveling and C.statWeightsLeveling[key]) or (C.statWeights and C.statWeights[key])
+    if not base then return nil end
+    local w = Adjust(base, key)
+    local rating, list = C.ratingPerPercent or {}, {}
+    for k, v in pairs(w) do
+        if ORDER_LABEL[k] and v > 0 then list[#list + 1] = { name = ORDER_LABEL[k], v = rating[k] and v / rating[k] or v } end
+    end
+    table.sort(list, function(a, b) return a.v > b.v end)
+    local out = {}
+    for i = 1, math.min(count or 6, #list) do out[i] = list[i].name end
+    return out
+end
+
 function ns.WeightsForSpec(key)
     if not key then
         local w, name = ns.UpgradeSpec()

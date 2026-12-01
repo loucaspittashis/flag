@@ -1013,7 +1013,16 @@ function ns.Refresh()
     -- STATS: best first
     if plan.stats and #plan.stats > 0 then
         Heading("Stats to look for")
-        Note(table.concat(plan.stats, "  >  "), C.text)
+        -- FLAG installed: its stat values for this build (hit drops once you have enough)
+        local stats, fromFlag = plan.stats, false
+        if FLAG_StatOrder then
+            local cls = MyClass()
+            local key = (cls == "DRUID" and plan.key:find("_tank_")) and "DRUID_2_BEAR" or (cls .. "_" .. ns.MainTree(plan))
+            local ok, list = pcall(FLAG_StatOrder, key, plan.key:find("leveling") ~= nil, 6)
+            if ok and type(list) == "table" and #list > 0 then stats, fromFlag = list, true end
+        end
+        Note(table.concat(stats, "  >  "), C.text)
+        if fromFlag then Note("Same order as FLAG's gear scores.", C.muted) end
         y = y + 4
     end
 

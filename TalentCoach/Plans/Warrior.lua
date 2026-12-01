@@ -51,7 +51,7 @@ ns.Plans.WARRIOR = {
             optional = {
                 { "Weaponmaster", 5, 1, "Axe/polearm or mace: steady crit or armor pen, not proc-based.", instead = "Enrage" },
             },
-            stats = { "Strength", "Hit", "Critical Strike", "Agility", "Stamina" },
+            stats = { "Hit", "Strength", "Stamina", "Critical Strike", "Attack Power", "Haste" },   -- from FLAG WARRIOR_1
         },
         {
             key = "fury_dps_pve", name = "Fury damage", mode = "PvE",
@@ -88,7 +88,7 @@ ns.Plans.WARRIOR = {
             optional = {
                 { "Piercing Howl", 1, 2, "Dungeons: slow fleeing or loose mobs in a pack.", instead = "Improved Execute" },
             },
-            stats = { "Hit", "Strength", "Critical Strike", "Agility", "Attack Power", "Stamina" },
+            stats = { "Hit", "Strength", "Critical Strike", "Attack Power", "Haste", "Agility" },   -- from FLAG WARRIOR_2
         },
         {
             key = "protection_tank_pve", name = "Protection tank", mode = "PvE",
@@ -123,7 +123,7 @@ ns.Plans.WARRIOR = {
             optional = {
                 { "Anticipation", 3, 3, "Raids: more Defense matters more than cheap Thunder Clap.", instead = "Improved Thunder Clap" },
             },
-            stats = { "Stamina", "Defense", "Armor", "Hit", "Strength" },
+            stats = { "Stamina", "Defense", "Block Value", "Dodge", "Parry", "Block" },   -- from FLAG WARRIOR_3
         },
         {
             key = "arms_dps_pvp", name = "Arms PvP", mode = "PvP",
@@ -155,6 +155,6 @@ ns.Plans.WARRIOR = {
             notes = {
                 "Weaponmaster gives a different bonus per weapon type - read the tooltip for yours.",
             },
-            stats = { "Strength", "Stamina", "Critical Strike", "Hit", "Agility" },
+            stats = { "Hit", "Strength", "Critical Strike", "Attack Power", "Haste", "Agility" },   -- from FLAG WARRIOR_1
         },
 }

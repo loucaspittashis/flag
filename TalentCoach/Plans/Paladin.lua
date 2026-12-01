@@ -55,7 +55,7 @@ ns.Plans.PALADIN = {
                 { "Improved Seals", 4, 1, "More Seal and Judgement damage if you rarely heal mid-fight.", instead = "Spiritual Focus" },
                 { "Holy Conduit", 2, 1, "Cheaper Exorcism and Consecration for more spell damage.", instead = "Infusion of Light" },
             },
-            stats = { "Strength", "Critical Strike", "Hit", "Intellect", "Stamina" },
+            stats = { "Hit", "Strength", "Stamina", "Intellect", "Mana per 5", "Critical Strike" },   -- from FLAG PALADIN_3
         },
         {
             key = "holy_heal_pve", name = "Holy healing", mode = "PvE",
@@ -90,7 +90,7 @@ ns.Plans.PALADIN = {
                 "Light's Vigil heals the target's party only - one Paladin does not cover the whole raid.",
                 "Dungeon version (guide): Holy Conduit 2/2 and Improved Hammer of Justice, Benediction 3/5.",
             },
-            stats = { "Healing Power", "Intellect", "Mana per 5 sec", "Critical Strike", "Stamina" },
+            stats = { "Spell Power", "Healing Power", "Mana per 5", "Intellect", "Critical Strike", "Haste" },   -- from FLAG PALADIN_1
         },
         {
             key = "protection_tank_pve", name = "Protection tank", mode = "PvE",
@@ -122,7 +122,7 @@ ns.Plans.PALADIN = {
                 "Templar's Bulwark applies Forbearance - plan it together with your immunities.",
                 "Shieldsworn lets Holy Strike trigger your block talents and block spells for 6 sec.",
             },
-            stats = { "Stamina", "Defense", "Armor", "Spell Damage", "Intellect" },
+            stats = { "Stamina", "Spell Power", "Defense", "Block", "Hit", "Dodge" },   -- from FLAG PALADIN_2
         },
         {
             key = "retribution_dps_pve", name = "Retribution damage", mode = "PvE",
@@ -155,6 +155,6 @@ ns.Plans.PALADIN = {
                 "Assign Judgements with the other Paladins before the pull.",
                 "Do not force every Seal swap: lost melee time or empty mana can cost more than the echo gains.",
             },
-            stats = { "Strength", "Hit", "Critical Strike", "Intellect", "Agility", "Stamina" },
+            stats = { "Hit", "Strength", "Critical Strike", "Attack Power", "Haste", "Agility" },   -- from FLAG PALADIN_3
         },
 }

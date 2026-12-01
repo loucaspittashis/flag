@@ -52,7 +52,7 @@ ns.Plans.HUNTER = {
                 { "Pathfinding",             2, 1, "Faster Aspect of the Cheetah if you travel a lot.", instead = "Spirit Bond" },
                 { "Efficiency",              3, 2, "Cheaper shots - less drinking between pulls.", instead = "Hawk Eye" },
             },
-            stats = { "Agility", "Intellect", "Critical Strike", "Hit", "Stamina" },
+            stats = { "Hit", "Agility", "Critical Strike", "Haste", "Stamina", "Intellect" },   -- from FLAG HUNTER_1
         },
         {
             key = "marksmanship_dps_pve", name = "Marksmanship damage", mode = "PvE",
@@ -85,7 +85,7 @@ ns.Plans.HUNTER = {
             optional = {
                 { "Improved Arcane Shot",    1, 2, "More Arcane Shots if the group needs no extra control.", instead = "Scatter Shot" },
             },
-            stats = { "Agility", "Hit", "Critical Strike", "Attack Power", "Intellect" },
+            stats = { "Hit", "Agility", "Critical Strike", "Haste", "Intellect", "Stamina" },   -- from FLAG HUNTER_2
         },
         {
             key = "survival_dps_pve", name = "Survival damage", mode = "PvE",
@@ -116,7 +116,7 @@ ns.Plans.HUNTER = {
                 "Melee only when mechanics and your assignment allow it.",
                 "Resourcefulness is not triggered by trap critical strikes.",
             },
-            stats = { "Agility", "Hit", "Critical Strike", "Attack Power", "Stamina" },
+            stats = { "Hit", "Agility", "Critical Strike", "Strength", "Haste", "Attack Power" },   -- from FLAG HUNTER_3
         },
         {
             key = "beastmastery_dps_pvp", name = "Beast Mastery PvP", mode = "PvP",
@@ -152,6 +152,6 @@ ns.Plans.HUNTER = {
                 { "Lethal Attacks",          5, 2, "+5% crit instead of Concussive stuns - more burst.", instead = "Improved Concussive Shot" },
                 { "Survivalist",             5, 3, "+10% health instead of trap roots - harder to kill.", instead = "Entrapment" },
             },
-            stats = { "Agility", "Stamina", "Critical Strike", "Hit", "Intellect" },
+            stats = { "Hit", "Agility", "Critical Strike", "Haste", "Intellect", "Stamina" },   -- from FLAG HUNTER_1
         },
 }

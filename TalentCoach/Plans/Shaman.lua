@@ -47,13 +47,7 @@ ns.Plans.SHAMAN = {
                 { "Ancestral Knowledge",           2, 2, "More Intellect, so more attack power via Mental Dexterity.", instead = "Improved Ghost Wolf" },
                 { "Reverberation",                 3, 1, "Shocks more often - more damage, less damage taken.", instead = "Elemental Warding" },
             },
-            stats = {
-                "Strength",
-                "Intellect",
-                "Agility",
-                "Hit",
-                "Stamina",
-            },
+            stats = { "Intellect", "Hit", "Strength", "Critical Strike", "Agility", "Attack Power" },   -- from FLAG SHAMAN_2
         },
         {
             key = "elemental_dps_pve", name = "Elemental damage", mode = "PvE",
@@ -92,13 +86,7 @@ ns.Plans.SHAMAN = {
                 "WoW: Forever: Chain Lightning now has a 2.5 sec cast and costs much more mana - pick its casts.",
                 "Plan Lightning Mastery for your main damage window.",
             },
-            stats = {
-                "Spell Damage",
-                "Spell Hit",
-                "Spell Critical Strike",
-                "Intellect",
-                "Mana per 5 sec",
-            },
+            stats = { "Hit", "Spell Power", "Critical Strike", "Haste", "Intellect", "Mana per 5" },   -- from FLAG SHAMAN_1
         },
         {
             key = "enhancement_dps_pve", name = "Enhancement damage", mode = "PvE",
@@ -138,13 +126,7 @@ ns.Plans.SHAMAN = {
                 "Save Rage of the Farseer for time you can really stay in melee.",
                 "Don't waste Maelstrom stacks - spend 5 stacks before you get more.",
             },
-            stats = {
-                "Strength",
-                "Intellect",
-                "Hit",
-                "Agility",
-                "Critical Strike",
-            },
+            stats = { "Hit", "Strength", "Critical Strike", "Intellect", "Agility", "Attack Power" },   -- from FLAG SHAMAN_2
         },
         {
             key = "restoration_heal_pve", name = "Restoration healing", mode = "PvE",
@@ -184,12 +166,6 @@ ns.Plans.SHAMAN = {
             optional = {
                 { "Thundering Strikes",            1, 2, "+1% crit on your heals instead of stronger Stoneskin.", instead = "Guardian Totems" },
             },
-            stats = {
-                "Healing Power",
-                "Mana per 5 sec",
-                "Intellect",
-                "Spell Critical Strike",
-                "Stamina",
-            },
+            stats = { "Mana per 5", "Healing Power", "Intellect", "Haste", "Critical Strike", "Spirit" },   -- from FLAG SHAMAN_3
         },
 }

@@ -51,12 +51,7 @@ ns.Plans.PRIEST = {
             optional = {
                 { "Improved Mind Blast",           2, 3, "Mind Blast more often - faster kills, less range.", instead = "Shadow Reach" },
             },
-            stats = {
-                "Spirit",
-                "Spell Damage",
-                "Intellect",
-                "Stamina",
-            },
+            stats = { "Hit", "Spell Power", "Intellect", "Critical Strike", "Haste", "Mana per 5" },   -- from FLAG PRIEST_3
         },
         {
             key = "shadow_dps_pve", name = "Shadow damage", mode = "PvE",
@@ -93,13 +88,7 @@ ns.Plans.PRIEST = {
                 "Dark Inspiration does not stack with another Shadow Priest's in the same party.",
                 "Healing means leaving Shadowform - budget the mana and the lost damage.",
             },
-            stats = {
-                "Spell Damage",
-                "Spell Hit",
-                "Intellect",
-                "Spirit",
-                "Spell Critical Strike",
-            },
+            stats = { "Hit", "Spell Power", "Critical Strike", "Haste", "Intellect", "Mana per 5" },   -- from FLAG PRIEST_3
         },
         {
             key = "holy_heal_pve", name = "Holy healing", mode = "PvE",
@@ -137,13 +126,7 @@ ns.Plans.PRIEST = {
             optional = {
                 { "Holy Binding",                  1, 2, "Flash Heal on others also heals you - for fights with splash damage.", instead = "Holy Reach" },
             },
-            stats = {
-                "Healing Power",
-                "Spirit",
-                "Intellect",
-                "Mana per 5 sec",
-                "Stamina",
-            },
+            stats = { "Mana per 5", "Healing Power", "Spirit", "Intellect", "Haste", "Critical Strike" },   -- from FLAG PRIEST_2
         },
         {
             key = "shadow_dps_pvp", name = "Shadow PvP", mode = "PvP",
@@ -186,12 +169,6 @@ ns.Plans.PRIEST = {
             optional = {
                 { "Silent Resolve",                2, 1, "Stuns, fears and silences on you end 10% sooner.", instead = "Improved Renew" },
             },
-            stats = {
-                "Stamina",
-                "Spell Damage",
-                "Spell Hit",
-                "Intellect",
-                "Spell Critical Strike",
-            },
+            stats = { "Hit", "Spell Power", "Critical Strike", "Haste", "Intellect", "Mana per 5" },   -- from FLAG PRIEST_3
         },
 }

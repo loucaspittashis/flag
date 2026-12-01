@@ -51,7 +51,7 @@ ns.Plans.MAGE = {
         optional = {
             { "Arcane Resilience", 2, 1, "More armor if melee mobs reach you a lot.", instead = "Improved Counterspell" },
         },
-        stats = { "Intellect", "Spell Power", "Stamina", "Spirit", "Critical Strike" },
+        stats = { "Hit", "Spell Power", "Intellect", "Critical Strike", "Mana per 5", "Haste" },   -- from FLAG MAGE_3
     },
     {
         key = "frost_dps_pve", name = "Frost damage", mode = "PvE",
@@ -91,7 +91,7 @@ ns.Plans.MAGE = {
         optional = {
             { "Missile Barrage", 2, 1, "Frostbolt procs free, fast Arcane Missiles.", instead = "Arcane Subtlety" },
         },
-        stats = { "Spell Power", "Hit", "Intellect", "Critical Strike", "Stamina" },
+        stats = { "Hit", "Spell Power", "Critical Strike", "Haste", "Intellect", "Mana per 5" },   -- from FLAG MAGE_3
     },
     {
         key = "fire_dps_pve", name = "Fire damage", mode = "PvE",
@@ -132,7 +132,7 @@ ns.Plans.MAGE = {
         optional = {
             { "Missile Barrage", 2, 1, "Fireball procs free, fast Arcane Missiles.", instead = "Arcane Subtlety" },
         },
-        stats = { "Spell Power", "Hit", "Critical Strike", "Intellect", "Stamina" },
+        stats = { "Hit", "Spell Power", "Critical Strike", "Haste", "Intellect", "Mana per 5" },   -- from FLAG MAGE_2
     },
     {
         key = "frost_dps_pvp", name = "Frost PvP", mode = "PvP",
@@ -175,6 +175,6 @@ ns.Plans.MAGE = {
             "WoW: Forever change: Ice Lance and Fire Blast share an 8 second cooldown - pick one.",
             "Keep Blink and Ice Block as separate escapes; Cold Snap gives a second Ice Block.",
         },
-        stats = { "Stamina", "Spell Power", "Intellect", "Hit", "Critical Strike" },
+        stats = { "Hit", "Spell Power", "Critical Strike", "Haste", "Intellect", "Mana per 5" },   -- from FLAG MAGE_3
     },
 }

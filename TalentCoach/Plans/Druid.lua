@@ -53,7 +53,7 @@ ns.Plans.DRUID = {
         optional = {
             { "Feral Charge", 1, 2, "Cat: leap behind the target for Shred. Bear: charge and interrupt.", instead = "Thick Hide" },
         },
-        stats = { "Agility", "Strength", "Hit", "Critical Strike", "Stamina" },
+        stats = { "Hit", "Agility", "Critical Strike", "Strength", "Haste", "Stamina" },   -- from FLAG DRUID_2
     },
     {
         key = "feral_tank_pve", name = "Bear tank", mode = "PvE",
@@ -97,7 +97,7 @@ ns.Plans.DRUID = {
         optional = {
             { "Furor", 2, 2, "Rage when you shift into Bear - after a heal or on the pull.", instead = "Brutal Impact" },
         },
-        stats = { "Armor", "Stamina", "Agility", "Defense", "Hit", "Strength" },
+        stats = { "Hit", "Defense", "Stamina", "Dodge", "Critical Strike", "Agility" },   -- from FLAG DRUID_2_BEAR
     },
     {
         key = "feral_dps_pve", name = "Cat damage", mode = "PvE",
@@ -143,7 +143,7 @@ ns.Plans.DRUID = {
         optional = {
             { "Feral Charge", 1, 2, "Cat: leap behind the target - get into Shred position fast.", instead = "Genesis" },
         },
-        stats = { "Agility", "Strength", "Hit", "Critical Strike", "Attack Power", "Stamina" },
+        stats = { "Hit", "Agility", "Critical Strike", "Strength", "Haste", "Attack Power" },   -- from FLAG DRUID_2
     },
     {
         key = "balance_dps_pve", name = "Balance", mode = "PvE",
@@ -185,7 +185,7 @@ ns.Plans.DRUID = {
         optional = {
             { "Improved Starfire", 2, 1, "Starfire stuns dungeon trash (raid bosses are immune).", instead = "Subtlety" },
         },
-        stats = { "Spell Power", "Hit", "Intellect", "Critical Strike", "Spirit", "Stamina" },
+        stats = { "Hit", "Spell Power", "Critical Strike", "Haste", "Intellect", "Mana per 5" },   -- from FLAG DRUID_1
     },
     {
         key = "resto_heal_pve", name = "Restoration healing", mode = "PvE",
@@ -225,7 +225,7 @@ ns.Plans.DRUID = {
         optional = {
             { "Improved Tranquility", 2, 3, "Tranquility far more often, no threat - raid AoE healing.", instead = "Nature's Focus" },
         },
-        stats = { "Healing Power", "Intellect", "Spirit", "Mana per 5", "Stamina" },
+        stats = { "Mana per 5", "Healing Power", "Intellect", "Spirit", "Haste", "Critical Strike" },   -- from FLAG DRUID_3
     },
     {
         key = "feral_dps_pvp", name = "Feral PvP", mode = "PvP",
@@ -262,7 +262,7 @@ ns.Plans.DRUID = {
         notes = {
             "Shifting form breaks roots and slows; it makes you immune to new disarms but won't remove one.",
         },
-        stats = { "Stamina", "Agility", "Strength", "Critical Strike", "Hit", "Armor" },
+        stats = { "Hit", "Agility", "Critical Strike", "Strength", "Haste", "Attack Power" },   -- from FLAG DRUID_2
     },
     {
         key = "balance_dps_pvp", name = "Balance PvP", mode = "PvP",
@@ -302,7 +302,7 @@ ns.Plans.DRUID = {
         optional = {
             { "Starlight Wrath", 2, 1, "Faster Wrath and Starfire if you rarely Innervate others.", instead = "Dreamstate" },
         },
-        stats = { "Stamina", "Spell Power", "Intellect", "Hit", "Critical Strike" },
+        stats = { "Hit", "Spell Power", "Critical Strike", "Haste", "Intellect", "Mana per 5" },   -- from FLAG DRUID_1
     },
     {
         key = "resto_heal_pvp", name = "Restoration PvP", mode = "PvP",
@@ -345,6 +345,6 @@ ns.Plans.DRUID = {
         notes = {
             "Keep Nature's Swiftness for a real rescue, not every heal.",
         },
-        stats = { "Healing Power", "Stamina", "Intellect", "Spirit", "Mana per 5" },
+        stats = { "Mana per 5", "Healing Power", "Intellect", "Spirit", "Haste", "Critical Strike" },   -- from FLAG DRUID_3
     },
 }
