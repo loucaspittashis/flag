@@ -333,6 +333,23 @@ function Overlays.SetKeepMode(on)
 end
 function Overlays.IsKeepMode() return keepMode end
 
+-- /flag debugkeep: where is the Keep/Unkeep button?
+function Overlays.DebugKeep()
+    for _, name in ipairs({ "ContainerFrameCombinedBags", "ContainerFrame1" }) do
+        local f = _G[name]
+        local kb = f and rawget(f, "fgrKeepBtn")
+        if kb then
+            local p, rel, rp, x, y = kb:GetPoint()
+            ns.Print(format("%s: shown %s, bag level %d, button level %d %s, at %s of %s %s (%d,%d), title bar %s, bag width %d",
+                name, tostring(kb:IsVisible()), f:GetFrameLevel(), kb:GetFrameLevel(), kb:GetFrameStrata(),
+                tostring(p), rel and (rel.GetName and rel:GetName() or "a frame") or "?", tostring(rp), x or 0, y or 0,
+                tostring(rawget(f, "TitleContainer") ~= nil), f:GetWidth() or 0))
+        else
+            ns.Print(name .. ": no Keep/Unkeep button")
+        end
+    end
+end
+
 local function AddKeepButton(frame)
     if not frame or rawget(frame, "fgrKeepBtn") then return end
     local kb = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
@@ -343,7 +360,14 @@ local function AddKeepButton(frame)
     -- outside its top-left corner instead.
     local function Place()
         kb:ClearAllPoints()
-        kb:SetFrameLevel(frame:GetFrameLevel() + 10)
+        -- above every part of the bag window (title bar, borders, money row),
+        -- or the bag's own art hides the button
+        local top = frame:GetFrameLevel()
+        for _, child in ipairs({ frame:GetChildren() }) do
+            if child ~= kb and child.GetFrameLevel then top = math.max(top, child:GetFrameLevel()) end
+        end
+        kb:SetFrameStrata(frame:GetFrameStrata())
+        kb:SetFrameLevel(math.min(top + 5, 9000))
         local title = rawget(frame, "TitleContainer")
         if title and (frame:GetWidth() or 0) >= 300 then
             kb:SetPoint("LEFT", title, "LEFT", 4, 0)
@@ -352,7 +376,8 @@ local function AddKeepButton(frame)
         end
     end
     Place()
-    frame:HookScript("OnShow", Place)
+    -- again a moment after the bag opens, once the game has laid it out
+    frame:HookScript("OnShow", function() Place(); C_Timer.After(0.1, Place) end)
     kb:SetScript("OnClick", function() Overlays.SetKeepMode(not keepMode) end)
     kb:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
