@@ -46,8 +46,13 @@ ns.PatchNotes = {
         improved = {
             "A short welcome card the first time you open FLAG, showing how to get new prices every hour (optional). It only appears once.",
         },
+    },
+    {
+        version = "1.2.2", date = "2026-12-01", title = "Gear fixes",
         fixed = {
-            "Gear: items with a random suffix (\"of Agility\", \"of the Monkey\"...) are read from their tooltip when the game gives no stats - your worn one is no longer treated as an empty slot (\"Upgrade +100%\").",
+            "Gear: every item's stats are now cross-checked with its tooltip. The game sometimes leaves stats out - random suffixes like \"of Agility\" or \"of the Monkey\" - and FLAG now fills them in, so upgrade advice compares the right numbers.",
+            "Gear: an item you're wearing is never treated as an empty slot any more (that showed false \"Upgrade +100%\" on loot rolls and tooltips). If your worn item really has nothing for your spec, the tooltip says so by name.",
+            "Gear: when a worn item or weapon isn't loaded yet, FLAG waits and checks again instead of guessing.",
             "Gear: Enhancement shamans while leveling now value Strength above Intellect (Intellect only adds attack power through Mental Dexterity).",
         },
     },

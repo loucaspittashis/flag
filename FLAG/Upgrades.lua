@@ -463,24 +463,51 @@ local function EquipEffects(link, out)
     end
 end
 
--- The game's stat lookup can return nothing for some items (e.g. random
--- "of Agility" suffixes): then read the green / white stat lines of the tooltip
+-- Every item's stats = the game's stat lookup, cross-checked with the stat lines
+-- the player sees in the tooltip. The lookup can miss stats - random suffixes
+-- ("of Agility", "of the Monkey"), Forever changes - so any stat it lacks (or
+-- shows lower) is taken from the tooltip. Applies to every item, worn or not.
 local TOOLTIP_STATS = {
-    Strength = "ITEM_MOD_STRENGTH_SHORT", Agility = "ITEM_MOD_AGILITY_SHORT", Stamina = "ITEM_MOD_STAMINA_SHORT",
-    Intellect = "ITEM_MOD_INTELLECT_SHORT", Spirit = "ITEM_MOD_SPIRIT_SHORT",
+    ["strength"] = "ITEM_MOD_STRENGTH_SHORT", ["agility"] = "ITEM_MOD_AGILITY_SHORT",
+    ["stamina"] = "ITEM_MOD_STAMINA_SHORT", ["intellect"] = "ITEM_MOD_INTELLECT_SHORT",
+    ["spirit"] = "ITEM_MOD_SPIRIT_SHORT",
+    ["critical strike"] = "ITEM_MOD_CRIT_RATING_SHORT", ["critical strike rating"] = "ITEM_MOD_CRIT_RATING_SHORT",
+    ["hit"] = "ITEM_MOD_HIT_RATING_SHORT", ["hit rating"] = "ITEM_MOD_HIT_RATING_SHORT",
+    ["haste"] = "ITEM_MOD_HASTE_RATING_SHORT", ["haste rating"] = "ITEM_MOD_HASTE_RATING_SHORT",
+    ["attack power"] = "ITEM_MOD_ATTACK_POWER_SHORT", ["spell power"] = "ITEM_MOD_SPELL_POWER_SHORT",
+    ["defense"] = "ITEM_MOD_DEFENSE_SKILL_RATING_SHORT", ["defense rating"] = "ITEM_MOD_DEFENSE_SKILL_RATING_SHORT",
+    ["dodge"] = "ITEM_MOD_DODGE_RATING_SHORT", ["dodge rating"] = "ITEM_MOD_DODGE_RATING_SHORT",
+    ["parry"] = "ITEM_MOD_PARRY_RATING_SHORT", ["parry rating"] = "ITEM_MOD_PARRY_RATING_SHORT",
+    ["block"] = "ITEM_MOD_BLOCK_RATING_SHORT", ["block rating"] = "ITEM_MOD_BLOCK_RATING_SHORT",
+    ["mana per 5 sec"] = "ITEM_MOD_MANA_REGENERATION_SHORT",
 }
-local function StatsOf(link)
-    local raw = GetStats(link)
-    if raw and next(raw) then return raw end
-    if not (ns.GetItemInfo(link)) then return raw end        -- not loaded yet: ask again later
+local function Clean(line)
+    return (line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("^%s+", ""):gsub("[%s%.]+$", ""))
+end
+local function TooltipStats(link)
     local ok, lines = pcall(TooltipLines, link)
-    if not ok or #lines == 0 then return raw end
+    if not ok or type(lines) ~= "table" or #lines == 0 then return nil end
     local out = {}
-    for _, line in ipairs(lines) do
-        local n, stat = line:match("^%+(%d+) (%a+)$")
-        if n and TOOLTIP_STATS[stat] then out[TOOLTIP_STATS[stat]] = (out[TOOLTIP_STATS[stat]] or 0) + tonumber(n) end
+    for _, raw in ipairs(lines) do
+        local line = Clean(raw)
+        local n, stat = line:match("^%+(%d+) (.+)$")
+        local key = stat and TOOLTIP_STATS[stat:lower()]
+        if key then out[key] = (out[key] or 0) + tonumber(n) end
         local armor = line:match("^(%d+) Armor$")
         if armor then out.RESISTANCE0_NAME = tonumber(armor) end
+    end
+    return out
+end
+local function StatsOf(link)
+    local raw = GetStats(link)
+    local info = ns.GetItemInfo or GetItemInfo
+    if not (info and info(link)) then return raw end         -- not loaded yet: ask again later
+    local tip = TooltipStats(link)
+    if not tip then return raw end
+    local out = {}
+    for k, v in pairs(raw or {}) do out[k] = v end
+    for k, v in pairs(tip) do
+        if type(out[k]) ~= "number" or out[k] < v then out[k] = v end
     end
     return out
 end
@@ -587,7 +614,11 @@ function ns.UpgradeInfo(link)
             if equipLoc == "INVTYPE_2HWEAPON" then
                 -- a two-hander replaces main hand AND off hand
                 local offHand = GetInventoryItemLink("player", 17)
-                eqScore = (ns.ItemScore(mainHand) or 0) + (ns.ItemScore(offHand) or 0)
+                local mScore, oScore = 0, 0
+                if mainHand then mScore = ns.ItemScore(mainHand) end
+                if offHand then oScore = ns.ItemScore(offHand) end
+                if mScore == nil or oScore == nil then return nil end   -- a worn weapon isn't loaded yet: ask again
+                eqScore = mScore + oScore
                 vs = mainHand
                 replaced = { mainHand, offHand }
             elseif candidates[1] == 17 and mainLoc == "INVTYPE_2HWEAPON" then
@@ -622,8 +653,6 @@ ns.ShortStats, ns.StatNames = ShortStats, STAT_NAMES
 ns.ItemStats = ShortStats
 ns.CanUseGear, ns.GearSlots = CanUse, SLOTS
 
--- Weights for any spec of your class (the AH upgrade finder can look at a spec
--- you don't play yet). key = "DRUID_3" etc.; nil = your current spec.
 -- Stat order for a spec, best first, as "value of 1 point on gear" (the Gear >
 -- Stat values list). Hit already covered by your talents/gear drops down.
 -- Global so Talent Compass shows the same order: FLAG_StatOrder("DRUID_2", true)
@@ -646,6 +675,8 @@ function FLAG_StatOrder(key, leveling, count)
     return out
 end
 
+-- Weights for any spec of your class (the AH upgrade finder can look at a spec
+-- you don't play yet). key = "DRUID_3" etc.; nil = your current spec.
 function ns.WeightsForSpec(key)
     if not key then
         local w, name = ns.UpgradeSpec()
