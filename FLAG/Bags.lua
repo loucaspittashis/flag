@@ -75,10 +75,7 @@ end
 
 -- Bags shown: backpack + equipped bags (+ the reagent bag where the game has one)
 local function BagList()
-    local last = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4
-    local list = {}
-    for bag = 0, last do list[#list + 1] = bag end
-    return list
+    return ns.PlayerBags()     -- 0-4, plus bag 5 only when it's yours (see Core.lua)
 end
 local GetNumSlots = (C_Container and C_Container.GetContainerNumSlots) or _G.GetContainerNumSlots
 
@@ -808,8 +805,7 @@ local bankView = NewView({
 -- ---------------------------------------------------------------------
 --  Taking over from the game's bags
 -- ---------------------------------------------------------------------
-local LAST_BAG = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4
-local function IsPlayerBag(id) return type(id) == "number" and id >= 0 and id <= LAST_BAG end
+local function IsPlayerBag(id) return ns.IsPlayerBag(id) end
 
 -- The game puts each bag it opens into the first free ContainerFrameN. Only
 -- frames showing one of YOUR bags are hidden; bank bags still open normally.

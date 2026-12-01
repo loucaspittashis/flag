@@ -10,6 +10,13 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.4.5", date = "2026-12-01", title = "Fix: the whole bank in FLAG Bank",
+        fixed = {
+            "FLAG Bank showed only part of your bank (for example one bag). It now shows every part of it: the main bank, every bank bag and every bank tab. Bank items also get their markers and advice again.",
+            "/flag debugbank lists every bag and bank container with its items and slots, if something still looks missing.",
+        },
+    },
+    {
         version = "1.4.4", date = "2026-12-01", title = "Fix: using items from FLAG Bags",
         fixed = {
             "Using potions, Spellstones and other items from FLAG Bags no longer shows \"FLAG has been blocked from an action only available to the Blizzard UI\". Everything you can use from the game's bags works the same in FLAG Bags and FLAG Bank.",

@@ -82,9 +82,24 @@ function ns.GetItemInfo(item)
 end
 
 -- Bags --------------------------------------------------------------
-local function LastPlayerBag()
-    return NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4
+-- Your bags: backpack (0) and bags 1-4, plus bag 5 when it's yours (the
+-- reagent bag on newer clients). On a client without a reagent bag, number 5
+-- is the FIRST BANK BAG - so it's decided once at login, when you're never at
+-- the bank: bag 5 is yours if it has slots then, or the game has a reagent-bag slot.
+local bag5Mine = nil
+local function DecideBag5()
+    if bag5Mine ~= nil or ns.atBank then return end
+    local numSlots = (C_Container and C_Container.GetContainerNumSlots) or _G.GetContainerNumSlots
+    local ok, n = pcall(numSlots, 5)
+    bag5Mine = (_G.CharacterReagentBag0Slot ~= nil) or (ok and (n or 0) > 0) or false   -- zero-ok: no bag 5
 end
+local function LastPlayerBag()
+    DecideBag5()
+    local four = NUM_BAG_SLOTS or 4
+    if (NUM_TOTAL_EQUIPPED_BAG_SLOTS or four) > four and bag5Mine ~= false then return NUM_TOTAL_EQUIPPED_BAG_SLOTS end
+    return four
+end
+function ns.IsPlayerBag(id) return type(id) == "number" and id >= 0 and id <= LastPlayerBag() end
 
 function ns.PlayerBags()
     local t = {}
@@ -102,6 +117,17 @@ function ns.BankBags()
     -- same numbers as the old bank bags, so each one is only added once.
     if Enum and Enum.BagIndex and Enum.BagIndex.CharacterBankTab_1 then
         for i = 1, 6 do Add(Enum.BagIndex["CharacterBankTab_" .. i]) end
+    end
+    -- At the bank: every other container with slots that isn't one of your
+    -- bags (or the keyring) is bank too - whatever numbers this client uses.
+    if ns.atBank then
+        local numSlots = (C_Container and C_Container.GetContainerNumSlots) or _G.GetContainerNumSlots
+        for bag = -6, 30 do
+            if bag ~= -2 and not ns.IsPlayerBag(bag) then
+                local ok, n = pcall(numSlots, bag)
+                if ok and n and n > 0 then Add(bag) end
+            end
+        end
     end
     return t
 end
