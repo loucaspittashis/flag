@@ -33,6 +33,7 @@ ns.PatchNotes = {
             "Ask FLAG: \"best dungeon\".",
         },
         improved = {
+            "Bags full while looting: a small card next to the loot window compares the loot with the cheapest things in your bags (AH, vendor or disenchant value - whichever is best) and says what to toss, or to leave it. Click an item in the list to pick it up; FLAG never deletes anything. Upgrades, quest items, reagents and kept items are never suggested.",
             "Gear: spell school damage counts now - \"Increases damage done by Fire spells\" is worth full spell power to a Fire mage (Shadow for warlocks and shadow priests, Nature for Balance and Elemental, and so on).",
             "Gear: hit knows what you already have. If your talents and gear already cover the hit you need (for example a mage's Precision talent while leveling), more hit on gear counts for much less.",
             "Patch notes moved to a \"What's new\" button at the top of the window - the tabs always fit, even in a small window.",

@@ -29,3 +29,4 @@ Finder.lua
 Gear.lua
 Professions.lua
 Extras.lua
+LootHelper.lua

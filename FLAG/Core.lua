@@ -817,7 +817,8 @@ function ns.UpdateBagsFull()
     local lowest, lowestValue
     for key, e in pairs(ns.results) do
         -- only items we can price; never soulbound gear (unless it is gray junk)
-        if not e.inBank and (e.quality == 0 or (not e.bound and (e.netAH or e.deValue))) then
+        local protected = e.upgrade or e.kept or e.reagent or e.tool   -- never suggest tossing these
+        if not e.inBank and not protected and (e.quality == 0 or (not e.bound and (e.netAH or e.deValue))) then
             local value = e.quality == 0 and e.vendorTotal or max(e.netAH or 0, e.vendorTotal or 0, e.deValue or 0)
             if not lowestValue or value < lowestValue then lowest, lowestValue = e, value end
         end
