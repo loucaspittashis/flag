@@ -6,6 +6,20 @@ It also finds upgrades on the AH, the best mobs to farm at your level, the cheap
 
 Made for **WoW: Forever**. Works for Horde and Alliance on every realm - FLAG finds your auction house by itself.
 
+![FLAG Bags](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/09-bags.png)
+
+**New in 1.4**
+
+- **FLAG Bags** - press B: one compact bag window in four groups - Upgrades, Quest, Sell (with its gold value) and Everything else - plus your class's supplies (Soul Shards, Ammo, Poisons, reagents). All empty slots fold into one. Search by name or kind ("vendor", "gear", "potion").
+- **FLAG Bank** - your bank in the same design, right next to your bags.
+- **Markers on every item** - UP, AH, HOT, VEND, DE, QUEST, KEEP and LEARN - in FLAG Bags, the game's bags, and bag addons like Baganator, Bagnon and BetterBags.
+- **Restock at vendors** - the reagents and ammo you're low on, what they cost, and one Buy button. Nothing is bought until you click.
+- **Recipes** - LEARN when it's for your profession, VEND when you already know it or can't use it.
+- **Bags full while looting?** A small card says what to toss to make room.
+- **Gear scores read your talents** - e.g. crit is worth less until you take Pandemic, Ruin or Ice Shards.
+
+FLAG Bags is optional: Settings > Display > FLAG Bags (or `/flag bags off`) brings the game's own bags back.
+
 ![Sell smarter](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/02-auctions.png)
 
 - **Post to AH** - every item worth more on the AH, with what you get after the AH cut, how much more than a vendor, and how many sell per day. One button posts the next item.
@@ -48,7 +62,7 @@ Made for **WoW: Forever**. Works for Horde and Alliance on every realm - FLAG fi
 
 1. **Install FLAG** and log in. Type **/flag** (or click the minimap button) to open it.
 2. **Open your auction house once.** FLAG recognises which auction house you're on and checks live prices.
-3. **That's it.** Hover items for tooltips, and use the tabs: Post to AH, Vendor & DE, Market, Farming, Professions, Gear, XP and My Gold.
+3. **That's it.** Press B for FLAG Bags, hover items for tooltips, and use the tabs: Post to AH, Vendor & DE, Market, Farming, Professions, Gear, XP and My Gold. Settings is the cog in the header.
 
 FLAG ships with recent prices for every auction house. For **new prices every hour**, open **Settings > Hourly prices** in game - it explains everything step by step.
 
@@ -64,7 +78,13 @@ No, it's optional. Without it FLAG uses the prices that come with each update, p
 When you open the AH, it compares a few listings with the price data of every auction house. You'll see "confirmed" at the top of the window.
 
 **Will it sell my good gear by accident?**
-No. Upgrades for your spec, profession tools and items you mark as "keep" (right-click in the list) are never in the sell lists. Selling to a vendor always asks first.
+No. Upgrades for your spec, quest items, class reagents, profession tools and items you keep are never in the sell lists. To keep an item, click the green triangle (FLAG Keep) on your bags, then click the item. Selling to a vendor always asks first.
+
+**I use Baganator / Bagnon / BetterBags. Does FLAG work?**
+Yes. FLAG's markers show in your bag addon, and FLAG Bags stays off so you don't get two bag windows.
+
+**Why does an item have no marker?**
+Hover it: FLAG says why, e.g. "AH value under 2s - not worth posting" (`/flag minpost` changes that minimum).
 
 **My window is too big / in the wrong place.**
 Drag the corner to resize, or click the "restore" button next to the X. `/flag resetwindow` also resets it.

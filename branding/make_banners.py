@@ -21,6 +21,7 @@ BANNERS = [
     ("06-planner", "PLAN & ASK", "Daily briefing, goal planner, Ask FLAG", (255, 200, 64), "star"),
     ("07-start", "GETTING STARTED", "Three steps, two minutes", (70, 205, 110), "play"),
     ("08-faq", "FAQ", "Quick answers", (90, 160, 255), "question"),
+    ("09-bags", "FLAG BAGS", "Your bags and bank, sorted by what to do with each item", (255, 115, 200), "star"),
 ]
 
 
