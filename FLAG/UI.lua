@@ -790,7 +790,7 @@ function UI.UpdateHeader()
     else placePill:Set(nil) end
     neutralPill:ClearAllPoints()
     if placePill:IsShown() then neutralPill:SetPoint("RIGHT", placePill, "LEFT", -8, 0)
-    else neutralPill:SetPoint("RIGHT", sizeBtn, "LEFT", -10, 0) end
+    else neutralPill:SetPoint("RIGHT", UI.notesBtn or sizeBtn, "LEFT", -10, 0) end
     neutralPill:Set(ns.neutralAH and "NEUTRAL AH - 15% CUT" or nil, T.negative)
 end
 
@@ -824,6 +824,7 @@ function UI.SelectTab(index)
         local active = (i == index)
         tab.label:SetTextColor(unpack(active and T.text or T.muted))
         tab.underline:SetShown(active)
+        if tab.SetSelected then tab:SetSelected(active) end
         pages[i]:SetShown(active)
     end
     UI.Refresh()
@@ -858,10 +859,38 @@ for i, def in ipairs(TABS) do
     tabButtons[i] = tab
 end
 
+if tabBar.SetClipsChildren then tabBar:SetClipsChildren(true) end   -- a tab can never stick out of the window
+
+-- Patch notes: a "What's new" button in the header, not a 10th tab
+do
+    tabButtons[10]:Hide()
+    local nb = UI.Button(frame, "What's new", 96, 26, "ghost", function()
+        if frame:IsShown() and UI.activeTab == 10 then UI.SelectTab(1) else UI.Show(10) end
+    end)
+    nb:SetPoint("RIGHT", sizeBtn, "LEFT", -6, 0)
+    nb.tooltip = TABS[10][2]
+    nb.underline = UI.Tex(nb, "OVERLAY", T.accent)
+    nb.underline:SetPoint("BOTTOMLEFT", 1, 1); nb.underline:SetPoint("BOTTOMRIGHT", -1, 1); nb.underline:SetHeight(2)
+    nb.underline:Hide()
+    -- "NEW" badge on the top-right corner after an update
+    nb.badge = CreateFrame("Frame", nil, nb, BT)
+    nb.badge:SetPoint("CENTER", nb, "TOPRIGHT", -4, -1); nb.badge:SetSize(32, 14)
+    nb.badge:SetFrameLevel(nb:GetFrameLevel() + 3)
+    UI.Skin(nb.badge, T.accent, T.accent)
+    nb.count = UI.Text(nb.badge, FS.small - 2, T.background or { 0, 0, 0 }, "CENTER")
+    nb.count:SetPoint("CENTER")
+    nb.badge:Hide()
+    tabButtons[10] = nb
+    UI.notesBtn = nb
+    placePill:ClearAllPoints()
+    placePill:SetPoint("RIGHT", nb, "LEFT", -10, 0)
+end
+
 -- A small label next to a tab's name (e.g. "NEW"); nil clears it
 function UI.SetTabBadge(index, text)
     local tab = tabButtons[index]
     if tab then tab.count:SetText(text or "") end
+    if tab and tab.badge then tab.badge:SetShown(text ~= nil and text ~= "") end
 end
 
 -- index = which tab this page belongs to (1 = Post to AH ... 6 = Settings)
