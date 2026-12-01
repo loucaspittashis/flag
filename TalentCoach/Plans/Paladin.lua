@@ -96,7 +96,7 @@ ns.Plans.PALADIN = {
             key = "protection_tank_pve", name = "Protection tank", mode = "PvE",
             -- level 60 dungeon build (Holy 14 / Prot 32 / Ret 5) from wowforever.gg; the site
             -- gives no point order, so Protection is filled first in row order, then Holy, then Ret
-            source = "wowforever.gg · 3 Nov 2026 (Protection dungeon build, level 60)",
+            source = "wowforever.gg · 3 Nov 2026 (Protection dungeon build, level 60) · simulated",
             points = {
                 { "Redoubt",                 5, 2, "Getting hit can greatly raise your block chance." },
                 { "Precision",               3, 2, "+3% chance to hit - fewer missed attacks." },
@@ -114,7 +114,7 @@ ns.Plans.PALADIN = {
                 { "Shieldsworn",             1, 2, "WoW: Forever capstone: Holy Strike uses your shield." },
                 { "Divine Strength",         5, 1, "+10% Strength." },
                 { "Improved Seals",          5, 1, "WoW: Forever talent: Seals and Judgements hit harder." },
-                { "Purifying Power",         2, 1, "WoW: Forever talent: cheaper Cleanse." },
+                { "Reckoning",         2, 2, "Blocks and hits store extra attacks - more threat." },
                 { "Holy Conduit",            2, 1, "WoW: Forever talent: much cheaper Consecration." },
                 { "Deflection",              5, 3, "More parries, so you take less damage." },
             },

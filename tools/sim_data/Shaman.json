@@ -1,0 +1,198 @@
+{
+  "source": "talentsforever.com game-client data, generated 2026-11-27 (CC BY 4.0)",
+  "talents": {
+    "Convection": [
+      { "kind": "cost", "per_rank": 2, "abilities": ["Earth Shock", "Flame Shock", "Frost Shock", "Lightning Bolt", "Chain Lightning"], "note": "-2% mana per rank on Shocks, Lightning Bolt, Chain Lightning" }
+    ],
+    "Concussion": [
+      { "kind": "damage", "per_rank": 1, "abilities": ["Lightning Bolt", "Chain Lightning", "Earth Shock"], "note": "+1% Lightning Bolt/Chain Lightning/Earth Shock damage per rank" }
+    ],
+    "Elemental Devastation": [
+      { "kind": "crit", "per_rank": 1.2, "scope": "melee", "note": "+3% melee crit per rank for 10 sec after a spell crit (~40% uptime for Enhancement)" }
+    ],
+    "Reverberation": [
+      { "kind": "cooldown", "values": [2, 4.3, 6.7, 9.2, 12], "abilities": ["Earth Shock", "Flame Shock", "Frost Shock"], "note": "Shock cooldown -0.2 sec per rank (6 -> 5 sec = +20% shocks, ~60% net over the filler)" }
+    ],
+    "Elemental Alacrity": [
+      { "kind": "casttime", "values": [0.17, 0.33, 0.5], "abilities": ["Lightning Bolt", "Chain Lightning"], "note": "-0.17 sec cast per rank on Lightning Bolt and Chain Lightning" }
+    ],
+    "Call of Flame": [
+      { "kind": "damage", "per_rank": 5, "abilities": ["Searing Totem", "Magma Totem", "Flame Shock", "Fire Nova"], "note": "+5% Fire totem, Flame Shock, Fire Nova damage per rank" },
+      { "kind": "damage", "per_rank": 3, "abilities": ["Flame Shock"], "note": "Flame Shock lasts +3 sec per rank (longer DoT)" }
+    ],
+    "Elemental Focus": [
+      { "kind": "cost", "per_rank": 10, "abilities": ["Lightning Bolt", "Chain Lightning", "Earth Shock", "Flame Shock", "Frost Shock"], "note": "10% chance after a damage spell: next damage spell free" }
+    ],
+    "Elemental Warding": [
+      { "kind": "mitigation", "values": [1, 2, 3], "note": "-3/7/10% Fire, Frost and Nature damage taken (~30% of incoming)" }
+    ],
+    "Trial by Fire": [
+      { "kind": "damage", "per_rank": 10, "abilities": ["Fire Nova"], "note": "+10% Fire Nova damage per rank" },
+      { "kind": "cooldown", "per_rank": 10, "abilities": ["Fire Nova", "Magma Totem"], "note": "Fire Nova cooldown -2 sec per rank, Magma Totem +10 sec" }
+    ],
+    "Eye of the Storm": [
+      { "kind": "custom", "parts": { "damage": 0.2, "utility": 0.2 }, "note": "23/47/70% chance for Lightning Bolt/Chain Lightning to ignore pushback" }
+    ],
+    "Earthbound": [
+      { "kind": "control", "per_rank": 1.5, "note": "Earthbind Totem roots for 5 sec on cast" }
+    ],
+    "Elemental Reach": [
+      { "kind": "custom", "parts": { "utility": 0.3 }, "note": "+3 yd range per rank on Lightning Bolt, Chain Lightning, Fire Nova" }
+    ],
+    "Call of Thunder": [
+      { "kind": "crit", "per_rank": 5, "abilities": ["Lightning Bolt", "Chain Lightning"], "note": "+5% Lightning Bolt and Chain Lightning crit" }
+    ],
+    "Lightning Overload": [
+      { "kind": "damage", "per_rank": 5, "abilities": ["Lightning Bolt", "Chain Lightning"], "note": "10% chance per rank for a free half-damage copy of Lightning Bolt/Chain Lightning" }
+    ],
+    "Elemental Fury": [
+      { "kind": "critdmg", "per_rank": 10, "scope": "spells", "note": "Fire/Frost/Nature spell and Searing/Magma crit bonus +20% per rank (50% -> 100% at 5/5)" }
+    ],
+    "Lightning Mastery": [
+      { "kind": "custom", "parts": { "damage": 2 }, "note": "capstone: 15 sec of -0.5 sec Lightning Bolt and no Chain Lightning cooldown every 3 min" }
+    ],
+    "Earth's Grasp": [
+      { "kind": "custom", "parts": { "utility": 0.3 }, "note": "Stoneclaw Totem health, Earthbind radius" }
+    ],
+    "Thundering Strikes": [
+      { "kind": "crit", "per_rank": 1, "note": "+1% crit with spells and attacks per rank" }
+    ],
+    "Ancestral Knowledge": [
+      { "kind": "stat", "stat": "intellect", "per_rank": 2, "note": "+2% Intellect per rank (WoW: Forever: also attack power via Mental Dexterity)" }
+    ],
+    "Guardian Totems": [
+      { "kind": "custom", "parts": { "survival": 0.6, "utility": 0.2 }, "note": "+10% Stoneskin/Windwall reduction per rank, Grounding cooldown -1 sec" }
+    ],
+    "Mental Dexterity": [
+      { "kind": "ap", "values": [65, 130, 200], "scope": "melee", "note": "WoW: Forever: attack power = 33/67/100% of Intellect (~200 Intellect at 60)" }
+    ],
+    "Improved Lightning Shield": [
+      { "kind": "damage", "per_rank": 5, "abilities": ["Lightning Shield"], "note": "+5% Lightning Shield orb damage per rank" }
+    ],
+    "Elemental Weapons": [
+      { "kind": "damage", "values": [3, 6, 9], "abilities": ["Windfury Weapon"], "note": "Windfury attack power bonus +13/27/40% (~+9% Windfury proc damage)" },
+      { "kind": "ap", "values": [46, 92, 130], "abilities": ["Rockbiter Weapon"], "note": "Rockbiter +7/13/20% of 653 attack power" },
+      { "kind": "damage", "per_rank": 5, "abilities": ["Flametongue Weapon", "Frostbrand Weapon"], "note": "+5% Flametongue/Frostbrand damage per rank" }
+    ],
+    "Shamanistic Focus": [
+      { "kind": "cost", "per_rank": 45, "abilities": ["Earth Shock", "Flame Shock", "Frost Shock", "Lightning Shield"], "note": "WoW: Forever: -45% mana on Shocks and Lightning Shield" }
+    ],
+    "Anticipation": [
+      { "kind": "avoid", "per_rank": 2, "note": "+2% dodge per rank" }
+    ],
+    "Toughness": [
+      { "kind": "stat", "stat": "stamina", "per_rank": 2, "note": "+2% Stamina per rank" }
+    ],
+    "Flurry": [
+      { "kind": "haste", "per_rank": 3.5, "scope": "melee", "note": "+6% attack speed per rank for 3 swings after a melee crit (~58% uptime at 25% crit)" }
+    ],
+    "Stormstrike": [
+      { "kind": "custom", "parts": { "damage": 6 }, "note": "8 sec cd strike: 100% weapon damage and +20% on the next Lightning Bolt/Chain Lightning/Earth Shock" }
+    ],
+    "Improved Ghost Wolf": [
+      { "kind": "custom", "parts": { "utility": 1.5 }, "note": "Ghost Wolf cast -1 sec per rank, usable indoors" }
+    ],
+    "Spirit Weapons": [
+      { "kind": "avoid", "per_rank": 4, "note": "parry ability (~4-5% parry)" },
+      { "kind": "custom", "parts": { "utility": 0.5 }, "note": "-30% threat without Rockbiter (+30% with it)" }
+    ],
+    "Mental Quickness": [
+      { "kind": "spellpower", "values": [30, 60], "scope": "spells", "note": "WoW: Forever: spell damage and healing +15/30% of Intellect (~200 Intellect)" }
+    ],
+    "Improved Stormstrike": [
+      { "kind": "custom", "parts": { "downtime": 2.5, "damage": 0.5 }, "note": "Stormstrike gives 50% regen while casting for 15 sec (50/100%) and resets on dodge/parry" }
+    ],
+    "Maelstrom Weapon": [
+      { "kind": "custom", "parts": { "damage": 1.2, "downtime": 0.3 }, "note": "WoW: Forever: melee hits stack -20% cast time/mana on the next Lightning Bolt (5 stacks = instant, free); ~2 instant bolts per minute at 5/5" }
+    ],
+    "Rage of the Farseer": [
+      { "kind": "custom", "parts": { "damage": 3 }, "note": "WoW: Forever capstone: +30% attack speed for 25 sec every 3 min" }
+    ],
+    "Improved Healing Wave": [
+      { "kind": "casttime", "per_rank": 0.1, "abilities": ["Healing Wave"], "note": "-0.1 sec Healing Wave cast per rank" }
+    ],
+    "Tidal Focus": [
+      { "kind": "cost", "per_rank": 1, "abilities": ["Healing Wave", "Lesser Healing Wave", "Chain Heal", "Riptide", "Healing Stream Totem"], "note": "-1% mana on healing spells per rank" },
+      { "kind": "hit", "per_rank": 1, "note": "+1% hit per rank" }
+    ],
+    "Mindfulness": [
+      { "kind": "custom", "parts": { "downtime": 3 }, "note": "17/33/50% of mana regen continues while casting" }
+    ],
+    "Natural Grace": [
+      { "kind": "custom", "parts": { "utility": 0.3 }, "note": "-5% spell threat per rank" }
+    ],
+    "Totemic Focus": [
+      { "kind": "cost", "per_rank": 5, "abilities": ["Searing Totem", "Magma Totem", "Healing Stream Totem", "Mana Spring Totem", "Windfury Totem", "Strength of Earth Totem", "Grace of Air Totem", "Stoneskin Totem", "Tremor Totem", "Flametongue Totem"], "note": "-5% totem mana per rank" }
+    ],
+    "Improved Reincarnation": [
+      { "kind": "custom", "parts": { "survival": 1 }, "note": "+2% max health per rank, shorter Reincarnation cooldown" }
+    ],
+    "Ancestral Healing": [
+      { "kind": "custom", "parts": { "healing": 0.5 }, "note": "crit heals give +8% armor per rank for 15 sec (tank healing)" }
+    ],
+    "Healing Focus": [
+      { "kind": "custom", "parts": { "healing": 0.5 }, "note": "23/47/70% chance for heals to ignore pushback" }
+    ],
+    "Water Shield": [
+      { "kind": "custom", "parts": { "downtime": 4 }, "note": "2% max mana back when hit or on a spell crit (3 globes)" }
+    ],
+    "Tidal Mastery": [
+      { "kind": "crit", "per_rank": 1, "abilities": ["Healing Wave", "Lesser Healing Wave", "Chain Heal", "Riptide"], "note": "+1% healing crit per rank" }
+    ],
+    "Restorative Totems": [
+      { "kind": "healing", "per_rank": 10, "abilities": ["Healing Stream Totem"], "note": "+10% Healing Stream Totem per rank" },
+      { "kind": "custom", "parts": { "downtime": 0.4 }, "note": "+5% Mana Spring Totem per rank" }
+    ],
+    "Mana Tide Totem": [
+      { "kind": "custom", "parts": { "downtime": 3 }, "note": "group mana every 5 min" }
+    ],
+    "Healing Way": [
+      { "kind": "healing", "values": [8, 17, 25], "abilities": ["Healing Wave"], "note": "+8/17/25% Healing Wave healing" }
+    ],
+    "Nature's Swiftness": [
+      { "kind": "custom", "parts": { "healing": 1, "utility": 1 }, "note": "instant Healing Wave every 3 min (emergency)" }
+    ],
+    "Purification": [
+      { "kind": "healing", "per_rank": 2, "note": "+2% healing per rank" }
+    ],
+    "Riptide": [
+      { "kind": "custom", "parts": { "healing": 4 }, "note": "capstone: instant HoT, +25% Chain Heal on the target" }
+    ]
+  },
+  "profiles": {
+    "enhancement_leveling_pve": {
+      "goal": "leveling", "form": "", "alsoForms": ["Ghost Wolf"], "resource": "mana",
+      "abilities": { "Windfury Weapon": 0.16, "Stormstrike": 0.07, "Earth Shock": 0.08, "Flame Shock": 0.07, "Lightning Bolt": 0.06, "Lightning Shield": 0.06, "Searing Totem": 0.02 },
+      "uses": ["Ghost Wolf", "Strength of Earth Totem", "Grace of Air Totem", "Stoneskin Totem", "Lesser Healing Wave", "Purge", "Frost Shock"],
+      "schools": { "Nature": 0.20, "Fire": 0.09 }, "meleeShare": 0.70, "spellShare": 0.30, "periodic": 0.04,
+      "crit": 0.25, "critMult": 2.0, "castTime": 2.0, "apBase": 1100, "apShare": 0.6, "spBase": 400, "hitValue": 0.9,
+      "stats": { "strength": { "damage": 0.40 }, "agility": { "damage": 0.25 }, "intellect": { "damage": 0.20, "downtime": 0.30 },
+                 "stamina": { "survival": 0.50 }, "spirit": { "downtime": 0.10 } }
+    },
+    "elemental_dps_pve": {
+      "goal": "damage", "form": "", "resource": "mana",
+      "abilities": { "Lightning Bolt": 0.55, "Chain Lightning": 0.17, "Flame Shock": 0.11, "Earth Shock": 0.08, "Searing Totem": 0.04 },
+      "uses": ["Mana Spring Totem", "Mana Tide Totem", "Purge", "Frost Shock"],
+      "schools": { "Nature": 0.80, "Fire": 0.18 }, "meleeShare": 0.0, "spellShare": 1.0, "periodic": 0.05,
+      "crit": 0.18, "critMult": 1.5, "castTime": 2.3, "spBase": 500, "hitValue": 1.0,
+      "stats": { "intellect": { "downtime": 0.30, "damage": 0.15 }, "spirit": { "downtime": 0.10 }, "stamina": { "survival": 0.50 } }
+    },
+    "enhancement_dps_pve": {
+      "goal": "damage", "form": "", "resource": "mana",
+      "abilities": { "Windfury Weapon": 0.20, "Stormstrike": 0.09, "Earth Shock": 0.08, "Flame Shock": 0.06, "Lightning Bolt": 0.07, "Searing Totem": 0.02 },
+      "uses": ["Windfury Totem", "Strength of Earth Totem", "Grace of Air Totem", "Mana Spring Totem", "Water Shield", "Purge"],
+      "schools": { "Nature": 0.15, "Fire": 0.08 }, "meleeShare": 0.77, "spellShare": 0.23, "periodic": 0.03,
+      "crit": 0.28, "critMult": 2.0, "castTime": 2.0, "apBase": 1400, "apShare": 0.6, "spBase": 400, "hitValue": 1.0,
+      "stats": { "strength": { "damage": 0.40 }, "agility": { "damage": 0.25 }, "intellect": { "damage": 0.20, "downtime": 0.15 },
+                 "stamina": { "survival": 0.50 }, "spirit": { "downtime": 0.05 } }
+    },
+    "restoration_heal_pve": {
+      "goal": "heal", "form": "", "resource": "mana",
+      "abilities": { "Healing Wave": 0.35, "Chain Heal": 0.30, "Lesser Healing Wave": 0.15, "Riptide": 0.08, "Healing Stream Totem": 0.05 },
+      "uses": ["Mana Spring Totem", "Mana Tide Totem", "Stoneskin Totem", "Tremor Totem", "Water Shield", "Cure Poison", "Cure Disease", "Purge"],
+      "schools": { "Nature": 1.0 }, "meleeShare": 0.0, "spellShare": 1.0, "periodic": 0.10,
+      "crit": 0.12, "critMult": 1.5, "castTime": 2.5, "spBase": 600,
+      "stats": { "intellect": { "downtime": 0.40, "healing": 0.10 }, "spirit": { "downtime": 0.10 }, "stamina": { "survival": 0.50 } }
+    }
+  }
+}

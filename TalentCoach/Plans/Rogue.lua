@@ -12,7 +12,7 @@ ns.Plans.ROGUE = {
         {
             key = "combat_leveling_pve", name = "Combat leveling", mode = "PvE",
             -- exact level-by-level order from the site's leveling guide (data-curated-order)
-            source = "wowforever.gg · 3 Nov 2026 (leveling guide, exact per-level order; talent data 26 Nov 2026) · adjusted",
+            source = "wowforever.gg · 3 Nov 2026 (leveling guide, exact per-level order; talent data 26 Nov 2026) · adjusted · simulated",
             points = {
                 -- level 10-20
                 { "Efficient Strikes",             2, 2, "Cheaper Sinister Strike - more attacks per fight." },
@@ -42,7 +42,7 @@ ns.Plans.ROGUE = {
                 -- level 51-60
                 { "Improved Slice and Dice",       3, 1, "Slice and Dice lasts much longer - less time refreshing it." },
                 { "Lethality",                     2, 1, "Bigger critical hits from Sinister Strike." },
-                { "Vile Poisons",                  5, 1, "Poisons hit much harder and are hard to dispel." },
+                { "Improved Poisons",                  5, 1, "Poisons proc much more often - more poison damage." },
             },
             notes = {
                 "WoW: Forever: Shank (level 24) builds Energy; Flash of Steel makes it better - use it on cooldown.",
@@ -57,7 +57,7 @@ ns.Plans.ROGUE = {
         {
             key = "combat_dps_pve", name = "Combat damage", mode = "PvE",
             -- the site gives only the finished 51-point build; the order here is ours: the site's leveling order where it overlaps, then row by row
-            source = "wowforever.gg · 3 Nov 2026 (level 60 Raids build; point order ours, not the site's)",
+            source = "wowforever.gg · 3 Nov 2026 (level 60 Raids build; point order ours, not the site's) · simulated",
             points = {
                 -- level 10-20
                 { "Efficient Strikes",             2, 2, "Cheaper Sinister Strike - more attacks per fight." },
@@ -85,7 +85,7 @@ ns.Plans.ROGUE = {
                 { "Improved Slice and Dice",       1, 1, "Improved Slice and Dice to 3/3." },
                 { "Vigor",                         2, 1, "+10 maximum Energy - more attacks before you run dry." },
                 { "Lethality",                     2, 1, "Bigger critical hits from Sinister Strike, Backstab and Mutilate." },
-                { "Vile Poisons",                  5, 1, "Poisons hit much harder and are hard to dispel." },
+                { "Improved Poisons",                  5, 1, "Poisons proc much more often - more poison damage." },
             },
             notes = {
                 "Since the 20 Nov hotfix Blade Flurry also copies Shank's damage to a second target.",
@@ -96,7 +96,7 @@ ns.Plans.ROGUE = {
         {
             key = "assassination_dps_pve", name = "Assassination damage", mode = "PvE",
             -- the site gives only the finished 51-point build; the order here is ours: the site's leveling order where it overlaps, then row by row
-            source = "wowforever.gg · 3 Nov 2026 (level 60 Raids build; point order ours, not the site's)",
+            source = "wowforever.gg · 3 Nov 2026 (level 60 Raids build; point order ours, not the site's) · simulated",
             points = {
                 -- level 10-20
                 { "Malice",                        5, 1, "More critical strikes with attacks and poisons." },
@@ -108,7 +108,7 @@ ns.Plans.ROGUE = {
                 { "Vigor",                         2, 1, "+10 maximum Energy - more attacks before you run dry." },
                 { "Blood Splatter",                1, 1, "WoW: Forever talent: longer Rupture and Garrote bleeds." },
                 { "Cold Blood",                    1, 1, "Cooldown: your next big attack is a guaranteed critical hit." },
-                { "Vile Poisons",                  5, 1, "Poisons hit much harder and are hard to dispel." },
+                { "Improved Poisons",                  5, 1, "Poisons proc much more often - more poison damage." },
                 -- level 31-40
                 { "Relentless Strikes",            5, 1, "Finishers often refund Energy - keeps the attacks coming." },
                 { "Seal Fate",                     3, 1, "Critical hits add an extra combo point - faster finishers." },
@@ -124,7 +124,7 @@ ns.Plans.ROGUE = {
                 { "Precision",                     1, 2, "Precision to 3/3." },
                 { "Composure",                     2, 2, "WoW: Forever talent: Poised makes your next attack even cheaper." },
                 { "Weapon Expertise",              2, 2, "Fewer attacks dodged or parried by the enemy." },
-                { "Aggression",                    3, 2, "Sinister Strike and Eviscerate deal 15% more damage." },
+                { "Opportunity",                    3, 3, "WoW: Forever: stronger Mutilate and Backstab." },
             },
             notes = {
                 "WoW: Forever: Venom is passive - Shank boosts your poisons for 6 sec, so keep Shank rolling.",
@@ -135,12 +135,12 @@ ns.Plans.ROGUE = {
         {
             key = "subtlety_dps_pvp", name = "Subtlety PvP", mode = "PvP",
             -- the site gives only the finished 51-point build; the order here is ours: the site's leveling order where it overlaps, then row by row
-            source = "wowforever.gg · 3 Nov 2026 (level 60 PvP build; point order ours, not the site's)",
+            source = "wowforever.gg · 3 Nov 2026 (level 60 PvP build; point order ours, not the site's) · simulated",
             points = {
                 -- level 10-20
                 { "Opportunity",                   2, 3, "Backstab, Ambush and Garrote deal 20% more damage." },
                 { "Master of Deception",           3, 3, "Harder to spot while in Stealth." },
-                { "Camouflage",                    3, 3, "Faster while stealthed and Stealth comes back sooner." },
+                { "Improved Ambush",                    3, 3, "Ambush crits far more often - a deadly opener." },
                 { "Dirty Tricks",                  1, 3, "WoW: Forever talent: Sap and Blind cost half the Energy." },
                 { "Dirty Deeds",                   1, 3, "Cheaper Cheap Shot and Garrote; Garrote works from the front." },
                 { "Initiative",                    1, 3, "Ambush, Garrote and Cheap Shot give an extra combo point." },

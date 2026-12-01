@@ -1,0 +1,275 @@
+{
+  "source": "talentsforever.com game-client data, generated 2026-11-27 (CC BY 4.0)",
+  "talents": {
+    "Starlight Wrath": [
+      { "kind": "casttime", "per_rank": 0.1, "abilities": ["Wrath", "Starfire"], "note": "-0.1 sec cast per rank on Wrath and Starfire" },
+      { "kind": "cost", "per_rank": 10, "abilities": ["Wrath"], "note": "-10% Wrath mana per rank" }
+    ],
+    "Genesis": [
+      { "kind": "damage", "per_rank": 2, "scope": "periodic", "note": "+2% periodic damage per rank (DoTs and bleeds: Moonfire, Insect Swarm, Rip, Rake, Lacerate)" },
+      { "kind": "healing", "per_rank": 2, "scope": "periodic", "note": "+2% periodic healing per rank (HoTs)" }
+    ],
+    "Moonglow": [
+      { "kind": "cost", "values": [8, 16, 25], "abilities": ["Wrath", "Starfire", "Moonfire", "Insect Swarm", "Hurricane", "Entangling Roots"], "note": "-8/16/25% mana cost of damaging spells only (not heals)" }
+    ],
+    "Moon and Stars": [
+      { "kind": "damage", "per_rank": 5, "abilities": ["Moonfire"], "note": "+5% Moonfire damage per rank" },
+      { "kind": "crit", "per_rank": 5, "abilities": ["Moonfire"], "note": "+5% Moonfire crit per rank" },
+      { "kind": "custom", "parts": { "damage": 1 }, "abilities": ["Starfire"], "note": "Starfire 50/100% pushback protection" }
+    ],
+    "Nature's Majesty": [
+      { "kind": "crit", "per_rank": 2, "note": "+2% crit per rank, spells and melee" }
+    ],
+    "Nature's Reach": [
+      { "kind": "hit", "per_rank": 2, "note": "+2% hit per rank" },
+      { "kind": "custom", "parts": { "utility": 0.3 }, "scope": "spells", "note": "+10/20% range on offensive Balance spells" }
+    ],
+    "Improved Entangling Roots": [
+      { "kind": "damage", "per_rank": 25, "abilities": ["Entangling Roots"], "note": "+25% Entangling Roots damage per rank" },
+      { "kind": "control", "values": [1, 2, 3], "abilities": ["Entangling Roots"], "note": "roots survive 25/50/75% more damage" }
+    ],
+    "Nature's Splendor": [
+      { "kind": "healing", "per_rank": 5, "abilities": ["Rejuvenation", "Regrowth"], "note": "Rejuvenation +3 sec, Regrowth +6 sec: more healing per cast" },
+      { "kind": "cost", "per_rank": 15, "abilities": ["Rejuvenation", "Regrowth"], "note": "fewer refresh casts (Rejuvenation 12 -> 15 sec)" },
+      { "kind": "damage", "per_rank": 3, "abilities": ["Moonfire", "Insect Swarm"], "note": "Moonfire +3 sec, Insect Swarm +2 sec: fewer refresh GCDs" }
+    ],
+    "Insect Swarm": [
+      { "kind": "custom", "parts": { "damage": 25, "survival": 8 }, "abilities": ["Insect Swarm"], "note": "new Nature DoT, -2% enemy hit (~+25% of its share over filler)" }
+    ],
+    "Vengeance": [
+      { "kind": "critdmg", "per_rank": 10, "school": "Arcane", "note": "+20%/rank crit damage bonus (spell bonus 50% -> +10% of hit damage per rank), Arcane" },
+      { "kind": "critdmg", "per_rank": 10, "school": "Nature", "note": "same for Nature spells" }
+    ],
+    "Improved Starfire": [
+      { "kind": "control", "values": [1, 2], "abilities": ["Starfire"], "note": "Starfire 8/15% chance to stun 3 sec" }
+    ],
+    "Overgrowth": [
+      { "kind": "control", "values": [0.5, 1], "abilities": ["Entangling Roots"], "note": "+1/2 Entangling Roots targets" }
+    ],
+    "Nature's Grace": [
+      { "kind": "haste", "per_rank": 2.5, "scope": "spells", "note": "non-periodic spell crits: +10% cast speed and shorter GCD for 3 sec (~25% uptime)" }
+    ],
+    "Eclipse": [
+      { "kind": "crit", "values": [7, 13, 20], "abilities": ["Wrath"], "note": "+7/13/20% Wrath crit" },
+      { "kind": "casttime", "values": [0.17, 0.33, 0.5], "abilities": ["Starfire"], "note": "each Wrath: next 2 Starfires -0.17/0.33/0.5 sec cast" }
+    ],
+    "Dreamstate": [
+      { "kind": "resource", "values": [1, 2, 3, 4, 5], "abilities": ["Innervate"], "note": "Innervate on someone else also gives you 20-100% of it (~a second Innervate every 6 min)" }
+    ],
+    "Moonkin Form": [
+      { "kind": "damage", "per_rank": 10, "school": "Arcane", "form": "Moonkin Form", "note": "+10% Arcane damage" },
+      { "kind": "damage", "per_rank": 10, "school": "Nature", "form": "Moonkin Form", "note": "+10% Nature damage" },
+      { "kind": "crit", "per_rank": 3, "scope": "spells", "form": "Moonkin Form", "note": "+3% crit aura (includes you)" },
+      { "kind": "cost", "per_rank": 3, "scope": "spells", "form": "Moonkin Form", "note": "Omen of Clarity procs twice as often" },
+      { "kind": "custom", "parts": { "survival": 3, "utility": 1 }, "form": "Moonkin Form", "note": "+360% item armor, Polymorph immunity, raid crit aura (no healing spells in form)" }
+    ],
+    "Ferocity": [
+      { "kind": "cost", "per_rank": 2.22, "abilities": ["Claw"], "note": "-1 Energy per rank on 45-Energy Claw" },
+      { "kind": "cost", "per_rank": 2.5, "abilities": ["Rake"], "note": "-1 Energy per rank on 40-Energy Rake" },
+      { "kind": "cost", "per_rank": 6.67, "abilities": ["Maul"], "note": "-1 Rage per rank on 15-Rage Maul" },
+      { "kind": "cost", "per_rank": 5, "abilities": ["Swipe"], "note": "-1 Rage per rank on 20-Rage Swipe" },
+      { "kind": "cost", "per_rank": 5, "abilities": ["Primal Bite"], "note": "-1 Rage per rank on 20-Rage Primal Bite" }
+    ],
+    "Furor": [
+      { "kind": "resource", "per_rank": 0.5, "form": "Bear Form", "note": "20%/rank chance of 10 Rage on shifting into Bear (rare in combat)" },
+      { "kind": "resource", "per_rank": 1.2, "form": "Cat Form", "note": "shifting into Cat keeps 20%/rank of your Energy plus 2/rank Energy per sec outside Bear (no energy lost to heals/shifts)" }
+    ],
+    "Feral Swiftness": [
+      { "kind": "speed", "per_rank": 15, "form": "Cat Form", "note": "+15% Cat Form movement speed per rank" },
+      { "kind": "avoid", "per_rank": 2, "note": "+2% dodge per rank" }
+    ],
+    "Feral Instinct": [
+      { "kind": "damage", "per_rank": 10, "abilities": ["Swipe"], "note": "+10% Swipe damage per rank" },
+      { "kind": "custom", "parts": { "utility": 0.2 }, "form": "Cat Form", "note": "better Prowl" }
+    ],
+    "Brutal Impact": [
+      { "kind": "control", "values": [1, 2], "abilities": ["Bash", "Pounce"], "note": "Bash/Pounce stun +0.5/1 sec, Bash cooldown 60 -> 45/30 sec" }
+    ],
+    "Thick Hide": [
+      { "kind": "armor", "per_rank": 2, "form": "Bear Form", "note": "+1 base armor per level per rank (+180 base at 3/3, form-multiplied): ~+6% bear armor" },
+      { "kind": "armor", "per_rank": 2.5, "form": "Cat Form", "note": "~+7% Cat armor at 3/3" },
+      { "kind": "armor", "per_rank": 2, "form": "Moonkin Form", "note": "~+6% Moonkin armor at 3/3" }
+    ],
+    "Shredding Attacks": [
+      { "kind": "cost", "per_rank": 10, "abilities": ["Shred"], "note": "-6 Energy per rank on 60-Energy Shred" },
+      { "kind": "cost", "per_rank": 6.67, "abilities": ["Lacerate"], "note": "-1 Rage per rank on 15-Rage Lacerate" }
+    ],
+    "Savage Fury": [
+      { "kind": "damage", "per_rank": 5, "abilities": ["Claw", "Rake", "Shred", "Maul", "Swipe"], "note": "+5% per rank on Claw, Rake, Shred, Maul, Swipe" }
+    ],
+    "Feral Charge": [
+      { "kind": "control", "per_rank": 2, "abilities": ["Feral Charge"], "note": "Bear: charge, 4 sec root + interrupt (15 sec cd); Cat: leap behind (30 sec cd)" },
+      { "kind": "custom", "parts": { "damage": 1.5, "utility": 1 }, "form": "Cat Form", "note": "Cat: leap behind the target = Shred/Ravage position and gap closer" },
+      { "kind": "custom", "parts": { "threat": 2, "utility": 1 }, "form": "Bear Form", "note": "Bear: charge-pull and interrupt" }
+    ],
+    "Sharpened Claws": [
+      { "kind": "crit", "per_rank": 3, "scope": "melee", "note": "+3% crit per rank in Bear, Dire Bear and Cat Form (melee)" }
+    ],
+    "Predatory Strikes": [
+      { "kind": "ap", "per_rank": 30, "scope": "melee", "note": "+50% of level per rank as attack power in Cat/Bear (90 AP at 60, 3/3)" }
+    ],
+    "Lacerate": [
+      { "kind": "custom", "parts": { "damage": 2, "threat": 6 }, "form": "Bear Form", "note": "Bear-only stacking bleed with high threat" }
+    ],
+    "Predatory Discipline": [
+      { "kind": "custom", "parts": { "damage": 18 }, "abilities": ["Ferocious Bite"], "note": "Ferocious Bite keeps its extra-Energy damage without spending the Energy (~+18% of Bite's share in saved Energy)" }
+    ],
+    "Blood Frenzy": [
+      { "kind": "resource", "values": [3, 6], "form": "Bear Form", "note": "Bear crits: 50/100% chance of +5 Rage" },
+      { "kind": "custom", "parts": { "damage": 2.5 }, "form": "Cat Form", "note": "Cat combo-point crits: 50/100% chance of an extra combo point (more finishers)" }
+    ],
+    "Leader of the Pack": [
+      { "kind": "crit", "per_rank": 3, "scope": "melee", "note": "+3% crit aura in Cat/Bear (includes you)" },
+      { "kind": "custom", "parts": { "utility": 1 }, "scope": "melee", "note": "party crit aura" }
+    ],
+    "Natural Instinct": [
+      { "kind": "critdmg", "per_rank": 10, "scope": "melee", "note": "+10% melee crit damage bonus per rank" },
+      { "kind": "custom", "parts": { "healing": 0.6 }, "scope": "spells", "note": "spell healing +12/25% of Intellect" }
+    ],
+    "Rend and Tear": [
+      { "kind": "damage", "per_rank": 2.5, "scope": "melee", "note": "+3% melee ability damage per rank on bleeding targets (~85% bleed uptime)" }
+    ],
+    "Natural Reaction": [
+      { "kind": "avoid", "per_rank": 1, "note": "+1% dodge per rank" },
+      { "kind": "resource", "per_rank": 1.5, "form": "Bear Form", "note": "20%/rank chance of +5 Rage per dodge" }
+    ],
+    "Primal Bite": [
+      { "kind": "custom", "parts": { "damage": 3, "threat": 5 }, "form": "Bear Form", "note": "Bear capstone: 6 sec cooldown bite with high threat" }
+    ],
+    "Shifting Power": [
+      { "kind": "resource", "per_rank": 20, "form": "Cat Form", "note": "Cat capstone: 55% base mana -> 40 Energy, 8 sec cooldown (mana-limited: ~+20% Energy)" },
+      { "kind": "custom", "parts": { "downtime": -3 }, "form": "Cat Form", "note": "spends mana you'd use on heals between pulls" }
+    ],
+    "Nature's Focus": [
+      { "kind": "custom", "parts": { "healing": 0.5, "damage": 0.2 }, "scope": "spells", "note": "14%/rank pushback protection on Arcane and Nature spells (matters when you are being hit)" }
+    ],
+    "Heart of the Wild": [
+      { "kind": "stat", "stat": "intellect", "per_rank": 2, "note": "+2% Intellect per rank" },
+      { "kind": "stat", "stat": "stamina", "per_rank": 4, "form": "Bear Form", "note": "Bear: +4% Stamina per rank" },
+      { "kind": "stat", "stat": "strength", "per_rank": 2, "form": "Cat Form", "note": "Cat: +2% Strength per rank" }
+    ],
+    "Naturalist": [
+      { "kind": "casttime", "per_rank": 0.1, "abilities": ["Healing Touch", "Wild Growth"], "note": "-0.1 sec Healing Touch/Wild Growth cast per rank" },
+      { "kind": "damage", "per_rank": 2, "note": "+2% all damage per rank" }
+    ],
+    "Reflection": [
+      { "kind": "custom", "parts": { "downtime": 3 }, "note": "17/33/50% mana regen while casting" },
+      { "kind": "custom", "parts": { "damage": 0.7 }, "form": "Cat Form", "note": "Cat: more mana for Shifting Power" }
+    ],
+    "Natural Shapeshifter": [
+      { "kind": "custom", "parts": { "downtime": 0.7 }, "note": "-10%/rank shapeshift mana" },
+      { "kind": "custom", "parts": { "damage": 0.7 }, "form": "Cat Form", "note": "Cat: cheaper Shifting Power (more uses)" }
+    ],
+    "Subtlety": [],
+    "Gift of Nature": [
+      { "kind": "healing", "per_rank": 2, "note": "+2% healing per rank" }
+    ],
+    "Bloom": [
+      { "kind": "healing", "per_rank": 15, "abilities": ["Rejuvenation", "Regrowth"], "note": "Rejuvenation/Regrowth expiring heals for 100% of Spirit (~+15% of their healing after overheal)" }
+    ],
+    "Tranquil Spirit": [
+      { "kind": "cost", "per_rank": 2, "abilities": ["Healing Touch", "Tranquility"], "note": "-2% Healing Touch/Tranquility mana per rank" }
+    ],
+    "Improved Rejuvenation": [
+      { "kind": "healing", "per_rank": 5, "abilities": ["Rejuvenation"], "note": "+5% Rejuvenation per rank" }
+    ],
+    "Swiftmend": [
+      { "kind": "custom", "parts": { "healing": 6, "survival": 0.5 }, "note": "new instant heal (15 sec cd) worth a full Rejuvenation/Regrowth HoT" }
+    ],
+    "Nature's Swiftness": [
+      { "kind": "custom", "parts": { "healing": 1.5, "survival": 1, "utility": 2 }, "note": "instant Nature spell every 3 min (emergency Healing Touch, instant Roots)" }
+    ],
+    "Living Spirit": [
+      { "kind": "stat", "stat": "spirit", "per_rank": 5, "note": "+5% Spirit per rank" }
+    ],
+    "Improved Tranquility": [
+      { "kind": "custom", "parts": { "healing": 40 }, "abilities": ["Tranquility"], "note": "Tranquility cooldown -30/60% (5 -> 3.5/2 min) and no threat" }
+    ],
+    "Improved Regrowth": [
+      { "kind": "crit", "per_rank": 10, "abilities": ["Regrowth"], "note": "+10% Regrowth crit per rank" }
+    ],
+    "Wild Growth": [
+      { "kind": "custom", "parts": { "healing": 6 }, "note": "capstone: party HoT, 6 sec cooldown" }
+    ]
+  },
+  "profiles": {
+    "feral_leveling_pve": {
+      "goal": "leveling", "form": "Cat Form", "resource": "energy",
+      "abilities": { "Claw": 0.37, "Ferocious Bite": 0.30, "Rake": 0.15, "Rip": 0.06, "Shred": 0.06, "Ravage": 0.03, "Pounce": 0.03 },
+      "costs": { "Claw": 45, "Ferocious Bite": 35, "Rake": 40, "Rip": 30, "Shred": 60, "Ravage": 60, "Pounce": 50 },
+      "uses": ["Cat Form", "Prowl", "Feral Charge", "Healing Touch", "Rejuvenation", "Regrowth", "Shifting Power", "Faerie Fire", "Dash", "Mark of the Wild", "Thorns", "Innervate", "Bear Form"],
+      "meleeShare": 1.0, "spellShare": 0.0, "periodic": 0.20, "crit": 0.25, "critMult": 2.0,
+      "apBase": 800, "apShare": 0.75,
+      "stats": { "strength": { "damage": 0.35 }, "agility": { "damage": 0.3, "survival": 0.05 }, "intellect": { "downtime": 0.2, "damage": 0.03 },
+                 "stamina": { "survival": 0.5 }, "spirit": { "downtime": 0.15 } }
+    },
+    "feral_tank_pve": {
+      "goal": "tank", "form": "Bear Form", "alsoForms": ["Dire Bear Form"], "resource": "rage",
+      "abilities": { "Maul": 0.50, "Swipe": 0.20, "Lacerate": 0.15, "Primal Bite": 0.15 },
+      "costs": { "Maul": 15, "Swipe": 20, "Lacerate": 15, "Primal Bite": 20 },
+      "uses": ["Bear Form", "Dire Bear Form", "Growl", "Demoralizing Roar", "Challenging Roar", "Frenzied Regeneration", "Enrage", "Feral Charge", "Bash", "Faerie Fire", "Barkskin", "Innervate", "Rebirth"],
+      "meleeShare": 1.0, "spellShare": 0.0, "periodic": 0.15, "crit": 0.22, "critMult": 2.0,
+      "apBase": 1100, "apShare": 0.7,
+      "stats": { "strength": { "damage": 0.25, "threat": 0.25 }, "agility": { "damage": 0.15, "survival": 0.25 }, "intellect": {},
+                 "stamina": { "survival": 0.7 }, "spirit": {} }
+    },
+    "feral_dps_pve": {
+      "goal": "damage", "form": "Cat Form", "resource": "energy",
+      "abilities": { "Shred": 0.40, "Rip": 0.25, "Ferocious Bite": 0.15, "Rake": 0.15, "Claw": 0.05 },
+      "costs": { "Shred": 60, "Rip": 30, "Ferocious Bite": 35, "Rake": 40, "Claw": 45 },
+      "uses": ["Cat Form", "Shifting Power", "Faerie Fire", "Innervate", "Rebirth", "Cower", "Feral Charge"],
+      "meleeShare": 1.0, "spellShare": 0.0, "periodic": 0.35, "crit": 0.35, "critMult": 2.0,
+      "apBase": 1400, "apShare": 0.75,
+      "stats": { "strength": { "damage": 0.3 }, "agility": { "damage": 0.28 }, "intellect": { "downtime": 0.1, "damage": 0.03 },
+                 "stamina": { "survival": 0.5 }, "spirit": { "downtime": 0.05 } }
+    },
+    "feral_dps_pvp": {
+      "goal": "pvp", "form": "Cat Form", "alsoForms": ["Travel Form"], "resource": "energy",
+      "abilities": { "Ferocious Bite": 0.30, "Claw": 0.20, "Shred": 0.15, "Rake": 0.12, "Rip": 0.10, "Ravage": 0.08, "Pounce": 0.05 },
+      "costs": { "Ferocious Bite": 35, "Claw": 45, "Shred": 60, "Rake": 40, "Rip": 30, "Ravage": 60, "Pounce": 50 },
+      "uses": ["Cat Form", "Bear Form", "Travel Form", "Prowl", "Feral Charge", "Bash", "Entangling Roots", "Healing Touch", "Regrowth", "Rejuvenation", "Dash", "Shifting Power", "Faerie Fire", "Innervate", "Barkskin"],
+      "meleeShare": 1.0, "spellShare": 0.0, "periodic": 0.22, "crit": 0.30, "critMult": 2.0,
+      "apBase": 1300, "apShare": 0.75,
+      "stats": { "strength": { "damage": 0.3 }, "agility": { "damage": 0.28, "survival": 0.05 }, "intellect": { "downtime": 0.1, "damage": 0.03 },
+                 "stamina": { "survival": 0.6 }, "spirit": { "downtime": 0.05 } }
+    },
+    "balance_dps_pve": {
+      "goal": "damage", "form": "Moonkin Form", "resource": "mana",
+      "abilities": { "Starfire": 0.45, "Wrath": 0.20, "Moonfire": 0.17, "Insect Swarm": 0.13, "Hurricane": 0.05 },
+      "schools": { "Arcane": 0.62, "Nature": 0.38 },
+      "uses": ["Moonkin Form", "Faerie Fire", "Innervate", "Rebirth", "Nature's Swiftness", "Barkskin", "Mark of the Wild"],
+      "meleeShare": 0.0, "spellShare": 1.0, "periodic": 0.25, "crit": 0.20, "critMult": 1.8, "castTime": 3.0,
+      "spBase": 500, "hitValue": 1.0,
+      "stats": { "strength": {}, "agility": {}, "intellect": { "damage": 0.08, "downtime": 0.3 },
+                 "stamina": { "survival": 0.5 }, "spirit": { "downtime": 0.15 } }
+    },
+    "balance_dps_pvp": {
+      "goal": "pvp", "form": "Moonkin Form", "alsoForms": ["Travel Form"], "resource": "mana",
+      "abilities": { "Starfire": 0.30, "Wrath": 0.25, "Moonfire": 0.22, "Insect Swarm": 0.15, "Entangling Roots": 0.05, "Hurricane": 0.03 },
+      "schools": { "Arcane": 0.52, "Nature": 0.48 },
+      "uses": ["Moonkin Form", "Entangling Roots", "Hibernate", "Nature's Grasp", "Barkskin", "Faerie Fire", "Innervate", "Healing Touch", "Regrowth", "Nature's Swiftness", "Bash", "Bear Form", "Travel Form"],
+      "meleeShare": 0.0, "spellShare": 1.0, "periodic": 0.30, "crit": 0.18, "critMult": 1.8, "castTime": 2.5,
+      "spBase": 400, "hitValue": 0.9,
+      "stats": { "strength": {}, "agility": {}, "intellect": { "damage": 0.06, "downtime": 0.3 },
+                 "stamina": { "survival": 0.6 }, "spirit": { "downtime": 0.15 } }
+    },
+    "resto_heal_pve": {
+      "goal": "heal", "form": "Caster Form", "resource": "mana",
+      "abilities": { "Rejuvenation": 0.30, "Regrowth": 0.22, "Healing Touch": 0.18, "Wild Growth": 0.15, "Swiftmend": 0.10, "Tranquility": 0.05 },
+      "schools": { "Nature": 1.0 },
+      "uses": ["Innervate", "Rebirth", "Nature's Swiftness", "Abolish Poison", "Remove Curse", "Mark of the Wild", "Gift of the Wild", "Barkskin"],
+      "meleeShare": 0.0, "spellShare": 1.0, "periodic": 0.45, "crit": 0.10, "critMult": 1.5, "castTime": 2.5,
+      "stats": { "strength": {}, "agility": {}, "intellect": { "healing": 0.1, "downtime": 0.35 },
+                 "stamina": { "survival": 0.5 }, "spirit": { "downtime": 0.4, "healing": 0.05 } }
+    },
+    "resto_heal_pvp": {
+      "goal": "heal", "form": "Caster Form", "alsoForms": ["Cat Form", "Bear Form", "Travel Form"], "resource": "mana",
+      "abilities": { "Rejuvenation": 0.30, "Regrowth": 0.25, "Swiftmend": 0.15, "Healing Touch": 0.15, "Wild Growth": 0.10, "Tranquility": 0.05 },
+      "schools": { "Nature": 1.0 },
+      "uses": ["Innervate", "Nature's Swiftness", "Entangling Roots", "Bear Form", "Cat Form", "Travel Form", "Feral Charge", "Bash", "Barkskin", "Abolish Poison", "Remove Curse", "Dash"],
+      "meleeShare": 0.0, "spellShare": 1.0, "periodic": 0.45, "crit": 0.10, "critMult": 1.5, "castTime": 2.0,
+      "stats": { "strength": {}, "agility": {}, "intellect": { "healing": 0.1, "downtime": 0.3 },
+                 "stamina": { "survival": 0.7 }, "spirit": { "downtime": 0.3, "healing": 0.05 } }
+    }
+  }
+}

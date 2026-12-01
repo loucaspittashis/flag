@@ -12,7 +12,7 @@ ns.Plans.SHAMAN = {
         {
             key = "enhancement_leveling_pve", name = "Enhancement leveling", mode = "PvE",
             -- exact level-by-level order from the site's leveling guide (data-curated-order)
-            source = "wowforever.gg · 3 Nov 2026 (leveling guide, exact per-level order; talent data 26 Nov 2026)",
+            source = "wowforever.gg · 3 Nov 2026 (leveling guide, exact per-level order; talent data 26 Nov 2026) · simulated",
             points = {
                 -- level 10-20
                 { "Thundering Strikes",            5, 2, "+5% critical strike chance with spells and attacks." },
@@ -35,7 +35,7 @@ ns.Plans.SHAMAN = {
                 -- level 51-60
                 { "Elemental Focus",               1, 1, "Spells can make your next damage spell free." },
                 { "Elemental Devastation",         3, 1, "Spell crits raise your melee crit chance for 10 sec." },
-                { "Elemental Warding",             3, 1, "Take less Fire, Frost and Nature damage." },
+                { "Tidal Focus",             3, 3, "+hit chance and cheaper heals - fewer misses." },
                 { "Call of Flame",                 3, 1, "Stronger Flame Shock and fire totems; Flame Shock lasts longer." },
             },
             notes = {
@@ -45,14 +45,13 @@ ns.Plans.SHAMAN = {
             },
             optional = {
                 { "Ancestral Knowledge",           2, 2, "More Intellect, so more attack power via Mental Dexterity.", instead = "Improved Ghost Wolf" },
-                { "Reverberation",                 3, 1, "Shocks more often - more damage, less damage taken.", instead = "Elemental Warding" },
             },
             stats = { "Hit", "Strength", "Intellect", "Critical Strike", "Agility", "Attack Power" },   -- from FLAG SHAMAN_2
         },
         {
             key = "elemental_dps_pve", name = "Elemental damage", mode = "PvE",
             -- the site gives only the finished 51-point build; the order here is ours: the site's leveling order where it overlaps, then row by row
-            source = "wowforever.gg · 3 Nov 2026 (level 60 Raids build; point order ours, not the site's) · adjusted",
+            source = "wowforever.gg · 3 Nov 2026 (level 60 Raids build; point order ours, not the site's) · adjusted · simulated",
             points = {
                 -- level 10-20
                 { "Convection",                    5, 1, "Cheaper shocks and lightning spells - more casts per mana bar." },
@@ -65,7 +64,7 @@ ns.Plans.SHAMAN = {
                 { "Call of Thunder",               1, 1, "WoW: Forever talent: +5% crit on Lightning Bolt and Chain." },
                 -- level 31-40
                 { "Lightning Overload",            3, 1, "Lightning spells can cast a free second copy." },
-                { "Elemental Reach",               2, 1, "Longer range for Lightning Bolt and Flame Shock." },
+                { "Reverberation",               2, 1, "Shocks come back sooner - more damage." },
                 { "Elemental Fury",                5, 1, "Much bigger critical hits with your spells." },
                 -- level 41-50
                 { "Lightning Mastery",             1, 1, "Capstone: faster Lightning Bolt and no Chain Lightning cooldown." },

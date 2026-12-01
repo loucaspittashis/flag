@@ -148,7 +148,8 @@ def effects(text, spells):
 def affected_share(scope, prof):
     """share (0-1) of the profile's damage / healing a scoped effect touches; None = not ours"""
     req_forms = [f for f in scope["forms"] if f in FORMS]
-    if req_forms and prof.get("form") and not any(f.split()[0] in prof["form"] for f in req_forms) \
+    form = prof.get("form") or "Caster Form"   # no form = caster: form-only talents don't count
+    if req_forms and not any(f.split()[0] in form for f in req_forms) \
             and not any(f in prof.get("alsoForms", []) for f in req_forms):
         return 0.0, "other form (" + ", ".join(req_forms) + ")"
     abil = prof.get("abilities", {})
@@ -356,8 +357,21 @@ def talent_values(talents, prof, spells, curated=None):
     return out
 
 
+def goal_weights(prof, key=""):
+    """goal weights for a build: mana users in damage / PvP also need mana to last the fight,
+    PvP healers need survival and control too"""
+    goal = prof["goal"]
+    w = dict(GOALS[goal])
+    if prof.get("resource") == "mana" and goal in ("damage", "pvp"):
+        w["downtime"] = w.get("downtime", 0) + 0.15
+        w["damage"] -= 0.15
+    if goal == "heal" and "_pvp" in key:
+        w = {"healing": 0.45, "downtime": 0.20, "survival": 0.20, "utility": 0.15}
+    return w
+
+
 def score(parts, goal):
-    w = GOALS[goal]
+    w = goal if isinstance(goal, dict) else GOALS[goal]
     return sum(parts.get(k, 0) * wk for k, wk in w.items())
 
 
@@ -430,13 +444,15 @@ def main():
             if not prof:
                 print(f"{cls:8} {b['key']:26} (no profile)")
                 continue
-            goal = prof["goal"]
+            goal = goal_weights(prof, b["key"])
             values = talent_values(talents, prof, spells, curated)
             ok, have = legal(b["points"], talents)
             base, per, swaps = try_swaps(b["points"], talents, values, goal)
-            dead = [n for n in have if per.get(n, 0) <= 0.05]
-            results[(cls, b["key"])] = {"score": base, "dead": dead, "swaps": swaps[:4]}
-            print(f"{cls:8} {b['key']:26} goal={goal:8} score={base:6.1f}  zero-value: {', '.join(dead) or '-'}")
+            # prerequisites of other talents in the build are not "wasted"
+            needed = {q for n in have for q in talents.get(n, {}).get("req", [])}
+            dead = [n for n in have if per.get(n, 0) <= 0.05 and n not in needed]
+            results[(cls, b["key"])] = {"score": base, "dead": dead, "swaps": swaps[:4], "per": per, "have": have}
+            print(f"{cls:8} {b['key']:26} goal={prof['goal']:8} score={base:6.1f}  zero-value: {', '.join(dead) or '-'}")
             for weak, r, cand, gain in swaps[:4]:
                 print(f"           swap {r}x {weak} -> {cand}: +{gain:.1f}")
             if explain == b["key"]:

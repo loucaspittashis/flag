@@ -267,7 +267,7 @@ ns.Plans.DRUID = {
     {
         key = "balance_dps_pvp", name = "Balance PvP", mode = "PvP",
         -- calculator preset gives only the final 51-point build; order is ours
-        source = "wowforever.gg · 26 Nov 2026 (talent calculator Balance PvP preset)",
+        source = "wowforever.gg · 26 Nov 2026 (talent calculator Balance PvP preset) · simulated",
         points = {
             -- level 10-20
             { "Starlight Wrath",     3, 1, "Faster Wrath and Starfire casts." },
@@ -293,7 +293,7 @@ ns.Plans.DRUID = {
             -- level 51-60
             { "Heart of the Wild",   3, 3, "More Intellect, and more Stamina in Bear form." },
             { "Reflection",          3, 3, "Keep some mana regeneration while casting." },
-            { "Natural Shapeshifter", 3, 3, "Cheaper shapeshifting - break roots and slows." },
+            { "Naturalist", 3, 3, "+10% damage on everything you cast." },
             { "Gift of Nature",      1, 3, "Stronger self-heals." },
         },
         notes = {

@@ -1,0 +1,815 @@
+{
+  "source": "talentsforever.com game-client data, generated 2026-11-27 (CC BY 4.0)",
+  "talents": {
+    "Power in Light": [
+      {
+        "kind": "damage",
+        "per_rank": 2,
+        "abilities": [
+          "Smite",
+          "Penance"
+        ],
+        "note": "+2% Smite/Penance damage per rank on targets with your Holy Fire or Shadow Word: Pain"
+      }
+    ],
+    "Wand Specialization": [
+      {
+        "kind": "damage",
+        "values": [
+          13,
+          25
+        ],
+        "abilities": [
+          "Shoot"
+        ],
+        "note": "+13/25% wand damage"
+      }
+    ],
+    "Twin Disciplines": [
+      {
+        "kind": "damage",
+        "per_rank": 1,
+        "abilities": [
+          "Shadow Word: Pain",
+          "Devouring Plague",
+          "Shadow Word: Death",
+          "Holy Nova"
+        ],
+        "note": "+1% per rank to instant damage spells"
+      },
+      {
+        "kind": "healing",
+        "per_rank": 1,
+        "abilities": [
+          "Renew",
+          "Power Word: Shield",
+          "Prayer of Mending",
+          "Holy Nova"
+        ],
+        "note": "+1% per rank to instant heals"
+      }
+    ],
+    "Silent Resolve": [
+      {
+        "kind": "custom",
+        "parts": {
+          "utility": 0.7,
+          "survival": 0.5
+        },
+        "note": "-10% spell threat and -5% stun/fear/silence duration per rank"
+      }
+    ],
+    "Holy Precision": [
+      {
+        "kind": "hit",
+        "per_rank": 6,
+        "school": "Holy",
+        "note": "+6% hit with Holy spells per rank (beyond the spell hit cap after 1-2 ranks)"
+      }
+    ],
+    "Mental Strength": [
+      {
+        "kind": "stat",
+        "stat": "intellect",
+        "per_rank": 2,
+        "note": "+2% Intellect per rank"
+      }
+    ],
+    "Martyrdom": [
+      {
+        "kind": "custom",
+        "parts": {
+          "utility": 0.5,
+          "survival": 0.3
+        },
+        "note": "after being crit in melee/ranged: no pushback for 6 sec (PvP)"
+      }
+    ],
+    "Mental Agility": [
+      {
+        "kind": "cost",
+        "values": [
+          3,
+          7,
+          10
+        ],
+        "abilities": [
+          "Smite",
+          "Holy Fire",
+          "Shadow Word: Pain",
+          "Devouring Plague",
+          "Shadow Word: Death",
+          "Vampiric Embrace",
+          "Renew",
+          "Power Word: Shield",
+          "Prayer of Mending",
+          "Holy Nova"
+        ],
+        "note": "-3/7/10% mana on Smite, Holy Fire and instant spells"
+      }
+    ],
+    "Inner Focus": [
+      {
+        "kind": "custom",
+        "parts": {
+          "downtime": 0.8,
+          "damage": 0.3,
+          "healing": 0.5
+        },
+        "note": "free spell with +25% crit every 3 min"
+      }
+    ],
+    "Improved Power Word: Shield": [
+      {
+        "kind": "healing",
+        "values": [
+          7,
+          14,
+          20
+        ],
+        "abilities": [
+          "Power Word: Shield"
+        ],
+        "note": "+7/14/20% shield absorb"
+      },
+      {
+        "kind": "custom",
+        "parts": {
+          "survival": 0.4
+        },
+        "note": "bigger self-shield while soloing/PvP"
+      }
+    ],
+    "Meditation": [
+      {
+        "kind": "custom",
+        "parts": {
+          "downtime": 3
+        },
+        "note": "17/33/50% of mana regen continues while casting"
+      }
+    ],
+    "Improved Inner Fire": [
+      {
+        "kind": "armor",
+        "per_rank": 5,
+        "abilities": [
+          "Inner Fire"
+        ],
+        "note": "+15% Inner Fire armor per rank (1,395 armor at R6) and +4 charges"
+      }
+    ],
+    "Improved Mana Burn": [
+      {
+        "kind": "custom",
+        "parts": {
+          "utility": 1
+        },
+        "note": "Mana Burn cast -0.5 sec per rank (PvP tool)"
+      }
+    ],
+    "Soul Warding": [
+      {
+        "kind": "cost",
+        "per_rank": 15,
+        "abilities": [
+          "Power Word: Shield"
+        ],
+        "note": "-15% Power Word: Shield mana"
+      },
+      {
+        "kind": "custom",
+        "parts": {
+          "healing": 1,
+          "survival": 0.5
+        },
+        "note": "Power Word: Shield cooldown -4 sec (to none)"
+      }
+    ],
+    "Penance": [
+      {
+        "kind": "custom",
+        "parts": {
+          "healing": 3,
+          "damage": 1.5
+        },
+        "note": "new 12 sec cd channel: 3 bolts of damage or healing"
+      }
+    ],
+    "Renewed Hope": [
+      {
+        "kind": "crit",
+        "per_rank": 0.8,
+        "abilities": [
+          "Flash Heal",
+          "Lesser Heal",
+          "Heal",
+          "Greater Heal",
+          "Penance"
+        ],
+        "note": "+2% crit per rank on heals on Weakened Soul targets (~40% of casts)"
+      }
+    ],
+    "Divine Aegis": [
+      {
+        "kind": "custom",
+        "parts": {
+          "healing": 0.7
+        },
+        "note": "crit heals shield the target for 5% per rank of the heal (cap 1,200)"
+      }
+    ],
+    "Power Infusion": [
+      {
+        "kind": "custom",
+        "parts": {
+          "healing": 2,
+          "damage": 2
+        },
+        "note": "capstone: +20% spell damage/healing for 15 sec every 3 min (on self or an ally)"
+      }
+    ],
+    "Twilight Focus": [
+      {
+        "kind": "custom",
+        "parts": {
+          "utility": 0.4,
+          "healing": 0.3,
+          "damage": 0.2
+        },
+        "note": "23/47/70% chance to ignore pushback"
+      }
+    ],
+    "Improved Renew": [
+      {
+        "kind": "healing",
+        "per_rank": 5,
+        "abilities": [
+          "Renew"
+        ],
+        "note": "+5% Renew healing per rank"
+      }
+    ],
+    "Holy Specialization": [
+      {
+        "kind": "crit",
+        "per_rank": 1,
+        "school": "Holy",
+        "note": "+1% crit with Holy spells (heals included) per rank"
+      }
+    ],
+    "Spell Warding": [
+      {
+        "kind": "mitigation",
+        "per_rank": 0.8,
+        "note": "-2% spell damage taken per rank (~40% of incoming)"
+      }
+    ],
+    "Divine Fury": [
+      {
+        "kind": "casttime",
+        "per_rank": 0.1,
+        "abilities": [
+          "Smite",
+          "Holy Fire",
+          "Heal",
+          "Greater Heal"
+        ],
+        "note": "-0.1 sec cast per rank on Smite, Holy Fire, Heal, Greater Heal"
+      }
+    ],
+    "Holy Nova": [
+      {
+        "kind": "custom",
+        "parts": {
+          "damage": 0.8,
+          "healing": 1
+        },
+        "note": "instant AoE damage + group heal, no threat"
+      }
+    ],
+    "Blessed Recovery": [
+      {
+        "kind": "selfheal",
+        "per_rank": 1.2,
+        "note": "heal 8/17/25% of big hits/crits taken over 6 sec"
+      }
+    ],
+    "Inspiration": [
+      {
+        "kind": "custom",
+        "parts": {
+          "healing": 0.6
+        },
+        "note": "crit heals give the target +8% armor per rank (tank healing)"
+      }
+    ],
+    "Holy Reach": [
+      {
+        "kind": "custom",
+        "parts": {
+          "utility": 0.3,
+          "healing": 0.2
+        },
+        "note": "+10% range of Smite/Holy Fire, radius of Prayer of Healing/Holy Nova"
+      }
+    ],
+    "Improved Healing": [
+      {
+        "kind": "cost",
+        "per_rank": 5,
+        "abilities": [
+          "Lesser Heal",
+          "Heal",
+          "Greater Heal",
+          "Penance",
+          "Prayer of Mending"
+        ],
+        "note": "-5% mana per rank on Lesser Heal, Heal, Greater Heal, Penance, Prayer of Mending"
+      }
+    ],
+    "Searing Light": [
+      {
+        "kind": "damage",
+        "values": [
+          2,
+          5
+        ],
+        "school": "Holy",
+        "note": "+2/5% Holy damage (and free Holy Nova procs from Holy Fire)"
+      }
+    ],
+    "Holy Binding": [
+      {
+        "kind": "custom",
+        "parts": {
+          "healing": 1,
+          "survival": 1
+        },
+        "note": "Flash Heal on others heals you for 50%"
+      }
+    ],
+    "Litany of Light": [
+      {
+        "kind": "cost",
+        "per_rank": 3.5,
+        "abilities": [
+          "Flash Heal",
+          "Lesser Heal",
+          "Heal",
+          "Greater Heal",
+          "Renew",
+          "Prayer of Healing",
+          "Prayer of Mending",
+          "Penance"
+        ],
+        "note": "WoW: Forever: 5% per rank of the heal's base cost back when alternating heals (~70% of casts)"
+      }
+    ],
+    "Spirit of Redemption": [
+      {
+        "kind": "custom",
+        "parts": {
+          "healing": 0.5
+        },
+        "note": "15 sec of free healing after death"
+      }
+    ],
+    "Spiritual Guidance": [
+      {
+        "kind": "custom",
+        "parts": {
+          "healing": 0.8
+        },
+        "note": "healing +5% of Spirit per rank (~20 healing power at 400 Spirit: ~0.8% healing)"
+      },
+      {
+        "kind": "spellpower",
+        "values": [
+          2,
+          6,
+          10,
+          13,
+          16
+        ],
+        "school": "Shadow",
+        "note": "spell damage +1..8% of Spirit (~200 Spirit)"
+      }
+    ],
+    "Spiritual Healing": [
+      {
+        "kind": "healing",
+        "values": [
+          3,
+          7,
+          10
+        ],
+        "note": "+3/7/10% healing"
+      }
+    ],
+    "Prayer of Mending": [
+      {
+        "kind": "custom",
+        "parts": {
+          "healing": 4
+        },
+        "note": "capstone: bouncing instant heal every 10 sec"
+      }
+    ],
+    "Shadow Focus": [
+      {
+        "kind": "hit",
+        "per_rank": 1,
+        "school": "Shadow",
+        "note": "+1% Shadow spell hit per rank"
+      }
+    ],
+    "Blackout": [
+      {
+        "kind": "custom",
+        "parts": {
+          "utility": 0.8,
+          "survival": 0.3
+        },
+        "note": "2%/rank chance for Shadow damage spells to stun 3 sec"
+      }
+    ],
+    "Spirit Tap": [
+      {
+        "kind": "custom",
+        "parts": {
+          "downtime": 3
+        },
+        "note": "after a kill: double Spirit and 50% regen while casting for 15 sec (leveling; raid profile overrides)"
+      }
+    ],
+    "Improved Mind Blast": [
+      {
+        "kind": "cooldown",
+        "values": [
+          4,
+          8.6,
+          14,
+          20,
+          27
+        ],
+        "abilities": [
+          "Mind Blast"
+        ],
+        "note": "Mind Blast cooldown 8 -> 5.5 sec: +45% casts at 5/5, ~60% of that is net gain over Mind Flay"
+      }
+    ],
+    "Improved Shadow Word: Pain": [
+      {
+        "kind": "damage",
+        "per_rank": 4,
+        "abilities": [
+          "Shadow Word: Pain"
+        ],
+        "note": "+3 sec duration per rank: saves GCDs/mana in long fights, little when mobs die fast"
+      }
+    ],
+    "Shadow Reach": [
+      {
+        "kind": "custom",
+        "parts": {
+          "utility": 0.5
+        },
+        "note": "+10% range of offensive Shadow spells per rank"
+      }
+    ],
+    "Improved Psychic Scream": [
+      {
+        "kind": "control",
+        "per_rank": 0.75,
+        "abilities": [
+          "Psychic Scream"
+        ],
+        "note": "Psychic Scream cooldown -2 sec per rank"
+      }
+    ],
+    "Mind Flay": [
+      {
+        "kind": "custom",
+        "parts": {
+          "damage": 5,
+          "utility": 1
+        },
+        "note": "channeled filler with a 50% slow"
+      }
+    ],
+    "Improved Mind Flay": [
+      {
+        "kind": "damage",
+        "values": [
+          10,
+          20
+        ],
+        "abilities": [
+          "Mind Flay"
+        ],
+        "note": "WoW: Forever: each Mind Flay tick +10/20% over the previous (avg +10/20%)"
+      }
+    ],
+    "Dark Inspiration": [
+      {
+        "kind": "custom",
+        "parts": {
+          "downtime": 0.6,
+          "utility": 0.1
+        },
+        "note": "WoW: Forever: Mind Blast/full Mind Flay give you and the party +3% Spirit per rank for 10 sec"
+      }
+    ],
+    "Vampiric Embrace": [
+      {
+        "kind": "selfheal",
+        "per_rank": 8,
+        "note": "heals you for 20% of your Shadow damage (party 10%); also triggers Spirit Tap on death"
+      }
+    ],
+    "Shadow Weaving": [
+      {
+        "kind": "damage",
+        "values": [
+          3,
+          6,
+          9
+        ],
+        "school": "Shadow",
+        "note": "stacking +2% Shadow damage taken (to 10%), ramp-up"
+      }
+    ],
+    "Silence": [
+      {
+        "kind": "control",
+        "per_rank": 4,
+        "note": "5 sec silence / interrupt"
+      }
+    ],
+    "Devouring Contagion": [
+      {
+        "kind": "cost",
+        "per_rank": 25,
+        "abilities": [
+          "Devouring Plague"
+        ],
+        "note": "-25% Devouring Plague mana per rank"
+      },
+      {
+        "kind": "custom",
+        "parts": {
+          "damage": 0.3
+        },
+        "note": "Devouring Plague jumps to 2 enemies on death (packs)"
+      }
+    ],
+    "Early Demise": [
+      {
+        "kind": "crit",
+        "values": [
+          12,
+          24
+        ],
+        "abilities": [
+          "Shadow Word: Death"
+        ],
+        "note": "+15/30% Shadow Word: Death crit below 20% health (most casts are execute casts)"
+      }
+    ],
+    "Darkness": [
+      {
+        "kind": "damage",
+        "per_rank": 2,
+        "school": "Shadow",
+        "note": "+2% Shadow damage per rank"
+      }
+    ],
+    "Shadowform": [
+      {
+        "kind": "damage",
+        "per_rank": 10,
+        "school": "Shadow",
+        "form": "Shadowform",
+        "note": "+10% Shadow damage"
+      },
+      {
+        "kind": "critdmg",
+        "per_rank": 50,
+        "school": "Shadow",
+        "form": "Shadowform",
+        "note": "Shadow crit bonus +100% (50% -> 100%)"
+      },
+      {
+        "kind": "cost",
+        "per_rank": 50,
+        "school": "Shadow",
+        "form": "Shadowform",
+        "note": "-50% Shadow spell mana"
+      },
+      {
+        "kind": "mitigation",
+        "per_rank": 12,
+        "form": "Shadowform",
+        "note": "-15% Physical damage taken; no healing spells in form"
+      }
+    ]
+  },
+  "profiles": {
+    "shadow_leveling_pve": {
+      "goal": "leveling",
+      "form": "Shadowform",
+      "resource": "mana",
+      "abilities": {
+        "Mind Flay": 0.28,
+        "Shadow Word: Pain": 0.26,
+        "Mind Blast": 0.22,
+        "Shoot": 0.12,
+        "Shadow Word: Death": 0.05,
+        "Devouring Plague": 0.04
+      },
+      "uses": [
+        "Power Word: Shield",
+        "Vampiric Embrace",
+        "Inner Fire",
+        "Psychic Scream",
+        "Renew",
+        "Flash Heal",
+        "Inner Focus",
+        "Power Word: Fortitude"
+      ],
+      "schools": {
+        "Shadow": 0.85
+      },
+      "spellShare": 0.88,
+      "meleeShare": 0.0,
+      "periodic": 0.35,
+      "crit": 0.08,
+      "critMult": 1.5,
+      "castTime": 2.0,
+      "spBase": 250,
+      "hitValue": 0.6,
+      "stats": {
+        "intellect": {
+          "downtime": 0.3,
+          "damage": 0.1
+        },
+        "spirit": {
+          "downtime": 0.4
+        },
+        "stamina": {
+          "survival": 0.5
+        }
+      }
+    },
+    "shadow_dps_pve": {
+      "goal": "damage",
+      "form": "Shadowform",
+      "resource": "mana",
+      "abilities": {
+        "Mind Flay": 0.38,
+        "Shadow Word: Pain": 0.25,
+        "Mind Blast": 0.25,
+        "Devouring Plague": 0.07,
+        "Shadow Word: Death": 0.05
+      },
+      "uses": [
+        "Vampiric Embrace",
+        "Inner Focus",
+        "Inner Fire",
+        "Power Word: Shield",
+        "Fade"
+      ],
+      "schools": {
+        "Shadow": 1.0
+      },
+      "spellShare": 1.0,
+      "meleeShare": 0.0,
+      "periodic": 0.32,
+      "crit": 0.1,
+      "critMult": 1.5,
+      "castTime": 2.0,
+      "spBase": 500,
+      "hitValue": 1.0,
+      "stats": {
+        "intellect": {
+          "downtime": 0.2,
+          "damage": 0.1
+        },
+        "spirit": {
+          "downtime": 0.2,
+          "damage": 0.05
+        },
+        "stamina": {
+          "survival": 0.5
+        }
+      },
+      "manual": {
+        "Spirit Tap": {
+          "downtime": 2.0
+        }
+      }
+    },
+    "holy_heal_pve": {
+      "goal": "heal",
+      "form": "",
+      "resource": "mana",
+      "abilities": {
+        "Greater Heal": 0.25,
+        "Flash Heal": 0.2,
+        "Renew": 0.18,
+        "Prayer of Healing": 0.15,
+        "Prayer of Mending": 0.08,
+        "Power Word: Shield": 0.07,
+        "Heal": 0.05,
+        "Holy Nova": 0.02
+      },
+      "uses": [
+        "Dispel Magic",
+        "Cure Disease",
+        "Abolish Disease",
+        "Inner Fire",
+        "Fear Ward",
+        "Smite",
+        "Divine Spirit"
+      ],
+      "schools": {
+        "Holy": 1.0
+      },
+      "spellShare": 1.0,
+      "meleeShare": 0.0,
+      "periodic": 0.2,
+      "crit": 0.12,
+      "critMult": 1.5,
+      "castTime": 2.5,
+      "spBase": 600,
+      "stats": {
+        "intellect": {
+          "downtime": 0.4,
+          "healing": 0.1
+        },
+        "spirit": {
+          "downtime": 0.3,
+          "healing": 0.1
+        },
+        "stamina": {
+          "survival": 0.5
+        }
+      },
+      "manual": {
+        "Spirit Tap": {
+          "downtime": 1.0
+        }
+      }
+    },
+    "shadow_dps_pvp": {
+      "goal": "pvp",
+      "form": "Shadowform",
+      "resource": "mana",
+      "abilities": {
+        "Mind Blast": 0.25,
+        "Shadow Word: Pain": 0.25,
+        "Mind Flay": 0.18,
+        "Shadow Word: Death": 0.12,
+        "Devouring Plague": 0.12
+      },
+      "uses": [
+        "Psychic Scream",
+        "Silence",
+        "Power Word: Shield",
+        "Vampiric Embrace",
+        "Dispel Magic",
+        "Fear Ward",
+        "Mana Burn",
+        "Fade",
+        "Inner Fire",
+        "Desperate Prayer",
+        "Renew",
+        "Flash Heal"
+      ],
+      "schools": {
+        "Shadow": 1.0
+      },
+      "spellShare": 1.0,
+      "meleeShare": 0.0,
+      "periodic": 0.37,
+      "crit": 0.1,
+      "critMult": 1.5,
+      "castTime": 1.5,
+      "spBase": 450,
+      "hitValue": 0.8,
+      "stats": {
+        "intellect": {
+          "downtime": 0.2,
+          "damage": 0.05
+        },
+        "spirit": {
+          "downtime": 0.1
+        },
+        "stamina": {
+          "survival": 0.7
+        }
+      }
+    }
+  }
+}

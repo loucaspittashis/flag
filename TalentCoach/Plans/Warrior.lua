@@ -14,7 +14,7 @@ ns.Plans.WARRIOR = {
             -- wowforever.gg gives snapshots at 10/20/30/40/50/60 plus core-talent levels
             -- (Spearing Strike 25, Anger Management 26, Sweeping Strikes 30, Mortal Strike 40,
             -- Piercing Howl 54); spread here one point per level in the page's order
-            source = "wowforever.gg · 3 Nov 2026 (Arms leveling 1-60, after the Forever talent update)",
+            source = "wowforever.gg · 3 Nov 2026 (Arms leveling 1-60, after the Forever talent update) · simulated",
             points = {
                 -- level 10-20
                 { "Improved Rend",           3, 1, "Rend bleeds harder - great on every questing mob." },
@@ -42,14 +42,11 @@ ns.Plans.WARRIOR = {
                 { "Blood Craze",             3, 2, "Heal a little after big hits - less downtime." },
                 { "Piercing Howl",           1, 2, "Slow everything around you - stop runners." },
                 { "Enrage",                  5, 2, "Getting hit can boost your damage by 10%." },
-                { "Lingering Rage",          1, 2, "WoW: Forever talent: Rage lasts longer between pulls." },
+                { "Reckless Swings",          1, 2, "WoW: Forever talent: burst of extra Rage on demand." },
             },
             notes = {
                 "Spearing Strike and Bloodthrill are WoW: Forever talents - they are not in the old Classic tree.",
                 "A slow two-handed weapon with high top-end damage is your biggest upgrade while leveling.",
-            },
-            optional = {
-                { "Weaponmaster", 5, 1, "Axe/polearm or mace: steady crit or armor pen, not proc-based.", instead = "Enrage" },
             },
             stats = { "Hit", "Strength", "Stamina", "Critical Strike", "Attack Power", "Haste" },   -- from FLAG WARRIOR_1
         },
@@ -61,7 +58,7 @@ ns.Plans.WARRIOR = {
             -- per raid pull; Heroic Strike is the Rage dump all fight); Raging Blows ->
             -- Reckless Swings (Raging Blows is missing from the game's data since the 1 Oct
             -- Fury rework, per talentsforever.com; Reckless Swings is in both sources)
-            source = "wowforever.gg · 3 Nov 2026 (Fury raid build, level 60) · adjusted",
+            source = "wowforever.gg · 3 Nov 2026 (Fury raid build, level 60) · adjusted · simulated",
             points = {
                 { "Cruelty",                 5, 2, "+5% melee critical strike chance." },
                 { "Unbridled Wrath",         5, 2, "Melee hits often give extra Rage." },
@@ -78,7 +75,7 @@ ns.Plans.WARRIOR = {
                 { "Improved Rend",           3, 1, "Needed for Deep Wounds." },
                 { "Improved Heroic Strike",  3, 1, "Cheaper Heroic Strike to dump spare Rage." },
                 { "Improved Tactical Mastery", 3, 1, "Keep Rage when you swap stances." },
-                { "Improved Charge",         1, 1, "A little more Rage from Charge; filler for the row." },
+                { "Improved Berserker Rage",         1, 2, "Berserker Rage gives Rage every time you use it." },
                 { "Improved Overpower",      2, 1, "Overpower crits far more often." },
                 { "Anger Management",        1, 1, "Free Rage over time while in combat." },
                 { "Deep Wounds",             3, 1, "Your crits make the target bleed." },

@@ -1,0 +1,870 @@
+{
+  "source": "talentsforever.com game-client data, generated 2026-11-27 (CC BY 4.0)",
+  "talents": {
+    "Improved Gouge": [
+      {
+        "kind": "control",
+        "per_rank": 1,
+        "abilities": [
+          "Gouge"
+        ],
+        "note": "Gouge +0.5 sec per rank (4 sec base)"
+      }
+    ],
+    "Remorseless Attacks": [
+      {
+        "kind": "crit",
+        "values": [
+          2,
+          4
+        ],
+        "abilities": [
+          "Sinister Strike",
+          "Backstab",
+          "Ambush",
+          "Mutilate",
+          "Ghostly Strike"
+        ],
+        "note": "+20/40% crit on the next builder after a kill: ~1 boosted strike per pull while leveling (raid profiles override to ~0)"
+      }
+    ],
+    "Malice": [
+      {
+        "kind": "crit",
+        "per_rank": 1,
+        "note": "+1% crit per rank with all attacks and poisons"
+      }
+    ],
+    "Ruthlessness": [
+      {
+        "kind": "resource",
+        "per_rank": 2.2,
+        "note": "finishers 20%/rank chance to add a combo point: ~10% fewer builders at 3/3, folded to ~55% ability share"
+      }
+    ],
+    "Improved Expose Armor": [
+      {
+        "kind": "cost",
+        "per_rank": 20,
+        "abilities": [
+          "Expose Armor"
+        ],
+        "note": "-5 Energy per rank on a 25-Energy Expose Armor (20%), plus combo point refund"
+      }
+    ],
+    "Improved Slice and Dice": [
+      {
+        "kind": "resource",
+        "per_rank": 1.2,
+        "abilities": [
+          "Slice and Dice"
+        ],
+        "note": "+15% Slice and Dice duration per rank: fewer refreshes, better uptime"
+      }
+    ],
+    "Vigor": [
+      {
+        "kind": "resource",
+        "per_rank": 0.8,
+        "note": "+5 max Energy per rank: pooling / opener only"
+      }
+    ],
+    "Blood Splatter": [
+      {
+        "kind": "damage",
+        "per_rank": 30,
+        "abilities": [
+          "Rupture",
+          "Garrote"
+        ],
+        "note": "Rupture +6 sec, Garrote +9 sec: ~+30-50% damage per cast (net ~30%)"
+      }
+    ],
+    "Lethality": [
+      {
+        "kind": "critdmg",
+        "per_rank": 10,
+        "abilities": [
+          "Sinister Strike",
+          "Gouge",
+          "Backstab",
+          "Mutilate",
+          "Ghostly Strike",
+          "Hemorrhage"
+        ],
+        "note": "+10% crit damage bonus per rank on builders"
+      }
+    ],
+    "Vile Poisons": [
+      {
+        "kind": "damage",
+        "per_rank": 4,
+        "abilities": [
+          "Instant Poison",
+          "Deadly Poison"
+        ],
+        "note": "+4% poison damage per rank (and dispel resistance)"
+      }
+    ],
+    "Cold Blood": [
+      {
+        "kind": "custom",
+        "parts": {
+          "damage": 1.0,
+          "utility": 6
+        },
+        "note": "guaranteed crit on the next Eviscerate/builder every 3 min: small sustained gain, big PvP burst"
+      }
+    ],
+    "Improved Poisons": [
+      {
+        "kind": "damage",
+        "per_rank": 9,
+        "abilities": [
+          "Instant Poison"
+        ],
+        "note": "+2% absolute apply chance per rank: Instant Poison 20% -> 30% at 5/5 (+50% procs)"
+      },
+      {
+        "kind": "damage",
+        "per_rank": 3,
+        "abilities": [
+          "Deadly Poison"
+        ],
+        "note": "Deadly Poison 30% -> 40%, but it stacks/refreshes, so only ~+15% at 5/5"
+      }
+    ],
+    "Relentless Strikes": [
+      {
+        "kind": "resource",
+        "per_rank": 1.4,
+        "note": "4%/combo point/rank to restore 25 Energy: 5/5 + 5 CP = 25 Energy per finisher (~10% energy, ~55% ability share)"
+      }
+    ],
+    "Venom": [
+      {
+        "kind": "damage",
+        "per_rank": 35,
+        "abilities": [
+          "Instant Poison",
+          "Deadly Poison"
+        ],
+        "note": "WoW: Forever: Shank (10 sec cd) gives +30% poison damage and +20% apply chance for 6 sec, ~60% uptime"
+      }
+    ],
+    "Improved Kidney Shot": [
+      {
+        "kind": "custom",
+        "parts": {
+          "damage": 0.8,
+          "utility": 0.5
+        },
+        "note": "+5% damage per rank while Kidney Shot stuns (~25% uptime vs mobs/players; bosses are immune: raid profiles override)"
+      }
+    ],
+    "Seal Fate": [
+      {
+        "kind": "resource",
+        "per_rank": 4,
+        "note": "builder crits add an extra combo point (100% at 3/3): ~+15% combo points with ~30% builder crit"
+      }
+    ],
+    "Mutilate": [
+      {
+        "kind": "custom",
+        "parts": {
+          "damage": 10
+        },
+        "note": "capstone builder (daggers): both weapons, 2 combo points, +20% vs poisoned - ~10% over Backstab"
+      }
+    ],
+    "Coup de Grace": [
+      {
+        "kind": "damage",
+        "values": [
+          7,
+          13,
+          20
+        ],
+        "abilities": [
+          "Eviscerate",
+          "Death Mark"
+        ],
+        "note": "+7/13/20% Eviscerate and Death Mark damage"
+      }
+    ],
+    "Efficient Strikes": [
+      {
+        "kind": "cost",
+        "values": [
+          7.2,
+          12
+        ],
+        "abilities": [
+          "Sinister Strike",
+          "Eviscerate"
+        ],
+        "note": "-3/-5 Energy on a 45-Energy Sinister Strike (5 per 260-Energy cycle = 5.8/9.6% more cycles: more strikes and finishers)"
+      },
+      {
+        "kind": "cost",
+        "values": [
+          8.9,
+          15
+        ],
+        "abilities": [
+          "Hemorrhage",
+          "Eviscerate"
+        ],
+        "note": "-3/-5 Energy on a 35-Energy Hemorrhage (7.1/11.9% more cycles)"
+      }
+    ],
+    "Lightning Reflexes": [
+      {
+        "kind": "avoid",
+        "per_rank": 1,
+        "note": "+1% dodge per rank"
+      }
+    ],
+    "Puncturing Wounds": [
+      {
+        "kind": "crit",
+        "per_rank": 10,
+        "abilities": [
+          "Backstab"
+        ],
+        "note": "+10% Backstab crit per rank"
+      },
+      {
+        "kind": "crit",
+        "per_rank": 5,
+        "abilities": [
+          "Mutilate"
+        ],
+        "note": "+5% Mutilate crit per rank"
+      },
+      {
+        "kind": "resource",
+        "per_rank": 2.5,
+        "abilities": [
+          "Backstab"
+        ],
+        "note": "Backstab 15%/rank chance for an extra combo point (only if Backstab is the builder)"
+      }
+    ],
+    "Deflection": [
+      {
+        "kind": "avoid",
+        "per_rank": 2,
+        "note": "+2% parry per rank (only from the front)"
+      }
+    ],
+    "Precision": [
+      {
+        "kind": "hit",
+        "per_rank": 1,
+        "scope": "melee",
+        "note": "+1% melee hit per rank"
+      }
+    ],
+    "Improved Sprint": [
+      {
+        "kind": "control",
+        "per_rank": 1.5,
+        "abilities": [
+          "Sprint"
+        ],
+        "note": "Sprint removes snares/roots (50/100%): escape tool"
+      }
+    ],
+    "Endurance": [
+      {
+        "kind": "custom",
+        "parts": {
+          "survival": 1.5,
+          "utility": 1
+        },
+        "note": "Sprint and Evasion cooldown -30% per rank"
+      }
+    ],
+    "Riposte": [
+      {
+        "kind": "custom",
+        "parts": {
+          "damage": 1.5,
+          "survival": 2,
+          "utility": 1
+        },
+        "note": "after a parry: 150% weapon strike + 6 sec disarm (only when facing the enemy: solo/PvP)"
+      }
+    ],
+    "Composure": [
+      {
+        "kind": "resource",
+        "per_rank": 1.2,
+        "note": "WoW: Forever Poised (out of combat at max Energy, next ability -10 Energy) gets -5 more per rank: once per pull (raid profiles override to ~0)"
+      }
+    ],
+    "Improved Kick": [
+      {
+        "kind": "control",
+        "per_rank": 1.5,
+        "abilities": [
+          "Kick"
+        ],
+        "note": "Kick 50/100% chance to silence 2 sec"
+      }
+    ],
+    "Flawless Execution": [
+      {
+        "kind": "cost",
+        "per_rank": 7,
+        "abilities": [
+          "Sinister Strike",
+          "Eviscerate"
+        ],
+        "note": "-15 Energy on a 35-Energy Eviscerate (15 per 260-Energy cycle = 5.8% more cycles)"
+      }
+    ],
+    "Weapon Expertise": [
+      {
+        "kind": "hit",
+        "per_rank": 0.8,
+        "scope": "melee",
+        "note": "-1% dodged/parried per rank (parry only matters from the front)"
+      }
+    ],
+    "Aggression": [
+      {
+        "kind": "damage",
+        "per_rank": 5,
+        "abilities": [
+          "Sinister Strike",
+          "Eviscerate"
+        ],
+        "note": "+5% Sinister Strike and Eviscerate damage per rank"
+      }
+    ],
+    "Dual Wield Specialization": [
+      {
+        "kind": "custom",
+        "parts": {
+          "damage": 3.6
+        },
+        "note": "+25% off-hand damage per rank; off-hand white + Shank is ~14% of a dual-wield rogue's damage"
+      }
+    ],
+    "Blade Flurry": [
+      {
+        "kind": "custom",
+        "parts": {
+          "damage": 3
+        },
+        "note": "+20% attack speed and a cleave for 15 sec every 2 min: ~1% single target, more on multi-mob pulls/trash"
+      }
+    ],
+    "Hack and Slash": [
+      {
+        "kind": "custom",
+        "parts": {
+          "damage": 0.9
+        },
+        "scope": "melee",
+        "note": "WoW: Forever: per rank 1% extra attack (sword/axe), +1% crit (dagger/fist) or 3% armor ignore (mace): ~0.9% damage each"
+      }
+    ],
+    "Flash of Steel": [
+      {
+        "kind": "resource",
+        "per_rank": 2.7,
+        "abilities": [
+          "Shank"
+        ],
+        "note": "WoW: Forever: Shank +3 Energy and -0.4 sec cooldown per rank (25 per 10 sec -> 40 per 8 sec at 5/5): ~+4% Energy per rank"
+      }
+    ],
+    "Adrenaline Rush": [
+      {
+        "kind": "custom",
+        "parts": {
+          "damage": 3,
+          "utility": 1
+        },
+        "note": "capstone: double Energy regen 15 sec every 5 min (~+4% energy, burst)"
+      }
+    ],
+    "Setup": [
+      {
+        "kind": "custom",
+        "parts": {
+          "damage": 0.6
+        },
+        "note": "15%/rank combo point after dodging: only when being hit (solo/PvP; raid profiles override)"
+      }
+    ],
+    "Master of Deception": [
+      {
+        "kind": "custom",
+        "parts": {
+          "utility": 1
+        },
+        "note": "harder to detect in Stealth (PvP openers)"
+      }
+    ],
+    "Opportunity": [
+      {
+        "kind": "damage",
+        "per_rank": 4,
+        "abilities": [
+          "Backstab",
+          "Garrote",
+          "Ambush",
+          "Mutilate"
+        ],
+        "note": "+4% Backstab/Garrote/Ambush/Mutilate damage per rank"
+      }
+    ],
+    "Dirty Deeds": [
+      {
+        "kind": "cost",
+        "values": [
+          17,
+          33
+        ],
+        "abilities": [
+          "Cheap Shot",
+          "Garrote"
+        ],
+        "note": "-10/-20 Energy on Cheap Shot (60) and Garrote (50)"
+      },
+      {
+        "kind": "custom",
+        "parts": {
+          "utility": 0.5
+        },
+        "note": "Garrote no longer needs you behind the target"
+      }
+    ],
+    "Camouflage": [
+      {
+        "kind": "speed",
+        "per_rank": 5,
+        "note": "Stealth speed penalty -5% per rank"
+      },
+      {
+        "kind": "custom",
+        "parts": {
+          "utility": 0.3
+        },
+        "note": "Stealth cooldown -2 sec per rank"
+      }
+    ],
+    "Improved Ambush": [
+      {
+        "kind": "crit",
+        "per_rank": 15,
+        "abilities": [
+          "Ambush"
+        ],
+        "note": "+15% Ambush crit per rank"
+      }
+    ],
+    "Dirty Tricks": [
+      {
+        "kind": "control",
+        "per_rank": 0.5,
+        "abilities": [
+          "Sap",
+          "Blind"
+        ],
+        "note": "Sap and Blind -25% Energy per rank"
+      }
+    ],
+    "Initiative": [
+      {
+        "kind": "custom",
+        "parts": {
+          "damage": 0.4,
+          "utility": 0.7
+        },
+        "note": "33%/rank extra combo point on Ambush/Garrote/Cheap Shot: opener only"
+      }
+    ],
+    "Premeditation": [
+      {
+        "kind": "custom",
+        "parts": {
+          "damage": 0.8,
+          "utility": 2.5
+        },
+        "note": "+2 combo points from stealth every 2 min (faster opener kill/Kidney Shot)"
+      }
+    ],
+    "Serrated Blades": [
+      {
+        "kind": "custom",
+        "parts": {
+          "damage": 0.8
+        },
+        "scope": "melee",
+        "note": "attacks ignore 3% armor per rank (~0.8% physical damage)"
+      },
+      {
+        "kind": "damage",
+        "per_rank": 10,
+        "abilities": [
+          "Rupture"
+        ],
+        "note": "+10% Rupture damage per rank"
+      }
+    ],
+    "Elusiveness": [
+      {
+        "kind": "custom",
+        "parts": {
+          "utility": 2,
+          "survival": 0.5
+        },
+        "note": "Vanish and Blind cooldown -45 sec per rank"
+      }
+    ],
+    "Ghostly Strike": [
+      {
+        "kind": "custom",
+        "parts": {
+          "damage": 1.5,
+          "survival": 2,
+          "utility": 1
+        },
+        "note": "40 Energy strike (180% with a dagger), +15% dodge for 7 sec, next Ambush/Garrote without Stealth"
+      }
+    ],
+    "Quick Getaway": [
+      {
+        "kind": "custom",
+        "parts": {
+          "utility": 0.5
+        },
+        "note": "extra Sap target, +15% speed per rank after Sap"
+      }
+    ],
+    "Heightened Senses": [
+      {
+        "kind": "avoid",
+        "per_rank": 1,
+        "note": "-2% chance to be hit by spells/ranged per rank (about half of incoming damage)"
+      },
+      {
+        "kind": "custom",
+        "parts": {
+          "utility": 0.5
+        },
+        "note": "better Stealth detection"
+      }
+    ],
+    "Preparation": [
+      {
+        "kind": "custom",
+        "parts": {
+          "utility": 4,
+          "survival": 2
+        },
+        "note": "resets Vanish, Sprint, Evasion, Blind, Cold Blood, Premeditation"
+      }
+    ],
+    "Hemorrhage": [
+      {
+        "kind": "custom",
+        "parts": {
+          "damage": 2.5
+        },
+        "note": "cheap builder (35 Energy, 145% with a dagger) instead of Sinister Strike"
+      },
+      {
+        "kind": "damage",
+        "per_rank": 15,
+        "abilities": [
+          "Rupture",
+          "Garrote"
+        ],
+        "note": "target takes +15% Rupture/Garrote damage"
+      }
+    ],
+    "Boot Knife": [
+      {
+        "kind": "resource",
+        "per_rank": 3.0,
+        "abilities": [
+          "Shank"
+        ],
+        "note": "WoW: Forever: Shank 20%/rank chance for 2 combo points: at 5/5 +2 combo points every 10 sec (~+55% finishers, ~-10% builders: ~12% damage)"
+      }
+    ],
+    "Death Mark": [
+      {
+        "kind": "custom",
+        "parts": {
+          "damage": 3,
+          "utility": 1
+        },
+        "note": "WoW: Forever capstone finisher: stores 60% of 6 sec of damage, capped (~573 + AP/crit scaling) every 10 sec"
+      }
+    ]
+  },
+  "profiles": {
+    "combat_leveling_pve": {
+      "goal": "leveling",
+      "form": "",
+      "resource": "energy",
+      "abilities": {
+        "Sinister Strike": 0.26,
+        "Eviscerate": 0.17,
+        "Instant Poison": 0.07,
+        "Shank": 0.03,
+        "Riposte": 0.02,
+        "Rupture": 0.01,
+        "Gouge": 0.01
+      },
+      "costs": {
+        "Sinister Strike": 45,
+        "Eviscerate": 35,
+        "Shank": 5,
+        "Riposte": 10,
+        "Gouge": 45,
+        "Rupture": 25,
+        "Slice and Dice": 25
+      },
+      "uses": [
+        "Slice and Dice",
+        "Kick",
+        "Kidney Shot",
+        "Sprint",
+        "Evasion",
+        "Vanish",
+        "Blade Flurry",
+        "Adrenaline Rush",
+        "Sap",
+        "Blind",
+        "Cheap Shot"
+      ],
+      "meleeShare": 0.93,
+      "spellShare": 0.07,
+      "periodic": 0.01,
+      "crit": 0.22,
+      "critMult": 2.0,
+      "apBase": 900,
+      "apShare": 0.6,
+      "hitValue": 0.9,
+      "stats": {
+        "agility": {
+          "damage": 0.4,
+          "survival": 0.05
+        },
+        "strength": {
+          "damage": 0.25
+        },
+        "stamina": {
+          "survival": 0.5
+        },
+        "spirit": {
+          "downtime": 0.05
+        }
+      }
+    },
+    "combat_dps_pve": {
+      "goal": "damage",
+      "form": "",
+      "resource": "energy",
+      "abilities": {
+        "Sinister Strike": 0.27,
+        "Eviscerate": 0.18,
+        "Instant Poison": 0.07,
+        "Shank": 0.03,
+        "Rupture": 0.02
+      },
+      "costs": {
+        "Sinister Strike": 45,
+        "Eviscerate": 35,
+        "Shank": 5,
+        "Rupture": 25,
+        "Slice and Dice": 25
+      },
+      "uses": [
+        "Slice and Dice",
+        "Kick",
+        "Blade Flurry",
+        "Adrenaline Rush",
+        "Evasion",
+        "Sprint",
+        "Vanish"
+      ],
+      "meleeShare": 0.93,
+      "spellShare": 0.07,
+      "periodic": 0.02,
+      "crit": 0.28,
+      "critMult": 2.0,
+      "apBase": 1200,
+      "apShare": 0.6,
+      "hitValue": 1.0,
+      "stats": {
+        "agility": {
+          "damage": 0.4
+        },
+        "strength": {
+          "damage": 0.25
+        },
+        "stamina": {
+          "survival": 0.5
+        }
+      },
+      "manual": {
+        "Remorseless Attacks": {
+          "damage": 0.2
+        },
+        "Setup": {
+          "damage": 0.0
+        },
+        "Composure": {
+          "damage": 0.1
+        },
+        "Improved Kidney Shot": {
+          "damage": 0.0
+        },
+        "Riposte": {
+          "damage": 0.2
+        }
+      }
+    },
+    "assassination_dps_pve": {
+      "goal": "damage",
+      "form": "",
+      "resource": "energy",
+      "abilities": {
+        "Mutilate": 0.26,
+        "Eviscerate": 0.17,
+        "Rupture": 0.07,
+        "Instant Poison": 0.08,
+        "Deadly Poison": 0.07,
+        "Shank": 0.03
+      },
+      "costs": {
+        "Mutilate": 60,
+        "Eviscerate": 35,
+        "Rupture": 25,
+        "Shank": 5,
+        "Slice and Dice": 25
+      },
+      "uses": [
+        "Slice and Dice",
+        "Cold Blood",
+        "Kick",
+        "Evasion",
+        "Sprint",
+        "Vanish",
+        "Garrote"
+      ],
+      "meleeShare": 0.85,
+      "spellShare": 0.15,
+      "periodic": 0.14,
+      "crit": 0.3,
+      "critMult": 2.0,
+      "apBase": 1200,
+      "apShare": 0.6,
+      "hitValue": 1.0,
+      "stats": {
+        "agility": {
+          "damage": 0.4
+        },
+        "strength": {
+          "damage": 0.25
+        },
+        "stamina": {
+          "survival": 0.5
+        }
+      },
+      "manual": {
+        "Remorseless Attacks": {
+          "damage": 0.2
+        },
+        "Setup": {
+          "damage": 0.0
+        },
+        "Composure": {
+          "damage": 0.1
+        },
+        "Improved Kidney Shot": {
+          "damage": 0.0
+        },
+        "Riposte": {
+          "damage": 0.2
+        }
+      }
+    },
+    "subtlety_dps_pvp": {
+      "goal": "pvp",
+      "form": "",
+      "alsoForms": [
+        "Stealth"
+      ],
+      "resource": "energy",
+      "abilities": {
+        "Hemorrhage": 0.2,
+        "Eviscerate": 0.18,
+        "Ambush": 0.1,
+        "Death Mark": 0.06,
+        "Garrote": 0.04,
+        "Rupture": 0.03,
+        "Ghostly Strike": 0.04,
+        "Shank": 0.04,
+        "Instant Poison": 0.06
+      },
+      "costs": {
+        "Hemorrhage": 35,
+        "Eviscerate": 35,
+        "Ambush": 60,
+        "Death Mark": 25,
+        "Garrote": 50,
+        "Rupture": 25,
+        "Ghostly Strike": 40,
+        "Shank": 5,
+        "Cheap Shot": 60,
+        "Kidney Shot": 25
+      },
+      "uses": [
+        "Cheap Shot",
+        "Kidney Shot",
+        "Gouge",
+        "Blind",
+        "Sap",
+        "Vanish",
+        "Sprint",
+        "Evasion",
+        "Kick",
+        "Premeditation",
+        "Preparation",
+        "Cold Blood",
+        "Crippling Poison"
+      ],
+      "meleeShare": 0.92,
+      "spellShare": 0.08,
+      "periodic": 0.07,
+      "crit": 0.28,
+      "critMult": 2.0,
+      "apBase": 1100,
+      "apShare": 0.6,
+      "hitValue": 0.9,
+      "stats": {
+        "agility": {
+          "damage": 0.4,
+          "survival": 0.05
+        },
+        "strength": {
+          "damage": 0.25
+        },
+        "stamina": {
+          "survival": 0.6
+        }
+      }
+    }
+  }
+}

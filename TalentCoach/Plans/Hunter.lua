@@ -17,7 +17,7 @@ ns.Plans.HUNTER = {
             -- adjusted: Improved Aspect of the Monkey (melee dodge - you shoot in Hawk) and
             -- Improved Revive Pet -> Endurance Training 3 (pet tanks every mob); Pathfinding ->
             -- Spirit Bond (health regen for you and the pet - less downtime)
-            source = "wowforever.gg · 26 Nov 2026 (Beast Mastery leveling 1-60, Forever talent tree) · adjusted",
+            source = "wowforever.gg · 26 Nov 2026 (Beast Mastery leveling 1-60, Forever talent tree) · adjusted · simulated",
             points = {
                 -- level 10-20
                 { "Deadly Aspects",          5, 1, "WoW: Forever talent: Aspect of the Hawk can speed up your shots." },
@@ -37,7 +37,7 @@ ns.Plans.HUNTER = {
                 { "Bestial Wrath",           1, 1, "Pet deals 50% more damage for 18 sec." },
                 -- level 41-50
                 { "Lethal Attacks",          5, 2, "+5% critical strike chance with all attacks." },
-                { "Hawk Eye",                3, 2, "Shoot from 6 yards further away." },
+                { "Improved Stings",                3, 2, "Serpent Sting does much more damage." },
                 { "Careful Aim",             2, 2, "Intellect adds attack power." },
                 -- level 51-60
                 { "Careful Aim",             3, 2, "Careful Aim to 5/5; unlocks Mortal Shots." },
@@ -50,7 +50,6 @@ ns.Plans.HUNTER = {
             },
             optional = {
                 { "Pathfinding",             2, 1, "Faster Aspect of the Cheetah if you travel a lot.", instead = "Spirit Bond" },
-                { "Efficiency",              3, 2, "Cheaper shots - less drinking between pulls.", instead = "Hawk Eye" },
             },
             stats = { "Hit", "Agility", "Critical Strike", "Haste", "Stamina", "Intellect" },   -- from FLAG HUNTER_1
         },
@@ -59,12 +58,12 @@ ns.Plans.HUNTER = {
             -- level 60 dungeon build (BM 16 / MM 35) from wowforever.gg; the site gives no
             -- point order, so Marksmanship is filled first in row order, then Beast Mastery
             -- adjusted: Bestial Swiftness (pet run speed) -> Ferocity 1 (pet crit), same row reach
-            source = "wowforever.gg · 3 Nov 2026 (Marksmanship dungeon build, level 60) · adjusted",
+            source = "wowforever.gg · 3 Nov 2026 (Marksmanship dungeon build, level 60) · adjusted · simulated",
             points = {
                 { "Lethal Attacks",          5, 2, "+5% critical strike chance with all attacks." },
                 { "Careful Aim",             5, 2, "Intellect adds attack power." },
                 { "Rapid Killing",           2, 2, "Rapid Fire comes back much sooner." },
-                { "Hawk Eye",                3, 2, "Shoot from 6 yards further away." },
+                { "Improved Stings",                3, 2, "Serpent Sting does much more damage." },
                 { "Trueshot Aura",           1, 2, "Ranged attack power for your whole group." },
                 { "Mortal Shots",            5, 2, "Your ranged crits hit much harder." },
                 { "Barrage",                 3, 2, "Stronger Multi-Shot, Aimed Shot and Volley." },
@@ -83,6 +82,7 @@ ns.Plans.HUNTER = {
                 "Raid version plays without a pet: Lone Wolf (+20% damage) and Survival points instead of BM.",
             },
             optional = {
+                { "Summon Hawk", 1, 1, "WoW: Forever: a hawk companion - a bit more damage.", instead = "Ferocity" },
                 { "Improved Arcane Shot",    1, 2, "More Arcane Shots if the group needs no extra control.", instead = "Scatter Shot" },
             },
             stats = { "Hit", "Agility", "Critical Strike", "Haste", "Intellect", "Stamina" },   -- from FLAG HUNTER_2

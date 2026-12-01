@@ -56,7 +56,7 @@ ns.Plans.MAGE = {
     {
         key = "frost_dps_pve", name = "Frost damage", mode = "PvE",
         -- calculator preset gives only the final 51-point build; order is ours
-        source = "wowforever.gg · 3 Nov 2026 (talent calculator Frost raid preset)",
+        source = "wowforever.gg · 3 Nov 2026 (talent calculator Frost raid preset) · simulated",
         points = {
             -- level 10-20
             { "Improved Frostbolt",    5, 3, "Faster Frostbolt casts - your main damage spell." },
@@ -81,22 +81,19 @@ ns.Plans.MAGE = {
             { "Arcane Concentration",  1, 1, "Chance for your next spell to cost no mana." },
             -- level 51-60
             { "Arcane Concentration",  4, 1, "Arcane Concentration to 5/5 - more free casts." },
-            { "Arcane Subtlety",       2, 1, "Targets resist your spells less often." },
+            { "Missile Barrage",       2, 1, "WoW: Forever: free fast Arcane Missiles procs." },
             { "Incineration",          4, 2, "More critical strikes on Ice Lance and Fire Blast." },
         },
         notes = {
             "WoW: Forever change: Ice Barrier is a damage cooldown too - cast it before big burn windows.",
             "Dungeon preset trades Winter's Chill for Improved Blizzard, Permafrost and Improved Frost Nova.",
         },
-        optional = {
-            { "Missile Barrage", 2, 1, "Frostbolt procs free, fast Arcane Missiles.", instead = "Arcane Subtlety" },
-        },
         stats = { "Hit", "Spell Power", "Critical Strike", "Haste", "Intellect", "Mana per 5" },   -- from FLAG MAGE_3
     },
     {
         key = "fire_dps_pve", name = "Fire damage", mode = "PvE",
         -- calculator preset gives only the final 51-point build; order is ours
-        source = "wowforever.gg · 3 Nov 2026 (talent calculator Fire raid preset)",
+        source = "wowforever.gg · 3 Nov 2026 (talent calculator Fire raid preset) · simulated",
         points = {
             -- level 10-20
             { "Incineration",          5, 2, "More critical strikes on Scorch and Fire Blast." },
@@ -122,15 +119,12 @@ ns.Plans.MAGE = {
             { "Improved Channeling",   2, 1, "Arcane Missiles can no longer be pushed back by damage." },
             -- level 51-60
             { "Improved Channeling",   3, 1, "Improved Channeling to 5/5." },
-            { "Arcane Subtlety",       2, 1, "Targets resist your spells less often." },
+            { "Missile Barrage",       2, 1, "WoW: Forever: free fast Arcane Missiles procs." },
             { "Arcane Concentration",  5, 1, "Chance for your next spell to cost no mana." },
         },
         notes = {
             "Fire is mana hungry and threat heavy - watch the threat meter on early pulls.",
             "WoW: Forever change: Fire Blast shares an 8 second cooldown with Ice Lance.",
-        },
-        optional = {
-            { "Missile Barrage", 2, 1, "Fireball procs free, fast Arcane Missiles.", instead = "Arcane Subtlety" },
         },
         stats = { "Hit", "Spell Power", "Critical Strike", "Haste", "Intellect", "Mana per 5" },   -- from FLAG MAGE_2
     },

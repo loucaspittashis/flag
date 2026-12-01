@@ -1,0 +1,935 @@
+{
+ "source": "talentsforever.com game-client data, generated 2026-11-27 (CC BY 4.0)",
+ "talents": {
+  "Spiritual Focus": [
+   {
+    "kind": "custom",
+    "parts": {
+     "healing": 0.6
+    },
+    "abilities": [
+     "Flash of Light",
+     "Holy Light",
+     "Light's Vigil"
+    ],
+    "note": "14% per rank: Flash of Light / Holy Light / Light's Vigil not pushed back when hit"
+   },
+   {
+    "kind": "custom",
+    "parts": {
+     "survival": 0.6
+    },
+    "school": "Self-heal",
+    "note": "solo: mid-fight self-heals not pushed back"
+   }
+  ],
+  "Divine Strength": [
+   {
+    "kind": "stat",
+    "per_rank": 2,
+    "stat": "strength",
+    "note": "+2% Strength per rank"
+   }
+  ],
+  "Healing Light": [
+   {
+    "kind": "healing",
+    "per_rank": 4,
+    "abilities": [
+     "Holy Light",
+     "Flash of Light",
+     "Holy Shock"
+    ],
+    "note": "+4% Holy Light / Flash of Light / Holy Shock healing per rank"
+   },
+   {
+    "kind": "custom",
+    "parts": {
+     "downtime": 1.5,
+     "survival": 1
+    },
+    "school": "Self-heal",
+    "note": "solo: stronger self-heals, less mana per health"
+   }
+  ],
+  "Reverence": [
+   {
+    "kind": "resource",
+    "per_rank": 8,
+    "note": "15% per rank of mana regen continues while casting (~8% more mana per rank)"
+   }
+  ],
+  "Improved Seals": [
+   {
+    "kind": "damage",
+    "per_rank": 3,
+    "abilities": [
+     "Seal of Command",
+     "Seal of Righteousness",
+     "Seal of Fury",
+     "Judgement",
+     "Swift Judgement"
+    ],
+    "note": "+3% Seal and Judgement damage per rank"
+   },
+   {
+    "kind": "threat",
+    "per_rank": 3,
+    "abilities": [
+     "Seal of Command",
+     "Seal of Righteousness",
+     "Seal of Fury",
+     "Judgement",
+     "Swift Judgement"
+    ],
+    "note": "tank: Holy seal damage is threat"
+   }
+  ],
+  "Purifying Power": [
+   {
+    "kind": "cost",
+    "values": [
+     10,
+     20
+    ],
+    "abilities": [
+     "Cleanse",
+     "Purify"
+    ],
+    "note": "Cleanse / Purify -10/20% mana"
+   },
+   {
+    "kind": "cooldown",
+    "values": [
+     20,
+     50
+    ],
+    "abilities": [
+     "Exorcism",
+     "Holy Wrath"
+    ],
+    "note": "Exorcism / Holy Wrath cd -17/33% = 20/50% more casts"
+   }
+  ],
+  "Divine Favor": [
+   {
+    "kind": "custom",
+    "parts": {
+     "healing": 1.5
+    },
+    "abilities": [
+     "Holy Light",
+     "Flash of Light",
+     "Holy Shock"
+    ],
+    "note": "next heal is a sure crit, 2 min cd"
+   },
+   {
+    "kind": "custom",
+    "parts": {
+     "survival": 1
+    },
+    "school": "Self-heal",
+    "note": "solo: one big emergency self-heal"
+   }
+  ],
+  "Illumination": [
+   {
+    "kind": "cost",
+    "per_rank": 2.8,
+    "abilities": [
+     "Flash of Light",
+     "Holy Light",
+     "Light's Vigil",
+     "Holy Shock"
+    ],
+    "note": "20% per rank: heal crits refund 50% base cost (~2.8% cheaper heals per rank at ~28% crit)"
+   },
+   {
+    "kind": "custom",
+    "parts": {
+     "downtime": 0.5
+    },
+    "school": "Self-heal",
+    "note": "solo: self-heal crits refund a little mana"
+   }
+  ],
+  "Holy Conduit": [
+   {
+    "kind": "cost",
+    "per_rank": 20,
+    "abilities": [
+     "Consecration",
+     "Holy Wrath",
+     "Exorcism",
+     "Hammer of Wrath"
+    ],
+    "note": "-20% mana per rank on Consecration / Holy Wrath / Exorcism / Hammer of Wrath"
+   },
+   {
+    "kind": "custom",
+    "parts": {
+     "threat": 2
+    },
+    "school": "Shield",
+    "note": "tank: cheaper Consecration = longer pulls at full threat"
+   }
+  ],
+  "Divine Precision": [
+   {
+    "kind": "hit",
+    "per_rank": 4,
+    "abilities": [
+     "Exorcism",
+     "Holy Shock",
+     "Hammer of Wrath",
+     "Holy Wrath",
+     "Consecration"
+    ],
+    "note": "+4% hit with Holy spells per rank"
+   },
+   {
+    "kind": "custom",
+    "parts": {
+     "utility": 0.5
+    },
+    "note": "-10% silence duration per rank"
+   }
+  ],
+  "Infusion of Light": [
+   {
+    "kind": "custom",
+    "parts": {
+     "healing": 6
+    },
+    "abilities": [
+     "Holy Light"
+    ],
+    "note": "Holy Shock / Flash crits cut the next Holy Light cast by 0.5 sec per rank (~6% faster Holy Light)"
+   },
+   {
+    "kind": "custom",
+    "parts": {
+     "survival": 0.3
+    },
+    "school": "Self-heal",
+    "note": "solo: faster follow-up self-heal"
+   }
+  ],
+  "Oath of Light": [
+   {
+    "kind": "custom",
+    "parts": {
+     "healing": 6
+    },
+    "abilities": [
+     "Holy Light",
+     "Flash of Light"
+    ],
+    "note": "+400 Holy Light / +115 Flash / +230 Holy Shock on one sworn ally (the tank)"
+   }
+  ],
+  "Consecrated Ground": [
+   {
+    "kind": "damage",
+    "per_rank": 3,
+    "school": "Holy",
+    "note": "+5% Holy spell damage per rank vs the first 4 enemies in your Consecration (~60% uptime)"
+   }
+  ],
+  "Holy Shock": [
+   {
+    "kind": "custom",
+    "parts": {
+     "healing": 5,
+     "damage": 1,
+     "survival": 1
+    },
+    "note": "instant heal or Holy damage, 10 sec cd"
+   }
+  ],
+  "Boundless Light": [
+   {
+    "kind": "crit",
+    "per_rank": 15,
+    "abilities": [
+     "Holy Shock"
+    ],
+    "note": "+15% Holy Shock crit per rank on allies without your Oath"
+   }
+  ],
+  "Holy Power": [
+   {
+    "kind": "custom",
+    "parts": {
+     "healing": 2
+    },
+    "school": "Holy",
+    "note": "+10% heal crit bonus per rank (1.5x -> 2.0x at 5/5, ~2% healing per rank)"
+   }
+  ],
+  "Light's Vigil": [
+   {
+    "kind": "custom",
+    "parts": {
+     "healing": 7
+    },
+    "note": "capstone: next Holy Shock on the target has no cd and heals its whole party for ~700"
+   }
+  ],
+  "Divine Intellect": [
+   {
+    "kind": "stat",
+    "per_rank": 2,
+    "stat": "intellect",
+    "note": "+2% Intellect per rank"
+   }
+  ],
+  "Redoubt": [
+   {
+    "kind": "avoid",
+    "per_rank": 1.2,
+    "school": "Shield",
+    "note": "10% chance when hit: +6% block per rank for 10 sec / 5 blocks (~50% uptime tanking)"
+   }
+  ],
+  "Precision": [
+   {
+    "kind": "hit",
+    "per_rank": 1,
+    "scope": "melee",
+    "note": "+1% hit per rank"
+   },
+   {
+    "kind": "threat",
+    "per_rank": 0.5,
+    "scope": "melee",
+    "note": "tank: fewer misses"
+   }
+  ],
+  "Guardian's Favor": [
+   {
+    "kind": "custom",
+    "parts": {
+     "utility": 1
+    },
+    "note": "Blessing of Protection cd -1 min, Freedom +3 sec per rank"
+   }
+  ],
+  "Sacred Duty": [
+   {
+    "kind": "custom",
+    "parts": {
+     "survival": 1,
+     "utility": 0.3
+    },
+    "note": "Divine Shield / Protection / Templar's Bulwark cd -30 sec per rank, shorter Forbearance"
+   }
+  ],
+  "Templar's Bulwark": [
+   {
+    "kind": "custom",
+    "parts": {
+     "survival": 4
+    },
+    "note": "absorb = 100% max health for 8 sec, 5 min cd"
+   }
+  ],
+  "Improved Hammer of Justice": [
+   {
+    "kind": "control",
+    "values": [
+     1,
+     2,
+     3
+    ],
+    "abilities": [
+     "Hammer of Justice"
+    ],
+    "note": "Hammer of Justice cd -5/10/15 sec"
+   }
+  ],
+  "Shield Specialization": [
+   {
+    "kind": "custom",
+    "parts": {
+     "survival": 0.8,
+     "threat": 2,
+     "downtime": 1
+    },
+    "school": "Shield",
+    "note": "+15% shield block value per rank, blocks restore 4% max mana (mana = threat for a paladin tank)"
+   }
+  ],
+  "Toughness": [
+   {
+    "kind": "armor",
+    "per_rank": 2,
+    "note": "+2% armor from items per rank"
+   }
+  ],
+  "Swift Judgement": [
+   {
+    "kind": "custom",
+    "parts": {
+     "damage": 1.5,
+     "threat": 2
+    },
+    "note": "a second Judgement on its own 1 min cd"
+   }
+  ],
+  "Improved Righteous Fury": [
+   {
+    "kind": "mitigation",
+    "per_rank": 3,
+    "abilities": [
+     "Righteous Fury"
+    ],
+    "note": "-3% damage taken per rank with Righteous Fury"
+   }
+  ],
+  "Anticipation": [
+   {
+    "kind": "avoid",
+    "per_rank": 0.6,
+    "note": "+4 Defense per rank = ~0.16% each miss/dodge/parry/block"
+   }
+  ],
+  "Stoicism": [
+   {
+    "kind": "custom",
+    "parts": {
+     "survival": 0.2,
+     "utility": 0.5
+    },
+    "note": "-10% stun/charm duration per rank"
+   }
+  ],
+  "Holy Shield": [
+   {
+    "kind": "custom",
+    "parts": {
+     "survival": 6,
+     "threat": 8,
+     "damage": 3
+    },
+    "school": "Shield",
+    "note": "+30% block 10 sec, Holy damage per block with +20% threat"
+   }
+  ],
+  "Reckoning": [
+   {
+    "kind": "custom",
+    "parts": {
+     "damage": 1.2,
+     "threat": 1.2
+    },
+    "school": "Shield",
+    "note": "8% per rank after a block / 20% after a crit on you: an extra attack (stores 4)"
+   }
+  ],
+  "Iron Creed": [
+   {
+    "kind": "threat",
+    "per_rank": 10,
+    "abilities": [
+     "Holy Strike"
+    ],
+    "note": "+10% Holy Strike threat per rank"
+   },
+   {
+    "kind": "mitigation",
+    "per_rank": 1.2,
+    "abilities": [
+     "Righteous Fury"
+    ],
+    "note": "with Righteous Fury Holy Strike gives -2% damage taken per rank for 6 sec (~60% uptime)"
+   }
+  ],
+  "Shieldsworn": [
+   {
+    "kind": "cooldown",
+    "per_rank": 67,
+    "abilities": [
+     "Holy Strike"
+    ],
+    "note": "Holy Strike cd 10 -> 6 sec"
+   },
+   {
+    "kind": "custom",
+    "parts": {
+     "survival": 3,
+     "threat": 2
+    },
+    "school": "Shield",
+    "note": "capstone: Holy Strike triggers Holy Shield / Shield Spec for free and blocks spells 6 sec"
+   }
+  ],
+  "Deflection": [
+   {
+    "kind": "avoid",
+    "per_rank": 1,
+    "note": "+1% parry per rank"
+   }
+  ],
+  "Benediction": [
+   {
+    "kind": "cost",
+    "per_rank": 2,
+    "abilities": [
+     "Judgement",
+     "Swift Judgement",
+     "Seal of Command",
+     "Seal of Righteousness",
+     "Seal of Wisdom",
+     "Seal of Fury",
+     "Seal of the Crusader",
+     "Seal of Light",
+     "Seal of Justice",
+     "Holy Strike",
+     "Consecration",
+     "Exorcism",
+     "Holy Shock",
+     "Hammer of Justice",
+     "Cleanse",
+     "Purify",
+     "Blessing of Might",
+     "Blessing of Wisdom",
+     "Blessing of Kings",
+     "Divine Shield",
+     "Divine Protection",
+     "Repentance",
+     "Holy Shield",
+     "Righteous Fury",
+     "Divine Favor",
+     "Oath of Light",
+     "Templar's Bulwark",
+     "Blessing of Protection",
+     "Blessing of Freedom"
+    ],
+    "note": "-2% mana per rank on instant spells and abilities"
+   }
+  ],
+  "Improved Judgement": [
+   {
+    "kind": "cooldown",
+    "values": [
+     11,
+     25
+    ],
+    "abilities": [
+     "Judgement"
+    ],
+    "note": "Judgement cd 10 -> 9 / 8 sec"
+   }
+  ],
+  "Conviction": [
+   {
+    "kind": "crit",
+    "per_rank": 2,
+    "note": "+2% crit with all spells and attacks per rank"
+   }
+  ],
+  "Sanctified Judgement": [
+   {
+    "kind": "resource",
+    "values": [
+     4,
+     15,
+     35
+    ],
+    "abilities": [
+     "Judgement"
+    ],
+    "note": "33/66/100% chance Judgement refunds 20/40/60% of the Seal's mana (Judgement keeps the Seal)"
+   }
+  ],
+  "Vindication": [
+   {
+    "kind": "mitigation",
+    "per_rank": 1,
+    "note": "melee hits lower target AP by 68 per rank (mobs hit softer)"
+   },
+   {
+    "kind": "custom",
+    "parts": {
+     "utility": 0.3
+    },
+    "note": "boss AP debuff for the group"
+   }
+  ],
+  "Unyielding Faith": [
+   {
+    "kind": "custom",
+    "parts": {
+     "survival": 0.2,
+     "utility": 0.5
+    },
+    "note": "-15% fear/disorient duration per rank"
+   }
+  ],
+  "Seal of Command": [
+   {
+    "kind": "custom",
+    "parts": {
+     "damage": 8
+    },
+    "note": "core Ret seal: chance for 70% weapon damage as Holy; strong Judgement"
+   }
+  ],
+  "Pursuit of Justice": [
+   {
+    "kind": "speed",
+    "values": [
+     8,
+     15
+    ],
+    "note": "+8/15% run and mounted speed"
+   },
+   {
+    "kind": "custom",
+    "parts": {
+     "downtime": 1.5
+    },
+    "school": "Questing",
+    "note": "leveling: less time travelling between quests"
+   },
+   {
+    "kind": "custom",
+    "parts": {
+     "damage": 0.3
+    },
+    "note": "less time running between targets = more time hitting"
+   }
+  ],
+  "Eye for an Eye": [
+   {
+    "kind": "custom",
+    "parts": {
+     "damage": 0.5
+    },
+    "note": "crits on you reflect 5% per rank of the damage"
+   }
+  ],
+  "Sacred Arbiter": [
+   {
+    "kind": "damage",
+    "per_rank": 20,
+    "abilities": [
+     "Holy Strike"
+    ],
+    "note": "+20% Holy Strike damage"
+   },
+   {
+    "kind": "custom",
+    "parts": {
+     "utility": 1
+    },
+    "note": "Holy Strike refreshes all Judgement debuffs on the target"
+   }
+  ],
+  "Two-Handed Weapon Specialization": [
+   {
+    "kind": "damage",
+    "per_rank": 2,
+    "school": "Two-Handed",
+    "note": "+2% Physical and Holy damage per rank with a two-handed weapon (-7% threat)"
+   }
+  ],
+  "Turn Evil": [
+   {
+    "kind": "control",
+    "values": [
+     0.5,
+     1
+    ],
+    "abilities": [
+     "Turn Undead"
+    ],
+    "note": "faster, shorter-cd Turn Undead that also hits Demons"
+   }
+  ],
+  "Repentance": [
+   {
+    "kind": "control",
+    "per_rank": 4,
+    "note": "6 sec incapacitate on a humanoid, 1 min cd"
+   },
+   {
+    "kind": "custom",
+    "parts": {
+     "survival": 1
+    },
+    "school": "Self-heal",
+    "note": "solo: takes an add out of the fight"
+   }
+  ],
+  "Vengeance": [
+   {
+    "kind": "damage",
+    "per_rank": 4,
+    "note": "+1% Physical/Holy damage per rank per stack after a crit, 5 stacks, 30 sec (~80% of max stacks)"
+   }
+  ],
+  "Champion of the Light": [
+   {
+    "kind": "spellpower",
+    "per_rank": 18,
+    "school": "Holy",
+    "note": "spell damage +12% of Intellect per rank (~150 Int at 60 = 18 SP per rank)"
+   },
+   {
+    "kind": "custom",
+    "parts": {
+     "damage": 3
+    },
+    "abilities": [
+     "Hammer of Wrath"
+    ],
+    "note": "Hammer of Wrath cast -0.2 sec per rank"
+   }
+  ],
+  "Unsealed Wrath": [
+   {
+    "kind": "custom",
+    "parts": {
+     "damage": 5
+    },
+    "note": "capstone: swings store up to 3 copies of the Seal; swap Seal to cash them in as extra Seal of Command procs"
+   }
+  ]
+ },
+ "profiles": {
+  "retribution_leveling_pve": {
+   "goal": "leveling",
+   "form": "",
+   "resource": "mana",
+   "abilities": {
+    "Seal of Command": 0.2,
+    "Holy Strike": 0.1,
+    "Judgement": 0.09,
+    "Consecration": 0.06,
+    "Exorcism": 0.05,
+    "Hammer of Wrath": 0.04,
+    "Retribution Aura": 0.02
+   },
+   "uses": [
+    "Holy Light",
+    "Flash of Light",
+    "Seal of Righteousness",
+    "Seal of Wisdom",
+    "Hammer of Justice",
+    "Blessing of Might",
+    "Divine Shield",
+    "Cleanse",
+    "Lay on Hands",
+    "Repentance"
+   ],
+   "schools": {
+    "Holy": 0.5,
+    "Two-Handed": 1.0,
+    "Self-heal": 1.0,
+    "Questing": 1.0
+   },
+   "meleeShare": 0.85,
+   "spellShare": 0.15,
+   "periodic": 0.06,
+   "crit": 0.2,
+   "critMult": 1.9,
+   "castTime": 1.5,
+   "apBase": 900,
+   "apShare": 0.6,
+   "spBase": 600,
+   "hitValue": 0.9,
+   "stats": {
+    "strength": {
+     "damage": 0.35
+    },
+    "agility": {
+     "damage": 0.1,
+     "survival": 0.03
+    },
+    "stamina": {
+     "survival": 0.5
+    },
+    "intellect": {
+     "downtime": 0.35,
+     "damage": 0.1
+    },
+    "spirit": {
+     "downtime": 0.15
+    }
+   },
+   "_note": "2H Seal of Command questing, heals itself; white hits ~44%; Self-heal/Questing are leveling tags"
+  },
+  "holy_heal_pve": {
+   "goal": "heal",
+   "form": "",
+   "resource": "mana",
+   "abilities": {
+    "Holy Light": 0.45,
+    "Flash of Light": 0.28,
+    "Light's Vigil": 0.12,
+    "Holy Shock": 0.1,
+    "Lay on Hands": 0.02
+   },
+   "uses": [
+    "Cleanse",
+    "Purify",
+    "Blessing of Wisdom",
+    "Blessing of Kings",
+    "Divine Favor",
+    "Oath of Light",
+    "Divine Shield",
+    "Hammer of Justice",
+    "Blessing of Protection",
+    "Blessing of Freedom",
+    "Templar's Bulwark"
+   ],
+   "schools": {
+    "Holy": 1.0
+   },
+   "meleeShare": 0.0,
+   "spellShare": 1.0,
+   "periodic": 0.0,
+   "crit": 0.25,
+   "critMult": 1.5,
+   "castTime": 2.0,
+   "spBase": 600,
+   "hitValue": 0.3,
+   "stats": {
+    "strength": {},
+    "agility": {},
+    "stamina": {
+     "survival": 0.4
+    },
+    "intellect": {
+     "healing": 0.1,
+     "downtime": 0.45
+    },
+    "spirit": {
+     "downtime": 0.2
+    }
+   },
+   "_note": "raid healer; abilities = share of healing"
+  },
+  "protection_tank_pve": {
+   "goal": "tank",
+   "form": "",
+   "resource": "mana",
+   "abilities": {
+    "Holy Shield": 0.22,
+    "Consecration": 0.18,
+    "Holy Strike": 0.15,
+    "Seal of Fury": 0.12,
+    "Judgement": 0.06,
+    "Retribution Aura": 0.04,
+    "Swift Judgement": 0.03
+   },
+   "uses": [
+    "Righteous Fury",
+    "Devotion Aura",
+    "Divine Protection",
+    "Divine Shield",
+    "Lay on Hands",
+    "Hammer of Justice",
+    "Templar's Bulwark",
+    "Cleanse",
+    "Blessing of Kings"
+   ],
+   "schools": {
+    "Holy": 0.75,
+    "Shield": 1.0
+   },
+   "meleeShare": 0.45,
+   "spellShare": 0.55,
+   "periodic": 0.18,
+   "crit": 0.15,
+   "critMult": 1.8,
+   "castTime": 1.5,
+   "apBase": 900,
+   "apShare": 0.4,
+   "spBase": 400,
+   "hitValue": 0.9,
+   "stats": {
+    "strength": {
+     "damage": 0.15,
+     "threat": 0.15
+    },
+    "agility": {
+     "survival": 0.15
+    },
+    "stamina": {
+     "survival": 0.8
+    },
+    "intellect": {
+     "threat": 0.15,
+     "downtime": 0.3
+    },
+    "spirit": {}
+   },
+   "_note": "dungeon sword-and-board tank; mana = threat (Consecration / Holy Shield uptime)"
+  },
+  "retribution_dps_pve": {
+   "goal": "damage",
+   "form": "",
+   "resource": "mana",
+   "abilities": {
+    "Seal of Command": 0.22,
+    "Holy Strike": 0.1,
+    "Judgement": 0.08,
+    "Consecration": 0.04,
+    "Hammer of Wrath": 0.04,
+    "Exorcism": 0.02
+   },
+   "uses": [
+    "Seal of Righteousness",
+    "Seal of Wisdom",
+    "Seal of the Crusader",
+    "Blessing of Might",
+    "Divine Shield",
+    "Hammer of Justice",
+    "Cleanse",
+    "Lay on Hands"
+   ],
+   "schools": {
+    "Holy": 0.45,
+    "Two-Handed": 1.0
+   },
+   "meleeShare": 0.9,
+   "spellShare": 0.1,
+   "periodic": 0.04,
+   "crit": 0.25,
+   "critMult": 1.9,
+   "castTime": 1.5,
+   "apBase": 1500,
+   "apShare": 0.6,
+   "spBase": 600,
+   "hitValue": 0.9,
+   "stats": {
+    "strength": {
+     "damage": 0.35
+    },
+    "agility": {
+     "damage": 0.1
+    },
+    "stamina": {
+     "survival": 0.4
+    },
+    "intellect": {
+     "damage": 0.1,
+     "downtime": 0.25
+    },
+    "spirit": {
+     "downtime": 0.05
+    }
+   },
+   "manual": {
+    "Eye for an Eye": {
+     "damage": 0.1
+    }
+   },
+   "_note": "raid 2H Seal of Command; white hits ~50%; Eye for an Eye hand value: bosses rarely crit a raid dps"
+  }
+ }
+}

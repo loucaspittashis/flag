@@ -1,0 +1,210 @@
+{
+  "source": "talentsforever.com game-client data, generated 2026-11-27 (CC BY 4.0)",
+  "talents": {
+    "Improved Life Tap": [
+      { "kind": "resource", "values": [3, 6], "note": "+10/20% Life Tap mana (Life Tap ~30% of a warlock's mana income)" }
+    ],
+    "Suppression": [
+      { "kind": "hit", "per_rank": 1, "scope": "spells", "note": "+1% hit per rank; threat reduction not valued" }
+    ],
+    "Improved Corruption": [
+      { "kind": "damage", "per_rank": 2, "abilities": ["Corruption"], "note": "+2% Corruption damage per rank" },
+      { "kind": "damage", "values": [12, 15, 15, 15, 18], "abilities": ["Corruption"], "note": "Corruption 2 sec cast -0.4 sec per rank: saves 0.4-0.5 sec (GCD floor) per 18 sec DoT (~2.5% of casting time for a Corruption user, expressed per Corruption share); 5/5 = instant (cast on the move)" }
+    ],
+    "Grim Reach": [
+      { "kind": "custom", "parts": { "utility": 0.5 }, "note": "+10/20% range on Affliction spells (incl. Fear)" }
+    ],
+    "Soul Harvest": [
+      { "kind": "resource", "values": [4, 8], "abilities": ["Drain Soul"], "note": "Drain Soul kills: +50/100% mana regen for 10 sec, 50/100% while casting" }
+    ],
+    "Improved Drains": [
+      { "kind": "damage", "values": [7, 13.5, 20], "abilities": ["Drain Life", "Drain Soul", "Drain Mana"], "note": "+7/13/20% Drain Life/Drain Soul/Drain Mana" },
+      { "kind": "selfheal", "values": [0.7, 1.3, 2], "abilities": ["Drain Life"], "note": "more health from Drain Life" }
+    ],
+    "Improved Bane of Agony": [
+      { "kind": "damage", "per_rank": 5, "abilities": ["Bane of Agony"], "note": "+5/10% Bane of Agony damage" }
+    ],
+    "Fel Concentration": [
+      { "kind": "custom", "parts": { "damage": 1 }, "abilities": ["Drain Life", "Drain Mana", "Drain Soul", "Wrack"], "note": "23/47/70% pushback protection on drains and Wrack (when being hit)" }
+    ],
+    "Amplify Curse": [
+      { "kind": "damage", "per_rank": 6, "abilities": ["Bane of Agony"], "note": "next Bane of Agony +50% every 3 min (~1 in 7 casts)" },
+      { "kind": "control", "per_rank": 0.5, "abilities": ["Curse of Exhaustion"], "note": "or a 20% stronger Curse of Exhaustion" }
+    ],
+    "Pandemic": [
+      { "kind": "critdmg", "values": [16.5, 33, 50], "abilities": ["Corruption", "Bane of Agony", "Bane of Doom", "Drain Soul", "Drain Life", "Siphon Life", "Wrack"], "note": "+33/67/100% crit damage bonus on DoTs/drains (spell bonus 50% -> +17/33/50% of hit damage on crits)" }
+    ],
+    "Malevolence": [
+      { "kind": "crit", "per_rank": 1, "school": "Shadow", "note": "+1% Shadow crit per rank" }
+    ],
+    "Nightfall": [
+      { "kind": "custom", "parts": { "damage": 2 }, "note": "2/4% per Corruption/drain/Wrack tick: instant Shadow Bolt (~0.6 free 3 sec casts per 30 sec at 2/2)" }
+    ],
+    "Curse of Exhaustion": [
+      { "kind": "control", "per_rank": 3, "abilities": ["Curse of Exhaustion"], "note": "30% instant slow (kiting)" }
+    ],
+    "Siphon Life": [
+      { "kind": "custom", "parts": { "damage": 3, "survival": 2, "downtime": 1 }, "note": "new 30 sec DoT that heals you" }
+    ],
+    "Soul Siphon": [
+      { "kind": "damage", "values": [10, 20, 30], "abilities": ["Drain Life", "Drain Soul", "Wrack"], "note": "+4/8/12% per own Corruption/Siphon Life/Bane of Agony on the target (max 3); ~2.5 up on average" }
+    ],
+    "Shadow Mastery": [
+      { "kind": "damage", "per_rank": 2, "school": "Shadow", "note": "+2% Shadow damage per rank" }
+    ],
+    "Wrack": [
+      { "kind": "custom", "parts": { "damage": 50 }, "abilities": ["Wrack"], "note": "~+50% of its share over a filler channel; capstone channel: 60 Shadow/sec for 6 sec and your Siphon Life/Corruption/Bane of Agony tick 2x as fast meanwhile" }
+    ],
+    "Improved Health Funnel": [
+      { "kind": "custom", "parts": { "survival": 0.4 }, "note": "Health Funnel +20/40% and cheaper: keeps the tanking pet alive" }
+    ],
+    "Improved Imp": [
+      { "kind": "damage", "per_rank": 10, "abilities": ["Summon Imp"], "note": "Imp Firebolt +10%/rank (Imp damage share), Fire Shield +10%/rank" }
+    ],
+    "Demonic Embrace": [
+      { "kind": "stat", "stat": "stamina", "per_rank": 3, "note": "+3% Stamina per rank" }
+    ],
+    "Unholy Power": [
+      { "kind": "damage", "per_rank": 2, "abilities": ["Summon Imp", "Summon Voidwalker", "Summon Succubus", "Summon Incubus", "Summon Felhunter"], "note": "+2% pet damage per rank (share of the active pet)" }
+    ],
+    "Demonic Aegis": [
+      { "kind": "mitigation", "values": [1, 2], "note": "Demon Skin/Demon Armor +15/30% (~170 armor, more health regen)" }
+    ],
+    "Improved Voidwalker": [
+      { "kind": "custom", "parts": { "survival": 4 }, "abilities": ["Summon Voidwalker"], "note": "Voidwalker Torment/Consume Shadows/Sacrifice/Suffering +10%/rank (scaled by Voidwalker use)" }
+    ],
+    "Fel Vitality": [
+      { "kind": "custom", "parts": { "downtime": 1.5, "survival": 0.3 }, "note": "+5%/rank max mana for you, +5%/rank pet health and mana" }
+    ],
+    "Demonic Energies": [
+      { "kind": "custom", "parts": { "survival": 0.4, "downtime": 0.3 }, "note": "pet healed for 8/15% of your spell damage; Life Tap gives the pet mana" }
+    ],
+    "Improved Sayaad": [
+      { "kind": "damage", "per_rank": 10, "abilities": ["Summon Succubus", "Summon Incubus"], "note": "Lash of Pain/Soothing Kiss +10%/rank" },
+      { "kind": "control", "per_rank": 0.7, "abilities": ["Seduction"], "note": "Seduction +10%/rank duration" }
+    ],
+    "Demonic Sacrifice": [
+      { "kind": "custom", "parts": { "damage": 4, "downtime": 1 }, "note": "sacrifice the pet: Imp +15% Shadow / Succubus +15% Fire / Voidwalker mana / Felhunter health regen, but you lose the pet's damage and tanking" }
+    ],
+    "Master Summoner": [
+      { "kind": "custom", "parts": { "utility": 0.5, "downtime": 0.3 }, "note": "pet summons 2/4 sec faster and 20/40% cheaper" }
+    ],
+    "Decimation": [
+      { "kind": "custom", "parts": { "damage": 10 }, "abilities": ["Shadow Bolt", "Searing Pain", "Soul Fire"], "note": "scaled by Shadow Bolt/Searing Pain/Soul Fire use; execute (<35%): Soul Fire cooldown -45/90%, 20/40% faster and free after Shadow Bolt/Searing Pain, target takes +3/6%" }
+    ],
+    "Fel Domination": [
+      { "kind": "custom", "parts": { "utility": 1, "survival": 0.5 }, "note": "fast resummon every 5 min" }
+    ],
+    "Demonic Brand": [
+      { "kind": "custom", "parts": { "damage": 8 }, "abilities": ["Searing Pain"], "note": "Searing Pain brands: the pet's next 2/4/6 attacks deal +65 damage (scaled by Searing Pain use)" }
+    ],
+    "Improved Felhunter": [
+      { "kind": "control", "values": [0.5, 1, 1.5], "abilities": ["Spell Lock"], "note": "Spell Lock cooldown -2/4/6 sec, stronger Tainted Blood/Devour Magic" }
+    ],
+    "Soul Link": [
+      { "kind": "custom", "parts": { "damage": 3, "survival": 8 }, "note": "30% of damage you take goes to the pet, you and the pet deal +3% damage" }
+    ],
+    "Demonic Knowledge": [
+      { "kind": "spellpower", "per_rank": 20, "note": "spell damage +33/67/100% of level (60 at level 60) with a pet out" }
+    ],
+    "Master Demonologist": [
+      { "kind": "damage", "per_rank": 2, "school": "Fire", "note": "Imp out: +2% Fire damage per rank (Fire users run the Imp)" },
+      { "kind": "mitigation", "per_rank": 2, "abilities": ["Summon Voidwalker"], "note": "Voidwalker out: -2% physical damage taken per rank" },
+      { "kind": "mitigation", "per_rank": 1, "abilities": ["Summon Felhunter"], "note": "Felhunter out: -2% magic damage taken per rank (~half of incoming)" }
+    ],
+    "Demonic Pact": [
+      { "kind": "custom", "parts": { "damage": 3, "survival": 2 }, "note": "keep the Demonic Sacrifice buff while another demon is out (buff and a pet)" }
+    ],
+    "Destructive Reach": [
+      { "kind": "custom", "parts": { "utility": 0.3 }, "note": "+10/20% Destruction range" }
+    ],
+    "Improved Shadow Bolt": [
+      { "kind": "damage", "per_rank": 8, "abilities": ["Shadow Bolt"], "note": "Shadow Bolt crits: +4%/rank Shadow damage taken for 12 sec; uptime grows with Shadow Bolt casts (~+40% of Shadow Bolt's share at 5/5: 20% x ~65% uptime x Shadow damage when Shadow Bolt is ~25% of damage)" }
+    ],
+    "Bane": [
+      { "kind": "casttime", "per_rank": 0.1, "abilities": ["Shadow Bolt", "Immolate", "Incinerate"], "note": "-0.1 sec cast per rank" },
+      { "kind": "casttime", "per_rank": 0.25, "abilities": ["Soul Fire"], "note": "Soul Fire -0.4 sec per rank (6 sec cast: ~as much as 0.25 sec on a 2.5 sec cast)" }
+    ],
+    "Molten Skin": [
+      { "kind": "mitigation", "per_rank": 2, "note": "-2% damage taken per rank" }
+    ],
+    "Cataclysm": [
+      { "kind": "cost", "values": [3, 6, 10], "abilities": ["Shadow Bolt", "Immolate", "Incinerate", "Conflagrate", "Shadowburn", "Searing Pain", "Soul Fire", "Rain of Fire", "Hellfire"], "note": "-3/6/10% mana cost of Destruction spells" }
+    ],
+    "Aftermath": [
+      { "kind": "damage", "per_rank": 3.6, "abilities": ["Immolate"], "note": "Immolate initial hit +10%/rank (~36% of Immolate's damage)" },
+      { "kind": "control", "values": [0.4, 0.8, 1.2, 1.6, 2], "abilities": ["Conflagrate"], "note": "Conflagrate 20%/rank daze" }
+    ],
+    "Ruin": [
+      { "kind": "critdmg", "per_rank": 10, "abilities": ["Shadow Bolt", "Immolate", "Incinerate", "Conflagrate", "Shadowburn", "Searing Pain", "Soul Fire", "Rain of Fire", "Hellfire"], "note": "+20%/rank crit damage bonus on Destruction spells (spell bonus 50% -> +10% of hit damage per rank)" }
+    ],
+    "Shadowburn": [
+      { "kind": "custom", "parts": { "damage": 25 }, "abilities": ["Shadowburn"], "note": "~+25% of its share over filler; new instant Shadow nuke, 15 sec cooldown, costs a Soul Shard (refunded with Shadow and Flame)" }
+    ],
+    "Intensity": [
+      { "kind": "custom", "parts": { "damage": 0.3 }, "note": "23/47/70% pushback protection on Destruction spells" }
+    ],
+    "Agonizing Flames": [
+      { "kind": "damage", "values": [3, 6, 10], "abilities": ["Shadow Bolt", "Immolate", "Incinerate", "Conflagrate", "Shadowburn", "Searing Pain", "Soul Fire", "Rain of Fire", "Hellfire"], "note": "+3/6/10% Destruction spell damage" },
+      { "kind": "crit", "values": [3, 6, 10], "abilities": ["Searing Pain"], "note": "+3/6/10% Searing Pain crit" }
+    ],
+    "Conflagrate": [
+      { "kind": "custom", "parts": { "damage": 33 }, "abilities": ["Conflagrate"], "note": "~+33% of its share over filler; new instant Fire nuke, 10 sec cooldown, consumes Immolate (not with Shadow and Flame)" }
+    ],
+    "Pyroclasm": [
+      { "kind": "control", "values": [1, 2], "abilities": ["Soul Fire", "Rain of Fire", "Hellfire"], "note": "13/26% stun chance" }
+    ],
+    "Bane of Havoc": [
+      { "kind": "custom", "parts": { "damage": 1.5 }, "note": "15% of damage on other targets copied to the cursed one: cleave on trash, ~0 on single bosses" }
+    ],
+    "Fire and Brimstone": [
+      { "kind": "crit", "values": [8, 16, 25], "abilities": ["Conflagrate"], "note": "+8/16/25% Conflagrate crit" }
+    ],
+    "Shadow and Flame": [
+      { "kind": "damage", "per_rank": 4, "school": "Shadow", "note": "Conflagrate hits: +4%/rank Shadow damage for 20 sec (10 sec cooldown: ~always up) - needs Conflagrate" },
+      { "kind": "damage", "per_rank": 4, "school": "Fire", "note": "Shadowburn hits: +4%/rank Fire damage for 20 sec (15 sec cooldown) - needs Shadowburn" },
+      { "kind": "custom", "parts": { "damage": 0.8 }, "abilities": ["Conflagrate", "Immolate"], "note": "20%/rank: Conflagrate keeps Immolate, Shadowburn refunds its shard" }
+    ],
+    "Incinerate": [
+      { "kind": "custom", "parts": { "damage": 20 }, "abilities": ["Incinerate"], "note": "~+20% of its share over Shadow Bolt; capstone: 2.5 sec Fire nuke, +25% on Immolated targets; beats Shadow Bolt for a Fire build" }
+    ]
+  },
+  "profiles": {
+    "affliction_leveling_pve": {
+      "goal": "leveling", "form": "", "resource": "mana",
+      "abilities": { "Corruption": 0.18, "Bane of Agony": 0.14, "Shadow Bolt": 0.10, "Drain Life": 0.12, "Drain Soul": 0.06, "Wrack": 0.08, "Siphon Life": 0.07, "Death Coil": 0.03, "Summon Voidwalker": 0.15, "Shoot": 0.07 },
+      "schools": { "Shadow": 0.78 },
+      "uses": ["Life Tap", "Fear", "Curse of Weakness", "Demon Skin", "Demon Armor", "Health Funnel", "Sacrifice", "Torment", "Create Healthstone", "Immolate"],
+      "meleeShare": 0.0, "spellShare": 0.78, "periodic": 0.55, "crit": 0.10, "critMult": 1.5, "castTime": 2.5,
+      "spBase": 250, "hitValue": 0.6,
+      "stats": { "intellect": { "damage": 0.04, "downtime": 0.25 }, "stamina": { "survival": 0.5, "downtime": 0.15 }, "spirit": { "downtime": 0.3, "survival": 0.05 } }
+    },
+    "affliction_dps_pve": {
+      "goal": "damage", "form": "", "resource": "mana",
+      "abilities": { "Shadow Bolt": 0.25, "Corruption": 0.16, "Bane of Agony": 0.14, "Wrack": 0.12, "Drain Soul": 0.08, "Siphon Life": 0.06, "Bane of Doom": 0.06, "Drain Life": 0.05, "Summon Imp": 0.08 },
+      "schools": { "Shadow": 0.92, "Fire": 0.08 },
+      "uses": ["Life Tap", "Curse of the Elements", "Curse of Recklessness", "Amplify Curse", "Demon Armor", "Create Healthstone", "Create Soulstone", "Fear"],
+      "meleeShare": 0.0, "spellShare": 1.0, "periodic": 0.55, "crit": 0.15, "critMult": 1.5, "castTime": 2.5,
+      "spBase": 500, "hitValue": 1.0,
+      "stats": { "intellect": { "damage": 0.06, "downtime": 0.25 }, "stamina": { "survival": 0.5, "downtime": 0.1 }, "spirit": { "downtime": 0.15 } }
+    },
+    "destruction_dps_pve": {
+      "goal": "damage", "form": "", "resource": "mana",
+      "abilities": { "Incinerate": 0.30, "Immolate": 0.15, "Conflagrate": 0.15, "Shadow Bolt": 0.12, "Shadowburn": 0.08, "Soul Fire": 0.05, "Searing Pain": 0.03, "Summon Imp": 0.12 },
+      "schools": { "Fire": 0.77, "Shadow": 0.20 },
+      "uses": ["Life Tap", "Curse of the Elements", "Bane of Havoc", "Demon Armor", "Create Healthstone", "Create Soulstone", "Rain of Fire", "Corruption"],
+      "meleeShare": 0.0, "spellShare": 1.0, "periodic": 0.10, "crit": 0.22, "critMult": 2.0, "castTime": 2.5,
+      "spBase": 500, "hitValue": 1.0,
+      "stats": { "intellect": { "damage": 0.08, "downtime": 0.25 }, "stamina": { "survival": 0.5, "downtime": 0.1 }, "spirit": { "downtime": 0.15 } }
+    },
+    "affliction_dps_pvp": {
+      "goal": "pvp", "form": "", "resource": "mana",
+      "abilities": { "Corruption": 0.18, "Bane of Agony": 0.15, "Drain Life": 0.15, "Wrack": 0.12, "Siphon Life": 0.10, "Shadow Bolt": 0.12, "Death Coil": 0.05, "Drain Soul": 0.03, "Summon Felhunter": 0.10 },
+      "schools": { "Shadow": 0.90 },
+      "uses": ["Fear", "Howl of Terror", "Curse of Exhaustion", "Curse of Tongues", "Amplify Curse", "Spell Lock", "Devour Magic", "Life Tap", "Demon Armor", "Health Funnel", "Create Healthstone", "Shadow Ward"],
+      "meleeShare": 0.0, "spellShare": 0.90, "periodic": 0.60, "crit": 0.12, "critMult": 1.5, "castTime": 2.0,
+      "spBase": 400, "hitValue": 0.9,
+      "stats": { "intellect": { "damage": 0.04, "downtime": 0.25 }, "stamina": { "survival": 0.7, "downtime": 0.1 }, "spirit": { "downtime": 0.15 } }
+    }
+  }
+}

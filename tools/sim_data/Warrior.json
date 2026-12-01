@@ -1,0 +1,944 @@
+{
+ "source": "talentsforever.com game-client data, generated 2026-11-27 (CC BY 4.0)",
+ "talents": {
+  "Improved Heroic Strike": [
+   {
+    "kind": "cost",
+    "per_rank": 6.67,
+    "abilities": [
+     "Heroic Strike"
+    ],
+    "note": "-1 Rage/rank on 15-Rage Heroic Strike = 6.7% cheaper"
+   }
+  ],
+  "Deflection": [
+   {
+    "kind": "avoid",
+    "per_rank": 1,
+    "note": "+1% parry per rank"
+   }
+  ],
+  "Improved Rend": [
+   {
+    "kind": "damage",
+    "values": [
+     12,
+     23,
+     35
+    ],
+    "abilities": [
+     "Rend"
+    ],
+    "note": "Rend bleed +12/23/35%"
+   }
+  ],
+  "Improved Charge": [
+   {
+    "kind": "resource",
+    "per_rank": 2.5,
+    "abilities": [
+     "Charge"
+    ],
+    "note": "+3 Rage per Charge per rank: one Charge per pull, ~2.5% more Rage in a leveling/PvP fight"
+   }
+  ],
+  "Improved Tactical Mastery": [
+   {
+    "kind": "resource",
+    "per_rank": 1,
+    "abilities": [
+     "Tactical Mastery"
+    ],
+    "note": "keep +5 Rage per stance swap per rank; only for stance dancers"
+   }
+  ],
+  "Improved Overpower": [
+   {
+    "kind": "crit",
+    "per_rank": 25,
+    "abilities": [
+     "Overpower"
+    ],
+    "note": "+25% Overpower crit per rank"
+   }
+  ],
+  "Anger Management": [
+   {
+    "kind": "resource",
+    "per_rank": 6,
+    "note": "1 Rage / 3 sec = 20 Rage/min, ~6% of a warrior's Rage income"
+   }
+  ],
+  "Deep Wounds": [
+   {
+    "kind": "custom",
+    "parts": {
+     "damage": 2.0,
+     "threat": 2.0
+    },
+    "scope": "melee",
+    "note": "crits bleed for 20% weapon dmg per rank over 12 sec: ~2% damage per rank at 20-30% crit"
+   }
+  ],
+  "Spearing Strike": [
+   {
+    "kind": "custom",
+    "parts": {
+     "damage": 2.0,
+     "utility": 2.0
+    },
+    "form": "Battle Stance",
+    "note": "new 15-Rage 75% weapon strike (20 sec cd), double vs Giants/Dragonkin/mounted, dismounts"
+   }
+  ],
+  "Two-Handed Weapon Specialization": [
+   {
+    "kind": "damage",
+    "per_rank": 2,
+    "school": "Two-Handed",
+    "note": "+2% damage per rank with a two-handed weapon"
+   }
+  ],
+  "Impale": [
+   {
+    "kind": "critdmg",
+    "per_rank": 10,
+    "abilities": [
+     "Mortal Strike",
+     "Overpower",
+     "Slam",
+     "Heroic Strike",
+     "Cleave",
+     "Whirlwind",
+     "Bloodthirst",
+     "Execute",
+     "Spearing Strike",
+     "Revenge",
+     "Shield Slam",
+     "Hamstring",
+     "Victory Rush",
+     "Rend",
+     "Thunder Clap",
+     "Intercept",
+     "Pummel",
+     "Shield Bash",
+     "Mocking Blow"
+    ],
+    "note": "+10% crit damage bonus per rank on abilities (not white hits)"
+   }
+  ],
+  "Bloodthrill": [
+   {
+    "kind": "cooldown",
+    "per_rank": 30,
+    "abilities": [
+     "Overpower"
+    ],
+    "note": "10% per rank of MH hits vs Rend targets enable Overpower: ~30% more Overpowers per rank after paying for Rend upkeep (5 sec cd caps it)"
+   }
+  ],
+  "Sweeping Strikes": [
+   {
+    "kind": "custom",
+    "parts": {
+     "damage": 1.5
+    },
+    "form": "Battle Stance",
+    "note": "next 5 melee attacks hit a 2nd target, 30 sec cd; worth it on 2-mob pulls"
+   }
+  ],
+  "Weaponmaster": [
+   {
+    "kind": "crit",
+    "per_rank": 1,
+    "scope": "melee",
+    "note": "axe/polearm: +1% crit per rank (mace 3% armor ignore, sword 1% extra attack are worth about the same)"
+   }
+  ],
+  "Improved Slam": [
+   {
+    "kind": "cooldown",
+    "values": [
+     20,
+     50
+    ],
+    "abilities": [
+     "Slam"
+    ],
+    "note": "Slam cd 15 -> 12.5 / 10 sec = 20/50% more Slams"
+   },
+   {
+    "kind": "casttime",
+    "per_rank": 0.25,
+    "abilities": [
+     "Slam"
+    ],
+    "note": "-0.25 sec Slam cast per rank, no swing reset"
+   }
+  ],
+  "Improved Hamstring": [
+   {
+    "kind": "control",
+    "per_rank": 1,
+    "abilities": [
+     "Hamstring"
+    ],
+    "note": "5% per rank: Hamstring roots 5 sec"
+   }
+  ],
+  "Mortal Strike": [
+   {
+    "kind": "custom",
+    "parts": {
+     "damage": 10,
+     "utility": 10
+    },
+    "note": "core Arms strike (weapon + 160, 6 sec cd); -50% healing on target (PvP)"
+   }
+  ],
+  "Booming Voice": [
+   {
+    "kind": "cost",
+    "per_rank": 5,
+    "abilities": [
+     "Battle Shout",
+     "Demoralizing Shout",
+     "Challenging Shout",
+     "Intimidating Shout",
+     "Piercing Howl"
+    ],
+    "note": "-5% Rage cost of Shouts/Howls per rank (+10% shout radius)"
+   }
+  ],
+  "Cruelty": [
+   {
+    "kind": "crit",
+    "per_rank": 1,
+    "scope": "melee",
+    "note": "+1% melee crit per rank"
+   },
+   {
+    "kind": "threat",
+    "per_rank": 1,
+    "scope": "melee",
+    "note": "tank: crits are threat"
+   }
+  ],
+  "Lingering Rage": [
+   {
+    "kind": "resource",
+    "per_rank": 0.4,
+    "note": "+2 sec before Rage decays out of combat per rank: helps chain pulls a little"
+   }
+  ],
+  "Unbridled Wrath": [
+   {
+    "kind": "resource",
+    "per_rank": 1.6,
+    "note": "12% per rank chance of +1 Rage per weapon hit: ~8% more Rage at 5/5 (more for dual wield)"
+   }
+  ],
+  "Furious Precision": [
+   {
+    "kind": "hit",
+    "values": [
+     4,
+     7,
+     10
+    ],
+    "school": "Off-hand",
+    "note": "+4/7/10% off-hand hit"
+   }
+  ],
+  "Piercing Howl": [
+   {
+    "kind": "control",
+    "per_rank": 3,
+    "note": "AoE 50% snare 6 sec, 10 Rage"
+   }
+  ],
+  "Blood Craze": [
+   {
+    "kind": "selfheal",
+    "per_rank": 0.7,
+    "note": "regen 1% hp per rank over 6 sec after being crit or a 20%+ hit"
+   }
+  ],
+  "Enrage": [
+   {
+    "kind": "custom",
+    "parts": {
+     "damage": 1.6,
+     "threat": 1.6
+    },
+    "note": "30% chance when hit: +2% Physical damage per rank for 12 sec; ~80% uptime when you are hit often (leveling, PvP, tanking)"
+   }
+  ],
+  "Dual Wield Specialization": [
+   {
+    "kind": "damage",
+    "per_rank": 5,
+    "school": "Off-hand",
+    "note": "+5% off-hand damage per rank"
+   },
+   {
+    "kind": "resource",
+    "per_rank": 2,
+    "school": "Off-hand",
+    "note": "+10% off-hand Rage per rank (off-hand ~20% of a DW warrior's Rage)"
+   }
+  ],
+  "Reckless Swings": [
+   {
+    "kind": "resource",
+    "per_rank": 8,
+    "note": "next 4 swings +5 Rage each, 15 sec cd = ~80 Rage/min (~13%); extra Rage mostly goes into Heroic Strike"
+   }
+  ],
+  "Improved Execute": [
+   {
+    "kind": "cost",
+    "values": [
+     20,
+     33.3
+    ],
+    "abilities": [
+     "Execute"
+    ],
+    "note": "-3/-5 Rage on 15-Rage Execute"
+   }
+  ],
+  "Improved Berserker Rage": [
+   {
+    "kind": "resource",
+    "per_rank": 1.5,
+    "abilities": [
+     "Berserker Rage"
+    ],
+    "form": "Berserker Stance",
+    "note": "+5 Rage per Berserker Rage (30 sec cd) per rank"
+   },
+   {
+    "kind": "control",
+    "per_rank": 0.5,
+    "abilities": [
+     "Berserker Rage"
+    ],
+    "form": "Berserker Stance",
+    "note": "50% per rank: Berserker Rage breaks snares/roots"
+   }
+  ],
+  "Death Wish": [
+   {
+    "kind": "custom",
+    "parts": {
+     "damage": 3.5,
+     "survival": -0.5,
+     "utility": 1
+    },
+    "note": "+20% Physical damage 30 sec / 3 min (~3.5% avg), +5% damage taken, fear immune"
+   }
+  ],
+  "Gore Drinker": [
+   {
+    "kind": "selfheal",
+    "per_rank": 2,
+    "abilities": [
+     "Bloodthirst",
+     "Reckless Swings",
+     "Death Wish",
+     "Berserker Rage",
+     "Bloodrage"
+    ],
+    "note": "next 3 attacks heal 0.5% hp per rank after Bloodthirst/Enrage/Bloodrage/etc.; most with Bloodthirst every 6 sec"
+   }
+  ],
+  "Improved Intercept": [
+   {
+    "kind": "control",
+    "per_rank": 1,
+    "abilities": [
+     "Intercept"
+    ],
+    "note": "Intercept (3 sec stun) cd -5 sec per rank"
+   }
+  ],
+  "Improved Whirlwind": [
+   {
+    "kind": "damage",
+    "per_rank": 15,
+    "abilities": [
+     "Whirlwind"
+    ],
+    "note": "+15% Whirlwind damage to the closest enemy per rank"
+   },
+   {
+    "kind": "cooldown",
+    "values": [
+     11,
+     25
+    ],
+    "abilities": [
+     "Whirlwind"
+    ],
+    "note": "Whirlwind cd 10 -> 9 / 8 sec"
+   }
+  ],
+  "Flurry": [
+   {
+    "kind": "haste",
+    "per_rank": 6,
+    "school": "White",
+    "note": "+10% swing speed per rank for 3 swings after a crit, ~60% uptime"
+   }
+  ],
+  "Bloodthirst": [
+   {
+    "kind": "custom",
+    "parts": {
+     "damage": 12,
+     "utility": 0.5
+    },
+    "note": "core Fury strike (45% AP + 48, 6 sec cd), +10% run speed"
+   }
+  ],
+  "Improved Bloodrage": [
+   {
+    "kind": "resource",
+    "per_rank": 1,
+    "note": "+25% Bloodrage Rage per rank (20 Rage/min -> +5)"
+   },
+   {
+    "kind": "custom",
+    "parts": {
+     "threat": 0.8
+    },
+    "form": "Defensive Stance",
+    "note": "tank: Rage is threat"
+   }
+  ],
+  "Shield Specialization": [
+   {
+    "kind": "avoid",
+    "per_rank": 1,
+    "school": "Shield",
+    "note": "+1% block per rank"
+   },
+   {
+    "kind": "resource",
+    "per_rank": 2,
+    "school": "Shield",
+    "note": "20% per rank: 5 Rage on block (~10 blocks/min)"
+   },
+   {
+    "kind": "custom",
+    "parts": {
+     "threat": 1.6
+    },
+    "form": "Defensive Stance",
+    "school": "Shield",
+    "note": "tank: block Rage is threat"
+   }
+  ],
+  "Iron Will": [
+   {
+    "kind": "custom",
+    "parts": {
+     "survival": 0.2,
+     "utility": 0.3
+    },
+    "note": "-3% stun/fear duration per rank (PvP)"
+   }
+  ],
+  "Anticipation": [
+   {
+    "kind": "avoid",
+    "per_rank": 0.6,
+    "note": "+4 Defense per rank = ~0.16% each miss/dodge/parry/block"
+   }
+  ],
+  "Improved Revenge": [
+   {
+    "kind": "damage",
+    "per_rank": 20,
+    "abilities": [
+     "Revenge"
+    ],
+    "note": "+20% Revenge damage per rank"
+   },
+   {
+    "kind": "threat",
+    "per_rank": 20,
+    "abilities": [
+     "Revenge"
+    ],
+    "note": "tank: Revenge threat"
+   }
+  ],
+  "Improved Thunder Clap": [
+   {
+    "kind": "cost",
+    "per_rank": 10,
+    "abilities": [
+     "Thunder Clap"
+    ],
+    "note": "-2 Rage per rank on 20-Rage Thunder Clap"
+   },
+   {
+    "kind": "threat",
+    "per_rank": 10,
+    "abilities": [
+     "Thunder Clap"
+    ],
+    "note": "tank: more Thunder Claps on packs"
+   }
+  ],
+  "Last Stand": [
+   {
+    "kind": "custom",
+    "parts": {
+     "survival": 4
+    },
+    "note": "+30% max health 20 sec, 3 min cd: emergency button"
+   }
+  ],
+  "Master of Defense": [
+   {
+    "kind": "resource",
+    "per_rank": 2.5,
+    "school": "Shield",
+    "note": "50% per rank: 5 Rage on dodge/parry with a shield"
+   },
+   {
+    "kind": "custom",
+    "parts": {
+     "threat": 2
+    },
+    "form": "Defensive Stance",
+    "school": "Shield",
+    "note": "tank: Rage is threat"
+   }
+  ],
+  "Improved Disarm": [
+   {
+    "kind": "control",
+    "values": [
+     0.7,
+     1.3,
+     2
+    ],
+    "abilities": [
+     "Disarm"
+    ],
+    "note": "Disarm cd -7/13/20 sec"
+   }
+  ],
+  "Defiance": [
+   {
+    "kind": "threat",
+    "values": [
+     7,
+     13,
+     20
+    ],
+    "form": "Defensive Stance",
+    "school": "Shield",
+    "note": "+7/13/20% threat in Defensive Stance with a shield"
+   }
+  ],
+  "Improved Sunder Armor": [
+   {
+    "kind": "cost",
+    "per_rank": 6.67,
+    "abilities": [
+     "Sunder Armor"
+    ],
+    "note": "-1 Rage per rank on 15-Rage Sunder Armor"
+   },
+   {
+    "kind": "threat",
+    "per_rank": 6.67,
+    "abilities": [
+     "Sunder Armor"
+    ],
+    "note": "tank: more Sunders"
+   }
+  ],
+  "Vanguard": [
+   {
+    "kind": "custom",
+    "parts": {
+     "threat": 1,
+     "utility": 2
+    },
+    "form": "Defensive Stance",
+    "note": "Charge usable in Defensive Stance: Rage + fast pickup without a stance swap"
+   }
+  ],
+  "Improved Shield Bash": [
+   {
+    "kind": "control",
+    "per_rank": 1.5,
+    "abilities": [
+     "Shield Bash"
+    ],
+    "note": "50% per rank: Shield Bash silences 3 sec"
+   }
+  ],
+  "Improved Shield Wall": [
+   {
+    "kind": "mitigation",
+    "per_rank": 1.1,
+    "abilities": [
+     "Shield Wall"
+    ],
+    "note": "Shield Wall cd -5.5 min per rank (15 -> 4 min): 60% less damage 12 sec much more often"
+   }
+  ],
+  "Concussion Blow": [
+   {
+    "kind": "control",
+    "per_rank": 4,
+    "note": "5 sec stun, 45 sec cd"
+   }
+  ],
+  "Focused Rage": [
+   {
+    "kind": "cost",
+    "per_rank": 6,
+    "abilities": [
+     "Mortal Strike",
+     "Overpower",
+     "Slam",
+     "Heroic Strike",
+     "Cleave",
+     "Whirlwind",
+     "Bloodthirst",
+     "Execute",
+     "Spearing Strike",
+     "Revenge",
+     "Shield Slam",
+     "Hamstring",
+     "Rend",
+     "Thunder Clap",
+     "Sunder Armor",
+     "Intercept",
+     "Pummel",
+     "Shield Bash",
+     "Mocking Blow",
+     "Concussion Blow"
+    ],
+    "note": "-1 Rage per rank on offensive abilities (~6% of an average 15-20 Rage ability)"
+   },
+   {
+    "kind": "custom",
+    "parts": {
+     "threat": 3
+    },
+    "form": "Defensive Stance",
+    "note": "tank: cheaper abilities = more threat"
+   }
+  ],
+  "Bastion": [
+   {
+    "kind": "damage",
+    "per_rank": 2,
+    "school": "Shield",
+    "note": "+2% damage per rank with a shield"
+   },
+   {
+    "kind": "threat",
+    "per_rank": 2,
+    "school": "Shield",
+    "note": "tank: damage is threat"
+   }
+  ],
+  "Shield Slam": [
+   {
+    "kind": "custom",
+    "parts": {
+     "damage": 12,
+     "threat": 15
+    },
+    "school": "Shield",
+    "note": "core Prot strike (640-670 + block value, 6 sec cd, very high threat)"
+   }
+  ]
+ },
+ "profiles": {
+  "arms_leveling_pve": {
+   "goal": "leveling",
+   "form": "Battle Stance",
+   "resource": "rage",
+   "abilities": {
+    "Mortal Strike": 0.17,
+    "Heroic Strike": 0.1,
+    "Rend": 0.07,
+    "Overpower": 0.07,
+    "Slam": 0.05,
+    "Execute": 0.04,
+    "Spearing Strike": 0.03,
+    "Cleave": 0.02,
+    "Victory Rush": 0.02,
+    "Thunder Clap": 0.01
+   },
+   "costs": {
+    "Mortal Strike": 30,
+    "Heroic Strike": 15,
+    "Rend": 10,
+    "Overpower": 5,
+    "Slam": 15,
+    "Execute": 15,
+    "Spearing Strike": 15,
+    "Cleave": 20,
+    "Thunder Clap": 20
+   },
+   "uses": [
+    "Charge",
+    "Battle Shout",
+    "Demoralizing Shout",
+    "Bloodrage",
+    "Hamstring",
+    "Sweeping Strikes",
+    "Piercing Howl",
+    "Tactical Mastery",
+    "Retaliation"
+   ],
+   "schools": {
+    "Two-Handed": 1.0,
+    "White": 0.42
+   },
+   "meleeShare": 1.0,
+   "spellShare": 0.0,
+   "periodic": 0.1,
+   "crit": 0.22,
+   "critMult": 2.0,
+   "castTime": 1.5,
+   "apBase": 800,
+   "apShare": 0.7,
+   "hitValue": 0.9,
+   "stats": {
+    "strength": {
+     "damage": 0.45
+    },
+    "agility": {
+     "damage": 0.15,
+     "survival": 0.05
+    },
+    "stamina": {
+     "survival": 0.5
+    },
+    "intellect": {},
+    "spirit": {
+     "downtime": 0.05
+    }
+   },
+   "_note": "solo questing 2H Arms; white hits ~42% of damage; schools hold weapon-setup tags (Two-Handed, White)"
+  },
+  "fury_dps_pve": {
+   "goal": "damage",
+   "form": "Berserker Stance",
+   "resource": "rage",
+   "abilities": {
+    "Bloodthirst": 0.22,
+    "Heroic Strike": 0.12,
+    "Whirlwind": 0.1,
+    "Execute": 0.08,
+    "Cleave": 0.02,
+    "Hamstring": 0.01
+   },
+   "costs": {
+    "Bloodthirst": 30,
+    "Heroic Strike": 15,
+    "Whirlwind": 25,
+    "Execute": 15,
+    "Cleave": 20,
+    "Hamstring": 10
+   },
+   "uses": [
+    "Battle Shout",
+    "Bloodrage",
+    "Berserker Rage",
+    "Death Wish",
+    "Recklessness",
+    "Reckless Swings",
+    "Pummel"
+   ],
+   "schools": {
+    "Dual Wield": 1.0,
+    "Off-hand": 0.15,
+    "White": 0.45
+   },
+   "meleeShare": 1.0,
+   "spellShare": 0.0,
+   "periodic": 0.05,
+   "crit": 0.3,
+   "critMult": 2.0,
+   "castTime": 1.5,
+   "apBase": 1700,
+   "apShare": 0.7,
+   "hitValue": 0.9,
+   "stats": {
+    "strength": {
+     "damage": 0.45
+    },
+    "agility": {
+     "damage": 0.15,
+     "survival": 0.05
+    },
+    "stamina": {
+     "survival": 0.5
+    },
+    "intellect": {},
+    "spirit": {
+     "downtime": 0.05
+    }
+   },
+   "manual": {
+    "Enrage": {
+     "damage": 2.5
+    }
+   },
+   "_note": "raid DW Fury; Enrage hand value: a raid dps is rarely hit, ~25% uptime"
+  },
+  "protection_tank_pve": {
+   "goal": "tank",
+   "form": "Defensive Stance",
+   "resource": "rage",
+   "abilities": {
+    "Shield Slam": 0.25,
+    "Revenge": 0.18,
+    "Heroic Strike": 0.12,
+    "Sunder Armor": 0.08,
+    "Thunder Clap": 0.06,
+    "Cleave": 0.04,
+    "Concussion Blow": 0.01
+   },
+   "costs": {
+    "Shield Slam": 20,
+    "Revenge": 5,
+    "Heroic Strike": 15,
+    "Sunder Armor": 15,
+    "Thunder Clap": 20,
+    "Cleave": 20,
+    "Concussion Blow": 10
+   },
+   "uses": [
+    "Charge",
+    "Taunt",
+    "Shield Block",
+    "Bloodrage",
+    "Battle Shout",
+    "Demoralizing Shout",
+    "Last Stand",
+    "Shield Wall",
+    "Shield Bash",
+    "Disarm",
+    "Challenging Shout"
+   ],
+   "schools": {
+    "Shield": 1.0,
+    "White": 0.22
+   },
+   "meleeShare": 1.0,
+   "spellShare": 0.0,
+   "periodic": 0.0,
+   "crit": 0.15,
+   "critMult": 2.0,
+   "castTime": 1.5,
+   "apBase": 1000,
+   "apShare": 0.6,
+   "hitValue": 0.9,
+   "stats": {
+    "strength": {
+     "damage": 0.3,
+     "threat": 0.3
+    },
+    "agility": {
+     "survival": 0.2,
+     "damage": 0.1
+    },
+    "stamina": {
+     "survival": 0.8
+    },
+    "intellect": {},
+    "spirit": {}
+   },
+   "_note": "dungeon tank, sword and board"
+  },
+  "arms_dps_pvp": {
+   "goal": "pvp",
+   "form": "Battle Stance",
+   "alsoForms": [
+    "Berserker Stance"
+   ],
+   "resource": "rage",
+   "abilities": {
+    "Mortal Strike": 0.25,
+    "Overpower": 0.07,
+    "Execute": 0.06,
+    "Heroic Strike": 0.05,
+    "Slam": 0.05,
+    "Whirlwind": 0.05,
+    "Rend": 0.03,
+    "Hamstring": 0.03,
+    "Spearing Strike": 0.02,
+    "Intercept": 0.01
+   },
+   "costs": {
+    "Mortal Strike": 30,
+    "Overpower": 5,
+    "Execute": 15,
+    "Heroic Strike": 15,
+    "Slam": 15,
+    "Whirlwind": 25,
+    "Rend": 10,
+    "Hamstring": 10,
+    "Spearing Strike": 15,
+    "Intercept": 10
+   },
+   "uses": [
+    "Charge",
+    "Intercept",
+    "Hamstring",
+    "Pummel",
+    "Berserker Rage",
+    "Bloodrage",
+    "Battle Shout",
+    "Piercing Howl",
+    "Intimidating Shout",
+    "Sweeping Strikes",
+    "Tactical Mastery",
+    "Retaliation"
+   ],
+   "schools": {
+    "Two-Handed": 1.0,
+    "White": 0.38
+   },
+   "meleeShare": 1.0,
+   "spellShare": 0.0,
+   "periodic": 0.08,
+   "crit": 0.25,
+   "critMult": 2.0,
+   "castTime": 1.5,
+   "apBase": 1400,
+   "apShare": 0.7,
+   "hitValue": 0.9,
+   "stats": {
+    "strength": {
+     "damage": 0.45
+    },
+    "agility": {
+     "damage": 0.15,
+     "survival": 0.05
+    },
+    "stamina": {
+     "survival": 0.6
+    },
+    "intellect": {},
+    "spirit": {}
+   },
+   "_note": "2H Arms PvP, stance dances to Berserker for Intercept / Pummel / Berserker Rage"
+  }
+ }
+}

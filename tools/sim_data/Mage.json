@@ -1,0 +1,209 @@
+{
+  "source": "talentsforever.com game-client data, generated 2026-11-27 (CC BY 4.0)",
+  "talents": {
+    "Wand Specialization": [
+      { "kind": "damage", "values": [13, 25], "abilities": ["Shoot"], "note": "+13/25% wand damage" }
+    ],
+    "Improved Channeling": [
+      { "kind": "custom", "parts": { "damage": 1.0 }, "abilities": ["Arcane Missiles", "Arcane Blast", "Arcane Wrath"], "note": "pushback protection (AM 20%/rank, AB/AW 14%/rank): ~1% more of those spells' damage per rank when you are being hit" }
+    ],
+    "Arcane Resilience": [
+      { "kind": "mitigation", "values": [0.8, 1.6, 2.4], "note": "armor = 25/50/75% of Intellect (~75-225 armor, ~1-2.5% less physical damage)" }
+    ],
+    "Arcane Subtlety": [
+      { "kind": "damage", "per_rank": 1, "scope": "spells", "note": "-8/15 target resistance (~1-2% fewer partial resists on high-level targets); threat reduction not valued" }
+    ],
+    "Magic Absorption": [
+      { "kind": "mitigation", "values": [0.4, 0.8], "note": "+5/10 all resistances (spell damage taken); mana on full resist is rare" }
+    ],
+    "Arcane Concentration": [
+      { "kind": "cost", "per_rank": 2, "scope": "spells", "note": "2% per rank Clearcasting after damage spells = ~2% of damage-spell mana free per rank" }
+    ],
+    "Missile Barrage": [
+      { "kind": "custom", "parts": { "damage": 5 }, "abilities": ["Frostbolt", "Fireball", "Frostfire Bolt", "Arcane Blast", "Arcane Wrath"], "note": "10%/rank proc (Arcane Blast 20%) on these casts: free 2.5 sec Arcane Missiles that out-damages the filler it replaces (~+5% of the procing spell's damage per rank)" }
+    ],
+    "Arcane Geometry": [
+      { "kind": "custom", "parts": { "utility": 0.3 }, "school": "Arcane", "note": "+3/6 yd Arcane range" }
+    ],
+    "Arcane Impact": [
+      { "kind": "crit", "per_rank": 2, "school": "Arcane", "note": "+2% crit per rank, Arcane spells" }
+    ],
+    "Arcane Blast": [
+      { "kind": "custom", "parts": { "damage": 1 }, "note": "new 1.5 sec Arcane nuke with stacking spell damage/cost; small value outside an Arcane rotation (prerequisite of Arcane Wrath)" }
+    ],
+    "Arcane Shielding": [
+      { "kind": "mitigation", "values": [0.5, 1], "note": "Mana Shield 17/33% less mana per damage, Mage Armor +25/50% resistances" }
+    ],
+    "Improved Counterspell": [
+      { "kind": "control", "values": [1.5, 3], "abilities": ["Counterspell"], "note": "Counterspell also silences 2/4 sec" }
+    ],
+    "Arcane Meditation": [
+      { "kind": "resource", "per_rank": 4, "note": "17/33/50% of mana regen continues while casting (~4% more mana per rank)" }
+    ],
+    "Arcane Wrath": [
+      { "kind": "custom", "parts": { "damage": 1.5 }, "note": "new 3.5 sec Arcane nuke on a 6 sec cooldown (+5% max mana as spell damage); weaker than Frostbolt/Fireball spam, mostly an Arcane-build spell" }
+    ],
+    "Presence of Mind": [
+      { "kind": "custom", "parts": { "damage": 1, "utility": 2 }, "note": "one instant cast every 3 min (burst / instant Polymorph or Pyroblast)" }
+    ],
+    "Arcane Mind": [
+      { "kind": "stat", "stat": "intellect", "per_rank": 2, "note": "+2% Intellect per rank" },
+      { "kind": "critdmg", "per_rank": 10, "school": "Arcane", "note": "+20% Arcane crit damage bonus per rank (spell bonus 50% -> +10% of hit damage per rank)" }
+    ],
+    "Arcane Instability": [
+      { "kind": "damage", "per_rank": 1, "scope": "spells", "note": "+1% spell damage per rank" },
+      { "kind": "crit", "per_rank": 1, "scope": "spells", "note": "+1% crit per rank" }
+    ],
+    "Arcane Power": [
+      { "kind": "custom", "parts": { "damage": 3, "downtime": -0.5 }, "note": "+30% damage for 15 sec every 3 min (~2.5% average, more with trinkets/burst), +30% mana cost meanwhile" }
+    ],
+    "Incineration": [
+      { "kind": "crit", "per_rank": 2, "abilities": ["Fire Blast", "Ice Lance", "Arcane Blast", "Scorch"], "note": "+2% crit per rank on Fire Blast, Ice Lance, Arcane Blast, Scorch" }
+    ],
+    "Accelerant": [
+      { "kind": "casttime", "per_rank": 0.1, "abilities": ["Fireball", "Frostfire Bolt", "Arcane Wrath"], "note": "-0.1 sec cast per rank on Fireball, Frostfire Bolt, Arcane Wrath" }
+    ],
+    "Ignite": [
+      { "kind": "critdmg", "per_rank": 12, "school": "Fire", "note": "Fire crits burn for 8%/rank of the crit (1.5x hit) = +12% of hit damage per rank on each crit" }
+    ],
+    "Flame Throwing": [
+      { "kind": "custom", "parts": { "utility": 0.3 }, "school": "Fire", "note": "+3/6 yd Fire range" }
+    ],
+    "Impact": [
+      { "kind": "control", "values": [0.7, 1.4, 2], "school": "Fire", "note": "Fire spells 3/7/10% chance to stun 2 sec" }
+    ],
+    "Burning Soul": [
+      { "kind": "custom", "parts": { "damage": 0.4 }, "school": "Fire", "note": "23/47/70% pushback protection on Fire spells (~0.4% per rank when being hit); threat reduction not valued" }
+    ],
+    "Improved Flamestrike": [
+      { "kind": "crit", "per_rank": 5, "abilities": ["Flamestrike"], "note": "+5% Flamestrike crit per rank" }
+    ],
+    "Pyroblast": [
+      { "kind": "custom", "parts": { "damage": 1 }, "note": "new 6 sec cast nuke + DoT; hard-cast it is weaker than Fireball, its value comes with Heating Up" }
+    ],
+    "Improved Fire Blast": [
+      { "kind": "cooldown", "values": [14, 33], "abilities": ["Fire Blast"], "note": "Fire Blast cooldown 8 -> 7/6 sec = +14/33% casts (cooldown shared with Ice Lance)" }
+    ],
+    "Improved Scorch": [
+      { "kind": "damage", "values": [6, 10, 12], "school": "Fire", "note": "33/67/100% chance per Scorch for +3% Fire damage taken, 5 stacks (15%); net ~12% after the Scorch casts needed" }
+    ],
+    "Improved Fire Ward": [
+      { "kind": "mitigation", "values": [0.3, 0.6], "note": "Fire Ward 10/20% reflect chance" }
+    ],
+    "Heating Up": [
+      { "kind": "custom", "parts": { "damage": 40 }, "abilities": ["Pyroblast"], "note": "crits with Fireball/Frostfire/Fire Blast/Scorch cut the next Pyroblast cast by 25% per stack (3 stacks = 1.5 sec Pyroblast): ~+40% of Pyroblast's share" }
+    ],
+    "Master of Elements": [
+      { "kind": "cost", "per_rank": 2.5, "school": "Fire", "note": "crits refund 10%/rank base mana (~25% crit -> ~2.5% cheaper per rank)" },
+      { "kind": "cost", "per_rank": 2.5, "school": "Frost", "note": "same for Frost crits" }
+    ],
+    "Critical Mass": [
+      { "kind": "crit", "per_rank": 2, "school": "Fire", "note": "+2% Fire crit per rank" }
+    ],
+    "Blast Wave": [
+      { "kind": "custom", "parts": { "damage": 1.5, "survival": 1 }, "note": "instant AoE nuke, 45 sec cooldown, dazes (AoE pulls, PvP)" },
+      { "kind": "control", "per_rank": 1.5, "note": "50% daze 6 sec" }
+    ],
+    "Fire Power": [
+      { "kind": "damage", "values": [2.5, 5, 7.5], "school": "Fire", "note": "1/2/3% per own Fire effect on the target (Ignite, Fireball/Pyroblast DoT, Scorch debuff: ~2.5 on average)" }
+    ],
+    "Combustion": [
+      { "kind": "custom", "parts": { "damage": 3 }, "school": "Fire", "note": "every 3 min: stacking +10% Fire crit until 3 crits (3 extra crits + Ignites + Heating Up stacks)" }
+    ],
+    "Frost Warding": [
+      { "kind": "mitigation", "values": [1, 2], "note": "Frost/Ice Armor +15/30%, Ice Barrier/Frost Ward absorb +10/20%" }
+    ],
+    "Improved Frostbolt": [
+      { "kind": "casttime", "per_rank": 0.1, "abilities": ["Frostbolt"], "note": "-0.1 sec Frostbolt cast per rank" }
+    ],
+    "Precision": [
+      { "kind": "hit", "per_rank": 2, "scope": "spells", "note": "+2% spell hit per rank" }
+    ],
+    "Ice Shards": [
+      { "kind": "critdmg", "per_rank": 10, "school": "Frost", "note": "+20% Frost crit damage bonus per rank (spell bonus 50% -> +10% of hit damage per rank)" }
+    ],
+    "Frostbite": [
+      { "kind": "custom", "parts": { "damage": 0.8, "survival": 1 }, "school": "Frost", "note": "chills 5%/rank freeze 5 sec: Shatter/Ice Lance windows and mobs that cannot hit you (bosses are immune)" },
+      { "kind": "control", "per_rank": 0.7, "note": "random 5 sec freeze" }
+    ],
+    "Improved Frost Nova": [
+      { "kind": "cooldown", "values": [9, 19], "abilities": ["Frost Nova"], "note": "Frost Nova 25 -> 23/21 sec = +9/19% uses" },
+      { "kind": "control", "values": [1, 2], "abilities": ["Frost Nova"], "note": "more roots (kiting)" }
+    ],
+    "Permafrost": [
+      { "kind": "control", "values": [0.7, 1.4, 2], "note": "chills +11/22/33% duration and -3/7/10% more speed (kiting)" }
+    ],
+    "Frost Channeling": [
+      { "kind": "cost", "per_rank": 5, "school": "Frost", "note": "-5% Frost spell mana cost per rank; threat reduction not valued" }
+    ],
+    "Improved Blizzard": [
+      { "kind": "control", "values": [0.7, 1.2, 1.5], "abilities": ["Blizzard"], "note": "Blizzard chills (-15/30/40% speed): safe AoE kiting, feeds Frostbite/Fingers of Frost" }
+    ],
+    "Ice Lance": [
+      { "kind": "custom", "parts": { "damage": 40 }, "abilities": ["Ice Lance"], "note": "new instant, 8 sec cooldown (shared with Fire Blast), 3-4x damage on frozen targets: ~+40% of its share over the filler it replaces" }
+    ],
+    "Arctic Reach": [
+      { "kind": "custom", "parts": { "utility": 0.4 }, "note": "+10/20% range on Frostbolt/Ice Lance/Blizzard, radius on Frost Nova/Cone of Cold" }
+    ],
+    "Ice Block": [
+      { "kind": "custom", "parts": { "survival": 4, "utility": 1 }, "note": "10 sec immunity every 5 min (emergency escape)" }
+    ],
+    "Shatter": [
+      { "kind": "crit", "values": [2.5, 5, 7.5], "scope": "spells", "note": "+17/33/50% crit vs Frozen targets; ~15% of spell damage lands on frozen targets (Nova, Frostbite, Fingers of Frost)" }
+    ],
+    "Improved Cone of Cold": [
+      { "kind": "damage", "values": [12, 23, 35], "abilities": ["Cone of Cold"], "note": "+12/23/35% Cone of Cold damage" }
+    ],
+    "Cold Snap": [
+      { "kind": "custom", "parts": { "survival": 2, "damage": 0.5, "utility": 1 }, "note": "every 10 min: reset Frost cooldowns (second Ice Block/Ice Barrier/Frost Nova)" }
+    ],
+    "Fingers of Frost": [
+      { "kind": "custom", "parts": { "damage": 3 }, "school": "Frost", "note": "15% per chill: next 1/2 spells as if Frozen (Shatter crits, empowered Ice Lance)" }
+    ],
+    "Winter's Chill": [
+      { "kind": "damage", "values": [16, 32, 48, 64, 80], "abilities": ["Cone of Cold"], "note": "Frostbolt 20%/rank to stack +20% damage taken and +7% spell damage on the next Cone of Cold (up to 5); ~3-5 stacks per Cone" }
+    ],
+    "Ice Barrier": [
+      { "kind": "damage", "per_rank": 17, "school": "Frost", "note": "+15% Frost damage for 1 min on a 30 sec cooldown (~always up), +5% more while the shield holds (~2%)" },
+      { "kind": "custom", "parts": { "survival": 4 }, "note": "absorb shield every 30 sec, no pushback while shielded" }
+    ]
+  },
+  "profiles": {
+    "frost_leveling_pve": {
+      "goal": "leveling", "form": "", "resource": "mana",
+      "abilities": { "Frostbolt": 0.55, "Ice Lance": 0.10, "Blizzard": 0.10, "Cone of Cold": 0.07, "Arcane Missiles": 0.06, "Frost Nova": 0.03, "Arcane Explosion": 0.03, "Shoot": 0.06 },
+      "schools": { "Frost": 0.85, "Arcane": 0.09 },
+      "uses": ["Polymorph", "Counterspell", "Blink", "Ice Block", "Ice Barrier", "Frost Armor", "Ice Armor", "Mana Shield", "Evocation", "Conjure Water", "Fire Blast"],
+      "meleeShare": 0.0, "spellShare": 0.94, "periodic": 0.10, "crit": 0.20, "critMult": 1.9, "castTime": 3.0,
+      "spBase": 250, "hitValue": 0.6,
+      "stats": { "intellect": { "damage": 0.05, "downtime": 0.35 }, "stamina": { "survival": 0.5 }, "spirit": { "downtime": 0.25 } }
+    },
+    "frost_dps_pve": {
+      "goal": "damage", "form": "", "resource": "mana",
+      "abilities": { "Frostbolt": 0.62, "Cone of Cold": 0.15, "Ice Lance": 0.12, "Blizzard": 0.06, "Arcane Missiles": 0.03, "Fire Blast": 0.02 },
+      "schools": { "Frost": 0.95, "Arcane": 0.03, "Fire": 0.02 },
+      "uses": ["Counterspell", "Ice Block", "Ice Barrier", "Mage Armor", "Evocation", "Blink", "Frost Nova"],
+      "meleeShare": 0.0, "spellShare": 1.0, "periodic": 0.03, "crit": 0.22, "critMult": 2.0, "castTime": 3.0,
+      "spBase": 500, "hitValue": 1.0,
+      "stats": { "intellect": { "damage": 0.08, "downtime": 0.3 }, "stamina": { "survival": 0.5 }, "spirit": { "downtime": 0.15 } }
+    },
+    "fire_dps_pve": {
+      "goal": "damage", "form": "", "resource": "mana",
+      "abilities": { "Fireball": 0.52, "Pyroblast": 0.18, "Scorch": 0.10, "Fire Blast": 0.10, "Flamestrike": 0.05, "Blast Wave": 0.05 },
+      "schools": { "Fire": 1.0 },
+      "uses": ["Counterspell", "Ice Block", "Mage Armor", "Evocation", "Blink", "Combustion", "Presence of Mind"],
+      "meleeShare": 0.0, "spellShare": 1.0, "periodic": 0.12, "crit": 0.25, "critMult": 1.5, "castTime": 3.5,
+      "spBase": 500, "hitValue": 1.0,
+      "stats": { "intellect": { "damage": 0.08, "downtime": 0.3 }, "stamina": { "survival": 0.5 }, "spirit": { "downtime": 0.15 } }
+    },
+    "frost_dps_pvp": {
+      "goal": "pvp", "form": "", "resource": "mana",
+      "abilities": { "Frostbolt": 0.50, "Ice Lance": 0.20, "Cone of Cold": 0.12, "Frost Nova": 0.05, "Arcane Explosion": 0.05, "Arcane Missiles": 0.05, "Blizzard": 0.03 },
+      "schools": { "Frost": 0.90, "Arcane": 0.10 },
+      "uses": ["Polymorph", "Counterspell", "Blink", "Ice Block", "Ice Barrier", "Frost Armor", "Mage Armor", "Mana Shield", "Evocation", "Presence of Mind"],
+      "meleeShare": 0.0, "spellShare": 1.0, "periodic": 0.02, "crit": 0.25, "critMult": 1.8, "castTime": 2.5,
+      "spBase": 400, "hitValue": 0.9,
+      "stats": { "intellect": { "damage": 0.05, "downtime": 0.3 }, "stamina": { "survival": 0.6 }, "spirit": { "downtime": 0.1 } }
+    }
+  }
+}
