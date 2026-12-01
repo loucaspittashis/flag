@@ -175,6 +175,7 @@ local function WalkBank(frame, fn, depth, seen)
             seen[child] = true
             local bag, slot = BankButtonBagSlot(child)
             if bag and slot and slot > 0 then
+                child.fgrBlizzard = true
                 fn(child, bag, slot)
             else
                 WalkBank(child, fn, depth + 1, seen)
@@ -328,7 +329,7 @@ local function ApplyForeign(button)
         while f.GetParent and f:GetParent() and f:GetParent() ~= UIParent and depth < 12 do
             f, depth = f:GetParent(), depth + 1
         end
-        if f ~= button and f.GetParent and f:GetParent() == UIParent then pcall(Overlays.AddKeepButton, f, true) end
+        if f ~= button and f ~= BankFrame and f.GetParent and f:GetParent() == UIParent then pcall(Overlays.AddKeepButton, f, true) end
     end
 end
 Overlays.ApplyForeign = ApplyForeign
@@ -344,6 +345,9 @@ local function Flush()
         if ForeignBagSlot(button) then
             foreign[button] = true
             pcall(ApplyForeign, button)
+        elseif foreign[button] then
+            if rawget(button, "fgrBadge") then button.fgrBadge:Hide() end
+            if rawget(button, "fgrCatch") then button.fgrCatch:Hide() end
         end
     end
 end
@@ -461,6 +465,9 @@ function Overlays.SetKeepMode(on)
     -- show or hide the click layer on every visible slot now
     pcall(ForEachItemButton, UpdateCatcher)
     if not on then
+        for button in pairs(Overlays.foreignButtons or {}) do
+            if rawget(button, "fgrCatch") then button.fgrCatch:Hide() end
+        end
         -- slots of bags that are closed now too
         for i = 1, (NUM_CONTAINER_FRAMES or 13) do pcall(HideAllCatchers, _G["ContainerFrame" .. i]) end
         pcall(HideAllCatchers, _G.ContainerFrameCombinedBags)

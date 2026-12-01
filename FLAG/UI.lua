@@ -2001,6 +2001,7 @@ function UI.Refresh()
     Count(3, ns.CountTriggeredAlerts and ns.CountTriggeredAlerts() or 0)   -- zero-ok: price alerts hit; the count is always a number, 0 when the module is off
     Count(6, t.upgrades)                                          -- upgrades in your bags
     Count(8, ns.Undercuts and #ns.Undercuts() or 0)               -- your auctions undercut
+    if UI.LayoutTabs then UI.LayoutTabs() end                     -- counts change tab widths
     local page = pages[UI.activeTab]
     if page and page.Refresh then page:Refresh() end
 end

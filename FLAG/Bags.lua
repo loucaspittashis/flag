@@ -69,7 +69,8 @@ end
 local GetNumSlots = (C_Container and C_Container.GetContainerNumSlots) or _G.GetContainerNumSlots
 
 -- Other bag addons: FLAG Bags stays off next to them unless turned on by hand
-local OTHER_BAG_ADDONS = { "Baganator", "Bagnon", "BetterBags", "ArkInventory", "AdiBags", "BagSmith", "Combuctor", "Inventorian", "OneBag3" }
+local OTHER_BAG_ADDONS = { "Baganator", "Bagnon", "BetterBags", "ArkInventory", "AdiBags", "BagSmith", "Combuctor",
+    "Inventorian", "OneBag3", "Sorted", "LiteBag", "cargBags_Nivaya", "DJBags" }
 local function OtherBagAddon()
     local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or _G.IsAddOnLoaded
     if not loaded then return nil end
@@ -254,6 +255,8 @@ local function BuildFrame()
         Bags.Refresh()
     end)
     frame:SetScript("OnHide", function()
+        -- the game's own (hidden) bag windows close too, so Esc and the bag buttons stay in step
+        if CloseAllBags then C_Timer.After(0, function() pcall(CloseAllBags) end) end
         if PlaySound and SOUNDKIT and SOUNDKIT.IG_BACKPACK_CLOSE then PlaySound(SOUNDKIT.IG_BACKPACK_CLOSE) end
         if ns.Overlays and ns.Overlays.SetKeepMode then ns.Overlays.SetKeepMode(false) end
         frame.search:ClearFocus()
@@ -336,6 +339,8 @@ local function Worth(e)
     local best
     if e.netAH then best = e.netAH end
     if e.vendorTotal and e.vendorTotal > 0 and (not best or e.vendorTotal > best) then best = e.vendorTotal end
+    if not best and e.bound and e.vendorTotal == 0 then best = 0 end   -- bound, vendor won't buy: really worth nothing
+    if e.bucket == "DISENCHANT" and e.deValue and (not best or e.deValue > best) then best = e.deValue end
     return best
 end
 
@@ -466,7 +471,24 @@ function Bags.Refresh()
     for _, perBag in pairs(buttons) do for _, b in pairs(perBag) do b:Hide() end end
 
     local folded = ns.db.bagsFolded or {}
-    local x, y, rowH = 0, 0, 0
+    -- shelves: rows of blocks. A block goes on the first shelf with room for it
+    -- (and not taller than that shelf), else on a new shelf at the bottom.
+    local shelves = {}
+    local function Place(bw, bh)
+        for n, sh in ipairs(shelves) do
+            local last = (n == #shelves)
+            if sh.x + bw <= width and (bh <= sh.h or last) then
+                local px = sh.x
+                sh.x = sh.x + bw + BLOCK_GAP
+                if last then sh.h = max(sh.h, bh) end
+                return px, sh.y
+            end
+        end
+        local prev = shelves[#shelves]
+        local sy = prev and (prev.y + prev.h + ROW_GAP) or 0
+        shelves[#shelves + 1] = { y = sy, h = bh, x = bw + BLOCK_GAP }
+        return 0, sy
+    end
     for i, def in ipairs(SECTIONS) do
         local list = groups[def.key]
         local s = SectionFrame(i)
@@ -479,11 +501,7 @@ function Bags.Refresh()
             local rows = isFolded and 0 or math.ceil(shownItems / bc)
             local bh = HDR_H + rows * (SLOT + GAP)
 
-            -- next row if this block doesn't fit after the previous one
-            if x > 0 and x + bw > width then
-                y = y + rowH + ROW_GAP
-                x, rowH = 0, 0
-            end
+            local x, y = Place(bw, bh)
 
             local sum, missing = 0, 0
             for _, it in ipairs(list) do if it.worth then sum = sum + it.worth elseif it.info then missing = missing + 1 end end
@@ -492,7 +510,8 @@ function Bags.Refresh()
             s:SetWidth(bw)
             s.label:SetText(def.short or def.label)
             s.count:SetText(def.key == "EMPTY" and free or #list)
-            if def.key == "EMPTY" or sum == 0 then s.value:SetText(""); s.full = nil
+            if def.key == "EMPTY" or (sum == 0 and missing == 0) then s.value:SetText(""); s.full = nil
+            elseif sum == 0 then s.value:SetText("|cff8c94a3?|r"); s.full = "not known yet (no price data)"
             else
                 s.value:SetText(ShortMoney(sum) .. (missing > 0 and "+" or ""))
                 s.full = ns.Money(sum) .. (missing > 0 and " (+ items with no price yet)" or "")
@@ -507,21 +526,26 @@ function Bags.Refresh()
                     local col, row = (n - 1) % bc, floor((n - 1) / bc)
                     b:ClearAllPoints()
                     b:SetPoint("TOPLEFT", content, "TOPLEFT", x + col * (SLOT + GAP), -(y + HDR_H + row * (SLOT + GAP)))
-                    UpdateButton(b, it.bag, it.slot, def.key == "EMPTY" and free or nil)
+                    b.fgrFree = def.key == "EMPTY" and free or nil
+                    UpdateButton(b, it.bag, it.slot, b.fgrFree)
                     b:Show()
                 end
             end
 
-            x = x + bw + BLOCK_GAP
-            rowH = max(rowH, bh)
         else
             s:Hide()
         end
     end
-    y = y + rowH
+    local lastShelf = shelves[#shelves]
+    local y = lastShelf and (lastShelf.y + lastShelf.h) or 0
 
     content:SetSize(width, max(1, y))
-    frame:SetSize(width + PAD * 2, HEAD_H + 6 + y + FOOT_H)
+    local h = HEAD_H + 6 + y + FOOT_H
+    frame:SetSize(width + PAD * 2, h)
+    -- (10) never taller than the screen: shrink the whole window to fit
+    local screenH = (UIParent:GetHeight() or 768) * 0.92
+    frame:SetScale(h > screenH and screenH / h or 1)
+    frame.laidOut = true
 
     -- header + footer numbers
     frame.worth:SetText(total > 0 and ("worth " .. ns.Money(total, true) .. (unknown > 0 and " +" or "")) or "")
@@ -533,14 +557,56 @@ function Bags.Refresh()
     frame.money:SetText(GetCoinTextureString and GetCoinTextureString(GetMoney()) or ns.Money(GetMoney()))
     frame.keep:SetOn(ns.Overlays and ns.Overlays.IsKeepMode and ns.Overlays.IsKeepMode())
     Bags.ApplySearch()
-    if ns.Overlays and ns.Overlays.RefreshAll then ns.Overlays.RefreshAll() end
 end
 
--- Many events at once (looting a stack): one refresh a moment later
+-- Many events at once (looting a stack): one refresh a moment later.
+-- While the mouse is over the window, slots never move: they only redraw in
+-- place (a fast second right-click at a vendor can't hit an item that slid
+-- under the cursor). The re-sort happens once the mouse leaves.
+local layoutWaiting = false
+local function RedrawInPlace()
+    for bag, perBag in pairs(buttons) do
+        for slot, b in pairs(perBag) do
+            if b:IsShown() then UpdateButton(b, bag, slot, rawget(b, "fgrFree")) end
+        end
+    end
+end
+local function WaitForMouseLeave()
+    if layoutWaiting then return end
+    layoutWaiting = true
+    local function Check()
+        if not (frame and frame:IsShown()) then layoutWaiting = false; return end
+        if frame:IsMouseOver() then C_Timer.After(0.25, Check); return end
+        layoutWaiting = false
+        Bags.Refresh()
+    end
+    C_Timer.After(0.25, Check)
+end
 function Bags.RequestRefresh()
     if refreshQueued or not (frame and frame:IsShown()) then return end
     refreshQueued = true
-    C_Timer.After(0.05, function() refreshQueued = false; Bags.Refresh() end)
+    C_Timer.After(0.05, function()
+        refreshQueued = false
+        if frame and frame.laidOut and frame:IsMouseOver() then
+            RedrawInPlace()
+            WaitForMouseLeave()
+        else
+            Bags.Refresh()
+        end
+    end)
+end
+
+function Bags.UpdateCooldowns()
+    if not (frame and frame:IsShown()) or not (C_Container and C_Container.GetContainerItemCooldown and CooldownFrame_Set) then return end
+    for bag, perBag in pairs(buttons) do
+        for slot, b in pairs(perBag) do
+            local cd = b:IsShown() and (rawget(b, "Cooldown") or _G[b:GetName() .. "Cooldown"])
+            if type(cd) == "table" and ns.GetSlotInfo(bag, slot) then
+                local start, duration, enable = C_Container.GetContainerItemCooldown(bag, slot)
+                pcall(CooldownFrame_Set, cd, start, duration, enable)
+            end
+        end
+    end
 end
 
 -- Search: dim what doesn't match (name, or a section name like "vendor")
@@ -574,11 +640,35 @@ end
 -- ---------------------------------------------------------------------
 local hiddenParent = CreateFrame("Frame")
 hiddenParent:Hide()
-local function GameBagFrames()
-    local list = {}
-    for i = 1, 6 do if _G["ContainerFrame" .. i] then list[#list + 1] = _G["ContainerFrame" .. i] end end
-    if ContainerFrameCombinedBags then list[#list + 1] = ContainerFrameCombinedBags end
-    return list
+local LAST_BAG = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4
+local function IsPlayerBag(id) return type(id) == "number" and id >= 0 and id <= LAST_BAG end
+
+-- The game puts each bag it opens into the first free ContainerFrameN. Only
+-- frames showing one of YOUR bags are hidden; bank bags still open normally.
+local function PlaceNumberedFrame(f)
+    if InCombatLockdown and InCombatLockdown() then return end
+    local mine = active and IsPlayerBag(f:GetID())
+    local want = mine and hiddenParent or UIParent
+    if f:GetParent() ~= want then f:SetParent(want) end
+end
+local numberedHooked = false
+local function HookNumberedFrames()
+    if numberedHooked then return end
+    numberedHooked = true
+    for i = 1, (NUM_CONTAINER_FRAMES or 13) do
+        local f = _G["ContainerFrame" .. i]
+        if f then f:HookScript("OnShow", PlaceNumberedFrame) end
+    end
+end
+local function PlaceGameFrames()
+    if ContainerFrameCombinedBags then ContainerFrameCombinedBags:SetParent(active and hiddenParent or UIParent) end
+    for i = 1, (NUM_CONTAINER_FRAMES or 13) do
+        local f = _G["ContainerFrame" .. i]
+        if f then
+            if active and IsPlayerBag(f:GetID()) and f:IsShown() then f:SetParent(hiddenParent)
+            elseif f:GetParent() == hiddenParent then f:SetParent(UIParent) end
+        end
+    end
 end
 
 local pendingApply = false
@@ -588,13 +678,9 @@ function Bags.Apply()
     local want = Bags.WantOn()
     if want == active then return end
     active = want
-    if want then
-        BuildFrame()
-        for _, f in ipairs(GameBagFrames()) do f:SetParent(hiddenParent) end
-    else
-        for _, f in ipairs(GameBagFrames()) do f:SetParent(UIParent) end
-        if frame then frame:Hide() end
-    end
+    if want then BuildFrame(); HookNumberedFrames() end
+    PlaceGameFrames()
+    if not want and frame then frame:Hide() end
 end
 function Bags.IsActive() return active end
 
@@ -615,12 +701,16 @@ local function Want(action)
     if action == "toggle" or want == nil then want = action end
     if not wantQueued then wantQueued = true; C_Timer.After(0, Resolve) end
 end
-local function Hook(name, action)
-    if type(_G[name]) == "function" then hooksecurefunc(name, function() Want(action) end) end
+local function Hook(name, action, onlyMyBags)
+    if type(_G[name]) ~= "function" then return end
+    hooksecurefunc(name, function(id)
+        if onlyMyBags and not IsPlayerBag(id) then return end   -- a bank bag: the game handles it
+        Want(action)
+    end)
 end
 Hook("ToggleAllBags", "toggle")
 Hook("ToggleBackpack", "toggle")
-Hook("ToggleBag", "toggle")
+Hook("ToggleBag", "toggle", true)
 Hook("OpenAllBags", "open")
 Hook("OpenBackpack", "open")
 Hook("CloseAllBags", "close")
@@ -636,6 +726,7 @@ end
 function Bags.SetEnabled(on)
     ns.db.flagBags = on
     Bags.Apply()
+    if pendingApply then ns.Print("FLAG Bags will switch " .. (on and "on" or "off") .. " when combat ends."); return end
     if on == true and OtherBagAddon() then
         ns.Print("FLAG Bags is on. " .. OtherBagAddon() .. " is also loaded - turn one of them off so you don't get two bag windows.")
     end
@@ -654,12 +745,12 @@ ev:SetScript("OnEvent", function(_, event)
         if pendingApply then Bags.Apply() end
         return
     end
+    if event == "BAG_UPDATE_COOLDOWN" then Bags.UpdateCooldowns(); return end
     Bags.RequestRefresh()
 end)
 
 ns.On("READY", function()
-    -- once released: remember the automatic choice, so the Settings toggle shows it
-    if ns.db.flagBags == nil and ns.Feature("flagBags") then ns.db.flagBags = OtherBagAddon() == nil end
+    -- the automatic choice is never saved: install a bag addon later and FLAG Bags steps aside
     if ns.db.bagColumns == 10 then ns.db.bagColumns = 12 end   -- the first test build's default
     Bags.Apply()
 end)
