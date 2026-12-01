@@ -319,26 +319,23 @@ local function UpdateSwitch()
         btn.text:SetTextColor(on and 1 or 0.7, on and 1 or 0.72, on and 1 or 0.78)
     end
 end
-local function BuildSwitch(window)
-    if switch then
-        switch:SetParent(window); switch:ClearAllPoints(); switch:SetPoint("TOPRIGHT", window, "TOPRIGHT", -34, -30)
-        return
-    end
-    switch = CreateFrame("Frame", nil, window)
-    switch:SetSize(170, 22)
-    switch:SetPoint("TOPRIGHT", window, "TOPRIGHT", -34, -30)
-    switch:SetFrameStrata("HIGH")
+local function BuildSwitch(parent, top)
+    if switch then return end
+    switch = CreateFrame("Frame", nil, parent)
+    switch:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, top)
+    switch:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -12, top)
+    switch:SetHeight(24)
     local label = switch:CreateFontString(nil, "OVERLAY")
     label:SetFont(STANDARD_TEXT_FONT, 11, "")
     label:SetTextColor(0.7, 0.72, 0.78)
-    label:SetPoint("RIGHT", switch, "LEFT", -6, 0)
-    label:SetText("Coach hints")
+    label:SetPoint("LEFT", switch, "LEFT", 0, 0)
+    label:SetText("Tree hints")
     switch.buttons = {}
     local MODES = { { "off", "Off" }, { "next", "Next" }, { "build", "Build" } }
     for i, m in ipairs(MODES) do
         local btn = CreateFrame("Button", nil, switch, BackdropTemplateMixin and "BackdropTemplate" or nil)
-        btn:SetSize(54, 22)
-        btn:SetPoint("LEFT", (i - 1) * 58, 0)
+        btn:SetSize(56, 24)
+        btn:SetPoint("RIGHT", switch, "RIGHT", -(3 - i) * 60, 0)
         btn:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
         btn.text = btn:CreateFontString(nil, "OVERLAY")
         btn.text:SetFont(STANDARD_TEXT_FONT, 11, "")
@@ -482,7 +479,7 @@ end)
 
 -- scrolling content area
 local scroll = CreateFrame("ScrollFrame", nil, tab)
-scroll:SetPoint("TOPLEFT", 0, -88); scroll:SetPoint("BOTTOMRIGHT", 0, 40)
+scroll:SetPoint("TOPLEFT", 0, -120); scroll:SetPoint("BOTTOMRIGHT", 0, 30)
 local content = CreateFrame("Frame", nil, scroll)
 content:SetSize(W, 10)
 scroll:SetScrollChild(content)
@@ -494,13 +491,12 @@ end)
 
 -- footer: overlay toggle
 local footer = CreateFrame("Frame", nil, tab)
-footer:SetPoint("BOTTOMLEFT", 1, 1); footer:SetPoint("BOTTOMRIGHT", -1, 1); footer:SetHeight(38)
+footer:SetPoint("BOTTOMLEFT", 1, 1); footer:SetPoint("BOTTOMRIGHT", -1, 1); footer:SetHeight(28)
 local footLine = footer:CreateTexture(nil, "ARTWORK"); footLine:SetColorTexture(C.border[1], C.border[2], C.border[3], 1)
 footLine:SetPoint("TOPLEFT"); footLine:SetPoint("TOPRIGHT"); footLine:SetHeight(1)
-local overlayToggle = CreateFrame("CheckButton", nil, footer, "UICheckButtonTemplate")
-overlayToggle:SetSize(24, 24); overlayToggle:SetPoint("LEFT", 6, 0)
-local overlayLabel = Text(footer, 11, C.muted); overlayLabel:SetPoint("LEFT", overlayToggle, "RIGHT", 2, 0)
-overlayLabel:SetText("Hints on the talent tree")
+local sourceLabel = Text(footer, 10, C.muted); sourceLabel:SetPoint("LEFT", PAD, 0); sourceLabel:SetPoint("RIGHT", -PAD, 0)
+sourceLabel:SetWordWrap(false)
+BuildSwitch(tab, -86)
 
 -- building blocks inside the scroll area (pooled, re-laid out on refresh)
 local pool, used = {}, 0
@@ -595,10 +591,12 @@ function ns.Refresh()
         local lvl = a.nextStep.level > UnitLevel("player") and format("  ·  planned for level %d", a.nextStep.level) or ""
         b.rank:SetText(format("Rank %d of %d%s", a.nextStep.want, node and node.max or a.nextStep.entry[2], lvl))
         b.why:SetWidth(W - PAD * 2 - 20)
-        b.why:SetText(a.nextStep.entry[5])
-        local agree = a.nextStep.entry[4]
-        local pc = agree >= 3 and C.green or (agree == 2 and C.amber or C.red)
-        b.pill.text:SetText(format("%d of 3 guides", agree))
+        b.why:SetText(a.nextStep.entry[4])
+        local pc, pillText
+        if not node then pc, pillText = C.red, "Not found in your talent tree"
+        elseif node.col ~= a.nextStep.entry[3] then pc, pillText = C.amber, "Fits your tree (guide said another tree)"
+        else pc, pillText = C.green, "Checked: fits your talent tree" end
+        b.pill.text:SetText(pillText)
         b.pill.text:SetTextColor(pc[1], pc[2], pc[3])
         Skin(b.pill, { pc[1] * 0.18, pc[2] * 0.18, pc[3] * 0.18 }, pc)
         b.pill:SetWidth((b.pill.text:GetStringWidth() or 60) + 16)
@@ -627,7 +625,8 @@ function ns.Refresh()
             b.icon:SetTexture(SpellIcon(node and node.spellID))
             b.name:SetText(s.name)
             b.name:SetWidth(W - PAD * 2 - 30 - 8 - 20 - 8 - 40)
-            b.rank:SetText(s.entry[2] > 1 and (s.want .. "/" .. s.entry[2]) or "")
+            local max = node and node.max or s.want
+            b.rank:SetText(max > 1 and (s.want .. "/" .. max) or "")   -- real ranks from your game
             Place(b, 26, 2)
         end
         y = y + 10
@@ -653,20 +652,12 @@ function ns.Refresh()
     y = y + 4
 
     content:SetHeight(y + 10)
-    local mode = OverlayMode()
-    overlayToggle:SetChecked(mode ~= "off")
-    overlayLabel:SetText("Hints on the talent tree: " .. ({ off = "off", next = "next point", build = "whole build" })[mode])
+    sourceLabel:SetText("Source: " .. (plan.source or "?"))
     if ns.UpdateSwitch then ns.UpdateSwitch() end
     if tree then DrawOverlay(tree, a, window) end
 end
 
-overlayToggle:SetScript("OnClick", function()
-    -- cycles Off -> Next -> Build, same as the switch on the talent window
-    TalentCoachDB = TalentCoachDB or {}
-    local nextMode = { off = "next", next = "build", build = "off" }
-    TalentCoachDB.overlayMode = nextMode[OverlayMode()]
-    ns.Refresh()
-end)
+
 
 -- dock beside the talent window, or float in the middle with /tc
 local function Dock()
@@ -687,7 +678,7 @@ local function HookWindow()
         local f = _G[name]
         if f and not hooked[f] and f.HookScript then
             hooked[f] = true
-            f:HookScript("OnShow", function() Dock(); BuildSwitch(f); tab:Show(); C_Timer.After(0.2, ns.Refresh) end)
+            f:HookScript("OnShow", function() Dock(); tab:Show(); C_Timer.After(0.2, ns.Refresh) end)
             f:HookScript("OnHide", function() tab:Hide(); ClearMarks() end)
         end
     end
