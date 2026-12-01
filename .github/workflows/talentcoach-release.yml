@@ -1,0 +1,84 @@
+# Build and publish a Talent Coach release when you push a tc- tag:
+#   git tag tc-v1.0.0 && git push origin tc-v1.0.0
+# (FLAG's own releases use v* tags - the two never trigger each other.)
+# Always: checks every build against the game's talent data, attaches
+# TalentCoach-<version>.zip to a GitHub Release.
+# CurseForge (optional): same CF_API_KEY secret and CF_GAME_VERSION_ID variable as FLAG, plus
+#   variable TC_CF_PROJECT_ID  - the Talent Coach CurseForge project ID
+name: Talent Coach release
+
+on:
+  push:
+    tags: ["tc-v*"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      HAS_CF_KEY: ${{ secrets.CF_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # never ship a build that doesn't fit the game's talent tree
+      - name: Check every build against the talent data
+        run: |
+          python tools/talent_check.py --report check.md || {
+            if grep -q "build(s) with problems" check.md; then echo "::error::A build doesn't fit the talent data - see the log"; cat check.md; exit 1; fi
+            echo "::warning::Talent data changed since the last review (builds are still valid)"; }
+
+      - name: Build the zip
+        id: build
+        run: |
+          VERSION="${GITHUB_REF_NAME#tc-v}"
+          [ "$GITHUB_REF_TYPE" = "tag" ] || VERSION="dev-${GITHUB_SHA::7}"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            python tools/changelog_section.py TalentCoach/CHANGELOG.md "${VERSION}" > notes.md \
+              || { echo "::error::TalentCoach/CHANGELOG.md has no section for ${VERSION}"; exit 1; }
+          else
+            echo "Development build" > notes.md
+          fi
+          mkdir -p dist/TalentCoach/Plans
+          cp TalentCoach/*.lua TalentCoach/*.toc dist/TalentCoach/
+          cp TalentCoach/Plans/*.lua dist/TalentCoach/Plans/
+          [ -d TalentCoach/Media ] && cp -r TalentCoach/Media dist/TalentCoach/
+          sed -i "s/^## Version:.*/## Version: ${VERSION}/" dist/TalentCoach/TalentCoach.toc
+          cp LICENSE dist/TalentCoach/LICENSE.txt
+          (cd dist && zip -qr "TalentCoach-${VERSION}.zip" TalentCoach)
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "zip=dist/TalentCoach-${VERSION}.zip" >> "$GITHUB_OUTPUT"
+
+      - name: GitHub Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.build.outputs.version }}
+          ZIP: ${{ steps.build.outputs.zip }}
+        run: |
+          printf '\n---\nBuilds based on wowforever.gg guides. Talent data: [talentsforever.com](https://talentsforever.com) (CC BY 4.0).\n' >> notes.md
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" "${ZIP}" --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" "${ZIP}" --title "Talent Coach ${VERSION}" --notes-file notes.md --latest=false
+          fi
+
+      - name: Upload to CurseForge
+        if: github.ref_type == 'tag' && env.HAS_CF_KEY == 'true' && vars.TC_CF_PROJECT_ID != '' && vars.CF_GAME_VERSION_ID != ''
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          ZIP: ${{ steps.build.outputs.zip }}
+          TC_CF_PROJECT_ID: ${{ vars.TC_CF_PROJECT_ID }}
+          CF_GAME_VERSION_ID: ${{ vars.CF_GAME_VERSION_ID }}
+        run: |
+          META=$(python3 -c 'import json, os; print(json.dumps({"changelog": open("notes.md").read(), "changelogType": "markdown", "releaseType": "release", "gameVersions": [int(os.environ["CF_GAME_VERSION_ID"])]}))')
+          curl -sS --fail-with-body -H "X-Api-Token: ${CF_API_KEY}" \
+            --form-string "metadata=${META}" \
+            -F "file=@${ZIP}" \
+            "https://wow.curseforge.com/api/projects/${TC_CF_PROJECT_ID}/upload-file"

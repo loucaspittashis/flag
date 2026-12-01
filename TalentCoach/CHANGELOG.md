@@ -1,0 +1,16 @@
+# Talent Coach changelog
+
+Newest first. The release workflow uses the section of the version being released
+as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-02 - Title`).
+
+## 1.0.0 - 2026-12-02 - First release
+
+**New**
+- Shows the next talent to pick, right on the game's talent tree: a green frame on the next talent and "+N" points still to add on every talent of your build (green = due at your level, grey = later). Switch it between Off, Next and Build.
+- A Coach tab beside the talent window: next point, coming up, optional talents, stats to look for and notes for your build.
+- 40 builds for all 9 classes: leveling, dungeons and raids, and PvP. Each one is checked against WoW: Forever's own talent data - every talent, row and prerequisite.
+- Optional talents in blue: good alternatives you can swap in. Take one and the Coach adapts instead of telling you you're off-plan.
+- Coach tips in talent tooltips: when to take a talent and why.
+- A small reminder when you level up with a talent point to spend - click it to open your talents.
+- Share codes: copy your talents as a code, or load a friend's code as a build.
+- With FLAG installed, the stats list matches FLAG's gear scores, and FLAG scores gear for the build you picked here.

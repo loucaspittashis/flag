@@ -4,7 +4,7 @@
 --  * light overlay on the game's talent buttons: NEXT frame + "+N" badges
 --  * Coach tips inside each talent's tooltip
 --  * a Coach tab docked beside the talent window: next point, coming up,
---    how to play, stats, notes, options, share codes
+--    optional talents, stats, notes, options, share codes
 --  * a small card when you level up with a talent point to spend
 --  /tc        open the Coach tab        /tc check   check the plan
 --  /tc dump   save the whole tree to TalentCoachDB (for verifying guides)
@@ -661,7 +661,10 @@ local barIcon = bar:CreateTexture(nil, "ARTWORK")
 barIcon:SetSize(22, 22); barIcon:SetPoint("LEFT", PAD, 0)
 barIcon:SetTexture("Interface\\Icons\\Ability_Druid_CatForm")
 local barTitle = Text(bar, 15, C.text); barTitle:SetPoint("LEFT", barIcon, "RIGHT", 8, 0); barTitle:SetText("Talent Coach")
-local barTag = Text(bar, 10, C.amber); barTag:SetPoint("LEFT", barTitle, "RIGHT", 6, 0); barTag:SetText("PREVIEW")
+local barTag = Text(bar, 10, C.muted); barTag:SetPoint("LEFT", barTitle, "RIGHT", 6, 0)
+local GetMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+local version = GetMeta and GetMeta(ADDON, "Version")
+barTag:SetText(version and ("v" .. version) or "")
 local close = CreateFrame("Button", nil, bar, "UIPanelCloseButton"); close:SetPoint("RIGHT", 0, 0)
 
 -- build picker (button + menu)
@@ -676,6 +679,7 @@ picker:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     GameTooltip:SetText("Choose a build", 1, 1, 1)
     if plan and plan.source then GameTooltip:AddLine("Current build from: " .. plan.source, 0.7, 0.72, 0.78, true) end
+    GameTooltip:AddLine("Talent data: talentsforever.com (CC BY 4.0). Builds checked every week against the game's talent data.", 0.5, 0.52, 0.58, true)
     GameTooltip:Show()
 end)
 picker:SetScript("OnLeave", function(self)
