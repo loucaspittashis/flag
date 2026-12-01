@@ -333,6 +333,48 @@ function Overlays.SetKeepMode(on)
 end
 function Overlays.IsKeepMode() return keepMode end
 
+local function AddKeepButton(frame)
+    if not frame or rawget(frame, "fgrKeepBtn") then return end
+    local kb = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    kb:SetSize(84, 18)
+    kb:SetText("|cffffc840FLAG|r Keep")
+    -- In the title bar, in the empty space between the bag portrait and the
+    -- centred title. A bag too narrow for that (one small bag) gets it just
+    -- outside its top-left corner instead.
+    local function Place()
+        kb:ClearAllPoints()
+        -- above every part of the bag window (title bar, borders, money row),
+        -- or the bag's own art hides the button
+        local top = frame:GetFrameLevel()
+        for _, child in ipairs({ frame:GetChildren() }) do
+            if child ~= kb and child.GetFrameLevel then top = math.max(top, child:GetFrameLevel()) end
+        end
+        kb:SetFrameStrata(frame:GetFrameStrata())
+        kb:SetFrameLevel(math.min(top + 5, 9000))
+        local title = rawget(frame, "TitleContainer")
+        if title and (frame:GetWidth() or 0) >= 300 then
+            kb:SetPoint("LEFT", title, "LEFT", 4, 0)
+        else
+            kb:SetPoint("TOPRIGHT", frame, "TOPLEFT", -2, -28)
+        end
+    end
+    Place()
+    -- again a moment after the bag opens, once the game has laid it out
+    frame:HookScript("OnShow", function() Place(); C_Timer.After(0.1, Place) end)
+    kb:SetScript("OnClick", function() Overlays.SetKeepMode(not keepMode) end)
+    kb:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:AddLine("FLAG: Keep / unkeep items")
+        GameTooltip:AddLine("Click, then click items in your bags or bank to keep them - they're never posted, sold or disenchanted. Click a kept item again to unkeep it.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    kb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    -- bags closed: keep mode ends
+    frame:HookScript("OnHide", function() Overlays.SetKeepMode(false) end)
+    frame.fgrKeepBtn = kb
+    keepButtons[#keepButtons + 1] = kb
+    StyleKeepButtons()
+end
 
 ns.On("READY", function()
     AddKeepButton(_G.ContainerFrame1)
