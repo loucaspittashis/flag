@@ -106,18 +106,33 @@ local function GroupState()
     return out
 end
 
-local function Snapshot(reason)
+-- light: only the direct meter calls we now know (fast, safe any time)
+local function DirectMeter()
+    local out = {}
+    local DM, ST, MT = C_DamageMeter, Enum and Enum.DamageMeterSessionType, Enum and Enum.DamageMeterType
+    if not (DM and ST and MT and DM.GetCombatSessionFromType) then return { error = "no C_DamageMeter" } end
+    for _, session in ipairs({ "Current", "Overall" }) do
+        for meter, id in pairs(MT) do
+            local ok, r = pcall(DM.GetCombatSessionFromType, ST[session], id)
+            out[session .. "." .. meter] = ok and Dump(r) or ("ERR " .. tostring(r))
+        end
+    end
+    return out
+end
+
+local function Snapshot(reason, full)
     PodiumProbeDB = PodiumProbeDB or {}
     PodiumProbeDB.snaps = PodiumProbeDB.snaps or {}
-    local apis, enums = ApiList()
+    local apis, enums = {}, {}
+    if full then apis, enums = ApiList() end
     local name, instanceType, difficultyID = GetInstanceInfo()
     local snap = {
         reason = reason, time = time(), zone = GetRealZoneText(), instance = name, instanceType = instanceType,
         difficulty = difficultyID, inCombat = InCombatLockdown(), apis = apis, enums = enums,
-        meter = TryMeter(), group = GroupState(), encounter = PodiumProbeDB.lastEncounter,
+        meter = full and TryMeter() or DirectMeter(), group = GroupState(), encounter = PodiumProbeDB.lastEncounter,
     }
     table.insert(PodiumProbeDB.snaps, snap)
-    while #PodiumProbeDB.snaps > 12 do table.remove(PodiumProbeDB.snaps, 1) end
+    while #PodiumProbeDB.snaps > 6 do table.remove(PodiumProbeDB.snaps, 1) end
     local n, secrets = 0, 0
     for _, v in pairs(snap.meter) do
         n = n + 1
@@ -218,4 +233,6 @@ ev:SetScript("OnEvent", function(_, event, ...)
 end)
 
 SLASH_PODIUMPROBE1 = "/pp"
-SlashCmdList.PODIUMPROBE = function() Snapshot("manual") end
+SlashCmdList.PODIUMPROBE = function(msg)
+    if msg == "full" then Snapshot("manual full", true) else Snapshot("manual") end
+end
