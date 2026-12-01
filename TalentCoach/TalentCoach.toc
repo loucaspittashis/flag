@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: |cff4cd964Talent Coach|r (preview)
+## Notes: Shows the next talent to pick for your build, right on the talent tree, with a Coach tab of notes. Made for WoW: Forever. PREVIEW - druid only.
+## Version: 0.1.0-preview
+## SavedVariables: TalentCoachDB
+## IconTexture: Interface\Icons\Ability_Druid_CatForm
+
+Plans.lua
+Core.lua
