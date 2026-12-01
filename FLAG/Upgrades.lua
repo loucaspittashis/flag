@@ -516,6 +516,8 @@ local function TooltipLines(link)
     end
     return lines
 end
+ns.TooltipLines = TooltipLines
+
 local EQUIP_PATTERNS = {
     { "damage done by (%a+) spells and effects by up to (%d+)", "SCHOOL" },
     { "damage and healing done by magical spells and effects by up to (%d+)", "SP" },

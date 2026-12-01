@@ -53,6 +53,7 @@ local KINDS = {
     BANK_ALERT = { "SELL",    5,  "sell soon bank" },
     DISENCHANT = { "SELL",    6,  "disenchant de sell" },
     VENDOR     = { "SELL",    7,  "vendor junk sell" },
+    LEARN      = { "OTHER",   7,  "learn recipe plans pattern formula" },
     GEAR       = { "OTHER",   8,  "gear armor armour weapon" },
     CONSUMABLE = { "OTHER",   9,  "consumables food drink potion" },
     TRADE      = { "OTHER",   10, "trade goods materials" },
@@ -187,6 +188,7 @@ local function SectionOf(e, info)
     if not info then return "EMPTY" end
     if e and e.bucket and C.buckets[e.bucket] then return e.bucket end
     if e and e.questNeed then return "QUEST" end
+    if e and e.learn then return "LEARN" end
     if e and e.kept then return "KEEP" end
     local classID = GetItemClass(info.itemID)
     if IsClassItem(e, info, classID) then return "CLASS" end

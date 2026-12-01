@@ -385,6 +385,34 @@ end
 
 function ns.GetEnchantingSkill() return ns.GetProfessionSkill(333, "Enchanting") end
 
+-- A recipe item: "known", "learn" (yours, skill high enough), "later" (yours,
+-- skill too low), "notmine" (not your profession), or nil (can't tell).
+-- Second to fourth values: the profession, skill needed, your skill.
+local KNOWN_TEXT = ITEM_SPELL_KNOWN or "Already known"
+function ns.RecipeStatus(link)
+    if not (link and ns.TooltipLines and ns.GetMyProfessions) then return nil end
+    local ok, lines = pcall(ns.TooltipLines, link)
+    if not ok or type(lines) ~= "table" or #lines == 0 then return nil end
+    local prof, need
+    for _, raw in ipairs(lines) do
+        local line = raw:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        if line == KNOWN_TEXT then return "known" end
+        local p, n = line:match("^Requires (.+) %((%d+)%)$")
+        if p and not prof then prof, need = p, tonumber(n) end
+    end
+    if not prof then return nil end
+    local mine = ns.GetMyProfessions()
+    local my = mine and mine[prof]
+    if not my then
+        -- gathering skills and others FLAG doesn't track as crafts: can't tell
+        local crafts = { Alchemy = 1, Blacksmithing = 1, Enchanting = 1, Engineering = 1, Leatherworking = 1, Tailoring = 1, Cooking = 1, ["First Aid"] = 1 }
+        if crafts[prof] then return "notmine", prof, need, 0 end
+        return nil
+    end
+    if (my.rank or 0) >= need then return "learn", prof, need, my.rank end   -- zero-ok: unknown rank reads as too low
+    return "later", prof, need, my.rank or 0                                  -- zero-ok: shown as "you have 0"
+end
+
 function ns.CanDisenchant(skillNeeded)
     local mine = ns.GetEnchantingSkill()
     if mine == nil then return nil end
@@ -692,6 +720,27 @@ function ns.EvaluateItem(itemID, opts)
 
     -- what the market says, kept for the marker even when the item is held back below
     e.marketBucket = e.bucket
+
+    -- Recipes, plans, patterns, formulas: learn it (your profession, skill high
+    -- enough), keep it (your profession, skill not there yet), or sell it
+    -- (already known, or not your profession - soulbound ones go to a vendor).
+    if classID == 9 and ns.RecipeStatus then
+        local st, prof, need, have = ns.RecipeStatus(e.link)
+        if st == "learn" then
+            e.bucket, e.learn = nil, "now"
+            e.reason = format("Learn it: %s %d needed, you have %d - right-click to learn", prof, need, have)
+        elseif st == "later" then
+            e.bucket, e.learn = nil, "later"
+            e.reason = format("Learn it later: %s %d needed, you have %d - kept", prof, need, have)
+        elseif (st == "known" or st == "notmine") and opts.isBound then
+            if sellPrice > 0 then
+                e.bucket = ns.BUCKET.VENDOR
+                e.reason = st == "known" and "Already known - soulbound, so sell it to a vendor" or ("Not your profession (" .. tostring(prof) .. ") - soulbound, so sell it to a vendor")
+            end
+        elseif st == "known" and not e.bucket then
+            e.reason = "Already known - sell it"
+        end
+    end
 
     -- You chose to keep this item (right-click it in Post to AH or Vendor & DE):
     -- never on any sell list - AH, vendor or disenchant

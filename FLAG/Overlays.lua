@@ -90,7 +90,7 @@ function Overlays.Apply(button, bag, slot)
     local e = ns.results[key]
     local bucket = e and e.bucket and C.buckets[e.bucket]
     if not bucket and e and C.markers then
-        bucket = (e.questNeed and C.markers.QUEST) or (e.kept and C.markers.KEEP) or nil
+        bucket = (e.questNeed and C.markers.QUEST) or (e.kept and C.markers.KEEP) or (e.learn and C.markers.LEARN) or nil
     end
     if key == ns.lowestKey then   -- bags almost full: this is the item to drop/sell
         bucket = { color = { 0.60, 0.60, 0.60 }, icon = C.bagsFullIcon, tag = "DROP" }
@@ -699,6 +699,9 @@ local function AddTooltipLines(tooltip, itemID)
     elseif e.kept then
         tooltip:AddLine("You chose to keep this - never sold or disenchanted (FLAG Keep button on your bags to undo)", 0.3, 0.85, 0.45, true)
     end
+    if e.learn and e.reason then
+        tooltip:AddLine(e.reason, 0.35, 0.85, 0.95, true)
+    end
     if e.questNeed then
         local q = e.questNeed
         tooltip:AddLine(format("Needed for %s (%d/%d) - kept until the quest is done", q.quest, q.have, q.need), 1, 0.82, 0.1, true)
@@ -711,6 +714,11 @@ local function AddTooltipLines(tooltip, itemID)
     -- Soulbound and the "Include soulbound items" box is off: say why it isn't listed
     if e.bound and e.isGear and not e.tool and e.quality ~= 0 and not ns.db.includeSoulbound then
         tooltip:AddLine("Soulbound - tick \"Include soulbound items\" in Vendor & DE to list it", 0.55, 0.65, 1, true)
+    end
+
+    -- no marker: say why ("AH value under 2s - not worth posting"), so an empty slot isn't a mystery
+    if not e.bucket and e.reason and not (e.questNeed or e.kept or e.learn or e.tool or e.reagent) then
+        tooltip:AddLine("No advice: " .. e.reason .. ((e.reason:find("not worth posting", 1, true)) and " (/flag minpost to change)" or ""), 0.6, 0.62, 0.68, true)
     end
 
     if e.bucket then
