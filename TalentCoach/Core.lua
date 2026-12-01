@@ -98,7 +98,10 @@ end
 local function CurrentPlan()
     local class = select(2, UnitClass("player"))
     local plans = ns.Plans[class]
-    return plans and plans[1]
+    if not plans then return nil end
+    local want = TalentCoachDB and TalentCoachDB.plan
+    for _, p in ipairs(plans) do if p.key == want then return p end end
+    return plans[1]
 end
 
 -- expand the plan into single points: { talent, wantRank, level, entry }
@@ -147,6 +150,7 @@ function ns.CheckPlan(silent)
     if not tree then if not silent then Print("Can't read your talents: " .. tostring(err)) end return {} end
     local problems, seen, spentIn = {}, {}, { 0, 0, 0 }
     local TREE = { "left (Balance)", "middle (Feral)", "right (Restoration)" }
+    local TREE_SHORT = { "Balance", "Feral", "Restoration" }
     for _, s in ipairs(Steps(plan)) do
         local node = tree.byName[s.name:lower()]
         if not node then
@@ -164,8 +168,8 @@ function ns.CheckPlan(silent)
             -- classic rule: row N needs 5 x (N-1) points in that tree
             local need = 5 * ((node.row or 1) - 1)
             if spentIn[node.col] < need and not seen[s.name .. "row"] then
-                problems[#problems + 1] = format("Level %d: '%s' needs %d points in its tree, the plan has %d by then.",
-                    s.level, s.name, need, spentIn[node.col])
+                problems[#problems + 1] = format("Level %d: %s needs %d points in %s first - the plan has %d there by then.",
+                    s.level, s.name, need, TREE_SHORT[node.col], spentIn[node.col])
                 seen[s.name .. "row"] = true
             end
             spentIn[node.col] = spentIn[node.col] + 1
@@ -273,84 +277,298 @@ local function DrawOverlay(tree, a, window)
 end
 
 -- ---------------------------------------------------------------------
---  Coach tab
+--  Coach tab - clean, sectioned panel
+--  [title bar] [build picker] NEXT POINT / COMING UP / NOTES / PLAN CHECK
+--  [footer: plan at 60, sources, overlay toggle]  - scrolls if needed
 -- ---------------------------------------------------------------------
-local tab = CreateFrame("Frame", "TalentCoachTab", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-tab:SetSize(260, 480)
-tab:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-tab:SetBackdropColor(0.07, 0.08, 0.11, 0.95)
-tab:SetBackdropBorderColor(0.3, 0.32, 0.38, 1)
-tab:SetFrameStrata("HIGH")
-tab:EnableMouse(true)
-tab:Hide()
+local C = {
+    bg = { 0.067, 0.075, 0.098 }, panel = { 0.105, 0.115, 0.145 }, border = { 0.24, 0.26, 0.31 },
+    text = { 0.92, 0.92, 0.94 }, muted = { 0.58, 0.61, 0.68 }, green = GREEN,
+    amber = { 1.00, 0.78, 0.25 }, red = { 1.00, 0.42, 0.36 }, accent = { 1.00, 0.78, 0.25 },
+}
+local W, PAD = 280, 12
+local BACKDROP = { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 }
 
-local function Text(parent, size, r, g, b)
+local function Skin(f, bg, border, alpha)
+    f:SetBackdrop(BACKDROP)
+    f:SetBackdropColor(bg[1], bg[2], bg[3], alpha or 1)
+    f:SetBackdropBorderColor(border[1], border[2], border[3], 1)
+end
+local function Text(parent, size, color, flags)
     local fs = parent:CreateFontString(nil, "OVERLAY")
-    fs:SetFont(STANDARD_TEXT_FONT, size, "")
-    fs:SetTextColor(r or 0.9, g or 0.9, b or 0.9)
+    fs:SetFont(STANDARD_TEXT_FONT, size, flags or "")
+    fs:SetTextColor(color[1], color[2], color[3])
     fs:SetJustifyH("LEFT")
     fs:SetWordWrap(true)
     return fs
 end
+local function Hex(c) return format("|cff%02x%02x%02x", floor(c[1] * 255), floor(c[2] * 255), floor(c[3] * 255)) end
+local function SpellIcon(spellID)
+    if not spellID then return 134400 end   -- question mark
+    if C_Spell and C_Spell.GetSpellTexture then
+        local ok, t = pcall(C_Spell.GetSpellTexture, spellID)
+        if ok and t then return t end
+    end
+    if GetSpellTexture then
+        local ok, t = pcall(GetSpellTexture, spellID)
+        if ok and t then return t end
+    end
+    return 134400
+end
 
-local title = Text(tab, 15, 0.30, 0.85, 0.45); title:SetPoint("TOPLEFT", 12, -10); title:SetText("Coach")
-local sub = Text(tab, 11, 0.65, 0.68, 0.75); sub:SetPoint("TOPLEFT", 12, -30); sub:SetPoint("RIGHT", -12, 0)
-local close = CreateFrame("Button", nil, tab, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT", 2, 2)
-local body = Text(tab, 12); body:SetPoint("TOPLEFT", 12, -52); body:SetPoint("RIGHT", -12, 0)
-local overlayToggle = CreateFrame("CheckButton", nil, tab, "UICheckButtonTemplate")
-overlayToggle:SetSize(22, 22); overlayToggle:SetPoint("BOTTOMLEFT", 8, 6)
-local overlayLabel = Text(tab, 11, 0.75, 0.75, 0.75); overlayLabel:SetPoint("LEFT", overlayToggle, "RIGHT", 2, 0)
+local tab = CreateFrame("Frame", "TalentCoachTab", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+tab:SetSize(W, 520)
+Skin(tab, C.bg, C.border, 0.97)
+tab:SetFrameStrata("HIGH")
+tab:EnableMouse(true)
+tab:Hide()
+
+-- title bar
+local bar = CreateFrame("Frame", nil, tab, BackdropTemplateMixin and "BackdropTemplate" or nil)
+bar:SetPoint("TOPLEFT", 1, -1); bar:SetPoint("TOPRIGHT", -1, -1); bar:SetHeight(38)
+Skin(bar, C.panel, C.panel)
+local barIcon = bar:CreateTexture(nil, "ARTWORK")
+barIcon:SetSize(22, 22); barIcon:SetPoint("LEFT", PAD, 0)
+barIcon:SetTexture("Interface\\Icons\\Ability_Druid_CatForm")
+local barTitle = Text(bar, 15, C.text); barTitle:SetPoint("LEFT", barIcon, "RIGHT", 8, 0); barTitle:SetText("Talent Coach")
+local barTag = Text(bar, 10, C.amber); barTag:SetPoint("LEFT", barTitle, "RIGHT", 6, 0); barTag:SetText("PREVIEW")
+local close = CreateFrame("Button", nil, bar, "UIPanelCloseButton"); close:SetPoint("RIGHT", 0, 0)
+
+-- build picker (button + menu)
+local picker = CreateFrame("Button", nil, tab, BackdropTemplateMixin and "BackdropTemplate" or nil)
+picker:SetPoint("TOPLEFT", PAD, -48); picker:SetPoint("TOPRIGHT", -PAD, -48); picker:SetHeight(30)
+Skin(picker, C.panel, C.border)
+local pickerLabel = Text(picker, 12, C.text); pickerLabel:SetPoint("LEFT", 10, 0)
+local pickerArrow = Text(picker, 12, C.muted); pickerArrow:SetPoint("RIGHT", -10, 0); pickerArrow:SetText("v")
+picker:SetScript("OnEnter", function(self) self:SetBackdropBorderColor(C.accent[1], C.accent[2], C.accent[3], 1) end)
+picker:SetScript("OnLeave", function(self) self:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], 1) end)
+
+local menu = CreateFrame("Frame", nil, tab, BackdropTemplateMixin and "BackdropTemplate" or nil)
+menu:SetPoint("TOPLEFT", picker, "BOTTOMLEFT", 0, -2); menu:SetPoint("TOPRIGHT", picker, "BOTTOMRIGHT", 0, -2)
+menu:SetFrameStrata("DIALOG"); Skin(menu, C.panel, C.accent); menu:Hide()
+-- every druid build; only those with a plan can be picked in the preview
+local BUILDS = {
+    { key = "feral_leveling_pve", label = "Feral leveling", mode = "PvE" },
+    { key = "feral_tank_pve",     label = "Feral tank (bear)", mode = "PvE" },
+    { key = "feral_dps_pve",      label = "Feral damage (cat)", mode = "PvE" },
+    { key = "balance_pve",        label = "Balance", mode = "PvE" },
+    { key = "resto_pve",          label = "Restoration", mode = "PvE" },
+    { key = "feral_dps_pvp",      label = "Feral damage (cat)", mode = "PvP" },
+    { key = "balance_pvp",        label = "Balance", mode = "PvP" },
+    { key = "resto_pvp",          label = "Restoration", mode = "PvP" },
+}
+local menuRows = {}
+local function PlanByKey(key)
+    for _, p in ipairs(ns.Plans[select(2, UnitClass("player"))] or {}) do if p.key == key then return p end end
+end
+for i, b in ipairs(BUILDS) do
+    local r = CreateFrame("Button", nil, menu)
+    r:SetPoint("TOPLEFT", 1, -1 - (i - 1) * 24); r:SetPoint("TOPRIGHT", -1, -1 - (i - 1) * 24); r:SetHeight(24)
+    r.hl = r:CreateTexture(nil, "BACKGROUND"); r.hl:SetAllPoints(); r.hl:SetColorTexture(1, 1, 1, 0.06); r.hl:Hide()
+    r.label = Text(r, 12, C.text); r.label:SetPoint("LEFT", 10, 0)
+    r.mode = Text(r, 10, C.muted); r.mode:SetPoint("RIGHT", -10, 0)
+    r:SetScript("OnEnter", function(self) self.hl:Show() end)
+    r:SetScript("OnLeave", function(self) self.hl:Hide() end)
+    r:SetScript("OnClick", function()
+        if PlanByKey(b.key) then
+            TalentCoachDB = TalentCoachDB or {}
+            TalentCoachDB.plan = b.key
+            menu:Hide(); ns.Refresh()
+        end
+    end)
+    menuRows[i] = r
+end
+menu:SetHeight(2 + #BUILDS * 24)
+picker:SetScript("OnClick", function()
+    if menu:IsShown() then menu:Hide(); return end
+    for i, b in ipairs(BUILDS) do
+        local has = PlanByKey(b.key) ~= nil
+        local r = menuRows[i]
+        r.label:SetText(b.label)
+        r.label:SetTextColor(unpack(has and C.text or C.muted))
+        r.mode:SetText(has and b.mode or (b.mode .. "  ·  soon"))
+    end
+    menu:Show()
+end)
+
+-- scrolling content area
+local scroll = CreateFrame("ScrollFrame", nil, tab)
+scroll:SetPoint("TOPLEFT", 0, -88); scroll:SetPoint("BOTTOMRIGHT", 0, 40)
+local content = CreateFrame("Frame", nil, scroll)
+content:SetSize(W, 10)
+scroll:SetScrollChild(content)
+scroll:EnableMouseWheel(true)
+scroll:SetScript("OnMouseWheel", function(self, delta)
+    local max = math.max(0, content:GetHeight() - self:GetHeight())
+    self:SetVerticalScroll(math.max(0, math.min(max, self:GetVerticalScroll() - delta * 40)))
+end)
+
+-- footer: overlay toggle
+local footer = CreateFrame("Frame", nil, tab)
+footer:SetPoint("BOTTOMLEFT", 1, 1); footer:SetPoint("BOTTOMRIGHT", -1, 1); footer:SetHeight(38)
+local footLine = footer:CreateTexture(nil, "ARTWORK"); footLine:SetColorTexture(C.border[1], C.border[2], C.border[3], 1)
+footLine:SetPoint("TOPLEFT"); footLine:SetPoint("TOPRIGHT"); footLine:SetHeight(1)
+local overlayToggle = CreateFrame("CheckButton", nil, footer, "UICheckButtonTemplate")
+overlayToggle:SetSize(24, 24); overlayToggle:SetPoint("LEFT", 6, 0)
+local overlayLabel = Text(footer, 11, C.muted); overlayLabel:SetPoint("LEFT", overlayToggle, "RIGHT", 2, 0)
 overlayLabel:SetText("Show hints on the talent tree")
 
-local function Hex(c) return format("|cff%02x%02x%02x", floor(c[1] * 255), floor(c[2] * 255), floor(c[3] * 255)) end
+-- building blocks inside the scroll area (pooled, re-laid out on refresh)
+local pool, used = {}, 0
+local function Block(kind)
+    used = used + 1
+    local b = pool[used]
+    if b and b.kind ~= kind then b:Hide(); b = nil end
+    if not b then
+        b = CreateFrame("Frame", nil, content, BackdropTemplateMixin and "BackdropTemplate" or nil)
+        b.kind = kind
+        if kind == "heading" then
+            b.text = Text(b, 10, C.muted); b.text:SetPoint("LEFT", PAD, 0)
+            b.line = b:CreateTexture(nil, "ARTWORK"); b.line:SetColorTexture(C.border[1], C.border[2], C.border[3], 1)
+            b.line:SetPoint("LEFT", b.text, "RIGHT", 8, 0); b.line:SetPoint("RIGHT", -PAD, 0); b.line:SetHeight(1)
+        elseif kind == "card" then
+            b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetSize(36, 36); b.icon:SetPoint("TOPLEFT", 10, -10)
+            b.name = Text(b, 14, C.text); b.name:SetPoint("TOPLEFT", b.icon, "TOPRIGHT", 10, 0); b.name:SetPoint("RIGHT", -10, 0)
+            b.rank = Text(b, 11, C.muted); b.rank:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -2)
+            b.why = Text(b, 12, C.text); b.why:SetPoint("TOPLEFT", b.icon, "BOTTOMLEFT", 0, -8); b.why:SetPoint("RIGHT", -10, 0)
+            b.pill = CreateFrame("Frame", nil, b, BackdropTemplateMixin and "BackdropTemplate" or nil)
+            b.pill.text = Text(b.pill, 10, C.green); b.pill.text:SetPoint("CENTER")
+            b.pill:SetPoint("TOPLEFT", b.why, "BOTTOMLEFT", 0, -8); b.pill:SetHeight(18)
+        elseif kind == "row" then
+            b.badge = CreateFrame("Frame", nil, b, BackdropTemplateMixin and "BackdropTemplate" or nil)
+            b.badge:SetSize(30, 18); b.badge:SetPoint("LEFT", PAD, 0); Skin(b.badge, C.panel, C.border)
+            b.badge.text = Text(b.badge, 10, C.muted); b.badge.text:SetPoint("CENTER")
+            b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetSize(20, 20); b.icon:SetPoint("LEFT", b.badge, "RIGHT", 8, 0)
+            b.name = Text(b, 12, C.text); b.name:SetPoint("LEFT", b.icon, "RIGHT", 8, 0); b.name:SetWordWrap(false)
+            b.rank = Text(b, 11, C.muted); b.rank:SetPoint("RIGHT", -PAD, 0)
+        elseif kind == "note" then
+            b.dot = b:CreateTexture(nil, "ARTWORK"); b.dot:SetSize(4, 4); b.dot:SetPoint("TOPLEFT", PAD + 2, -7)
+            b.text = Text(b, 11, C.text); b.text:SetPoint("TOPLEFT", PAD + 12, 0); b.text:SetPoint("RIGHT", -PAD, 0)
+        end
+        pool[used] = b
+    end
+    b:ClearAllPoints()
+    b:Show()
+    return b
+end
+
+-- vertical stacking helper
+local y
+local function Place(b, h, gap)
+    b:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
+    b:SetPoint("RIGHT", content, "RIGHT", 0, 0)
+    b:SetHeight(h)
+    y = y + h + (gap or 0)
+end
+local function Heading(label)
+    local b = Block("heading")
+    b.text:SetText(string.upper(label))
+    Place(b, 20, 6)
+end
+local function Note(text, color)
+    local b = Block("note")
+    b.text:SetWidth(W - PAD * 2 - 12)
+    b.text:SetText(text)
+    b.text:SetTextColor(unpack(color or C.text))
+    b.dot:SetColorTexture((color or C.muted)[1], (color or C.muted)[2], (color or C.muted)[3], 1)
+    Place(b, math.max(14, (b.text:GetStringHeight() or 14)) + 2, 6)
+end
 
 function ns.Refresh()
+    if menu:IsShown() then menu:Hide() end
     local plan = CurrentPlan()
     local tree, err = ReadTree()
     local window = TalentWindow()
+    for i = 1, #pool do pool[i]:Hide() end
+    used, y = 0, 10
+    content:SetWidth(W)
     if not plan then
-        sub:SetText("Preview: druid builds only")
-        body:SetText("Talent Coach doesn't have builds for your class yet.")
-        ClearMarks(); return
+        pickerLabel:SetText("No builds for your class yet")
+        Note("The preview has druid builds only. Your class is coming soon.", C.muted)
+        content:SetHeight(y); ClearMarks(); return
     end
+    pickerLabel:SetText(format("%s  %s· %s|r", plan.name, Hex(C.muted), plan.mode))
     local a = Analyse(tree, plan)
-    sub:SetText(format("%s · %s · level %d", plan.name, plan.mode, UnitLevel("player")))
-    local L = {}
-    local function Add(s) L[#L + 1] = s end
-    if not tree then Add("|cffff7755Can't read your talents: " .. tostring(err) .. "|r") end
+
+    if not tree then
+        Heading("Problem")
+        Note("Can't read your talents: " .. tostring(err), C.red)
+    end
+
+    -- NEXT POINT
+    Heading("Next point")
     if a.nextStep then
         local node = tree and tree.byName[a.nextStep.name:lower()]
+        local b = Block("card")
+        Skin(b, C.panel, C.green)
+        b.icon:SetTexture(SpellIcon(node and node.spellID))
+        b.name:SetText(a.nextStep.name)
+        local lvl = a.nextStep.level > UnitLevel("player") and format("  ·  planned for level %d", a.nextStep.level) or ""
+        b.rank:SetText(format("Rank %d of %d%s", a.nextStep.want, node and node.max or a.nextStep.entry[2], lvl))
+        b.why:SetWidth(W - PAD * 2 - 20)
+        b.why:SetText(a.nextStep.entry[5])
         local agree = a.nextStep.entry[4]
-        Add(format("%sNext point|r", Hex(GREEN)))
-        Add(format("|cffffffff%s %d/%d|r", a.nextStep.name, a.nextStep.want, node and node.max or a.nextStep.entry[2]))
-        Add(a.nextStep.entry[5])
-        Add(format("%s%d of 3 guides take it|r", agree >= 3 and Hex(GREEN) or "|cffffc840", agree))
-        if a.nextStep.level > UnitLevel("player") then
-            Add(format("|cff999999(planned for level %d)|r", a.nextStep.level))
-        end
+        local pc = agree >= 3 and C.green or (agree == 2 and C.amber or C.red)
+        b.pill.text:SetText(format("%d of 3 guides", agree))
+        b.pill.text:SetTextColor(pc[1], pc[2], pc[3])
+        Skin(b.pill, { pc[1] * 0.18, pc[2] * 0.18, pc[3] * 0.18 }, pc)
+        b.pill:SetWidth((b.pill.text:GetStringWidth() or 60) + 16)
+        local h = 10 + 36 + 8 + (b.why:GetStringHeight() or 14) + 8 + 18 + 10
+        b:SetPoint("TOPLEFT", content, "TOPLEFT", PAD, -y)
+        b:SetPoint("RIGHT", content, "RIGHT", -PAD, 0)
+        b:SetHeight(h)
+        y = y + h + 14
     else
-        Add(Hex(GREEN) .. "Plan complete!|r")
+        Note("Plan complete - every point is spent the way the guides suggest.", C.green)
+        y = y + 6
     end
-    Add(" ")
-    Add("|cff999999Coming up|r")
-    local shown, after = 0, false
+
+    -- COMING UP
+    local rows, after = {}, false
     for _, s in ipairs(a.steps) do
         if s == a.nextStep then after = true
-        elseif after and shown < 5 and s.entry[2] == s.want then   -- once per talent, at its final rank
-            Add(format("%d  ·  %s %s", s.level, s.name, s.entry[2] > 1 and (s.want .. "/" .. s.entry[2]) or ""))
-            shown = shown + 1
+        elseif after and #rows < 5 and s.entry[2] == s.want then rows[#rows + 1] = s end
+    end
+    if #rows > 0 then
+        Heading("Coming up")
+        for _, s in ipairs(rows) do
+            local node = tree and tree.byName[s.name:lower()]
+            local b = Block("row")
+            b.badge.text:SetText(tostring(s.level))
+            b.icon:SetTexture(SpellIcon(node and node.spellID))
+            b.name:SetText(s.name)
+            b.name:SetWidth(W - PAD * 2 - 30 - 8 - 20 - 8 - 40)
+            b.rank:SetText(s.entry[2] > 1 and (s.want .. "/" .. s.entry[2]) or "")
+            Place(b, 26, 2)
         end
+        y = y + 10
     end
-    Add(" ")
-    Add("|cff999999Notes|r")
+
+    -- PLAN CHECK (only when something doesn't fit the real tree)
+    local problems = ns.CheckPlan(true)
+    if #problems > 0 then
+        Heading("Plan check")
+        Note(#problems == 1 and "1 step in this plan doesn't fit your real talent tree:"
+            or format("%d steps in this plan don't fit your real talent tree:", #problems), C.red)
+        for i = 1, math.min(3, #problems) do Note(problems[i], C.red) end
+        if #problems > 3 then Note("Type /tc check for the full list.", C.muted) end
+        y = y + 4
+    end
+
+    -- NOTES
+    Heading("Notes")
     for _, n in ipairs(a.offPlan) do
-        Add(format("|cffffc840You have %s (%d/%d) - not in this plan.|r", n.name, n.rank, n.max))
+        Note(format("You have %s (%d/%d) - not in this plan.", n.name, n.rank, n.max), C.amber)
     end
-    for _, n in ipairs(plan.notes) do Add("- " .. n) end
-    Add(" ")
-    Add(format("|cff999999Plan at 60: %d/%d/%d  ·  sources:|r", a.split[1], a.split[2], a.split[3]))
-    for _, s in ipairs(plan.sources) do Add("|cff999999 " .. s .. "|r") end
-    body:SetText(table.concat(L, "\n"))
+    for _, n in ipairs(plan.notes) do Note(n) end
+    y = y + 4
+
+    -- ABOUT THIS PLAN
+    Heading("About this plan")
+    Note(format("At level 60: %d / %d / %d  (Balance / Feral / Restoration)", a.split[1], a.split[2], a.split[3]), C.muted)
+    for _, s in ipairs(plan.sources) do Note(s, C.muted) end
+
+    content:SetHeight(y + 10)
     overlayToggle:SetChecked(not (TalentCoachDB and TalentCoachDB.overlay == false))
     if tree then DrawOverlay(tree, a, window) end
 end
