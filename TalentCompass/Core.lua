@@ -666,6 +666,7 @@ local GetMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
 local version = GetMeta and GetMeta(ADDON, "Version")
 barTag:SetText(version and ("v" .. version) or "")
 local close = CreateFrame("Button", nil, bar, "UIPanelCloseButton"); close:SetPoint("RIGHT", 0, 0)
+close:SetScript("OnClick", function() tab:Hide(); bar:Show() end)   -- close the whole panel, not just its title bar
 
 -- build picker (button + menu)
 local picker = CreateFrame("Button", nil, tab, BackdropTemplateMixin and "BackdropTemplate" or nil)

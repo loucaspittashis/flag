@@ -3,6 +3,11 @@
 Newest first. The release workflow uses the section of the version being released
 as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-02 - Title`).
 
+## 1.0.1 - 2026-12-01 - Fixes
+
+**Fixed**
+- The X at the top of the Compass panel now closes the whole panel (it only hid the title bar). Reopen it with /tc or by opening your talents again.
+
 ## 1.0.0 - 2026-12-01 - First release
 
 **New**
