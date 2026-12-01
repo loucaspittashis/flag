@@ -1,6 +1,6 @@
-# Talent Coach
+# Talent Compass
 
-**Always know your next talent point.** Talent Coach shows the next talent to pick right on WoW: Forever's talent tree, with a Coach tab beside it that explains your build. No alt-tabbing to guides.
+**Always know your next talent point.** Talent Compass shows the next talent to pick right on WoW: Forever's talent tree, with a Coach tab beside it that explains your build. No alt-tabbing to guides.
 
 ## What it does
 
@@ -22,7 +22,7 @@
 
 ## Getting started
 
-1. Install Talent Coach.
+1. Install Talent Compass.
 2. Open your talents (**N**). The Coach tab appears beside them.
 3. Pick a build at the top of the tab (it picks one for you from your talents if you haven't).
 
@@ -41,4 +41,4 @@ Yes. Use Tree hints: Off in the Coach tab, and the Options section for the remin
 
 ---
 
-Builds based on wowforever.gg guides. Talent data: talentsforever.com (CC BY 4.0). Talent Coach is free and open source (GPL-3.0). Bugs and ideas: comment here.
+Builds based on wowforever.gg guides. Talent data: talentsforever.com (CC BY 4.0). Talent Compass is free and open source (GPL-3.0). Bugs and ideas: comment here.

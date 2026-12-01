@@ -1,5 +1,5 @@
 -- =====================================================================
---  Talent Coach - Plans/Warrior.lua
+--  Talent Compass - Plans/Warrior.lua
 --  Builds, each a list of talent points in order (level 10 = first point).
 --  Every point: { talent, ranks, tree (1/2/3 = Arms/Fury/Protection), why }
 --  Optional per build: stats = { "Strength", ... }, notes.

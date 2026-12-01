@@ -1,5 +1,5 @@
 -- =====================================================================
---  Talent Coach - Plans/Shaman.lua
+--  Talent Compass - Plans/Shaman.lua
 --  Builds, each a list of talent points in order (level 10 = first point).
 --  Every point: { talent, ranks, tree (1/2/3 = Elemental/Enhancement/Restoration), why }
 --  Talent names and trees from wowforever.gg's talent data (26 Nov 2026,

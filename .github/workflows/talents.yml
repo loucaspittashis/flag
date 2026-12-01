@@ -1,5 +1,5 @@
-# Weekly talent check for Talent Coach: downloads WoW: Forever talent data from
-# wowforever.gg and talentsforever.com, checks every build in TalentCoach/Plans,
+# Weekly talent check for Talent Compass: downloads WoW: Forever talent data from
+# wowforever.gg and talentsforever.com, checks every build in TalentCompass/Plans,
 # compares the two sources and the last reviewed snapshot. Anything new or broken
 # -> one GitHub issue (label "talent-data"), updated instead of duplicated.
 name: Weekly talent check
@@ -33,10 +33,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh label create talent-data --color D4A72C --description "Talent Coach: talent data changed" 2>/dev/null || true
+          gh label create talent-data --color D4A72C --description "Talent Compass: talent data changed" 2>/dev/null || true
           num=$(gh issue list --label talent-data --state open --json number -q '.[0].number')
           if [ -n "$num" ]; then
             gh issue comment "$num" --body-file report.md
           else
-            gh issue create --title "Talent data changed - check Talent Coach builds" --label talent-data --body-file report.md
+            gh issue create --title "Talent data changed - check Talent Compass builds" --label talent-data --body-file report.md
           fi

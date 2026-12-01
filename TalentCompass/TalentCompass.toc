@@ -1,9 +1,9 @@
 ## Interface: 16001
-## Title: |cff4cd964Talent Coach|r
+## Title: |cff4cd964Talent Compass|r
 ## Notes: Shows the next talent to pick for your build, right on the talent tree. 40 builds for all 9 classes (leveling, dungeons and raids, PvP), optional talents, stats to look for, share codes. Made for WoW: Forever.
 ## Version: 1.0.0
-## SavedVariables: TalentCoachDB
-## IconTexture: Interface\AddOns\TalentCoach\Media\icon
+## SavedVariables: TalentCompassDB
+## IconTexture: Interface\AddOns\TalentCompass\Media\icon
 ## X-Curse-Project-ID: 1844433
 ## X-Website: https://github.com/loucaspittashis/flag
 ## X-Credits: Builds based on wowforever.gg guides. Talent data: talentsforever.com (CC BY 4.0).

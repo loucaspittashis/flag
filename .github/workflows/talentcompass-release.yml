@@ -1,11 +1,11 @@
-# Build and publish a Talent Coach release when you push a tc- tag:
+# Build and publish a Talent Compass release when you push a tc- tag:
 #   git tag tc-v1.0.0 && git push origin tc-v1.0.0
 # (FLAG's own releases use v* tags - the two never trigger each other.)
 # Always: checks every build against the game's talent data, attaches
-# TalentCoach-<version>.zip to a GitHub Release.
+# TalentCompass-<version>.zip to a GitHub Release.
 # CurseForge (optional): same CF_API_KEY secret and CF_GAME_VERSION_ID variable as FLAG, plus
-#   variable TC_CF_PROJECT_ID  - the Talent Coach CurseForge project ID
-name: Talent Coach release
+#   variable TC_CF_PROJECT_ID  - the Talent Compass CurseForge project ID
+name: Talent Compass release
 
 on:
   push:
@@ -40,20 +40,20 @@ jobs:
           VERSION="${GITHUB_REF_NAME#tc-v}"
           [ "$GITHUB_REF_TYPE" = "tag" ] || VERSION="dev-${GITHUB_SHA::7}"
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            python tools/changelog_section.py TalentCoach/CHANGELOG.md "${VERSION}" > notes.md \
-              || { echo "::error::TalentCoach/CHANGELOG.md has no section for ${VERSION}"; exit 1; }
+            python tools/changelog_section.py TalentCompass/CHANGELOG.md "${VERSION}" > notes.md \
+              || { echo "::error::TalentCompass/CHANGELOG.md has no section for ${VERSION}"; exit 1; }
           else
             echo "Development build" > notes.md
           fi
-          mkdir -p dist/TalentCoach/Plans
-          cp TalentCoach/*.lua TalentCoach/*.toc dist/TalentCoach/
-          cp TalentCoach/Plans/*.lua dist/TalentCoach/Plans/
-          [ -d TalentCoach/Media ] && cp -r TalentCoach/Media dist/TalentCoach/
-          sed -i "s/^## Version:.*/## Version: ${VERSION}/" dist/TalentCoach/TalentCoach.toc
-          cp LICENSE dist/TalentCoach/LICENSE.txt
-          (cd dist && zip -qr "TalentCoach-${VERSION}.zip" TalentCoach)
+          mkdir -p dist/TalentCompass/Plans
+          cp TalentCompass/*.lua TalentCompass/*.toc dist/TalentCompass/
+          cp TalentCompass/Plans/*.lua dist/TalentCompass/Plans/
+          [ -d TalentCompass/Media ] && cp -r TalentCompass/Media dist/TalentCompass/
+          sed -i "s/^## Version:.*/## Version: ${VERSION}/" dist/TalentCompass/TalentCompass.toc
+          cp LICENSE dist/TalentCompass/LICENSE.txt
+          (cd dist && zip -qr "TalentCompass-${VERSION}.zip" TalentCompass)
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "zip=dist/TalentCoach-${VERSION}.zip" >> "$GITHUB_OUTPUT"
+          echo "zip=dist/TalentCompass-${VERSION}.zip" >> "$GITHUB_OUTPUT"
 
       - name: GitHub Release
         if: github.ref_type == 'tag'
@@ -66,7 +66,7 @@ jobs:
           if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
             gh release upload "${GITHUB_REF_NAME}" "${ZIP}" --clobber
           else
-            gh release create "${GITHUB_REF_NAME}" "${ZIP}" --title "Talent Coach ${VERSION}" --notes-file notes.md --latest=false
+            gh release create "${GITHUB_REF_NAME}" "${ZIP}" --title "Talent Compass ${VERSION}" --notes-file notes.md --latest=false
           fi
 
       - name: Upload to CurseForge

@@ -309,9 +309,10 @@ function ns.UpgradeSpec()
     local chosen = ChosenSpec()
     local key = C.upgradeSpec or chosen
     local tab, guessed, coach
-    -- Talent Coach installed: use the build you picked there (even before your talents show it)
-    if not key and TalentCoach_GetBuild then
-        local ok, b = pcall(TalentCoach_GetBuild)
+    -- Talent Compass installed: use the build you picked there (even before your talents show it)
+    local getBuild = TalentCompass_GetBuild or TalentCoach_GetBuild
+    if not key and getBuild then
+        local ok, b = pcall(getBuild)
         if ok and type(b) == "table" and b.picked and tonumber(b.tree) then
             key = (class == "DRUID" and b.tank) and "DRUID_2_BEAR" or (class .. "_" .. b.tree)
             coach = b.name
@@ -335,7 +336,7 @@ function ns.UpgradeSpec()
     if guessed and name then name = name .. ", no talents yet" end
     if leveling and name then name = name .. ", leveling" end
     if chosen and name then name = name .. " (your pick)" end
-    if coach and not chosen and name then name = name .. " (Talent Coach: " .. coach .. ")" end
+    if coach and not chosen and name then name = name .. " (Talent Compass: " .. coach .. ")" end
     local hit
     weights, hit = Adjust(weights, key)
     info.key, info.hit = key, hit
@@ -599,7 +600,7 @@ ns.CanUseGear, ns.GearSlots = CanUse, SLOTS
 -- you don't play yet). key = "DRUID_3" etc.; nil = your current spec.
 -- Stat order for a spec, best first, as "value of 1 point on gear" (the Gear >
 -- Stat values list). Hit already covered by your talents/gear drops down.
--- Global so Talent Coach shows the same order: FLAG_StatOrder("DRUID_2", true)
+-- Global so Talent Compass shows the same order: FLAG_StatOrder("DRUID_2", true)
 local ORDER_LABEL = { STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "Intellect", SPI = "Spirit",
     SP = "Spell Power", HEAL = "Healing Power", AP = "Attack Power", CRIT = "Critical Strike", HIT = "Hit",
     HASTE = "Haste", MP5 = "Mana per 5", DEF = "Defense", DODGE = "Dodge", PARRY = "Parry", BLOCK = "Block",

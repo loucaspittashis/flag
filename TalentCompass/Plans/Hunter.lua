@@ -1,5 +1,5 @@
 -- =====================================================================
---  Talent Coach - Plans/Hunter.lua
+--  Talent Compass - Plans/Hunter.lua
 --  Builds, each a list of talent points in order (level 10 = first point).
 --  Every point: { talent, ranks, tree (1/2/3 = Beast Mastery/Marksmanship/Survival), why }
 --  Optional per build: stats = { "Agility", ... }, notes.

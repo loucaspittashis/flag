@@ -1,5 +1,5 @@
 """Print one version's section of a CHANGELOG.md (for release notes).
-    python tools/changelog_section.py TalentCoach/CHANGELOG.md 1.0.0
+    python tools/changelog_section.py TalentCompass/CHANGELOG.md 1.0.0
 Exit code 2 when the version has no section."""
 import re
 import sys
@@ -10,4 +10,4 @@ m = re.search(r"^## " + re.escape(version) + r"\b[^\n]*\n(.*?)(?=^## |\Z)", text
 if not m:
     sys.exit(2)
 title = re.match(r"^## [^\n]*", text[m.start():]).group(0)[3:]
-print(f"## Talent Coach {title}\n\n{m.group(1).strip()}\n")
+print(f"## Talent Compass {title}\n\n{m.group(1).strip()}\n")

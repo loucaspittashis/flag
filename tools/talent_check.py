@@ -1,8 +1,8 @@
 """
-Talent Coach - talent tracker.
+Talent Compass - talent tracker.
 
 Downloads WoW: Forever talent data from two independent sources and checks:
-  1. every Talent Coach build (TalentCoach/Plans/*.lua) against it:
+  1. every Talent Compass build (TalentCompass/Plans/*.lua) against it:
      51 points, talent exists, tree, row unlocks, prerequisites, max ranks,
      and every optional swap;
   2. the two sources against each other (a talent only one has, or a
@@ -30,14 +30,14 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PLANS = ROOT / "TalentCoach" / "Plans"
+PLANS = ROOT / "TalentCompass" / "Plans"
 BASELINE = Path(__file__).resolve().parent / "talent_data" / "baseline.json"
 SOURCES = {
     "wowforever.gg": "https://wowforever.gg/assets/talent-data.json",
     "talentsforever.com": "https://talentsforever.com/data.json",
 }
 CLASSES = ["Warrior", "Paladin", "Hunter", "Rogue", "Priest", "Shaman", "Mage", "Warlock", "Druid"]
-UA = "Mozilla/5.0 (compatible; TalentCoach talent check)"
+UA = "Mozilla/5.0 (compatible; TalentCompass talent check)"
 
 
 # ---------------------------------------------------------------- download

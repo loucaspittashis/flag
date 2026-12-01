@@ -1,7 +1,7 @@
 """
-Talent Coach - build simulation (a talent value model, not a full combat sim).
+Talent Compass - build simulation (a talent value model, not a full combat sim).
 
-For every build in TalentCoach/Plans it reads each talent's in-game text per rank
+For every build in TalentCompass/Plans it reads each talent's in-game text per rank
 (talentsforever.com game-client data), turns it into effects, and values those
 effects with the build's spec profile (tools/sim_profiles/<Class>.json): which
 abilities the spec presses and how much of its damage / healing each does, its
@@ -17,7 +17,7 @@ form, resource and goal. Then per build:
     python tools/talent_sim.py --data tf.json            # all builds
     python tools/talent_sim.py --data tf.json Druid       # one class
     python tools/talent_sim.py --data tf.json --explain feral_leveling_pve
-    python tools/talent_sim.py --data tf.json --lua       # write TalentCoach/Sim.lua (scores for the Coach tab)
+    python tools/talent_sim.py --data tf.json --lua       # write TalentCompass/Sim.lua (scores for the Coach tab)
 
 Numbers are estimates from talent texts and the profiles. They are good at
 spotting clearly better / worse talents, not at 1-2% differences.

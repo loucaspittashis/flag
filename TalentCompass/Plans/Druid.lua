@@ -1,5 +1,5 @@
 -- =====================================================================
---  Talent Coach - Plans/Druid.lua
+--  Talent Compass - Plans/Druid.lua
 --  Builds, each a list of talent points in order (level 10 = first point).
 --  Every point: { talent, ranks, tree (1/2/3 = Balance/Feral/Resto), why }
 --  Optional per build: stats = { "Agility", ... }, notes.

@@ -1,5 +1,5 @@
 -- =====================================================================
---  Talent Coach - Plans/Priest.lua
+--  Talent Compass - Plans/Priest.lua
 --  Builds, each a list of talent points in order (level 10 = first point).
 --  Every point: { talent, ranks, tree (1/2/3 = Discipline/Holy/Shadow), why }
 --  Talent names and trees from wowforever.gg's talent data (26 Nov 2026,

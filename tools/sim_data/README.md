@@ -59,7 +59,7 @@ Optional fields on an effect:
 A talent that does two different things gets two effects. If a talent works in two forms with different
 effects (Furor: Bear rage AND Cat energy), write one effect per form.
 
-## profiles: one per build key in TalentCoach/Plans/<Class>.lua
+## profiles: one per build key in TalentCompass/Plans/<Class>.lua
 
 | field | meaning |
 |---|---|

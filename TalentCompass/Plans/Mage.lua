@@ -1,5 +1,5 @@
 -- =====================================================================
---  Talent Coach - Plans/Mage.lua
+--  Talent Compass - Plans/Mage.lua
 --  Builds, each a list of talent points in order (level 10 = first point).
 --  Every point: { talent, ranks, tree (1/2/3 = Arcane/Fire/Frost), why }
 --  Optional per build: stats = { "Intellect", ... }, notes.

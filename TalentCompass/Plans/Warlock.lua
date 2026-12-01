@@ -1,5 +1,5 @@
 -- =====================================================================
---  Talent Coach - Plans/Warlock.lua
+--  Talent Compass - Plans/Warlock.lua
 --  Builds, each a list of talent points in order (level 10 = first point).
 --  Every point: { talent, ranks, tree (1/2/3 = Affliction/Demonology/Destruction), why }
 --  Optional per build: stats = { "Intellect", ... }, notes.

@@ -1,13 +1,13 @@
 -- =====================================================================
---  Talent Coach - Core.lua
+--  Talent Compass - Core.lua
 --  * reads your real talent tree (WoW: Forever: one tree, 3 classic columns)
 --  * light overlay on the game's talent buttons: NEXT frame + "+N" badges
---  * Coach tips inside each talent's tooltip
---  * a Coach tab docked beside the talent window: next point, coming up,
+--  * Compass tips inside each talent's tooltip
+--  * a Compass tab docked beside the talent window: next point, coming up,
 --    optional talents, stats, notes, options, share codes
 --  * a small card when you level up with a talent point to spend
---  /tc        open the Coach tab        /tc check   check the plan
---  /tc dump   save the whole tree to TalentCoachDB (for verifying guides)
+--  /tc        open the Compass tab        /tc check   check the plan
+--  /tc dump   save the whole tree to TalentCompassDB (for verifying guides)
 -- =====================================================================
 local ADDON, ns = ...
 local format, floor = string.format, math.floor
@@ -15,7 +15,7 @@ local GREEN = { 0.30, 0.85, 0.45 }
 local BLUE = { 0.40, 0.70, 1.00 }   -- optional talents
 local C_muted = { 0.58, 0.61, 0.68 }
 
-local function Print(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff4cd964Talent Coach:|r " .. tostring(msg)) end
+local function Print(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff4cd964Talent Compass:|r " .. tostring(msg)) end
 
 -- ---------------------------------------------------------------------
 --  The real tree
@@ -116,7 +116,7 @@ local function AllPlans()
     local class = MyClass()
     local list = {}
     for _, p in ipairs(ns.Plans[class] or {}) do list[#list + 1] = p end
-    local custom = TalentCoachDB and TalentCoachDB.custom and TalentCoachDB.custom[class]
+    local custom = TalentCompassDB and TalentCompassDB.custom and TalentCompassDB.custom[class]
     if custom and custom.points and #custom.points > 0 then list[#list + 1] = custom end
     return list
 end
@@ -125,7 +125,7 @@ ns.AllPlans = AllPlans
 local function CurrentPlan()
     local plans = AllPlans()
     if #plans == 0 then return nil end
-    local want = TalentCoachDB and TalentCoachDB.plan
+    local want = TalentCompassDB and TalentCompassDB.plan
     for _, p in ipairs(plans) do if p.key == want then return p end end
     -- no choice yet: a leveling build below 60, an endgame build at 60,
     -- in the tree you've put the most points in
@@ -160,7 +160,7 @@ ns.CurrentPlan = CurrentPlan
 
 -- expand the plan into single points: { talent, wantRank, level, entry }
 -- The plan's points, with any optional talent you took swapped in for the
--- talent it replaces (so the Coach follows your choice instead of nagging)
+-- talent it replaces (so the Compass follows your choice instead of nagging)
 local function PointsFor(plan, tree)
     local points = plan.points
     if not (plan.optional and tree) then return points end
@@ -290,7 +290,7 @@ end
 function ns.DumpTree()
     local tree, err = ReadTree()
     if not tree then Print("Can't read your talents: " .. tostring(err)); return end
-    TalentCoachDB = TalentCoachDB or {}
+    TalentCompassDB = TalentCompassDB or {}
     local class = select(2, UnitClass("player"))
     local out = {}
     for _, n in ipairs(tree.list) do
@@ -298,8 +298,8 @@ function ns.DumpTree()
                           max = n.max, rank = n.rank, x = n.x, y = n.y, text = SpellText(n.spellID) }
     end
     table.sort(out, function(a, b) if a.col ~= b.col then return a.col < b.col end return a.row < b.row end)
-    TalentCoachDB.dump = TalentCoachDB.dump or {}
-    TalentCoachDB.dump[class] = { time = time(), level = UnitLevel("player"), talents = out }
+    TalentCompassDB.dump = TalentCompassDB.dump or {}
+    TalentCompassDB.dump[class] = { time = time(), level = UnitLevel("player"), talents = out }
     Print(format("Saved %d talents of the %s tree. Type /reload so the game writes the file.", #out, class))
 end
 
@@ -322,7 +322,7 @@ end
 function ns.ImportCode(code)
     code = (code or ""):gsub("%s+", "")
     local ver, class, rest = code:match("^(TC1)%-(%u+)%-(.+)$")
-    if not ver then return nil, "That isn't a Talent Coach code." end
+    if not ver then return nil, "That isn't a Talent Compass code." end
     if class ~= MyClass() then return nil, "That code is for a " .. class:lower() .. ", you are a " .. MyClass():lower() .. "." end
     local tree, err = ReadTree()
     if not tree then return nil, "Can't read your talents: " .. tostring(err) end
@@ -360,10 +360,10 @@ function ns.ImportCode(code)
         notes = { format("Loaded from a code: %d points (%s %d, %s %d, %s %d).", total,
             names[1], perTree[1], names[2], perTree[2], names[3], perTree[3]) },
     }
-    TalentCoachDB = TalentCoachDB or {}
-    TalentCoachDB.custom = TalentCoachDB.custom or {}
-    TalentCoachDB.custom[class] = plan
-    TalentCoachDB.plan = plan.key
+    TalentCompassDB = TalentCompassDB or {}
+    TalentCompassDB.custom = TalentCompassDB.custom or {}
+    TalentCompassDB.custom[class] = plan
+    TalentCompassDB.plan = plan.key
     return plan
 end
 
@@ -407,9 +407,9 @@ local marks = {}
 -- Hints on the talent tree: "off", "next" (only the talent to click now) or
 -- "build" (the whole plan: +N points still to add on every talent)
 local function OverlayMode()
-    local m = TalentCoachDB and TalentCoachDB.overlayMode
+    local m = TalentCompassDB and TalentCompassDB.overlayMode
     if m == "off" or m == "next" or m == "build" then return m end
-    if TalentCoachDB and TalentCoachDB.overlay == false then return "off" end   -- older setting
+    if TalentCompassDB and TalentCompassDB.overlay == false then return "off" end   -- older setting
     return "build"
 end
 
@@ -484,10 +484,10 @@ local function DrawOverlay(tree, a, window)
 end
 
 -- ---------------------------------------------------------------------
---  Hover tips: a "Coach" line in each talent's tooltip
+--  Hover tips: a "Compass" line in each talent's tooltip
 -- ---------------------------------------------------------------------
 local tips, tipHooked = {}, {}
-local function TipsOn() return not (TalentCoachDB and TalentCoachDB.tooltips == false) end
+local function TipsOn() return not (TalentCompassDB and TalentCompassDB.tooltips == false) end
 
 local function BuildTips(tree, a, plan)
     wipe(tips)
@@ -536,7 +536,7 @@ local function TipLines(self)
     local t = id and tips[id]
     if not (t and GameTooltip:IsOwned(self)) then return end
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine("|cff4cd964Talent Coach|r")
+    GameTooltip:AddLine("|cff4cd964Talent Compass|r")
     for _, l in ipairs(t) do GameTooltip:AddLine(l[1], l[2][1], l[2][2], l[2][3], true) end
     GameTooltip:Show()
 end
@@ -587,8 +587,8 @@ local function BuildSwitch(parent, top)
         btn.text:SetText(m[2])
         btn.mode = m[1]
         btn:SetScript("OnClick", function()
-            TalentCoachDB = TalentCoachDB or {}
-            TalentCoachDB.overlayMode = m[1]
+            TalentCompassDB = TalentCompassDB or {}
+            TalentCompassDB.overlayMode = m[1]
             UpdateSwitch(); ns.Refresh()
         end)
         btn:SetScript("OnEnter", function(self)
@@ -607,7 +607,7 @@ end
 ns.BuildSwitch, ns.UpdateSwitch = BuildSwitch, UpdateSwitch
 
 -- ---------------------------------------------------------------------
---  Coach tab - clean, sectioned panel
+--  Compass tab - clean, sectioned panel
 --  [title bar] [build picker] [tree hints] NEXT POINT / COMING UP / NOTES
 --  [footer: plan at 60, sources, overlay toggle]  - scrolls if needed
 -- ---------------------------------------------------------------------
@@ -646,7 +646,7 @@ local function SpellIcon(spellID)
     return 134400
 end
 
-local tab = CreateFrame("Frame", "TalentCoachTab", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+local tab = CreateFrame("Frame", "TalentCompassTab", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
 tab:SetSize(W, 520)
 Skin(tab, C.bg, C.border, 0.97)
 tab:SetFrameStrata("HIGH")
@@ -660,7 +660,7 @@ Skin(bar, C.panel, C.panel)
 local barIcon = bar:CreateTexture(nil, "ARTWORK")
 barIcon:SetSize(22, 22); barIcon:SetPoint("LEFT", PAD, 0)
 barIcon:SetTexture("Interface\\Icons\\Ability_Druid_CatForm")
-local barTitle = Text(bar, 15, C.text); barTitle:SetPoint("LEFT", barIcon, "RIGHT", 8, 0); barTitle:SetText("Talent Coach")
+local barTitle = Text(bar, 15, C.text); barTitle:SetPoint("LEFT", barIcon, "RIGHT", 8, 0); barTitle:SetText("Talent Compass")
 local barTag = Text(bar, 10, C.muted); barTag:SetPoint("LEFT", barTitle, "RIGHT", 6, 0)
 local GetMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
 local version = GetMeta and GetMeta(ADDON, "Version")
@@ -703,8 +703,8 @@ local function MenuRow(i)
     r:SetScript("OnEnter", function(self) self.hl:Show() end)
     r:SetScript("OnLeave", function(self) self.hl:Hide() end)
     r:SetScript("OnClick", function(self)
-        TalentCoachDB = TalentCoachDB or {}
-        TalentCoachDB.plan = self.key
+        TalentCompassDB = TalentCompassDB or {}
+        TalentCompassDB.plan = self.key
         menu:Hide(); ns.Refresh()
     end)
     menuRows[i] = r
@@ -852,10 +852,10 @@ local function Buttons(l1, f1, l2, f2)
 end
 
 -- share dialog: copy your code, or paste a friend's
-local share = CreateFrame("Frame", "TalentCoachShare", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+local share = CreateFrame("Frame", "TalentCompassShare", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
 share:SetSize(380, 150); share:SetPoint("CENTER", 0, 120)
 Skin(share, C.bg, C.accent, 0.98); share:SetFrameStrata("DIALOG"); share:EnableMouse(true); share:Hide()
-table.insert(UISpecialFrames, "TalentCoachShare")   -- Esc closes it
+table.insert(UISpecialFrames, "TalentCompassShare")   -- Esc closes it
 share.title = Text(share, 14, C.text); share.title:SetPoint("TOPLEFT", 14, -12)
 share.hint = Text(share, 11, C.muted); share.hint:SetPoint("TOPLEFT", share.title, "BOTTOMLEFT", 0, -4); share.hint:SetPoint("RIGHT", -14, 0)
 local shareClose = CreateFrame("Button", nil, share, "UIPanelCloseButton"); shareClose:SetPoint("TOPRIGHT", 0, 0)
@@ -999,7 +999,7 @@ function ns.Refresh()
                 GameTooltip:SetOwner(self, "ANCHOR_LEFT")
                 GameTooltip:SetText(o.name, BLUE[1], BLUE[2], BLUE[3])
                 GameTooltip:AddLine(o.why, 0.9, 0.9, 0.9, true)
-                if o.instead then GameTooltip:AddLine(format("Take it instead of %s. The Coach adapts when you do.", o.instead), 0.6, 0.6, 0.6, true) end
+                if o.instead then GameTooltip:AddLine(format("Take it instead of %s. The Compass adapts when you do.", o.instead), 0.6, 0.6, 0.6, true) end
                 GameTooltip:Show()
             end)
             b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1050,11 +1050,11 @@ function ns.Refresh()
 
     -- OPTIONS + SHARING
     Heading("Options")
-    Toggle("Remind me when I get a talent point", not (TalentCoachDB and TalentCoachDB.nudge == false), function(on)
-        TalentCoachDB = TalentCoachDB or {}; TalentCoachDB.nudge = on
+    Toggle("Remind me when I get a talent point", not (TalentCompassDB and TalentCompassDB.nudge == false), function(on)
+        TalentCompassDB = TalentCompassDB or {}; TalentCompassDB.nudge = on
     end)
-    Toggle("Coach tips in talent tooltips", TipsOn(), function(on)
-        TalentCoachDB = TalentCoachDB or {}; TalentCoachDB.tooltips = on
+    Toggle("Compass tips in talent tooltips", TipsOn(), function(on)
+        TalentCompassDB = TalentCompassDB or {}; TalentCompassDB.tooltips = on
     end)
     y = y + 8
     Heading("Share")
@@ -1105,7 +1105,7 @@ local function OpenTalents()
     if not (w and w:IsShown()) then Print("Press N to open your talents.") end
 end
 
-local toast = CreateFrame("Button", "TalentCoachNudge", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+local toast = CreateFrame("Button", "TalentCompassNudge", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
 toast:SetSize(300, 58); toast:SetPoint("TOP", 0, -140)
 Skin(toast, C.bg, C.green, 0.96); toast:SetFrameStrata("HIGH"); toast:Hide()
 toast:SetMovable(true); toast:RegisterForDrag("LeftButton"); toast:SetClampedToScreen(true)
@@ -1125,7 +1125,7 @@ toast:SetScript("OnLeave", function(self) self:SetBackdropColor(C.bg[1], C.bg[2]
 
 function ns.Nudge()
     local w = TalentWindow()
-    if (TalentCoachDB and TalentCoachDB.nudge == false) or (w and w:IsShown()) then toast:Hide(); return end
+    if (TalentCompassDB and TalentCompassDB.nudge == false) or (w and w:IsShown()) then toast:Hide(); return end
     local plan, tree = CurrentPlan(), ReadTree()
     local free = FreePoints(tree)
     if not plan or free <= 0 then toast:Hide(); return end
@@ -1145,13 +1145,14 @@ end
 function ns.HideNudge() toast:Hide() end
 
 -- for other addons (FLAG reads the stat order of your chosen build)
-function TalentCoach_GetBuild()
+function TalentCompass_GetBuild()
     local p = CurrentPlan()
     if not p then return nil end
-    -- picked = you chose it in the Coach tab (not just our default guess)
+    -- picked = you chose it in the Compass tab (not just our default guess)
     return { key = p.key, name = p.name, mode = p.mode, stats = p.stats, tree = ns.MainTree(p),
-             tank = p.key:find("_tank_") ~= nil, picked = TalentCoachDB and TalentCoachDB.plan == p.key }
+             tank = p.key:find("_tank_") ~= nil, picked = TalentCompassDB and TalentCompassDB.plan == p.key }
 end
+TalentCoach_GetBuild = TalentCompass_GetBuild   -- older FLAG versions look for this name
 
 -- ---------------------------------------------------------------------
 --  Events and slash commands
@@ -1163,13 +1164,13 @@ ev:RegisterEvent("TRAIT_CONFIG_UPDATED")
 ev:RegisterEvent("PLAYER_LEVEL_UP")
 ev:SetScript("OnEvent", function(_, event, arg)
     if event == "ADDON_LOADED" then
-        if arg == ADDON then TalentCoachDB = TalentCoachDB or {} end
+        if arg == ADDON then TalentCompassDB = TalentCompassDB or {} end
         HookWindow()       -- the talent UI loads the first time you open it
     elseif event == "PLAYER_LOGIN" then
         HookWindow()
         C_Timer.After(5, function()
             if CurrentPlan() then
-                Print("Ready - open your talents (N) to see the Coach tab.")
+                Print("Ready - open your talents (N) to see the Compass tab.")
                 ns.Nudge()
             end
         end)
@@ -1181,9 +1182,10 @@ ev:SetScript("OnEvent", function(_, event, arg)
     end
 end)
 
-SLASH_TALENTCOACH1 = "/tc"
-SLASH_TALENTCOACH2 = "/talentcoach"
-SlashCmdList.TALENTCOACH = function(msg)
+SLASH_TALENTCOMPASS1 = "/tc"
+SLASH_TALENTCOMPASS2 = "/talentcompass"
+SLASH_TALENTCOMPASS3 = "/compass"
+SlashCmdList.TALENTCOMPASS = function(msg)
     msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     if msg == "check" then ns.CheckPlan()
     elseif msg == "dump" then ns.DumpTree()
