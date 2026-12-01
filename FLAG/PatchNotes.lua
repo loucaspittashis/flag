@@ -10,6 +10,13 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.4.2", date = "2026-12-01", title = "Class supplies",
+        improved = {
+            "FLAG Bags: your class's supplies get their own group - Soul Shards for Warlocks (all shards in one slot with the total), Ammo for Hunters, Poisons for Rogues, Class reagents for everyone else. The count turns red when you're running low (under 3 shards or 200 shots).",
+            "Soul Shards are now on the Warlock reagent list: never suggested for sale.",
+        },
+    },
+    {
         version = "1.4.1", date = "2026-12-01", title = "Roomier window",
         improved = {
             "The FLAG window opens bigger by default (930 x 645), so every tab has room. The restore button next to the X goes back to this size.",

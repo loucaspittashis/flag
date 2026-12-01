@@ -121,7 +121,7 @@ ns.Config = {
         PRIEST  = { [17028] = "Prayer of Fortitude", [17029] = "Prayer of Spirit", [17056] = "Levitate" },
         MAGE    = { [17020] = "Arcane Brilliance", [17031] = "Teleport", [17032] = "Portal", [17056] = "Slow Fall" },
         ROGUE   = { [5140] = "Vanish", [5530] = "Blind" },
-        WARLOCK = { [5565] = "Inferno", [16583] = "Ritual of Doom" },
+        WARLOCK = { [6265] = "Soul Shard spells", [5565] = "Inferno", [16583] = "Ritual of Doom" },
     },
 
     -- Profession tools: never vendored, disenchanted or listed (soulbound or not).

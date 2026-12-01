@@ -36,6 +36,7 @@ local HEAD_H, SECTION_H, FOOT_H = 64, 26, 40
 local SECTIONS = {
     { key = "UPGRADE", label = "Upgrades",        hint = "Better for your spec - never sold" },
     { key = "QUEST",   label = "Quest",           hint = "Quest items - and items your active quests still need" },
+    { key = "CLASS",   label = "Class reagents",  hint = "What your class's spells use - always kept" },   -- renamed per class below
     { key = "SELL",    label = "Sell",            hint = "Post on the AH, disenchant or vendor - each item's marker says which (AH, HOT, SELL, DE, VEND)" },
     { key = "OTHER",   label = "Everything else", hint = "Gear, consumables, trade goods, tools, keys and kept items. The last slot is a free slot: drop an item on it." },
 }
@@ -44,6 +45,7 @@ local SECTIONS = {
 local KINDS = {
     UPGRADE    = { "UPGRADE", 1,  "upgrade" },
     QUEST      = { "QUEST",   2,  "quest" },
+    CLASS      = { "CLASS",   2,  "class reagents soul shards ammo arrows bullets poisons" },
     POST_AH    = { "SELL",    3,  "post auction ah sell" },
     HOLD_TREND = { "SELL",    4,  "trending hot sell" },
     BANK_ALERT = { "SELL",    5,  "sell soon bank" },
@@ -361,13 +363,33 @@ local function GetItemClass(itemID)
     return ok and classID or nil
 end
 
+-- Your class's own supplies get their own group, named for the class
+local MY_CLASS = select(2, UnitClass("player"))
+local CLASS_GROUP = {
+    WARLOCK = { label = "Soul Shards", hint = "Soul Shards and Warlock reagents. All your shards show as one slot with the total.", low = 3 },
+    HUNTER  = { label = "Ammo",        hint = "Arrows, bullets and your class reagents. Red count = under 200 shots left.", low = 200 },
+    ROGUE   = { label = "Poisons",     hint = "Poisons and Rogue reagents (Flash Powder, Blinding Powder) - always kept" },
+}
+local SOUL_SHARD = 6265
+local function IsClassItem(e, info, classID)
+    if e and e.reagent then return true end
+    if MY_CLASS == "WARLOCK" and info.itemID == SOUL_SHARD then return true end
+    if MY_CLASS == "HUNTER" and classID == 6 then return true end                  -- projectiles
+    if MY_CLASS == "ROGUE" then
+        local name = (e and e.name) or (info.hyperlink and info.hyperlink:match("%[(.-)%]")) or ""
+        if name:find("Poison", 1, true) then return true end
+    end
+    return false
+end
+
 local function SectionOf(e, info)
     if not info then return "EMPTY" end
     if e and e.bucket and C.buckets[e.bucket] then return e.bucket end
     if e and e.questNeed then return "QUEST" end
     if e and e.kept then return "KEEP" end
-    if e and (e.tool or e.reagent) then return "TOOLS" end
     local classID = GetItemClass(info.itemID)
+    if IsClassItem(e, info, classID) then return "CLASS" end
+    if e and e.tool then return "TOOLS" end
     if classID == 12 then return "QUEST" end                    -- any quest item, even for a finished quest
     if classID == 13 then return "KEYS" end
     if classID == 2 or classID == 4 then return "GEAR" end
@@ -413,7 +435,7 @@ local function SectionFrame(i)
         self.line:SetColorTexture(color[1], color[2], color[3], 0.8)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine(def.label, color[1], color[2], color[3])
-        GameTooltip:AddLine(def.hint, 1, 1, 1, true)
+        GameTooltip:AddLine((def.key == "CLASS" and CLASS_GROUP[MY_CLASS] and CLASS_GROUP[MY_CLASS].hint) or def.hint, 1, 1, 1, true)
         if self.full then GameTooltip:AddLine("Worth " .. self.full, 1, 0.82, 0.25) end
         GameTooltip:AddLine((ns.db.bagsFolded or {})[def.key] and "Click to show" or "Click to fold", 0.6, 0.6, 0.6)
         GameTooltip:Show()
@@ -450,7 +472,7 @@ function Bags.Refresh()
 
     -- every slot, sorted into its section
     local groups, total, unknown, used, slots = {}, 0, 0, 0, 0
-    local firstFree
+    local firstFree, shardSlot, classCount = nil, nil, 0
     for _, bag in ipairs(BagList()) do
         local n = GetNumSlots(bag) or 0      -- zero-ok: no bag in that bag slot
         for slot = 1, n do
@@ -468,7 +490,19 @@ function Bags.Refresh()
                 if w then total = total + w elseif C.buckets[kind] then unknown = unknown + 1 end
                 groups[k[1]] = groups[k[1]] or {}
                 local list = groups[k[1]]
-                list[#list + 1] = { bag = bag, slot = slot, worth = w, name = e and e.name, info = info, rank = k[2] }
+                local stack = info.stackCount or 1
+                if k[1] == "CLASS" and ((MY_CLASS == "HUNTER" and GetItemClass(info.itemID) == 6) or (MY_CLASS == "WARLOCK" and info.itemID == SOUL_SHARD)) then
+                    classCount = classCount + stack                                -- shots / shards
+                end
+                if MY_CLASS == "WARLOCK" and info.itemID == SOUL_SHARD then
+                    if shardSlot then shardSlot.total = shardSlot.total + stack       -- one slot for all shards
+                    else
+                        shardSlot = { bag = bag, slot = slot, worth = w, name = e and e.name, info = info, rank = 1, total = stack }
+                        list[#list + 1] = shardSlot
+                    end
+                else
+                    list[#list + 1] = { bag = bag, slot = slot, worth = w, name = e and e.name, info = info, rank = k[2] }
+                end
             end
         end
     end
@@ -519,9 +553,13 @@ function Bags.Refresh()
             s:ClearAllPoints()
             s:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
             s:SetWidth(bw)
-            s.label:SetText(def.label)
+            local cg = def.key == "CLASS" and CLASS_GROUP[MY_CLASS]
+            s.label:SetText(cg and cg.label or def.label)
             local items = #list - ((list[#list] and list[#list].isFree) and 1 or 0)
+            if def.key == "CLASS" and (MY_CLASS == "WARLOCK" or MY_CLASS == "HUNTER") then items = classCount end
             s.count:SetText(items)
+            local low = cg and cg.low and classCount < cg.low
+            s.count:SetTextColor(unpack(low and T.negative or T.muted))
             if (sum == 0 and missing == 0) then s.value:SetText(""); s.full = nil
             elseif sum == 0 then s.value:SetText("|cff8c94a3?|r"); s.full = "not known yet (no price data)"
             else
@@ -538,7 +576,7 @@ function Bags.Refresh()
                     local col, row = (n - 1) % bc, floor((n - 1) / bc)
                     b:ClearAllPoints()
                     b:SetPoint("TOPLEFT", content, "TOPLEFT", x + col * (SLOT + GAP), -(y + HDR_H + row * (SLOT + GAP)))
-                    b.fgrFree = it.isFree and free or nil
+                    b.fgrFree = (it.isFree and free) or (it.total and it.total > 1 and it.total) or nil
                     UpdateButton(b, it.bag, it.slot, b.fgrFree)
                     b:Show()
                 end
