@@ -31,7 +31,7 @@ rem A tiny launcher runs the update with no window at all (no flash over the gam
 rem Every hour, also on laptop battery; catches up after sleep
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$a = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument '\"%DEST%\FLAGRun.vbs\"';" ^
-  "$t = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Hours 1);" ^
+  "$t = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 20);" ^
   "$s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 10);" ^
   "Register-ScheduledTask -TaskName 'FLAG hourly prices' -Action $a -Trigger $t -Settings $s -Force | Out-Null"
 if errorlevel 1 (

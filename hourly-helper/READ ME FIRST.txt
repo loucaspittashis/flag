@@ -24,7 +24,7 @@ SET UP ONCE (2 minutes)
 
 THAT'S IT
 ---------
-From now on it's automatic: every hour (while your PC is on) it quietly
+From now on it's automatic: every 20 minutes (while your PC is on) it quietly
 downloads your auction house's prices. No window, nothing to click.
 New prices load each time you log in or type /reload.
 In game: FLAG > Settings > Hourly prices & auction house  says "on".
