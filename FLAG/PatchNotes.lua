@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.4.1", date = "2026-12-01", title = "FLAG Bags switch",
+        fixed = {
+            "Settings > Display > FLAG Bags now shows whether FLAG Bags is on - also when it turned on by itself (no other bag addon). Untick it for the game's own bags.",
+        },
+    },
+    {
         version = "1.4.0", date = "2026-12-01", title = "FLAG Bags, loot & market",
         feature = "rollAdvisor,hourlyStatus,marketWarnings,lootCard,flagBags",
         new = {

@@ -1725,9 +1725,9 @@ do
     local function ToggleCard(title, col, y, list)
         local card = Card(title, 34 + #list * 36 + 4, col, y)
         for i, t in ipairs(list) do
-            local key, extra = t[1], t[4]
+            local key, extra, getter = t[1], t[4], t[5]
             local tg = UI.Toggle(card, t[2], t[3],
-                function() return DB()[key] end,
+                getter or function() return DB()[key] end,
                 function(v)
                     ns.SetOption(key, v)
                     if extra then extra(v) end
@@ -1754,7 +1754,8 @@ do
     }
     if C.features.flagBags then   -- shown once FLAG Bags is released
         table.insert(display, 1, { "flagBags", "FLAG Bags", "One bag window sorted by what to do with each item. Off = the game's own bags.",
-          function() if ns.Bags then ns.Bags.Apply() end end })
+          function() if ns.Bags then ns.Bags.Apply() end end,
+          function() return ns.Bags and ns.Bags.WantOn() end })   -- ticked = FLAG Bags really on (also when chosen automatically)
     end
     ToggleCard("Display", 2, 0, display)
     ToggleCard("Helpers", 2, 34 + #display * 36 + 14, {
