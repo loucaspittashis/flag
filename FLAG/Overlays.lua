@@ -336,9 +336,23 @@ function Overlays.IsKeepMode() return keepMode end
 local function AddKeepButton(frame)
     if not frame or rawget(frame, "fgrKeepBtn") then return end
     local kb = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    kb:SetSize(92, 20)
-    kb:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 10, 8)   -- inside the bag, on the money row (money is on the right)
+    kb:SetSize(86, 18)
     kb:SetText("Keep/Unkeep")
+    -- In the title bar, in the empty space between the bag portrait and the
+    -- centred title. A bag too narrow for that (one small bag) gets it just
+    -- outside its top-left corner instead.
+    local function Place()
+        kb:ClearAllPoints()
+        kb:SetFrameLevel(frame:GetFrameLevel() + 10)
+        local title = rawget(frame, "TitleContainer")
+        if title and (frame:GetWidth() or 0) >= 300 then
+            kb:SetPoint("LEFT", title, "LEFT", 4, 0)
+        else
+            kb:SetPoint("TOPRIGHT", frame, "TOPLEFT", -2, -28)
+        end
+    end
+    Place()
+    frame:HookScript("OnShow", Place)
     kb:SetScript("OnClick", function() Overlays.SetKeepMode(not keepMode) end)
     kb:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
