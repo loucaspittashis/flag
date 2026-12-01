@@ -2,6 +2,8 @@
 
 **Always know your next talent point.** Talent Compass shows the next talent to pick right on WoW: Forever's talent tree, with a Compass tab beside it that explains your build. No alt-tabbing to guides.
 
+![Talent Compass on the talent tree: green frame on the next talent, +N points to add on every talent of your build](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/talentcompass-screens/01-talent-tree-build-hints.png)
+
 ## What it does
 
 - **Hints on the talent tree** – a green frame on the talent to pick now, and "+N" on every talent of your build showing how many points it still needs (green = due at your level, grey = later). Switch between **Off**, **Next** and **Build**.
@@ -12,6 +14,16 @@
 - **Level-up reminder** – a small card when you have a talent point to spend; click it to open your talents.
 - **Share codes** – copy your talents as a short code, or load a friend's code as a build.
 - **Works with FLAG** – the stats list matches FLAG's gear scores, and FLAG scores gear for the build you picked.
+
+![The Compass tab: next point, coming up, stats and notes](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/talentcompass-screens/02-compass-tab.png) ![Pick from 8 druid builds: leveling, dungeons and raids, PvP](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/talentcompass-screens/05-build-list.png)
+
+**Next point only** - switch the tree hints to Next for a clean tree with just the talent to pick now:
+
+![Next point only](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/talentcompass-screens/03-next-point-only.png)
+
+**Switching builds** - pick another build and the Compass shows how much of your current talents already fits, and what to take next:
+
+![Switching to Restoration PvP](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/talentcompass-screens/04-switching-builds.png)
 
 ## How the builds are made
 
@@ -26,7 +38,9 @@
 2. Open your talents (**N**). The Compass tab appears beside them.
 3. Pick a build at the top of the tab (it picks one for you from your talents if you haven't).
 
-Commands: **/tc** opens or closes the Compass tab.
+Commands: **/tc** or **/compass** opens or closes the Compass tab.
+
+![Share your talents as a code](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/talentcompass-screens/06-share-codes.png)
 
 ## FAQ
 
