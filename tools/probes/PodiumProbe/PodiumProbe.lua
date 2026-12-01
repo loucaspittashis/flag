@@ -228,6 +228,8 @@ ev:SetScript("OnEvent", function(_, event, ...)
     elseif event == "PLAYER_REGEN_ENABLED" then
         C_Timer.After(1.5, function() Snapshot("combat end") end)
     elseif event == "PLAYER_ENTERING_WORLD" then
+        -- one-time clean-up of the old heavy snapshots (already read)
+        if not (PodiumProbeDB and PodiumProbeDB.v2) then PodiumProbeDB = { v2 = true } end
         C_Timer.After(5, function() Print("loaded - fight something, then /reload. /pp takes a snapshot now.") end)
     end
 end)
