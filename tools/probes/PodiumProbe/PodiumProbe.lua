@@ -128,7 +128,65 @@ local function Snapshot(reason)
     Print(format("snapshot (%s): %d API tables found, %d meter calls answered. /reload to save it.", reason, apiCount, n))
 end
 
+-- LIVE TEST (during combat): are meter values hidden, and can our own text
+-- label / bar still DISPLAY them without doing math?
+local testText = UIParent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+testText:Hide()
+local testBar = CreateFrame("StatusBar", nil, UIParent)
+testBar:SetMinMaxValues(0, 1); testBar:Hide()
+
+local function FirstValues(v, out, depth)
+    out, depth = out or {}, depth or 0
+    if #out >= 6 or depth > 4 then return out end
+    if type(v) == "table" and not IsSecret(v) then
+        for _, val in pairs(v) do FirstValues(val, out, depth + 1) end
+    elseif type(v) == "number" or IsSecret(v) then
+        out[#out + 1] = v
+    end
+    return out
+end
+
+local function LiveTest()
+    local res = { time = time(), inCombat = InCombatLockdown(), calls = {} }
+    for apiName, api in pairs(_G) do
+        if type(apiName) == "string" and apiName:find("Meter") and type(api) == "table" then
+            for fn, f in pairs(api) do
+                if type(f) == "function" and fn:find("^Get") then
+                    local tries = { {} }
+                    for ename, evals in pairs(Enum or {}) do
+                        if type(ename) == "string" and (ename:find("Damage") or ename:find("Meter")) and type(evals) == "table" then
+                            for _, vv in pairs(evals) do tries[#tries + 1] = { vv } end
+                        end
+                    end
+                    for _, args in ipairs(tries) do
+                        local ok, r = pcall(f, unpack(args))
+                        if ok and r ~= nil then
+                            local vals = FirstValues(r)
+                            for _, x in ipairs(vals) do
+                                local secret = IsSecret(x)
+                                local okText = pcall(testText.SetText, testText, x)
+                                local okBar = pcall(testBar.SetValue, testBar, x)
+                                local okMath = pcall(function() return x + 1 end)
+                                res.calls[#res.calls + 1] = format("%s.%s(%s): secret=%s showText=%s showBar=%s math=%s",
+                                    apiName, fn, tostring(args[1] or ""), tostring(secret), tostring(okText), tostring(okBar), tostring(okMath))
+                                if #res.calls > 30 then break end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    PodiumProbeDB = PodiumProbeDB or {}
+    PodiumProbeDB.live = PodiumProbeDB.live or {}
+    table.insert(PodiumProbeDB.live, res)
+    while #PodiumProbeDB.live > 6 do table.remove(PodiumProbeDB.live, 1) end
+    Print(format("live test (%s): %d values checked.", res.inCombat and "IN combat" or "out of combat", #res.calls))
+end
+
 local ev = CreateFrame("Frame")
+-- one live test ~4 seconds into each fight
+pcall(ev.RegisterEvent, ev, "PLAYER_REGEN_DISABLED")
 for _, e in ipairs({ "PLAYER_REGEN_ENABLED", "ENCOUNTER_START", "ENCOUNTER_END", "PLAYER_ENTERING_WORLD" }) do
     pcall(ev.RegisterEvent, ev, e)
 end
@@ -137,6 +195,8 @@ ev:SetScript("OnEvent", function(_, event, ...)
         PodiumProbeDB = PodiumProbeDB or {}
         PodiumProbeDB.lastEncounter = Dump({ event = event, args = { ... }, time = time() })
         if event == "ENCOUNTER_END" then C_Timer.After(2, function() Snapshot("boss end") end) end
+    elseif event == "PLAYER_REGEN_DISABLED" then
+        C_Timer.After(4, function() if InCombatLockdown() then LiveTest() end end)
     elseif event == "PLAYER_REGEN_ENABLED" then
         C_Timer.After(1.5, function() Snapshot("combat end") end)
     elseif event == "PLAYER_ENTERING_WORLD" then
