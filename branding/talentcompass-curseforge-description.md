@@ -1,13 +1,13 @@
 # Talent Compass
 
-**Always know your next talent point.** Talent Compass shows the next talent to pick right on WoW: Forever's talent tree, with a Coach tab beside it that explains your build. No alt-tabbing to guides.
+**Always know your next talent point.** Talent Compass shows the next talent to pick right on WoW: Forever's talent tree, with a Compass tab beside it that explains your build. No alt-tabbing to guides.
 
 ## What it does
 
 - **Hints on the talent tree** – a green frame on the talent to pick now, and "+N" on every talent of your build showing how many points it still needs (green = due at your level, grey = later). Switch between **Off**, **Next** and **Build**.
-- **The Coach tab** – next point with the reason why, the talents coming up with their levels, optional talents, the stats to look for on gear, and notes for your build.
+- **The Compass tab** – next point with the reason why, the talents coming up with their levels, optional talents, the stats to look for on gear, and notes for your build.
 - **40 builds for all 9 classes** – leveling, dungeons and raids, and PvP. Every build is checked against WoW: Forever's own talent data: every talent, row and prerequisite, so it always fits the real tree.
-- **Optional talents** (blue) – good alternatives you can swap in. Take one and the Coach adapts, instead of telling you you're off-plan.
+- **Optional talents** (blue) – good alternatives you can swap in. Take one and the Compass adapts, instead of telling you you're off-plan.
 - **Talent tooltips** – hover a talent to see when to take it and why.
 - **Level-up reminder** – a small card when you have a talent point to spend; click it to open your talents.
 - **Share codes** – copy your talents as a short code, or load a friend's code as a build.
@@ -23,10 +23,10 @@
 ## Getting started
 
 1. Install Talent Compass.
-2. Open your talents (**N**). The Coach tab appears beside them.
+2. Open your talents (**N**). The Compass tab appears beside them.
 3. Pick a build at the top of the tab (it picks one for you from your talents if you haven't).
 
-Commands: **/tc** opens or closes the Coach tab.
+Commands: **/tc** opens or closes the Compass tab.
 
 ## FAQ
 
@@ -37,7 +37,7 @@ No. It only shows hints. You click every talent yourself.
 Load it as a share code from a friend, or pick the closest build. More builds come in updates.
 
 **Can I turn the hints off?**
-Yes. Use Tree hints: Off in the Coach tab, and the Options section for the reminder and tooltips.
+Yes. Use Tree hints: Off in the Compass tab, and the Options section for the reminder and tooltips.
 
 ---
 
