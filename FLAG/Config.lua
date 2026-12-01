@@ -337,7 +337,7 @@ ns.Config = {
     markers = {
         QUEST = { tag = "QUEST", color = { 1.00, 0.82, 0.10 }, icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1" }, -- yellow star
         KEEP  = { tag = "KEEP",  color = { 0.55, 0.85, 0.55 }, icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_4" }, -- green triangle
-        LEARN = { tag = "LEARN", color = { 0.35, 0.85, 0.95 }, icon = "Interface\\GossipFrame\\TrainerGossipIcon" },          -- book: a recipe for you
+        LEARN = { tag = "LEARN", color = { 1.00, 0.45, 0.78 }, icon = "Interface\\GossipFrame\\TrainerGossipIcon" },          -- book: a recipe for you
     },
 
     -- Bag slot badge: "icon", "border" or "both".

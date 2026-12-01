@@ -12,7 +12,7 @@ ns.PatchNotes = {
     {
         version = "1.4.3", date = "2026-12-01", title = "Recipes",
         improved = {
-            "Recipes, plans, patterns and formulas get advice: a blue LEARN marker when it's for your profession and you have the skill (right-click to learn), LEARN kept for later when your skill is still too low, and VEND when you already know it or it isn't your profession (soulbound ones can't go on the AH).",
+            "Recipes, plans, patterns and formulas get advice: a pink LEARN marker when it's for your profession and you have the skill (right-click to learn), LEARN kept for later when your skill is still too low, and VEND when you already know it or it isn't your profession (soulbound ones can't go on the AH).",
             "Items with no marker now say why in the tooltip, for example \"No advice: AH value under 2s - not worth posting\" (/flag minpost changes that minimum).",
         },
     },

@@ -700,7 +700,7 @@ local function AddTooltipLines(tooltip, itemID)
         tooltip:AddLine("You chose to keep this - never sold or disenchanted (FLAG Keep button on your bags to undo)", 0.3, 0.85, 0.45, true)
     end
     if e.learn and e.reason then
-        tooltip:AddLine(e.reason, 0.35, 0.85, 0.95, true)
+        tooltip:AddLine(e.reason, 1.00, 0.45, 0.78, true)
     end
     if e.questNeed then
         local q = e.questNeed
