@@ -119,10 +119,12 @@ end
 -- next point, first level each talent is planned at, off-plan talents
 local function Analyse(tree, plan)
     local steps = Steps(plan)
-    local nextStep, firstLevel, planned = nil, {}, {}
+    local nextStep, firstLevel, planned, dueNow = nil, {}, {}, {}
+    local myLevel = UnitLevel("player") or 60
     for _, s in ipairs(steps) do
         local key = s.name:lower()
         planned[key] = math.max(planned[key] or 0, s.want)
+        if s.level <= myLevel then dueNow[key] = math.max(dueNow[key] or 0, s.want) end
         local node = tree and tree.byName[key]
         local rank = node and node.rank or 0
         if not nextStep and rank < s.want then nextStep = s end
@@ -139,7 +141,8 @@ local function Analyse(tree, plan)
         local col = node and node.col or p[3]
         split[col] = split[col] + p[2]
     end
-    return { steps = steps, nextStep = nextStep, firstLevel = firstLevel, offPlan = offPlan, split = split }
+    return { steps = steps, nextStep = nextStep, firstLevel = firstLevel, offPlan = offPlan, split = split,
+             planned = planned, dueNow = dueNow }
 end
 
 -- Does the plan fit the real tree? names, ranks, columns, row unlocks
@@ -231,22 +234,43 @@ end
 --  Light overlay on the talent buttons
 -- ---------------------------------------------------------------------
 local marks = {}
+
+-- Hints on the talent tree: "off", "next" (only the talent to click now) or
+-- "build" (the whole plan: +N points still to add on every talent)
+local function OverlayMode()
+    local m = TalentCoachDB and TalentCoachDB.overlayMode
+    if m == "off" or m == "next" or m == "build" then return m end
+    if TalentCoachDB and TalentCoachDB.overlay == false then return "off" end   -- older setting
+    return "build"
+end
+
 local function Mark(button)
     local m = marks[button]
     if m then return m end
-    m = CreateFrame("Frame", nil, button, BackdropTemplateMixin and "BackdropTemplate" or nil)
-    m:SetPoint("TOPLEFT", -3, 3); m:SetPoint("BOTTOMRIGHT", 3, -3)
+    m = CreateFrame("Frame", nil, button)
+    m:SetAllPoints()
     m:SetFrameLevel(button:GetFrameLevel() + 10)
-    m:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 3 })
-    m:SetBackdropBorderColor(GREEN[1], GREEN[2], GREEN[3], 1)
-    m.tag = m:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    m.tag:SetPoint("TOP", m, "TOP", 0, 10)
-    m.level = m:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    m.level:SetPoint("TOPRIGHT", m, "TOPRIGHT", 4, 6)
-    m.levelBg = m:CreateTexture(nil, "ARTWORK")
-    m.levelBg:SetColorTexture(0, 0, 0, 0.75)
-    m.levelBg:SetPoint("TOPLEFT", m.level, "TOPLEFT", -2, 1)
-    m.levelBg:SetPoint("BOTTOMRIGHT", m.level, "BOTTOMRIGHT", 2, -1)
+    -- green frame for the NEXT talent only: 4 solid edges around the icon
+    m.glow = CreateFrame("Frame", nil, m)
+    m.glow:SetPoint("TOPLEFT", -3, 3); m.glow:SetPoint("BOTTOMRIGHT", 3, -3)
+    local function Edge(p1, p2, w, h)
+        local t = m.glow:CreateTexture(nil, "OVERLAY")
+        t:SetColorTexture(GREEN[1], GREEN[2], GREEN[3], 1)
+        t:SetPoint(p1); t:SetPoint(p2)
+        if w then t:SetWidth(w) else t:SetHeight(h) end
+    end
+    Edge("TOPLEFT", "TOPRIGHT", nil, 3); Edge("BOTTOMLEFT", "BOTTOMRIGHT", nil, 3)
+    Edge("TOPLEFT", "BOTTOMLEFT", 3, nil); Edge("TOPRIGHT", "BOTTOMRIGHT", 3, nil)
+    m.tag = m.glow:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    m.tag:SetPoint("BOTTOM", m.glow, "TOP", 0, 1)
+    -- "+N" badge in the top-right corner (green = due at your level, grey = later)
+    m.badgeBg = m:CreateTexture(nil, "OVERLAY", nil, 6)
+    m.badgeBg:SetColorTexture(0, 0, 0, 0.8)
+    m.badge = m:CreateFontString(nil, "OVERLAY")
+    m.badge:SetFont(STANDARD_TEXT_FONT, 12, "OUTLINE")
+    m.badge:SetPoint("TOPRIGHT", m, "TOPRIGHT", 5, 6)
+    m.badgeBg:SetPoint("TOPLEFT", m.badge, "TOPLEFT", -3, 2)
+    m.badgeBg:SetPoint("BOTTOMRIGHT", m.badge, "BOTTOMRIGHT", 3, -2)
     marks[button] = m
     return m
 end
@@ -255,26 +279,91 @@ local function ClearMarks() for _, m in pairs(marks) do m:Hide() end end
 
 local function DrawOverlay(tree, a, window)
     ClearMarks()
-    if not (window and window:IsShown()) or (TalentCoachDB and TalentCoachDB.overlay == false) then return end
+    local mode = OverlayMode()
+    if mode == "off" or not (window and window:IsShown()) then return end
     local buttons = FindButtons(window)
     for _, n in ipairs(tree.list) do
         local b = buttons[n.nodeID]
         local key = n.name:lower()
         if b then
             local isNext = a.nextStep and a.nextStep.name:lower() == key
-            local lvl = a.firstLevel[key]
-            if isNext or lvl then
+            local needNow = math.max(0, (a.dueNow[key] or 0) - n.rank)
+            local needAll = math.max(0, (a.planned[key] or 0) - n.rank)
+            local showBadge = mode == "build" and needAll > 0
+            if isNext or showBadge then
                 local m = Mark(b)
-                -- the green frame only on the NEXT talent; planned ones just get a level
-                m:SetBackdropBorderColor(GREEN[1], GREEN[2], GREEN[3], isNext and 1 or 0)
+                m.glow:SetShown(isNext)
                 m.tag:SetText(isNext and "|cff4cd964NEXT|r" or "")
-                m.level:SetText((not isNext and lvl) and tostring(lvl) or "")
-                m.levelBg:SetShown(not isNext and lvl ~= nil)
+                if showBadge then
+                    local c = needNow > 0 and "|cff4cd964" or "|cffaaaaaa"
+                    m.badge:SetText(c .. "+" .. (needNow > 0 and needNow or needAll) .. "|r")
+                    m.badge:Show(); m.badgeBg:Show()
+                else
+                    m.badge:Hide(); m.badgeBg:Hide()
+                end
                 m:Show()
             end
         end
     end
 end
+
+-- Off / Next / Build switch at the top right of the talent window
+local switch
+local function UpdateSwitch()
+    if not switch then return end
+    local mode = OverlayMode()
+    for _, btn in ipairs(switch.buttons) do
+        local on = btn.mode == mode
+        btn:SetBackdropColor(on and 0.18 or 0.08, on and 0.42 or 0.09, on and 0.24 or 0.11, 0.95)
+        btn:SetBackdropBorderColor(on and GREEN[1] or 0.3, on and GREEN[2] or 0.32, on and GREEN[3] or 0.38, 1)
+        btn.text:SetTextColor(on and 1 or 0.7, on and 1 or 0.72, on and 1 or 0.78)
+    end
+end
+local function BuildSwitch(window)
+    if switch then
+        switch:SetParent(window); switch:ClearAllPoints(); switch:SetPoint("TOPRIGHT", window, "TOPRIGHT", -34, -30)
+        return
+    end
+    switch = CreateFrame("Frame", nil, window)
+    switch:SetSize(170, 22)
+    switch:SetPoint("TOPRIGHT", window, "TOPRIGHT", -34, -30)
+    switch:SetFrameStrata("HIGH")
+    local label = switch:CreateFontString(nil, "OVERLAY")
+    label:SetFont(STANDARD_TEXT_FONT, 11, "")
+    label:SetTextColor(0.7, 0.72, 0.78)
+    label:SetPoint("RIGHT", switch, "LEFT", -6, 0)
+    label:SetText("Coach hints")
+    switch.buttons = {}
+    local MODES = { { "off", "Off" }, { "next", "Next" }, { "build", "Build" } }
+    for i, m in ipairs(MODES) do
+        local btn = CreateFrame("Button", nil, switch, BackdropTemplateMixin and "BackdropTemplate" or nil)
+        btn:SetSize(54, 22)
+        btn:SetPoint("LEFT", (i - 1) * 58, 0)
+        btn:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+        btn.text = btn:CreateFontString(nil, "OVERLAY")
+        btn.text:SetFont(STANDARD_TEXT_FONT, 11, "")
+        btn.text:SetPoint("CENTER")
+        btn.text:SetText(m[2])
+        btn.mode = m[1]
+        btn:SetScript("OnClick", function()
+            TalentCoachDB = TalentCoachDB or {}
+            TalentCoachDB.overlayMode = m[1]
+            UpdateSwitch(); ns.Refresh()
+        end)
+        btn:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:SetText(m[2], 1, 1, 1)
+            GameTooltip:AddLine(({ off = "No hints on the talent tree.",
+                next = "Only the talent to pick now.",
+                build = "The whole build: +points still to add on each talent (green = due at your level, grey = later)." })[m[1]], 0.9, 0.9, 0.9, true)
+            GameTooltip:Show()
+        end)
+        btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        switch.buttons[i] = btn
+    end
+    UpdateSwitch()
+end
+ns.BuildSwitch, ns.UpdateSwitch = BuildSwitch, UpdateSwitch
 
 -- ---------------------------------------------------------------------
 --  Coach tab - clean, sectioned panel
@@ -411,7 +500,7 @@ footLine:SetPoint("TOPLEFT"); footLine:SetPoint("TOPRIGHT"); footLine:SetHeight(
 local overlayToggle = CreateFrame("CheckButton", nil, footer, "UICheckButtonTemplate")
 overlayToggle:SetSize(24, 24); overlayToggle:SetPoint("LEFT", 6, 0)
 local overlayLabel = Text(footer, 11, C.muted); overlayLabel:SetPoint("LEFT", overlayToggle, "RIGHT", 2, 0)
-overlayLabel:SetText("Show hints on the talent tree")
+overlayLabel:SetText("Hints on the talent tree")
 
 -- building blocks inside the scroll area (pooled, re-laid out on refresh)
 local pool, used = {}, 0
@@ -563,19 +652,19 @@ function ns.Refresh()
     for _, n in ipairs(plan.notes) do Note(n) end
     y = y + 4
 
-    -- ABOUT THIS PLAN
-    Heading("About this plan")
-    Note(format("At level 60: %d / %d / %d  (Balance / Feral / Restoration)", a.split[1], a.split[2], a.split[3]), C.muted)
-    for _, s in ipairs(plan.sources) do Note(s, C.muted) end
-
     content:SetHeight(y + 10)
-    overlayToggle:SetChecked(not (TalentCoachDB and TalentCoachDB.overlay == false))
+    local mode = OverlayMode()
+    overlayToggle:SetChecked(mode ~= "off")
+    overlayLabel:SetText("Hints on the talent tree: " .. ({ off = "off", next = "next point", build = "whole build" })[mode])
+    if ns.UpdateSwitch then ns.UpdateSwitch() end
     if tree then DrawOverlay(tree, a, window) end
 end
 
-overlayToggle:SetScript("OnClick", function(self)
+overlayToggle:SetScript("OnClick", function()
+    -- cycles Off -> Next -> Build, same as the switch on the talent window
     TalentCoachDB = TalentCoachDB or {}
-    TalentCoachDB.overlay = self:GetChecked() and true or false
+    local nextMode = { off = "next", next = "build", build = "off" }
+    TalentCoachDB.overlayMode = nextMode[OverlayMode()]
     ns.Refresh()
 end)
 
@@ -598,7 +687,7 @@ local function HookWindow()
         local f = _G[name]
         if f and not hooked[f] and f.HookScript then
             hooked[f] = true
-            f:HookScript("OnShow", function() Dock(); tab:Show(); C_Timer.After(0.2, ns.Refresh) end)
+            f:HookScript("OnShow", function() Dock(); BuildSwitch(f); tab:Show(); C_Timer.After(0.2, ns.Refresh) end)
             f:HookScript("OnHide", function() tab:Hide(); ClearMarks() end)
         end
     end
