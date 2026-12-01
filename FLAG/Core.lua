@@ -721,8 +721,12 @@ function ns.EvaluateItem(itemID, opts)
         end
     end
 
-    if opts.inBank and e.trendPct and e.trendPct >= C.bankAlertPct then
-        e.bucket, e.reason = ns.BUCKET.BANK_ALERT, "Spiking - withdraw & sell"
+    -- Bank item whose price is spiking: take it out and sell. Only for items that
+    -- are worth posting anyway - never cheap stacks ("AH value under 2s"), and never
+    -- quest, kept, reagent, tool or upgrade items (their bucket is nil or UPGRADE).
+    if opts.inBank and e.trendPct and e.trendPct >= C.bankAlertPct
+        and (e.bucket == ns.BUCKET.POST_AH or e.bucket == ns.BUCKET.HOLD_TREND) then
+        e.bucket, e.reason = ns.BUCKET.BANK_ALERT, format("Price up %d%% in 24h - withdraw & sell", floor(e.trendPct + 0.5))
     end
     return e
 end
@@ -1469,6 +1473,13 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         ns.db.notAuctionable = {}
         ns.Print("Items the AH refused can be suggested for posting again.")
         ns.Scan()
+    elseif cmd == "bags" then
+        if not ns.Bags then return end
+        if arg == "on" then ns.Bags.SetEnabled(true)
+        elseif arg == "off" then ns.Bags.SetEnabled(false)
+        elseif not ns.Bags.Toggle() then
+            ns.Print("FLAG Bags is off. /flag bags on to use it (/flag bags off for the game's bags).")
+        end
     elseif cmd == "keep" then
         if ns.Overlays and ns.Overlays.SetKeepMode then ns.Overlays.SetKeepMode(not ns.Overlays.IsKeepMode()) end
     elseif cmd == "unkeep" then

@@ -1689,21 +1689,25 @@ do
         { "liveCheck",        "Live AH price checks",   "At the AH, check real prices of your items, gaps and flips." },
         { "includeSoulbound", "Sell soulbound gear",    "List soulbound items in Vendor & DE (never your upgrades)." },
     })
-    ToggleCard("Display", 2, 0, {
+    local display = {
         { "showBadges",       "Bag & bank badges",      "UP green = upgrade for your spec, AH blue, HOT orange, VEND red, DE purple. Hides the game's item-level arrow." },
         { "showTooltip",      "Tooltip details",        "Vendor, AH value, profit, trend, upgrade - and who has the item (bags, bank, alts)." },
         { "bagsFullHelper",   "Bags-full helper",       "Skull on your least valuable item when bags are almost full." },
         { "replaceXPBar",     "FLAG XP bar",         "Replace Blizzard's XP bar (quest XP, rested, time to level).",
           function() if ns.ApplyXPBar then ns.ApplyXPBar() end end },
-    })
-    ToggleCard("Helpers", 2, 196, {
+    }
+    if C.features.flagBags then   -- shown once FLAG Bags is released
+        table.insert(display, 1, { "flagBags", "FLAG Bags", "One bag window sorted by what to do with each item. Off = the game's own bags.",
+          function() if ns.Bags then ns.Bags.Apply() end end })
+    end
+    ToggleCard("Display", 2, 0, display)
+    ToggleCard("Helpers", 2, 34 + #display * 36 + 14, {
         { "autoOpenAtAH",     "Open at the Auction House", "Shows the Post queue when you talk to an auctioneer." },
         { "autoOpenAtVendor", "Open at vendors",        "Shows Vendor & DE when you talk to a merchant." },
         { "suggestDisenchant", "Suggest disenchanting", "Mark gear whose materials are worth more." },
         { "checkUpgrades",    "Upgrade check",          "Green arrow on gear better for your spec - never sold.",
           function() if ns.ResetUpgradeCache then ns.ResetUpgradeCache() end end },
         { "buffReminder",     "Missing buff reminder",  "Icons for your missing self-buffs. Click to cast." },
-        { "addSkinning",      "Add skinning value",     "Farming: include leather/hides in gold per kill." },
     })
 
     -- Hourly prices + your auction house

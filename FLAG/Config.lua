@@ -21,6 +21,7 @@ ns.Config = {
         welcomeCard    = true,    -- 1.3.0  one-time welcome card (hourly prices)
         hourlyStatus   = false,   -- 1.4.0  "hourly prices on" in the header + one-time message
         lootCard       = false,   -- 1.6.0  bags-full loot card (what to toss)
+        flagBags       = false,   -- 1.7.0  FLAG Bags: bag window sorted by advice (Bags.lua)
     },
 
     defaults = {
@@ -30,6 +31,7 @@ ns.Config = {
         autoOpenAtAH     = true,
         autoOpenAtVendor = true,
         showBadges       = true,  -- colored markers on bag / bank slots
+        bagColumns       = 10,    -- FLAG Bags: slots per row
         showTooltip      = true,  -- extra lines on item tooltips
         smartPricing     = true,  -- adjust price by sales speed (see below)
         suggestDisenchant = true, -- mark gear whose materials are worth more than AH/vendor

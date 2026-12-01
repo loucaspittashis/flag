@@ -322,7 +322,7 @@ local function ApplyForeign(button)
     Overlays.Apply(button, bag, slot)
     if Overlays.UpdateCatcher then Overlays.UpdateCatcher(button, bag, slot) end
     -- the bag addon's window gets the FLAG Keep button too (once)
-    if not rawget(button, "fgrWindowDone") and Overlays.AddKeepButton then
+    if not rawget(button, "fgrWindowDone") and not rawget(button, "fgrFlagBags") and Overlays.AddKeepButton then
         button.fgrWindowDone = true
         local f, depth = button, 0
         while f.GetParent and f:GetParent() and f:GetParent() ~= UIParent and depth < 12 do

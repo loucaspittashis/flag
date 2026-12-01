@@ -10,6 +10,15 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.7.0", date = "2026-12-06", title = "FLAG Bags", feature = "flagBags",
+        new = {
+            "FLAG Bags: one bag window sorted by what to do with each item - Upgrades, Quest items, Post on AH, Trending, Disenchant, Vendor, Kept and everything else, each with its gold value.",
+            "Click a section title to fold it. Search by item name or by section (\"vendor\", \"upgrades\"...). The bar at the bottom shows how full your bags are.",
+            "Clicking, using, selling and dragging items work exactly like the game's bags. The FLAG Keep button sits in the window's header.",
+            "Optional: turn it off in Settings > Display > FLAG Bags (or /flag bags off) and the game's own bags are back at once. If you use another bag addon, FLAG Bags stays off unless you turn it on.",
+        },
+    },
+    {
         version = "1.6.0", date = "2026-12-05", title = "Bags full? Toss or leave", feature = "lootCard",
         new = {
             "Bags full while looting: a small card next to the loot window compares the loot with the cheapest things in your bags (AH, vendor or disenchant value - whichever is best) and says what to toss, or to leave it.",

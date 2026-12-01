@@ -17,6 +17,7 @@ Core.lua
 House.lua
 LivePrices.lua
 Overlays.lua
+Bags.lua
 UI.lua
 Farming.lua
 XP.lua
