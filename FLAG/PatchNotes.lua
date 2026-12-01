@@ -44,6 +44,10 @@ ns.PatchNotes = {
         improved = {
             "Hourly prices helper: \"hourly prices on\" in the window header when it's working, and a one-time \"working\" message the first time its prices load.",
             "Bag addons: FLAG's bag markers (UP, AH, HOT, VEND, DE, QUEST, KEEP) now show in Baganator, Bagnon, BetterBags and other bag addons, not just the game's own bags. The FLAG Keep button sits beside their bag window. Markers only show on your current character's bags, never on an alt's bags.",
+            "Window: Settings is now a cog in the header, next to What's new. The tabs have more room and a divider between them, and squeeze neatly when the window is small.",
+        },
+        fixed = {
+            "Bank items no longer get the SELL marker just because their price went up: only items worth posting on the AH do. Cheap stacks (under 2s on the AH) and quest, kept, reagent and upgrade items keep their normal advice.",
         },
     },
     {
