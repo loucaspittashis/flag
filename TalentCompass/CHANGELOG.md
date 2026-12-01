@@ -3,7 +3,7 @@
 Newest first. The release workflow uses the section of the version being released
 as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-02 - Title`).
 
-## 1.0.0 - 2026-12-02 - First release
+## 1.0.0 - 2026-12-01 - First release
 
 **New**
 - Shows the next talent to pick, right on the game's talent tree: a green frame on the next talent and "+N" points still to add on every talent of your build (green = due at your level, grey = later). Switch it between Off, Next and Build.
