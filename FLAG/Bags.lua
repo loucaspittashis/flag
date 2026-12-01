@@ -126,8 +126,9 @@ end
 
 local function UpdateButton(b, bag, slot, freeCount)
     local info = ns.GetSlotInfo(bag, slot)
-    b.info = info and { itemID = info.itemID } or nil    -- tells FLAG's badges which item this is
-    b.hasItem = info ~= nil
+    -- Only FLAG's own fields on the game's button (fgr...): a field the game's
+    -- click code reads, set by an addon, makes the game block using the item.
+    b.fgrItemID = info and info.itemID or nil    -- tells FLAG's badges which item this is
     SetItemButtonTexture(b, info and info.iconFileID or EMPTY_ICON)
     SetItemButtonCount(b, info and info.stackCount or freeCount or 0)
     if SetQuality then pcall(SetQuality, b, info and info.quality, info and info.hyperlink) end
@@ -419,8 +420,9 @@ function View:Button(bag, slot)
     if not ok or not made then made = CreateFrame("Button", name, self:Holder(bag), "ContainerFrameItemButtonTemplate") end
     b = made
     b:SetID(slot)
-    if b.SetBagID then pcall(b.SetBagID, b, bag) end
-    b.bagID = bag
+    -- the bag comes from the holder's ID (the game reads it there); never
+    -- SetBagID / bagID from addon code - that blocks potions and spellstones
+    b.fgrBag = bag
     b:SetSize(SLOT, SLOT)
     b.fgrFlagBags = true
     self.buttons[bag][slot] = b
@@ -475,6 +477,15 @@ end
 function View:Refresh()
     local frame, content = self.frame, self.content
     if not (frame and frame:IsShown()) then return end
+    -- In combat the game's item buttons are never moved, shown or hidden by
+    -- FLAG: they only redraw (icon, count, cooldown). The re-sort waits for
+    -- the end of combat, so using a potion mid-fight is never blocked.
+    if InCombatLockdown and InCombatLockdown() and frame.laidOut then
+        self:RedrawInPlace()
+        self.afterCombat = true
+        return
+    end
+    self.afterCombat = false
     local cols = Columns()
     local width = cols * SLOT + (cols - 1) * GAP
 
@@ -922,6 +933,7 @@ end
 ev:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_REGEN_ENABLED" then
         if pendingApply then Bags.Apply() end
+        for _, v in ipairs(views) do if v.afterCombat then v:Refresh() end end   -- the re-sort that waited
         return
     end
     if event == "BANKFRAME_OPENED" then C_Timer.After(0, Bags.OnBankOpened); return end

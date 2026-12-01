@@ -274,7 +274,7 @@ local MAX_BAG = 20   -- bags, bank bags and bank tabs all fit under this; negati
 local function ForeignBagSlot(button)
     if type(button) ~= "table" or rawget(button, "fgrBlizzard") or not button.GetID then return end
     local bag
-    local raw = rawget(button, "bagID")                                  -- BetterBags, Blizzard template
+    local raw = rawget(button, "fgrBag") or rawget(button, "bagID")      -- FLAG Bags; BetterBags, Blizzard template
     if type(raw) == "number" then bag = raw end
     if not bag and type(rawget(button, "bag")) == "number" and button.GetBag then bag = button.bag end   -- Bagnon
     if not bag and type(rawget(button, "BGR")) == "table" then                                        -- Baganator
@@ -300,6 +300,7 @@ end
 
 -- The item the bag addon says this button shows, when it tells us
 local function ShownItemID(button)
+    if rawget(button, "fgrFlagBags") then return rawget(button, "fgrItemID") end   -- FLAG Bags / FLAG Bank
     local bgr = rawget(button, "BGR")
     if type(bgr) == "table" then return bgr.itemID or (bgr.itemLink and tonumber(tostring(bgr.itemLink):match("item:(%d+)"))) end
     local info = rawget(button, "info")

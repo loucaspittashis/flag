@@ -10,6 +10,13 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.4.4", date = "2026-12-01", title = "Fix: using items from FLAG Bags",
+        fixed = {
+            "Using potions, Spellstones and other items from FLAG Bags no longer shows \"FLAG has been blocked from an action only available to the Blizzard UI\". Everything you can use from the game's bags works the same in FLAG Bags and FLAG Bank.",
+            "In combat, FLAG Bags no longer moves items around (they only update their icon, count and cooldown); new loot is sorted in when the fight ends.",
+        },
+    },
+    {
         version = "1.4.3", date = "2026-12-01", title = "Recipes",
         improved = {
             "Recipes, plans, patterns and formulas get advice: a pink LEARN marker when it's for your profession and you have the skill (right-click to learn), LEARN kept for later when your skill is still too low, and VEND when you already know it or it isn't your profession (soulbound ones can't go on the AH).",
