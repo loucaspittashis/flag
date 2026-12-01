@@ -259,10 +259,18 @@ function ns.HouseStatusText()
 end
 
 -- Is the hourly helper keeping prices fresh? (full file for your house, recent)
-function ns.HourlyPricesOn()
+-- Hourly helper status for your house:
+--   "on"   = the helper's file is loaded and recent
+--   "late" = the helper's file is loaded but old (PC was off, or the helper stopped)
+--   "off"  = no helper file: prices come with each FLAG update
+-- second value = hours since Blizzard's snapshot
+function ns.HourlyStatus()
     local h = ns.CurrentHouse()
-    return fullData ~= nil and h ~= nil and fullData.house == h.id and (time() - (fullData.dataTime or 0)) < 3 * 3600
+    if not (fullData and h and fullData.house == h.id and fullData.source == "sync") then return "off" end
+    local hours = (time() - (fullData.dataTime or fullData.lastSync or 0)) / 3600
+    return hours < 3 and "on" or "late", hours
 end
+function ns.HourlyPricesOn() return ns.HourlyStatus() ~= "off" end   -- installed (fresh or late)
 -- direct download of the newest helper (no page, no choosing between files)
 ns.HourlyPricesURL = "https://github.com/loucaspittashis/flag/releases/latest/download/FLAG-HourlyPrices.zip"
 ns.HouseDataURL = function()
@@ -270,4 +278,14 @@ ns.HouseDataURL = function()
     return h and (GITHUB_DATA .. Region() .. "/" .. h.id .. ".lua") or GITHUB_DATA
 end
 
-ns.On("READY", function() RememberForHelper(ns.CurrentHouse()) end)
+ns.On("READY", function()
+    RememberForHelper(ns.CurrentHouse())
+    -- one-time confirmation the first time the helper's prices are loaded
+    C_Timer.After(6, function()
+        if ns.db and not ns.db.hourlyConfirmed and ns.HourlyStatus() ~= "off" then
+            ns.db.hourlyConfirmed = true
+            ns.Print("|cff4cd964Hourly prices are working.|r New prices load each time you log in or /reload. "
+                .. "Status: Settings > Hourly prices.")
+        end
+    end)
+end)

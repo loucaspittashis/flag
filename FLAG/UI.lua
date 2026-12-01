@@ -771,6 +771,9 @@ local function DataAgeText()
     local text = format("AH prices from %s  -  %s %s", age, string.upper(d.region or "?"),
         house or (d.faction or ""))
     if d.source == "bundle" then text = text .. "  -  daily prices (get hourly: Settings)" end
+    local hs = ns.HourlyStatus and ns.HourlyStatus()
+    if hs == "on" then text = text .. ns.ColorText("  -  hourly prices on", T.positive)
+    elseif hs == "late" then text = text .. ns.ColorText("  -  hourly helper: no new prices yet", T.accent) end
     local mine = UnitFactionGroup and UnitFactionGroup("player")
     if d.faction and mine and (mine == "Alliance" or mine == "Horde") and mine ~= d.faction then
         return ns.ColorText(format("These prices are for the %s AH - you're %s. Get the %s file for your realm.", d.faction, mine, mine), T.negative)
@@ -1836,10 +1839,17 @@ do
 
     function win:Refresh()
         local house = ns.HouseStatusText and ns.HouseStatusText() or "unknown"
-        local hourly = ns.HourlyPricesOn and ns.HourlyPricesOn()
+        local hs, hours = "off", nil
+        if ns.HourlyStatus then hs, hours = ns.HourlyStatus() end
         houseValue:SetText("|cffffc840" .. house .. "|r")
-        hourlyValue:SetText(hourly and "|cff4cd964ON|r  - new prices every hour"
-            or "|cffff7755OFF|r  |cffaaaaaa- daily prices from the last FLAG update. Follow the steps below.|r")
+        if hs == "on" then
+            hourlyValue:SetText(format("|cff4cd964ON - working|r  |cffaaaaaa- newest prices are from %s ago.|r",
+                hours < 1 and (floor(hours * 60) .. " min") or (floor(hours) .. "h")))
+        elseif hs == "late" then
+            hourlyValue:SetText(format("|cffffc840INSTALLED - no new prices for %dh|r  |cffaaaaaa- is your PC on? Type /reload to load the newest.|r", floor(hours)))
+        else
+            hourlyValue:SetText("|cffff7755OFF|r  |cffaaaaaa- daily prices from the last FLAG update. Follow the steps below.|r")
+        end
         ResetText()
         local h = ns.CurrentHouse and ns.CurrentHouse()
         houseBtn:SetLabel(h and h.status == "manual" and ("House " .. h.id .. " (by hand)") or "Change auction house")

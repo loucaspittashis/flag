@@ -34,6 +34,8 @@ ns.PatchNotes = {
         },
         improved = {
             "A short welcome card the first time you open FLAG, showing how to get new prices every hour (optional). It only appears once.",
+            "Hourly prices helper: easy to see that it works - \"hourly prices on\" in the window header, a status in Settings > Hourly prices (working / no new prices for a while / off) and a one-time \"working\" message.",
+            "Fresher hourly prices: the price files are now updated up to 4 times an hour, and the helper checks every 20 minutes (re-run install.cmd from the new helper zip to get this).",
         },
     },
     {
