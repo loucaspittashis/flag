@@ -228,7 +228,9 @@ ns.Config = {
         PRIEST_2 = { STA = 0.22, INT = 1, SPI = 1.18, SP = 0.27, HEAL = 0.91, CRIT = 5.09, HASTE = 3.64, MP5 = 4, WAND = 6.36 },   -- Holy
         PRIEST_3 = { STA = 0.3, INT = 0.8, SPI = 0.4, SP = 1, CRIT = 9.8, HIT = 12.5, HASTE = 6, MP5 = 0.6, WAND = 7 },   -- Shadow
         SHAMAN_1 = { STA = 0.3, INT = 0.9, SPI = 0.2, SP = 1, CRIT = 10.5, HIT = 12.5, HASTE = 6, MP5 = 0.7 },   -- Elemental
-        SHAMAN_2 = { STR = 0.73, AGI = 0.4, STA = 0.3, INT = 1, AP = 0.37, SP = 0.13, CRIT = 7.93, HIT = 9.33, HASTE = 3.67, EXPERTISE = 9.33, MP5 = 0.07, DPS = 12 },   -- Enhancement
+        -- Enhancement: Strength stays first (1 Str = 2 attack power; Intellect only becomes
+        -- attack power through Mental Dexterity) - Intellect gets a smaller leveling bonus
+        SHAMAN_2 = { STR = 1, AGI = 0.55, STA = 0.42, INT = 0.8, AP = 0.5, SP = 0.18, CRIT = 10.82, HIT = 12.73, HASTE = 5, EXPERTISE = 12.73, MP5 = 0.1, DPS = 16.36 },   -- Enhancement
         SHAMAN_3 = { STA = 0.27, INT = 1, SPI = 0.64, SP = 0.27, HEAL = 0.91, CRIT = 4.45, HASTE = 3.64, MP5 = 3.82 },   -- Resto
         MAGE_1 = { STA = 0.3, INT = 1, SPI = 0.2, SP = 1, CRIT = 9.8, HIT = 12.5, HASTE = 5.5, MP5 = 0.6, WAND = 7 },   -- Arcane
         MAGE_2 = { STA = 0.3, INT = 0.9, SPI = 0.2, SP = 1, CRIT = 11.9, HIT = 12.5, HASTE = 5.5, MP5 = 0.6, WAND = 7 },   -- Fire

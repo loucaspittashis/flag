@@ -670,8 +670,18 @@ picker:SetPoint("TOPLEFT", PAD, -48); picker:SetPoint("TOPRIGHT", -PAD, -48); pi
 Skin(picker, C.panel, C.border)
 local pickerLabel = Text(picker, 12, C.text); pickerLabel:SetPoint("LEFT", 10, 0)
 local pickerArrow = Text(picker, 12, C.muted); pickerArrow:SetPoint("RIGHT", -10, 0); pickerArrow:SetText("v")
-picker:SetScript("OnEnter", function(self) self:SetBackdropBorderColor(C.accent[1], C.accent[2], C.accent[3], 1) end)
-picker:SetScript("OnLeave", function(self) self:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], 1) end)
+picker:SetScript("OnEnter", function(self)
+    self:SetBackdropBorderColor(C.accent[1], C.accent[2], C.accent[3], 1)
+    local plan = ns.CurrentPlan and ns.CurrentPlan()
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:SetText("Choose a build", 1, 1, 1)
+    if plan and plan.source then GameTooltip:AddLine("Current build from: " .. plan.source, 0.7, 0.72, 0.78, true) end
+    GameTooltip:Show()
+end)
+picker:SetScript("OnLeave", function(self)
+    self:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], 1)
+    GameTooltip:Hide()
+end)
 
 local menu = CreateFrame("Frame", nil, tab, BackdropTemplateMixin and "BackdropTemplate" or nil)
 menu:SetPoint("TOPLEFT", picker, "BOTTOMLEFT", 0, -2); menu:SetPoint("TOPRIGHT", picker, "BOTTOMRIGHT", 0, -2)
@@ -715,7 +725,7 @@ end)
 
 -- scrolling content area
 local scroll = CreateFrame("ScrollFrame", nil, tab)
-scroll:SetPoint("TOPLEFT", 0, -120); scroll:SetPoint("BOTTOMRIGHT", 0, 30)
+scroll:SetPoint("TOPLEFT", 0, -120); scroll:SetPoint("BOTTOMRIGHT", 0, 6)
 local content = CreateFrame("Frame", nil, scroll)
 content:SetSize(W, 10)
 scroll:SetScrollChild(content)
@@ -727,6 +737,7 @@ end)
 
 -- footer: overlay toggle
 local footer = CreateFrame("Frame", nil, tab)
+footer:Hide()   -- the build's source is in the build picker's tooltip instead
 footer:SetPoint("BOTTOMLEFT", 1, 1); footer:SetPoint("BOTTOMRIGHT", -1, 1); footer:SetHeight(28)
 local footLine = footer:CreateTexture(nil, "ARTWORK"); footLine:SetColorTexture(C.border[1], C.border[2], C.border[3], 1)
 footLine:SetPoint("TOPLEFT"); footLine:SetPoint("TOPRIGHT"); footLine:SetHeight(1)

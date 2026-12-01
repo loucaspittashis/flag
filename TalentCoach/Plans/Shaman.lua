@@ -39,7 +39,7 @@ ns.Plans.SHAMAN = {
                 { "Call of Flame",                 3, 1, "Stronger Flame Shock and fire totems; Flame Shock lasts longer." },
             },
             notes = {
-                "WoW: Forever: Mental Dexterity turns your Intellect into attack power - Intellect gear is good.",
+                "WoW: Forever: Mental Dexterity turns Intellect into attack power - good, but Strength is still better per point.",
                 "Maelstrom Weapon stacks make Lightning Bolt fast and cheap - use 5 stacks to damage or heal.",
                 "Drop totems only when the fight is long enough to be worth the mana.",
             },
@@ -47,7 +47,7 @@ ns.Plans.SHAMAN = {
                 { "Ancestral Knowledge",           2, 2, "More Intellect, so more attack power via Mental Dexterity.", instead = "Improved Ghost Wolf" },
                 { "Reverberation",                 3, 1, "Shocks more often - more damage, less damage taken.", instead = "Elemental Warding" },
             },
-            stats = { "Intellect", "Hit", "Strength", "Critical Strike", "Agility", "Attack Power" },   -- from FLAG SHAMAN_2
+            stats = { "Hit", "Strength", "Intellect", "Critical Strike", "Agility", "Attack Power" },   -- from FLAG SHAMAN_2
         },
         {
             key = "elemental_dps_pve", name = "Elemental damage", mode = "PvE",
