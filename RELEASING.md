@@ -5,10 +5,10 @@ Releases are staged: features are already in the code but switched off in
 
 | Version | Feature switch    | Title                          | Planned    |
 |---------|-------------------|--------------------------------|------------|
-| 1.2.0   | -                 | Smarter gold                   | 2026-11-30 |
-| 1.3.0   | `bestDungeon`     | Best dungeon for you           | 2026-12-01 |
-| 1.4.0   | `rollAdvisor`     | Need or Greed?                 | 2026-12-02 |
-| 1.5.0   | `marketWarnings`  | Market crash & spike warnings  | 2026-12-03 |
+| 1.2.0   | -                 | Smarter gold                   | 2026-12-01 |
+| 1.3.0   | `bestDungeon`     | Best dungeon for you           | 2026-12-02 |
+| 1.4.0   | `rollAdvisor`     | Need or Greed?                 | 2026-12-03 |
+| 1.5.0   | `marketWarnings`  | Market crash & spike warnings  | 2026-12-04 |
 
 ## Each release
 

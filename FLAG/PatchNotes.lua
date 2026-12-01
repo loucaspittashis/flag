@@ -10,7 +10,7 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
-        version = "1.5.0", date = "2026-12-03", title = "Market crash & spike warnings", feature = "marketWarnings",
+        version = "1.5.0", date = "2026-12-04", title = "Market crash & spike warnings", feature = "marketWarnings",
         new = {
             "Market warnings for items you own: when something is bought out on your auction house, FLAG tells you to hold it (the price is likely going up); when it's flooded, it tells you to wait before posting.",
             "Shown once per price update in chat, in the daily briefing and in item tooltips.",
@@ -18,7 +18,7 @@ ns.PatchNotes = {
         },
     },
     {
-        version = "1.4.0", date = "2026-12-02", title = "Need or Greed?", feature = "rollAdvisor",
+        version = "1.4.0", date = "2026-12-03", title = "Need or Greed?", feature = "rollAdvisor",
         new = {
             "Loot roll advisor: every group loot roll shows NEED (an upgrade for your spec, and by how much) or GREED (what the item is worth on your auction house, and how fast it sells).",
             "Bind-on-pickup items are valued by vendor or disenchant price, because they can't be sold on the auction house.",
@@ -26,7 +26,7 @@ ns.PatchNotes = {
         },
     },
     {
-        version = "1.3.0", date = "2026-12-01", title = "Best dungeon for you", feature = "bestDungeon",
+        version = "1.3.0", date = "2026-12-02", title = "Best dungeon for you", feature = "bestDungeon",
         new = {
             "Farming > Best dungeon: every dungeon near your level, scored by the boss drops that are upgrades for your spec and the gold per run at your auction house's prices.",
             "Hover a dungeon to see each upgrade with its boss, drop chance and how much better it is, plus the most valuable drops.",
@@ -34,7 +34,7 @@ ns.PatchNotes = {
         },
     },
     {
-        version = "1.2.0", date = "2026-11-30", title = "Smarter gold",
+        version = "1.2.0", date = "2026-12-01", title = "Smarter gold",
         new = {
             "AH upgrade finder (Gear tab): the best gear for sale on your auction house for your spec - or any other spec of your class - grouped by slot. Every version counts (\"of the Monkey\", \"of the Eagle\"...). Build the best set for a budget.",
             "24-hour price forecasts, learned from your auction house's own history. Tooltips say when to hold and when to sell, and how often the forecast was right.",
