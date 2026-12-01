@@ -277,8 +277,19 @@ local function ForeignBagSlot(button)
     if type(raw) == "number" then bag = raw end
     if not bag and type(rawget(button, "bag")) == "number" and button.GetBag then bag = button.bag end   -- Bagnon
     if not bag and type(rawget(button, "BGR")) == "table" then                                        -- Baganator
-        local parent = button:GetParent()
-        bag = parent and parent.GetID and parent:GetID()
+        local ok, b = false, nil
+        if button.GetBagID then ok, b = pcall(button.GetBagID, button) end
+        if ok and type(b) == "number" then bag = b
+        else
+            local parent = button:GetParent()
+            bag = parent and parent.GetID and parent:GetID()
+        end
+    end
+    local bname = button.GetName and button:GetName()
+    if type(bname) ~= "string" then bname = "" end
+    if not bag and button.GetBagID and not bname:match("^Merchant") then
+        local ok, b = pcall(button.GetBagID, button)          -- other bag addons built on the game's bag button
+        if ok and type(b) == "number" then bag = b end
     end
     if type(bag) ~= "number" or bag > MAX_BAG or bag < -5 then return end
     local ok, slot = pcall(button.GetID, button)
@@ -324,23 +335,46 @@ Overlays.ApplyForeign = ApplyForeign
 
 -- Coalesced: many slots update at once, badges are drawn once a moment later
 local queue, queued = {}, false
+-- Checked a moment later, not right away: Baganator fills the slot first and
+-- only then records which item it holds.
 local function Flush()
     queued = false
     for button in pairs(queue) do
         queue[button] = nil
-        pcall(ApplyForeign, button)
+        if ForeignBagSlot(button) then
+            foreign[button] = true
+            pcall(ApplyForeign, button)
+        end
     end
 end
 local function OnSlotFilled(button)
     if type(button) ~= "table" or rawget(button, "fgrBlizzard") then return end
-    if not ForeignBagSlot(button) then return end
-    foreign[button] = true
     queue[button] = true
     if not queued then queued = true; C_Timer.After(0, Flush) end
 end
 if type(SetItemButtonCount) == "function" then hooksecurefunc("SetItemButtonCount", OnSlotFilled) end
 if type(SetItemButtonTexture) == "function" then hooksecurefunc("SetItemButtonTexture", OnSlotFilled) end
 Overlays.ForeignBagSlotOf = ForeignBagSlot
+
+-- /flag debugslot: hover a bag slot (any bag addon) and type it - what FLAG sees
+function Overlays.DebugSlot()
+    local focus = (GetMouseFoci and GetMouseFoci()[1]) or (GetMouseFocus and GetMouseFocus())
+    for _ = 1, 4 do
+        if not focus then break end
+        local name = focus.GetName and focus:GetName() or "?"
+        local bag, slot = ForeignBagSlot(focus)
+        local bgr = rawget(focus, "BGR")
+        local okB, gb = false, nil
+        if focus.GetBagID then okB, gb = pcall(focus.GetBagID, focus) end
+        ns.Print(format("%s | blizz %s | bagID %s bag %s BGR %s GetBagID %s | id %s | parent id %s | FLAG sees %s:%s | seen %s",
+            tostring(name), tostring(rawget(focus, "fgrBlizzard")), tostring(rawget(focus, "bagID")), tostring(rawget(focus, "bag")),
+            bgr and tostring(bgr.itemID) or "-", okB and tostring(gb) or "-",
+            tostring(focus.GetID and focus:GetID()), tostring(focus.GetParent and focus:GetParent() and focus:GetParent().GetID and focus:GetParent():GetID()),
+            tostring(bag), tostring(slot), tostring(foreign[focus] ~= nil)))
+        if bag then return end
+        focus = focus.GetParent and focus:GetParent()
+    end
+end
 
 ns.On("READY", HookFrames)
 ns.On("SCAN_DONE", Overlays.RefreshAll)
