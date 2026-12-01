@@ -43,6 +43,10 @@ ns.Plans.SHAMAN = {
                 "Maelstrom Weapon stacks make Lightning Bolt fast and cheap - use 5 stacks to damage or heal.",
                 "Drop totems only when the fight is long enough to be worth the mana.",
             },
+            optional = {
+                { "Ancestral Knowledge",           2, 2, "More Intellect, so more attack power via Mental Dexterity.", instead = "Improved Ghost Wolf" },
+                { "Reverberation",                 3, 1, "Shocks more often - more damage, less damage taken.", instead = "Elemental Warding" },
+            },
             stats = {
                 "Strength",
                 "Intellect",
@@ -54,7 +58,7 @@ ns.Plans.SHAMAN = {
         {
             key = "elemental_dps_pve", name = "Elemental damage", mode = "PvE",
             -- the site gives only the finished 51-point build; the order here is ours: the site's leveling order where it overlaps, then row by row
-            source = "wowforever.gg · 3 Nov 2026 (level 60 Raids build; point order ours, not the site's)",
+            source = "wowforever.gg · 3 Nov 2026 (level 60 Raids build; point order ours, not the site's) · adjusted",
             points = {
                 -- level 10-20
                 { "Convection",                    5, 1, "Cheaper shocks and lightning spells - more casts per mana bar." },
@@ -71,15 +75,18 @@ ns.Plans.SHAMAN = {
                 { "Elemental Fury",                5, 1, "Much bigger critical hits with your spells." },
                 -- level 41-50
                 { "Lightning Mastery",             1, 1, "Capstone: faster Lightning Bolt and no Chain Lightning cooldown." },
-                { "Improved Healing Wave",         5, 3, "Faster Healing Wave casts." },
+                -- adjusted: the site took Improved Healing Wave 5 (a healing talent) as
+                -- Restoration row filler; Tidal Focus 5 (+5% spell hit) reaches the same
+                -- rows, so those 5 points go to Totemic Focus 5/5 and Improved Reincarnation.
+                { "Tidal Focus",                   5, 3, "+5% chance to hit with spells - fewer missed bolts." },
                 { "Mindfulness",                   3, 3, "WoW: Forever talent: keep 50% of mana regen while casting." },
-                { "Tidal Focus",                   1, 3, "Cheaper heals and fewer missed spells." },
+                { "Natural Grace",                 1, 3, "Less threat from your spells." },
                 -- level 51-60
-                { "Tidal Focus",                   4, 3, "Tidal Focus to 5/5." },
+                { "Natural Grace",                 2, 3, "Natural Grace to 3/3." },
                 { "Water Shield",                  1, 3, "WoW: Forever talent: a shield that gives you mana back." },
-                { "Natural Grace",                 3, 3, "Less threat from your spells." },
-                { "Totemic Focus",                 1, 3, "Totems cost 25% less mana." },
+                { "Totemic Focus",                 5, 3, "Totems cost 25% less mana - more mana for Lightning Bolt." },
                 { "Mana Tide Totem",               1, 3, "A totem that restores mana to your group." },
+                { "Improved Reincarnation",        1, 3, "+2% max health and Reincarnation comes back sooner." },
             },
             notes = {
                 "WoW: Forever: Chain Lightning now has a 2.5 sec cast and costs much more mana - pick its casts.",
@@ -173,6 +180,9 @@ ns.Plans.SHAMAN = {
             notes = {
                 "WoW: Forever: Riptide only heals over time (no direct heal) and has a 12 sec cooldown.",
                 "Include Water Shield in your mana plan; coordinate Mana Tide with other healers.",
+            },
+            optional = {
+                { "Thundering Strikes",            1, 2, "+1% crit on your heals instead of stronger Stoneskin.", instead = "Guardian Totems" },
             },
             stats = {
                 "Healing Power",

@@ -13,10 +13,10 @@ ns.Plans.DRUID = {
         key = "feral_leveling_pve", name = "Feral leveling", mode = "PvE",
         -- written after Blizzard's 2 Nov 2026 druid tree reshuffle; level snapshots
         -- at 10/20/30/40/50/60, spread here one point per level in the page's order
-        source = "wowforever.gg · 13 Nov 2026 · Cat-focused (Bear-only picks swapped)",
-        -- Cat-focused: wowforever.gg's leveling build without its Bear-only picks
-        -- (Feral Charge needs Bear form on Forever, Lacerate and Primal Bite are Bear
-        -- moves); those points go to Thick Hide and Natural Instinct (+20% crit damage)
+        source = "wowforever.gg · 13 Nov 2026 · Cat-focused (Bear moves swapped)",
+        -- Cat-focused: wowforever.gg's leveling build without its Bear moves (Lacerate,
+        -- Primal Bite); those points go to Thick Hide and Natural Instinct (+20% crit
+        -- damage). Feral Charge (Cat: leap behind, Bear: charge) is an optional pick.
         points = {
             -- level 10-20
             { "Ferocity",            5, 2, "Cheaper Claw, Rake and Shred - more attacks per fight." },
@@ -50,12 +50,18 @@ ns.Plans.DRUID = {
             "Made for Cat form. Tanking in Bear form? Pick the Bear tank build instead.",
             "WoW: Forever change: Berserk was removed - don't wait for it.",
         },
+        optional = {
+            { "Feral Charge", 1, 2, "Cat: leap behind the target for Shred. Bear: charge and interrupt.", instead = "Thick Hide" },
+        },
         stats = { "Agility", "Strength", "Hit", "Critical Strike", "Stamina" },
     },
     {
         key = "feral_tank_pve", name = "Bear tank", mode = "PvE",
         -- calculator preset gives only the final 51-point build; order is ours
-        source = "wowforever.gg · 26 Nov 2026 (talent calculator Bear tank dungeon preset)",
+        source = "wowforever.gg · 26 Nov 2026 (talent calculator Bear tank dungeon preset) · adjusted",
+        -- adjusted: the preset's Furor 5/5 (rage only when shifting into Bear) and
+        -- Natural Shapeshifter 3/3 (tanks rarely shift) became Blood Frenzy, Natural
+        -- Instinct, Rend and Tear 3/5 and Brutal Impact - rage, threat and an interrupt
         points = {
             -- level 10-20
             { "Ferocity",            5, 2, "Cheaper Maul and Swipe - more threat per rage." },
@@ -74,24 +80,32 @@ ns.Plans.DRUID = {
             { "Natural Reaction",    5, 2, "+5% dodge, and every dodge gives 5 rage." },
             -- level 41-50
             { "Primal Bite",         1, 2, "WoW: Forever talent: Bear capstone - a bite with high threat." },
-            { "Rend and Tear",       1, 2, "More damage to bleeding targets - Lacerate is a bleed." },
-            { "Furor",               5, 2, "10 rage every time you shift into Bear form." },
+            { "Rend and Tear",       2, 2, "More damage to bleeding targets - Lacerate is a bleed." },
+            { "Blood Frenzy",        2, 2, "Every Bear critical strike gives 5 extra rage." },
+            { "Natural Instinct",    2, 2, "Critical strikes hit 20% harder - more threat." },
             { "Heart of the Wild",   3, 3, "+Stamina in Bear form and more Intellect." },
             -- level 51-60
             { "Heart of the Wild",   2, 3, "Heart of the Wild to 5/5 (+20% Stamina in Bear)." },
             { "Naturalist",          5, 3, "+10% damage dealt - more threat." },
-            { "Natural Shapeshifter", 3, 3, "Cheaper shapeshifting." },
+            { "Brutal Impact",       2, 2, "Bash comes back 30 sec sooner - interrupt casters more." },
+            { "Rend and Tear",       1, 2, "Rend and Tear to 3/5 - more threat on bleeding targets." },
         },
         notes = {
             "WoW: Forever: Heart of the Wild sits in Restoration (row 1); Primal Bite needs Leader of the Pack.",
             "WoW: Forever change: Tiger's Fury and Berserk were removed.",
+        },
+        optional = {
+            { "Furor", 2, 2, "Rage when you shift into Bear - after a heal or on the pull.", instead = "Brutal Impact" },
         },
         stats = { "Armor", "Stamina", "Agility", "Defense", "Hit", "Strength" },
     },
     {
         key = "feral_dps_pve", name = "Cat damage", mode = "PvE",
         -- calculator preset gives only the final 51-point build; order is ours
-        source = "wowforever.gg · 26 Nov 2026 (talent calculator Cat DPS raid preset)",
+        source = "wowforever.gg · 26 Nov 2026 (talent calculator Cat DPS raid preset) · adjusted",
+        -- adjusted: the preset's Feral Charge point goes to Natural Instinct earlier and
+        -- Genesis 1/5 (bleeds are periodic damage); Feral Charge (Cat: leap behind the
+        -- target) stays available as an optional pick
         points = {
             -- level 10-20
             { "Ferocity",            5, 2, "Cheaper Claw and Rake - more attacks per fight." },
@@ -108,11 +122,11 @@ ns.Plans.DRUID = {
             { "Blood Frenzy",        1, 2, "Blood Frenzy to 2/2." },
             { "Predatory Discipline", 1, 2, "WoW: Forever talent: Ferocious Bite keeps your spare energy." },
             { "Leader of the Pack",  1, 2, "+3% critical strike for your whole group." },
-            { "Feral Charge",        1, 2, "Leap behind the target - perfect for Shred." },
+            { "Natural Instinct",    1, 2, "Bigger melee critical strikes." },
             { "Rend and Tear",       5, 2, "+15% damage to bleeding targets." },
             { "Shifting Power",      1, 2, "WoW: Forever talent: Cat capstone - turn mana into 40 energy." },
             -- level 41-50
-            { "Natural Instinct",    2, 2, "Bigger melee critical strikes." },
+            { "Natural Instinct",    1, 2, "Natural Instinct to 2/2 (+20% crit damage)." },
             { "Furor",               2, 2, "Furor to 5/5." },
             { "Heart of the Wild",   5, 3, "+10% Strength in Cat form and more Intellect." },
             { "Naturalist",          1, 3, "+2% damage dealt." },
@@ -120,17 +134,23 @@ ns.Plans.DRUID = {
             { "Naturalist",          4, 3, "Naturalist to 5/5 (+10% damage)." },
             { "Natural Shapeshifter", 3, 3, "Cheaper shapeshifting and Shifting Power." },
             { "Reflection",          3, 3, "Keep some mana regeneration while in combat." },
+            { "Genesis",             1, 1, "Rake and Rip bleeds deal 2% more damage." },
         },
         notes = {
             "WoW: Forever change: Tiger's Fury was removed - old Classic rotations built on it don't apply.",
             "Shifting Power costs mana, so Natural Shapeshifter and Reflection keep it going longer.",
+        },
+        optional = {
+            { "Feral Charge", 1, 2, "Cat: leap behind the target - get into Shred position fast.", instead = "Genesis" },
         },
         stats = { "Agility", "Strength", "Hit", "Critical Strike", "Attack Power", "Stamina" },
     },
     {
         key = "balance_dps_pve", name = "Balance", mode = "PvE",
         -- calculator preset gives only the final 51-point build; order is ours
-        source = "wowforever.gg · 26 Nov 2026 (talent calculator Balance raid preset)",
+        source = "wowforever.gg · 26 Nov 2026 (talent calculator Balance raid preset) · adjusted",
+        -- adjusted: Improved Starfire (a stun - raid bosses are immune) became
+        -- Genesis 5/5 (more Moonfire and Insect Swarm damage)
         points = {
             -- level 10-20
             { "Starlight Wrath",     5, 1, "Faster Wrath and Starfire casts, cheaper Wrath." },
@@ -144,14 +164,14 @@ ns.Plans.DRUID = {
             { "Insect Swarm",        1, 1, "A Nature damage over time spell that lowers enemy hit." },
             { "Vengeance",           5, 1, "Much bigger critical strikes with Arcane and Nature spells." },
             -- level 31-40
-            { "Improved Starfire",   2, 1, "Starfire can stun the target." },
+            { "Genesis",             2, 1, "More damage from Moonfire and Insect Swarm ticks." },
             { "Nature's Grace",      1, 1, "Spell crits make your next cast faster." },
             { "Eclipse",             3, 1, "Wrath crits more and speeds up your next Starfire casts." },
             { "Dreamstate",          3, 1, "Get Innervate's full effect when you cast it on someone else." },
             { "Moonkin Form",        1, 1, "+10% Arcane and Nature damage, more armor, crit aura." },
             -- level 41-50
             { "Dreamstate",          2, 1, "Dreamstate to 5/5." },
-            { "Genesis",             3, 1, "More damage from Moonfire, Insect Swarm and Hurricane ticks." },
+            { "Genesis",             3, 1, "Genesis to 5/5 (+10% periodic damage)." },
             { "Heart of the Wild",   5, 3, "+10% Intellect." },
             -- level 51-60
             { "Naturalist",          5, 3, "+10% damage dealt." },
@@ -161,6 +181,9 @@ ns.Plans.DRUID = {
         notes = {
             "WoW: Forever change: Improved Starfire now has 2 ranks; Moonkin Form is the 31-point capstone.",
             "With 5/5 Dreamstate, agree on an Innervate target with your healers - you get its effect too.",
+        },
+        optional = {
+            { "Improved Starfire", 2, 1, "Starfire stuns dungeon trash (raid bosses are immune).", instead = "Subtlety" },
         },
         stats = { "Spell Power", "Hit", "Intellect", "Critical Strike", "Spirit", "Stamina" },
     },
@@ -191,13 +214,16 @@ ns.Plans.DRUID = {
             { "Genesis",             1, 1, "Stronger heals over time." },
             -- level 51-60
             { "Genesis",             4, 1, "Genesis to 5/5 (+10% periodic healing)." },
-            { "Moonglow",            3, 1, "Cheaper damage spells." },
+            { "Moonglow",            3, 1, "Row filler to reach Nature's Splendor; cheaper solo damage." },
             { "Nature's Majesty",    2, 1, "More critical strikes with spells." },
             { "Nature's Splendor",   1, 1, "Rejuvenation and Regrowth last longer." },
         },
         notes = {
             "WoW: Forever change: Swiftmend only consumes your own Rejuvenation or Regrowth.",
             "WoW: Forever: Wild Growth has a 3 sec cast; Naturalist makes it 2.5 sec, Nature's Swiftness instant.",
+        },
+        optional = {
+            { "Improved Tranquility", 2, 3, "Tranquility far more often, no threat - raid AoE healing.", instead = "Nature's Focus" },
         },
         stats = { "Healing Power", "Intellect", "Spirit", "Mana per 5", "Stamina" },
     },
@@ -273,12 +299,17 @@ ns.Plans.DRUID = {
         notes = {
             "No healing in Moonkin Form - shifting out to heal costs mana, so plan it.",
         },
+        optional = {
+            { "Starlight Wrath", 2, 1, "Faster Wrath and Starfire if you rarely Innervate others.", instead = "Dreamstate" },
+        },
         stats = { "Stamina", "Spell Power", "Intellect", "Hit", "Critical Strike" },
     },
     {
         key = "resto_heal_pvp", name = "Restoration PvP", mode = "PvP",
         -- calculator preset gives only the final 51-point build; order is ours
-        source = "wowforever.gg · 26 Nov 2026 (talent calculator Restoration PvP preset)",
+        source = "wowforever.gg · 26 Nov 2026 (talent calculator Restoration PvP preset) · adjusted",
+        -- adjusted: Ferocity 1 (cheaper Maul/Claw - a healer never uses them) was
+        -- only row filler; Thick Hide fills the row and the point goes to Gift of Nature
         points = {
             -- level 10-20
             { "Nature's Focus",      5, 3, "Fewer cast pushbacks when you are hit." },
@@ -305,10 +336,11 @@ ns.Plans.DRUID = {
             -- level 51-60
             { "Furor",               1, 2, "Furor to 5/5." },
             { "Feral Swiftness",     2, 2, "Faster Cat form and +4% dodge - run to cover." },
-            { "Ferocity",            1, 2, "Cheaper Maul and Claw." },
+            { "Thick Hide",          1, 2, "More armor in Bear and Cat form." },
             { "Brutal Impact",       2, 2, "Longer Bash stun and a shorter cooldown." },
             { "Feral Charge",        1, 2, "Charge to interrupt a caster from Bear form." },
-            { "Thick Hide",          3, 2, "More armor in Bear and Cat form." },
+            { "Thick Hide",          2, 2, "Thick Hide to 3/3." },
+            { "Gift of Nature",      1, 3, "Gift of Nature to 4/5 - stronger heals." },
         },
         notes = {
             "Keep Nature's Swiftness for a real rescue, not every heal.",

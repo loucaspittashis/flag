@@ -44,12 +44,17 @@ ns.Plans.WARLOCK = {
             "WoW: Forever change: Wrack is the Affliction capstone - DoTs tick twice as fast while you channel it.",
             "WoW: Forever change: Shadow Mastery now gives up to +10% Shadow damage (was 5%).",
         },
+        optional = {
+            { "Soul Harvest", 2, 1, "Drain Soul kills refill mana - less Life Tap between pulls.", instead = "Improved Life Tap" },
+        },
         stats = { "Stamina", "Spell Power", "Intellect", "Spirit", "Hit" },
     },
     {
         key = "affliction_dps_pve", name = "Affliction damage", mode = "PvE",
         -- calculator preset gives only the final 51-point build; order is ours
-        source = "wowforever.gg · 13 Nov 2026 (talent calculator Affliction raid preset)",
+        source = "wowforever.gg · 13 Nov 2026 (talent calculator Affliction raid preset) · adjusted",
+        -- adjusted: the preset's last point was Destructive Reach (range only);
+        -- Ruin 1/5 gives bigger Shadow Bolt crits for the same point
         points = {
             -- level 10-20
             { "Improved Corruption",    5, 1, "Instant Corruption that hits harder." },
@@ -76,10 +81,13 @@ ns.Plans.WARLOCK = {
             -- level 51-60
             { "Bane",                   4, 3, "Bane to 5/5." },
             { "Improved Shadow Bolt",   5, 3, "Shadow Bolt crits make the target take more Shadow damage." },
-            { "Destructive Reach",      1, 3, "Longer range on Destruction spells." },
+            { "Ruin",                   1, 3, "Bigger Shadow Bolt critical strikes." },
         },
         notes = {
-            "Dungeon preset swaps Grim Reach and Destructive Reach for Soul Harvest and Shadowburn.",
+            "Dungeon preset takes Soul Harvest and Shadowburn instead of Grim Reach and Ruin.",
+        },
+        optional = {
+            { "Fel Concentration", 2, 1, "Drains and Wrack resist pushback from raid damage.", instead = "Grim Reach" },
         },
         stats = { "Spell Power", "Hit", "Critical Strike", "Intellect", "Stamina" },
     },

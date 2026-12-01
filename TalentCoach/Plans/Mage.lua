@@ -48,6 +48,9 @@ ns.Plans.MAGE = {
             "WoW: Forever change: Ice Lance and Fire Blast share an 8 second cooldown.",
             "WoW: Forever change: Ice Barrier gives +15% Frost damage for a minute, +5% more while it holds.",
         },
+        optional = {
+            { "Arcane Resilience", 2, 1, "More armor if melee mobs reach you a lot.", instead = "Improved Counterspell" },
+        },
         stats = { "Intellect", "Spell Power", "Stamina", "Spirit", "Critical Strike" },
     },
     {
@@ -84,6 +87,9 @@ ns.Plans.MAGE = {
         notes = {
             "WoW: Forever change: Ice Barrier is a damage cooldown too - cast it before big burn windows.",
             "Dungeon preset trades Winter's Chill for Improved Blizzard, Permafrost and Improved Frost Nova.",
+        },
+        optional = {
+            { "Missile Barrage", 2, 1, "Frostbolt procs free, fast Arcane Missiles.", instead = "Arcane Subtlety" },
         },
         stats = { "Spell Power", "Hit", "Intellect", "Critical Strike", "Stamina" },
     },
@@ -123,12 +129,18 @@ ns.Plans.MAGE = {
             "Fire is mana hungry and threat heavy - watch the threat meter on early pulls.",
             "WoW: Forever change: Fire Blast shares an 8 second cooldown with Ice Lance.",
         },
+        optional = {
+            { "Missile Barrage", 2, 1, "Fireball procs free, fast Arcane Missiles.", instead = "Arcane Subtlety" },
+        },
         stats = { "Spell Power", "Hit", "Critical Strike", "Intellect", "Stamina" },
     },
     {
         key = "frost_dps_pvp", name = "Frost PvP", mode = "PvP",
         -- calculator preset gives only the final 51-point build; order is ours
-        source = "wowforever.gg · 3 Nov 2026 (talent calculator Frost PvP preset)",
+        source = "wowforever.gg · 3 Nov 2026 (talent calculator Frost PvP preset) · adjusted",
+        -- adjusted: the preset had Improved Channeling 5/5, but this build never
+        -- casts Arcane Missiles; 2 points stay as row filler, the other 3 go to
+        -- Magic Absorption (resistances) and Missile Barrage (Frostbolt procs)
         points = {
             -- level 10-20
             { "Improved Frostbolt",    5, 3, "Faster Frostbolt casts." },
@@ -148,12 +160,14 @@ ns.Plans.MAGE = {
             { "Frost Warding",         2, 3, "More armor from Frost Armor and a stronger Ice Barrier." },
             -- level 41-50
             { "Ice Barrier",           1, 3, "A damage shield on a short cooldown." },
-            { "Improved Channeling",   5, 1, "Arcane Missiles can no longer be pushed back by damage." },
+            { "Improved Channeling",   2, 1, "Row filler; Missile Barrage casts are harder to push back." },
+            { "Arcane Resilience",     3, 1, "Armor equal to 75% of your Intellect - less melee damage." },
             { "Arcane Concentration",  4, 1, "Chance for your next spell to cost no mana." },
             -- level 51-60
             { "Arcane Concentration",  1, 1, "Arcane Concentration to 5/5." },
             { "Arcane Subtlety",       2, 1, "Targets resist your spells less often." },
-            { "Arcane Resilience",     3, 1, "Armor equal to 75% of your Intellect - less melee damage." },
+            { "Magic Absorption",      2, 1, "+10 to all resistances; full resists refund some mana." },
+            { "Missile Barrage",       1, 1, "Frostbolt can proc a fast, free Arcane Missiles." },
             { "Arcane Shielding",      2, 1, "Mana Shield costs less mana; Mage Armor gives more resistance." },
             { "Improved Counterspell", 2, 1, "Counterspell also silences the target." },
         },

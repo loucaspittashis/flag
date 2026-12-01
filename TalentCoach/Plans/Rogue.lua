@@ -12,7 +12,7 @@ ns.Plans.ROGUE = {
         {
             key = "combat_leveling_pve", name = "Combat leveling", mode = "PvE",
             -- exact level-by-level order from the site's leveling guide (data-curated-order)
-            source = "wowforever.gg · 3 Nov 2026 (leveling guide, exact per-level order; talent data 26 Nov 2026)",
+            source = "wowforever.gg · 3 Nov 2026 (leveling guide, exact per-level order; talent data 26 Nov 2026) · adjusted",
             points = {
                 -- level 10-20
                 { "Efficient Strikes",             2, 2, "Cheaper Sinister Strike - more attacks per fight." },
@@ -33,19 +33,24 @@ ns.Plans.ROGUE = {
                 { "Flash of Steel",                3, 2, "WoW: Forever talent: Shank gives more Energy, shorter cooldown." },
                 { "Adrenaline Rush",               1, 2, "Capstone: doubles Energy regeneration for 15 sec." },
                 -- level 41-50
-                { "Improved Gouge",                3, 1, "Longer Gouge - more time to bandage, reposition or escape." },
+                -- adjusted: the guide took Improved Gouge 3 and Improved Expose Armor 2
+                -- (Expose Armor is a group/raid debuff, Gouge rarely used solo); those 5
+                -- points go to Malice 5/5, Improved Slice and Dice 3/3 and Lethality 2/2.
                 { "Remorseless Attacks",           2, 1, "After a kill, your next strike is much more likely to crit." },
+                { "Malice",                        5, 1, "More critical strikes with attacks and poisons." },
                 { "Ruthlessness",                  3, 1, "Finishers can give you a free combo point for the next one." },
-                { "Improved Expose Armor",         2, 1, "Cheaper Expose Armor that refunds combo points at 5." },
                 -- level 51-60
-                { "Improved Slice and Dice",       2, 1, "Slice and Dice lasts much longer - less time refreshing it." },
-                { "Malice",                        3, 1, "More critical strikes with attacks and poisons." },
+                { "Improved Slice and Dice",       3, 1, "Slice and Dice lasts much longer - less time refreshing it." },
+                { "Lethality",                     2, 1, "Bigger critical hits from Sinister Strike." },
                 { "Vile Poisons",                  5, 1, "Poisons hit much harder and are hard to dispel." },
             },
             notes = {
                 "WoW: Forever: Shank (level 24) builds Energy; Flash of Steel makes it better - use it on cooldown.",
                 "Hack and Slash changes with your weapon: swords/axes get extra attacks, daggers/fists more crits.",
                 "Weapons matter most: keep main-hand and off-hand up to date and pick poisons for the enemy.",
+            },
+            optional = {
+                { "Improved Gouge",                2, 1, "Longer Gouge - time to bandage or escape when a pull goes wrong.", instead = "Lethality" },
             },
             stats = {
                 "Agility",
@@ -63,10 +68,10 @@ ns.Plans.ROGUE = {
                 -- level 10-20
                 { "Efficient Strikes",             2, 2, "Cheaper Sinister Strike - more attacks per fight." },
                 { "Coup de Grace",                 3, 2, "Eviscerate (and Death Mark) deals 20% more damage." },
-                { "Deflection",                    3, 2, "+6% parry - you take less melee damage. Needed for Riposte." },
+                { "Deflection",                    3, 2, "Row filler: +6% parry - less damage if the boss turns on you." },
                 { "Precision",                     3, 2, "+3% chance to hit - fewer wasted attacks." },
                 -- level 21-30
-                { "Endurance",                     2, 2, "Sprint and Evasion come back much faster - safer questing." },
+                { "Endurance",                     2, 2, "Row filler: Sprint and Evasion come back much faster." },
                 { "Composure",                     2, 2, "WoW: Forever talent: Poised makes your next attack even cheaper." },
                 { "Weapon Expertise",              2, 2, "Fewer attacks dodged or parried by the enemy." },
                 { "Aggression",                    3, 2, "Sinister Strike and Eviscerate deal 15% more damage." },
@@ -123,11 +128,11 @@ ns.Plans.ROGUE = {
                 { "Mutilate",                      1, 1, "Capstone: hits with both daggers for 2 combo points." },
                 -- level 41-50
                 { "Coup de Grace",                 3, 2, "Eviscerate (and Death Mark) deals 20% more damage." },
-                { "Efficient Strikes",             2, 2, "Cheaper Sinister Strike - more attacks per fight." },
+                { "Efficient Strikes",             2, 2, "Row filler: cheaper Sinister Strike when you lack daggers." },
                 { "Puncturing Wounds",             3, 2, "Backstab crits much more often and can add extra combo points." },
                 { "Precision",                     2, 2, "+3% chance to hit - fewer wasted attacks." },
                 -- level 51-60
-                { "Endurance",                     2, 2, "Sprint and Evasion come back much faster - safer questing." },
+                { "Endurance",                     2, 2, "Row filler: Sprint and Evasion come back much faster." },
                 { "Precision",                     1, 2, "Precision to 3/3." },
                 { "Composure",                     2, 2, "WoW: Forever talent: Poised makes your next attack even cheaper." },
                 { "Weapon Expertise",              2, 2, "Fewer attacks dodged or parried by the enemy." },
@@ -188,6 +193,9 @@ ns.Plans.ROGUE = {
                 "WoW: Forever capstone Death Mark stores your damage for 6 sec; Garrote and Rupture count double.",
                 "Preparation only resets rogue cooldowns - plan your second Vanish around it.",
                 "Bleeds break Blind and Gouge - don't Rupture a target you want to keep controlled.",
+            },
+            optional = {
+                { "Opportunity",                   3, 3, "More Backstab and Ambush damage if you rarely need stealth depth.", instead = "Master of Deception" },
             },
             stats = {
                 "Stamina",

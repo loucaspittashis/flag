@@ -12,7 +12,7 @@ ns.Plans.PRIEST = {
         {
             key = "shadow_leveling_pve", name = "Shadow leveling", mode = "PvE",
             -- exact level-by-level order from the site's leveling guide (data-curated-order)
-            source = "wowforever.gg · 3 Nov 2026 (leveling guide, exact per-level order; talent data 26 Nov 2026)",
+            source = "wowforever.gg · 3 Nov 2026 (leveling guide, exact per-level order; talent data 26 Nov 2026) · adjusted",
             points = {
                 -- level 10-20
                 { "Wand Specialization",           2, 1, "Wand hits 25% harder - great for finishing enemies cheaply." },
@@ -33,17 +33,23 @@ ns.Plans.PRIEST = {
                 -- level 41-50
                 { "Darkness",                      1, 3, "Darkness to 5/5." },
                 { "Shadowform",                    1, 3, "Capstone: more Shadow damage, cheaper spells, less damage taken." },
-                { "Power in Light",                5, 1, "WoW: Forever talent: Smite and Penance hit harder on dotted foes." },
-                { "Holy Precision",                3, 1, "WoW: Forever talent: Holy spells miss less often." },
-                -- level 51-60
-                { "Meditation",                    3, 1, "Keep 50% of your mana regeneration while casting." },
-                { "Mental Agility",                3, 1, "Cheaper Smite, Holy Fire and instant spells." },
-                { "Inner Focus",                   1, 1, "Cooldown: your next spell is free and more likely to crit." },
+                -- adjusted: the guide took Power in Light 5 and Holy Precision 3 (Smite,
+                -- Penance and Holy hit - spells a Shadowform leveler doesn't cast); those
+                -- 8 points go to Twin Disciplines 5 and Improved Power Word: Shield 3.
+                { "Twin Disciplines",              5, 1, "WoW: Forever talent: Shadow Word: Pain and shields 5% stronger." },
                 { "Mental Strength",               3, 1, "+10% Intellect - a bigger mana pool." },
+                -- level 51-60
+                { "Improved Power Word: Shield",   3, 1, "Power Word: Shield absorbs 20% more - fewer deaths, less drinking." },
+                { "Meditation",                    3, 1, "Keep 50% of your mana regeneration while casting." },
+                { "Mental Agility",                3, 1, "Cheaper instant spells like Shadow Word: Pain and shields." },
+                { "Inner Focus",                   1, 1, "Cooldown: your next spell is free and more likely to crit." },
             },
             notes = {
                 "Keep an up-to-date wand: it shortens fights and lets Spirit Tap refill your mana.",
                 "WoW: Forever: Vampiric Embrace heals the party for 10% of your Shadow damage, you get double.",
+            },
+            optional = {
+                { "Improved Mind Blast",           2, 3, "Mind Blast more often - faster kills, less range.", instead = "Shadow Reach" },
             },
             stats = {
                 "Spirit",
@@ -128,6 +134,9 @@ ns.Plans.PRIEST = {
                 "WoW: Forever capstone Prayer of Mending jumps up to 5 times - place it before damage, not after.",
                 "Litany of Light rewards switching between different heals.",
             },
+            optional = {
+                { "Holy Binding",                  1, 2, "Flash Heal on others also heals you - for fights with splash damage.", instead = "Holy Reach" },
+            },
             stats = {
                 "Healing Power",
                 "Spirit",
@@ -173,6 +182,9 @@ ns.Plans.PRIEST = {
             notes = {
                 "Shadow Word: Death backlash is 30% of your max health if the target survives.",
                 "Healing needs you to leave Shadowform - pick the moment carefully.",
+            },
+            optional = {
+                { "Silent Resolve",                2, 1, "Stuns, fears and silences on you end 10% sooner.", instead = "Improved Renew" },
             },
             stats = {
                 "Stamina",

@@ -12,6 +12,7 @@
 local ADDON, ns = ...
 local format, floor = string.format, math.floor
 local GREEN = { 0.30, 0.85, 0.45 }
+local BLUE = { 0.40, 0.70, 1.00 }   -- optional talents
 local C_muted = { 0.58, 0.61, 0.68 }
 
 local function Print(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff4cd964Talent Coach:|r " .. tostring(msg)) end
@@ -158,9 +159,42 @@ end
 ns.CurrentPlan = CurrentPlan
 
 -- expand the plan into single points: { talent, wantRank, level, entry }
-local function Steps(plan)
+-- The plan's points, with any optional talent you took swapped in for the
+-- talent it replaces (so the Coach follows your choice instead of nagging)
+local function PointsFor(plan, tree)
+    local points = plan.points
+    if not (plan.optional and tree) then return points end
+    local swaps = {}
+    for _, o in ipairs(plan.optional) do
+        local node = tree.byName[o[1]:lower()]
+        if node and node.rank > 0 and o.instead then
+            swaps[o.instead] = (swaps[o.instead] or 0) + math.min(node.rank, o[2])
+            swaps[o.instead .. "#opt"] = o
+        end
+    end
+    if not next(swaps) then return points end
+    local out = {}
+    -- take the swapped ranks off the END of the replaced talent's entries
+    local left = {}
+    for k, v in pairs(swaps) do if type(v) == "number" then left[k] = v end end
+    for i = #points, 1, -1 do
+        local p = points[i]
+        local cut = left[p[1]] and math.min(left[p[1]], p[2]) or 0
+        if cut > 0 then
+            left[p[1]] = left[p[1]] - cut
+            local o = swaps[p[1] .. "#opt"]
+            table.insert(out, 1, { o[1], cut, o[3], o[4], optional = true })
+            if p[2] - cut > 0 then table.insert(out, 1, { p[1], p[2] - cut, p[3], p[4] }) end
+        else
+            table.insert(out, 1, p)
+        end
+    end
+    return out
+end
+
+local function Steps(plan, tree)
     local steps, have = {}, {}
-    for _, p in ipairs(plan.points) do
+    for _, p in ipairs(PointsFor(plan, tree)) do
         for _ = 1, p[2] do
             have[p[1]] = (have[p[1]] or 0) + 1
             steps[#steps + 1] = { name = p[1], want = have[p[1]], level = 9 + #steps + 1, entry = p }
@@ -171,7 +205,7 @@ end
 
 -- next point, first level each talent is planned at, off-plan talents
 local function Analyse(tree, plan)
-    local steps = Steps(plan)
+    local steps = Steps(plan, tree)
     local nextStep, firstLevel, planned, dueNow, entryEnd = nil, {}, {}, {}, {}
     local myLevel = UnitLevel("player") or 60
     for _, s in ipairs(steps) do
@@ -195,8 +229,17 @@ local function Analyse(tree, plan)
         local col = node and node.col or p[3]
         split[col] = split[col] + p[2]
     end
+    local optional = {}
+    for _, o in ipairs(plan.optional or {}) do
+        local key = o[1]:lower()
+        local node = tree and tree.byName[key]
+        if not planned[key] then
+            optional[key] = { name = o[1], ranks = o[2], why = o[4], instead = o.instead,
+                              taken = node and node.rank or 0 }
+        end
+    end
     return { steps = steps, nextStep = nextStep, firstLevel = firstLevel, offPlan = offPlan, split = split,
-             planned = planned, dueNow = dueNow, entryEnd = entryEnd }
+             planned = planned, dueNow = dueNow, entryEnd = entryEnd, optional = optional }
 end
 
 -- Does the plan fit the real tree? names, ranks, columns, row unlocks
@@ -208,7 +251,7 @@ function ns.CheckPlan(silent)
     local problems, seen, spentIn = {}, {}, { 0, 0, 0 }
     local TREE_SHORT = TreeNames()
     local TREE = { "left (" .. TREE_SHORT[1] .. ")", "middle (" .. TREE_SHORT[2] .. ")", "right (" .. TREE_SHORT[3] .. ")" }
-    for _, s in ipairs(Steps(plan)) do
+    for _, s in ipairs(Steps(plan, tree)) do
         local node = tree.byName[s.name:lower()]
         if not node then
             if not seen[s.name] then problems[#problems + 1] = format("'%s' isn't in your talent tree.", s.name) end
@@ -416,7 +459,14 @@ local function DrawOverlay(tree, a, window)
             local needNow = math.max(0, (a.dueNow[key] or 0) - n.rank)
             local needAll = math.max(0, (a.planned[key] or 0) - n.rank)
             local showBadge = mode == "build" and needAll > 0
-            if isNext or showBadge then
+            local opt = mode == "build" and a.optional[key]
+            if opt and n.rank == 0 then
+                local m = Mark(b)
+                m.glow:Hide(); m.tag:SetText("")
+                m.badge:SetText("|cff66b3ffopt|r")
+                m.badge:Show(); m.badgeBg:Show()
+                m:Show()
+            elseif isNext or showBadge then
                 local m = Mark(b)
                 m.glow:SetShown(isNext)
                 m.tag:SetText(isNext and "|cff4cd964NEXT|r" or "")
@@ -455,7 +505,11 @@ local function BuildTips(tree, a, plan)
         local key = n.name:lower()
         local want = a.planned[key]
         local t = {}
-        if not want then
+        local opt = a.optional[key]
+        if opt then
+            t[1] = { "Optional: " .. opt.why, BLUE }
+            if opt.instead then t[2] = { format("Take it instead of %s (%d point%s).", opt.instead, opt.ranks, opt.ranks > 1 and "s" or ""), C_muted } end
+        elseif not want then
             t[1] = { "Not part of " .. plan.name .. ".", C_muted }
         elseif n.rank >= want then
             t[1] = { format("Done: %d/%d for %s.", want, n.max, plan.name), GREEN }
@@ -895,11 +949,46 @@ function ns.Refresh()
             local node = tree and tree.byName[s.name:lower()]
             local b = Block("row")
             b.badge.text:SetText(tostring(s.level))
+            b.badge.text:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+            b.badge:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], 1)
+            b:SetScript("OnEnter", nil); b:SetScript("OnLeave", nil)
             b.icon:SetTexture(SpellIcon(node and node.spellID))
             b.name:SetText(s.name)
             b.name:SetWidth(W - PAD * 2 - 30 - 8 - 20 - 8 - 40)
             local max = node and node.max or s.want
             b.rank:SetText(max > 1 and (s.want .. "/" .. max) or "")   -- real ranks from your game
+            Place(b, 26, 2)
+        end
+        y = y + 10
+    end
+
+    -- OPTIONAL: good alternatives you can swap in (blue on the tree)
+    local opts = {}
+    for _, o in ipairs(plan.optional or {}) do
+        local info = a.optional[o[1]:lower()]
+        if info then opts[#opts + 1] = info end
+    end
+    if #opts > 0 then
+        Heading("Optional")
+        for _, o in ipairs(opts) do
+            local node = tree and tree.byName[o.name:lower()]
+            local b = Block("row")
+            b.badge.text:SetText("opt")
+            b.badge.text:SetTextColor(BLUE[1], BLUE[2], BLUE[3])
+            b.badge:SetBackdropBorderColor(BLUE[1], BLUE[2], BLUE[3], 1)
+            b.icon:SetTexture(SpellIcon(node and node.spellID))
+            b.name:SetText(o.name)
+            b.name:SetWidth(W - PAD * 2 - 30 - 8 - 20 - 8 - 92)
+            b.rank:SetText(o.taken > 0 and "|cff66b3fftaken|r" or ("instead of " .. (o.instead or "?")))
+            b:SetScript("OnEnter", function(self)
+                GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+                GameTooltip:SetText(o.name, BLUE[1], BLUE[2], BLUE[3])
+                GameTooltip:AddLine(o.why, 0.9, 0.9, 0.9, true)
+                if o.instead then GameTooltip:AddLine(format("Take it instead of %s. The Coach adapts when you do.", o.instead), 0.6, 0.6, 0.6, true) end
+                GameTooltip:Show()
+            end)
+            b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            b:EnableMouse(true)
             Place(b, 26, 2)
         end
         y = y + 10

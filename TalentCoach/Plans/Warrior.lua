@@ -48,13 +48,18 @@ ns.Plans.WARRIOR = {
                 "Spearing Strike and Bloodthrill are WoW: Forever talents - they are not in the old Classic tree.",
                 "A slow two-handed weapon with high top-end damage is your biggest upgrade while leveling.",
             },
+            optional = {
+                { "Weaponmaster", 5, 1, "Axe/polearm or mace: steady crit or armor pen, not proc-based.", instead = "Enrage" },
+            },
             stats = { "Strength", "Hit", "Critical Strike", "Agility", "Stamina" },
         },
         {
             key = "fury_dps_pve", name = "Fury damage", mode = "PvE",
             -- level 60 raid build (Arms 18 / Fury 33) from wowforever.gg; the site gives no
             -- point order, so Fury is filled first in row order, then Arms
-            source = "wowforever.gg · 3 Nov 2026 (Fury raid build, level 60)",
+            -- adjusted: 1 Improved Charge -> Improved Heroic Strike 3/3 (Charge is used once
+            -- per raid pull; Heroic Strike is the Rage dump all fight)
+            source = "wowforever.gg · 3 Nov 2026 (Fury raid build, level 60) · adjusted",
             points = {
                 { "Cruelty",                 5, 2, "+5% melee critical strike chance." },
                 { "Unbridled Wrath",         5, 2, "Melee hits often give extra Rage." },
@@ -69,17 +74,19 @@ ns.Plans.WARRIOR = {
                 { "Bloodthirst",             1, 2, "Your main attack - press it on cooldown." },
                 { "Improved Execute",        2, 2, "Cheaper Execute for the end of the fight." },
                 { "Improved Rend",           3, 1, "Needed for Deep Wounds." },
-                { "Improved Heroic Strike",  2, 1, "Cheaper Heroic Strike to dump spare Rage." },
+                { "Improved Heroic Strike",  3, 1, "Cheaper Heroic Strike to dump spare Rage." },
                 { "Improved Tactical Mastery", 3, 1, "Keep Rage when you swap stances." },
-                { "Improved Charge",         2, 1, "Charge gives more Rage to open the fight." },
+                { "Improved Charge",         1, 1, "A little more Rage from Charge; filler for the row." },
                 { "Improved Overpower",      2, 1, "Overpower crits far more often." },
                 { "Anger Management",        1, 1, "Free Rage over time while in combat." },
                 { "Deep Wounds",             3, 1, "Your crits make the target bleed." },
                 { "Impale",                  2, 1, "Your ability crits hit much harder." },
             },
             notes = {
-                "Dungeon version swaps 1 Improved Execute for Piercing Howl.",
                 "Furious Precision, Raging Blows and Improved Whirlwind are WoW: Forever talents.",
+            },
+            optional = {
+                { "Piercing Howl", 1, 2, "Dungeons: slow fleeing or loose mobs in a pack.", instead = "Improved Execute" },
             },
             stats = { "Hit", "Strength", "Critical Strike", "Agility", "Attack Power", "Stamina" },
         },
@@ -112,6 +119,9 @@ ns.Plans.WARRIOR = {
             notes = {
                 "Raid version: Anticipation 5/5, Improved Shield Wall, Improved Overpower; no Thunder Clap or Vanguard.",
                 "Save Last Stand and Shield Wall for big hits, not just low health.",
+            },
+            optional = {
+                { "Anticipation", 3, 3, "Raids: more Defense matters more than cheap Thunder Clap.", instead = "Improved Thunder Clap" },
             },
             stats = { "Stamina", "Defense", "Armor", "Hit", "Strength" },
         },

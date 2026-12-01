@@ -14,23 +14,25 @@ ns.Plans.HUNTER = {
             -- wowforever.gg gives snapshots at 10/20/30/40/50/60 plus core-talent levels
             -- (Bestial Swiftness 27, Summon Hawk 28, Intimidation 34, Bestial Wrath 40);
             -- spread here one point per level in the page's order
-            source = "wowforever.gg · 26 Nov 2026 (Beast Mastery leveling 1-60, Forever talent tree)",
+            -- adjusted: Improved Aspect of the Monkey (melee dodge - you shoot in Hawk) and
+            -- Improved Revive Pet -> Endurance Training 3 (pet tanks every mob); Pathfinding ->
+            -- Spirit Bond (health regen for you and the pet - less downtime)
+            source = "wowforever.gg · 26 Nov 2026 (Beast Mastery leveling 1-60, Forever talent tree) · adjusted",
             points = {
                 -- level 10-20
                 { "Deadly Aspects",          5, 1, "WoW: Forever talent: Aspect of the Hawk can speed up your shots." },
                 { "Focused Fire",            2, 1, "+2% damage for you and your pet." },
-                { "Improved Revive Pet",     2, 1, "Faster, cheaper Revive Pet - less downtime." },
-                { "Improved Aspect of the Monkey", 1, 1, "More dodge, and your pet gets some too." },
-                { "Pathfinding",             1, 1, "Faster Aspect of the Cheetah - quicker travel." },
+                { "Endurance Training",      3, 1, "Tougher pet - it holds mobs off you longer." },
+                { "Unleashed Fury",          1, 1, "+3% pet and hawk damage per point." },
                 -- level 21-30
-                { "Pathfinding",             1, 1, "Pathfinding to 2/2." },
-                { "Unleashed Fury",          5, 1, "+15% pet and hawk damage." },
+                { "Unleashed Fury",          4, 1, "Unleashed Fury to 5/5." },
                 { "Bestial Swiftness",       1, 1, "Your pet runs faster; needed for Intimidation." },
                 { "Summon Hawk",             1, 1, "WoW: Forever talent: call a hawk to dive and attack." },
-                { "Ferocity",                2, 1, "Your pet and hawks crit more often." },
+                { "Ferocity",                4, 1, "Your pet and hawks crit more often." },
                 -- level 31-40
-                { "Ferocity",                3, 1, "Ferocity to 5/5; unlocks Frenzy." },
+                { "Ferocity",                1, 1, "Ferocity to 5/5; unlocks Frenzy." },
                 { "Intimidation",            1, 1, "Pet stuns the target - get a mob off you." },
+                { "Spirit Bond",             2, 1, "You and your pet regain health - less resting." },
                 { "Frenzy",                  5, 1, "Pet attacks faster after a crit." },
                 { "Bestial Wrath",           1, 1, "Pet deals 50% more damage for 18 sec." },
                 -- level 41-50
@@ -46,13 +48,18 @@ ns.Plans.HUNTER = {
                 "Summon Hawk costs 11% of base mana at every rank and attacks the target it was summoned on.",
                 "Dismiss Pet also sends your summoned hawks away.",
             },
+            optional = {
+                { "Pathfinding",             2, 1, "Faster Aspect of the Cheetah if you travel a lot.", instead = "Spirit Bond" },
+                { "Efficiency",              3, 2, "Cheaper shots - less drinking between pulls.", instead = "Hawk Eye" },
+            },
             stats = { "Agility", "Intellect", "Critical Strike", "Hit", "Stamina" },
         },
         {
             key = "marksmanship_dps_pve", name = "Marksmanship damage", mode = "PvE",
             -- level 60 dungeon build (BM 16 / MM 35) from wowforever.gg; the site gives no
             -- point order, so Marksmanship is filled first in row order, then Beast Mastery
-            source = "wowforever.gg · 3 Nov 2026 (Marksmanship dungeon build, level 60)",
+            -- adjusted: Bestial Swiftness (pet run speed) -> Ferocity 1 (pet crit), same row reach
+            source = "wowforever.gg · 3 Nov 2026 (Marksmanship dungeon build, level 60) · adjusted",
             points = {
                 { "Lethal Attacks",          5, 2, "+5% critical strike chance with all attacks." },
                 { "Careful Aim",             5, 2, "Intellect adds attack power." },
@@ -70,10 +77,13 @@ ns.Plans.HUNTER = {
                 { "Focused Fire",            2, 1, "+2% damage for you and your pet." },
                 { "Endurance Training",      3, 1, "Tougher pet." },
                 { "Unleashed Fury",          5, 1, "+15% pet damage." },
-                { "Bestial Swiftness",       1, 1, "Your pet runs faster." },
+                { "Ferocity",                1, 1, "Your pet crits a little more often." },
             },
             notes = {
                 "Raid version plays without a pet: Lone Wolf (+20% damage) and Survival points instead of BM.",
+            },
+            optional = {
+                { "Improved Arcane Shot",    1, 2, "More Arcane Shots if the group needs no extra control.", instead = "Scatter Shot" },
             },
             stats = { "Agility", "Hit", "Critical Strike", "Attack Power", "Intellect" },
         },
@@ -137,6 +147,10 @@ ns.Plans.HUNTER = {
             },
             notes = {
                 "Do not send the pet through extra enemies or behind cover it cannot reach.",
+            },
+            optional = {
+                { "Lethal Attacks",          5, 2, "+5% crit instead of Concussive stuns - more burst.", instead = "Improved Concussive Shot" },
+                { "Survivalist",             5, 3, "+10% health instead of trap roots - harder to kill.", instead = "Entrapment" },
             },
             stats = { "Agility", "Stamina", "Critical Strike", "Hit", "Intellect" },
         },

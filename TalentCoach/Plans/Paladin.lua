@@ -14,6 +14,8 @@ ns.Plans.PALADIN = {
             -- wowforever.gg gives snapshots at 10/20/30/40/50/60 plus core-talent levels
             -- (Seal of Command 20, Sacred Arbiter 25, Repentance 34, Unsealed Wrath 40);
             -- spread here one point per level in the page's order
+            -- Holy points 41-60 are the guide's own: self-healing talents for a solo
+            -- paladin who heals through fights (Spiritual Focus, Illumination, Infusion of Light)
             source = "wowforever.gg · 13 Nov 2026 (Retribution leveling 1-60, Forever talent tree)",
             points = {
                 -- level 10-20
@@ -36,18 +38,22 @@ ns.Plans.PALADIN = {
                 { "Unsealed Wrath",          1, 3, "WoW: Forever capstone: swings store your Seal for extra hits." },
                 -- level 41-50
                 { "Divine Strength",         5, 1, "+10% Strength." },
-                { "Healing Light",           3, 1, "Stronger heals between pulls." },
-                { "Spiritual Focus",         2, 1, "Fewer heal pushbacks when you heal under attack." },
+                { "Healing Light",           3, 1, "Stronger Holy Light and Flash of Light - heal through fights." },
+                { "Spiritual Focus",         2, 1, "Heals don't get pushed back when you're hit." },
                 -- level 51-60
                 { "Spiritual Focus",         2, 1, "Spiritual Focus to 4/5." },
                 { "Reverence",               2, 1, "WoW: Forever talent: some mana regen while casting." },
                 { "Purifying Power",         1, 1, "WoW: Forever talent: cheaper Cleanse, faster Exorcism." },
-                { "Infusion of Light",       2, 1, "WoW: Forever talent: crits speed up your next Holy Light." },
-                { "Illumination",            3, 1, "Healing crits give mana back." },
+                { "Infusion of Light",       2, 1, "Flash of Light crits speed up your next Holy Light." },
+                { "Illumination",            3, 1, "Healing crits give mana back - less drinking." },
             },
             notes = {
                 "Unsealed Wrath: swap to a different Seal after 3 stacks to cash in the stored Seal procs.",
                 "Judgement counts as a ranged attack: it uses ranged hit and does not trigger melee effects.",
+            },
+            optional = {
+                { "Improved Seals", 4, 1, "More Seal and Judgement damage if you rarely heal mid-fight.", instead = "Spiritual Focus" },
+                { "Holy Conduit", 2, 1, "Cheaper Exorcism and Consecration for more spell damage.", instead = "Infusion of Light" },
             },
             stats = { "Strength", "Critical Strike", "Hit", "Intellect", "Stamina" },
         },
@@ -55,7 +61,9 @@ ns.Plans.PALADIN = {
             key = "holy_heal_pve", name = "Holy healing", mode = "PvE",
             -- level 60 raid build (Holy 35 / Prot 11 / Ret 5) from wowforever.gg; the site
             -- gives no point order, so Holy is filled first in row order, then Protection, then Ret
-            source = "wowforever.gg · 3 Nov 2026 (Holy raid build, level 60)",
+            -- adjusted: Divine Strength 2 and Holy Conduit 1 (no healing value) moved to
+            -- Conviction 3 - +6% crit on spells feeds Illumination, Holy Power and Infusion
+            source = "wowforever.gg · 3 Nov 2026 (Holy raid build, level 60) · adjusted",
             points = {
                 { "Spiritual Focus",         5, 1, "Your heals are rarely pushed back when you are hit." },
                 { "Healing Light",           3, 1, "+12% healing from Holy Light, Flash and Holy Shock." },
@@ -67,21 +75,20 @@ ns.Plans.PALADIN = {
                 { "Divine Precision",        2, 1, "WoW: Forever talent: shorter silences on you." },
                 { "Holy Shock",              1, 1, "Instant heal (or damage) on a short cooldown." },
                 { "Boundless Light",         2, 1, "WoW: Forever talent: Holy Shock crits more on others." },
-                { "Divine Strength",         2, 1, "A little more Strength to reach Holy Power." },
+                { "Purifying Power",         2, 1, "WoW: Forever talent: cheaper Cleanse." },
                 { "Holy Power",              5, 1, "Bigger critical heals." },
                 { "Light's Vigil",           1, 1, "WoW: Forever capstone: Holy Shock heals a whole party." },
-                { "Purifying Power",         2, 1, "WoW: Forever talent: cheaper Cleanse." },
-                { "Holy Conduit",            1, 1, "WoW: Forever talent: cheaper Consecration and Exorcism." },
                 { "Divine Intellect",        5, 2, "+10% Intellect - a bigger mana pool." },
                 { "Redoubt",                 1, 2, "A small block bonus when hit." },
                 { "Guardian's Favor",        2, 2, "Blessing of Protection back sooner, longer Freedom." },
                 { "Sacred Duty",             2, 2, "WoW: Forever talent: shorter Divine Shield cooldown." },
                 { "Templar's Bulwark",       1, 2, "WoW: Forever talent: a big absorb shield on yourself." },
                 { "Benediction",             5, 3, "Cheaper instant spells." },
+                { "Conviction",              3, 3, "+6% crit on spells - more Illumination mana and big heals." },
             },
             notes = {
                 "Light's Vigil heals the target's party only - one Paladin does not cover the whole raid.",
-                "Dungeon version: Holy Conduit 2/2 and Improved Hammer of Justice; no Divine Strength, Benediction 3/5.",
+                "Dungeon version (guide): Holy Conduit 2/2 and Improved Hammer of Justice, Benediction 3/5.",
             },
             stats = { "Healing Power", "Intellect", "Mana per 5 sec", "Critical Strike", "Stamina" },
         },
@@ -121,7 +128,9 @@ ns.Plans.PALADIN = {
             key = "retribution_dps_pve", name = "Retribution damage", mode = "PvE",
             -- level 60 raid build (Holy 10 / Prot 8 / Ret 33) from wowforever.gg; the site
             -- gives no point order, so Retribution is filled first in row order, then Holy, then Prot
-            source = "wowforever.gg · 25 Nov 2026 (Retribution raid build, level 60)",
+            -- adjusted: Redoubt 5 (shield block, useless with a two-hander) -> Divine Intellect 5,
+            -- which feeds Champion of the Light and mana; both unlock Precision
+            source = "wowforever.gg · 25 Nov 2026 (Retribution raid build, level 60) · adjusted",
             points = {
                 { "Benediction",             5, 3, "Cheaper instant spells and Judgement." },
                 { "Conviction",              3, 3, "+6% critical strike chance for attacks and spells." },
@@ -139,7 +148,7 @@ ns.Plans.PALADIN = {
                 { "Pursuit of Justice",      2, 3, "Move faster - more time hitting the boss." },
                 { "Divine Strength",         5, 1, "+10% Strength." },
                 { "Improved Seals",          5, 1, "WoW: Forever talent: Seals and Judgements hit harder." },
-                { "Redoubt",                 5, 2, "Needed to reach Precision." },
+                { "Divine Intellect",        5, 2, "+10% Intellect - more spell damage and mana." },
                 { "Precision",               3, 2, "+3% chance to hit." },
             },
             notes = {
