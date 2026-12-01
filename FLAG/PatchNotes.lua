@@ -46,6 +46,7 @@ ns.PatchNotes = {
         improved = {
             "Quest items: anything your active quests still need (\"2/10\") is kept with a yellow QUEST marker and never offered for sale, however well it sells. A small second tag still shows what the market says (HOT, AH...), and normal advice returns once the quest is done.",
             "Items you chose to keep now show a KEEP marker in your bags, so they don't look forgotten.",
+            "Keep button beside your bags: click it, then click items in your bags or bank to keep them - click a kept item again to unkeep it. Click Done when finished (or /flag keep).",
             "A short welcome card the first time you open FLAG, showing how to get new prices every hour (optional). It only appears once.",
         },
     },

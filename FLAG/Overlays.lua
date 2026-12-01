@@ -216,7 +216,10 @@ function Overlays.RefreshAll()
     C_Timer.After(0.05, function()
         pending = false
         -- each slot on its own: one odd button can't stop the others
-        local ok, err = pcall(ForEachItemButton, function(b, bag, slot) pcall(Overlays.Apply, b, bag, slot) end)
+        local ok, err = pcall(ForEachItemButton, function(b, bag, slot)
+            pcall(Overlays.Apply, b, bag, slot)
+            if Overlays.UpdateCatcher then pcall(Overlays.UpdateCatcher, b, bag, slot) end
+        end)
         if not ok and ns.debug then ns.Print("Overlay error: " .. tostring(err)) end
     end)
 end
@@ -240,6 +243,125 @@ end
 ns.On("READY", HookFrames)
 ns.On("SCAN_DONE", Overlays.RefreshAll)
 ns.On("SETTINGS_CHANGED", Overlays.RefreshAll)
+
+-- ---------------------------------------------------------------------
+--  Keep mode: a "Keep" button beside your bags. Click it, then click any
+--  item in your bags or bank to keep it (green KEEP marker) - click it again
+--  to unkeep. Click "Done", close your bags or enter combat to stop.
+--  The clicks land on FLAG's own invisible layer over each slot, so the
+--  game's item buttons are never touched (nothing is used or picked up).
+-- ---------------------------------------------------------------------
+local keepMode = false
+local keepButtons = {}
+
+local function CatcherFor(button)
+    if rawget(button, "fgrCatch") then return button.fgrCatch end
+    local c = CreateFrame("Button", nil, button)
+    c:SetAllPoints()
+    c:SetFrameLevel(button:GetFrameLevel() + 20)
+    c:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    c.hl = c:CreateTexture(nil, "HIGHLIGHT")
+    c.hl:SetAllPoints()
+    c.hl:SetColorTexture(0.3, 0.9, 0.4, 0.35)
+    c:SetScript("OnClick", function(self)
+        local info = self.bag and ns.GetSlotInfo(self.bag, self.slot)
+        local itemID = info and info.itemID
+        if not itemID then return end
+        local name = info.hyperlink or (ns.GetItemInfo(itemID)) or "item"
+        ns.ToggleKeep(itemID, name)
+    end)
+    c:SetScript("OnEnter", function(self)
+        if not self.bag then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if GameTooltip.SetBagItem then pcall(GameTooltip.SetBagItem, GameTooltip, self.bag, self.slot) end
+        local info = ns.GetSlotInfo(self.bag, self.slot)
+        local kept = info and info.itemID and ns.db.keep and ns.db.keep[info.itemID]
+        GameTooltip:AddLine(kept and "Keep mode: click to unkeep" or "Keep mode: click to keep", 0.3, 0.9, 0.4)
+        GameTooltip:Show()
+    end)
+    c:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    c:Hide()
+    button.fgrCatch = c
+    return c
+end
+
+local function UpdateCatcher(button, bag, slot)
+    if keepMode then
+        local c = CatcherFor(button)
+        c.bag, c.slot = bag, slot
+        c:Show()
+    elseif rawget(button, "fgrCatch") then
+        button.fgrCatch:Hide()
+    end
+end
+Overlays.UpdateCatcher = UpdateCatcher
+
+local function StyleKeepButtons()
+    for _, kb in ipairs(keepButtons) do
+        kb:SetText(keepMode and "|cff4cd964Done|r" or "Keep")
+    end
+end
+
+local function HideAllCatchers(frame)
+    if frame and frame.EnumerateValidItems then
+        for _, b in frame:EnumerateValidItems() do if rawget(b, "fgrCatch") then b.fgrCatch:Hide() end end
+    end
+end
+
+function Overlays.SetKeepMode(on)
+    on = on and true or false
+    if on and InCombatLockdown and InCombatLockdown() then
+        ns.Print("Keep mode can't start in combat.")
+        return
+    end
+    if keepMode == on then return end
+    keepMode = on
+    StyleKeepButtons()
+    if on then
+        ns.Print("Keep mode: click items in your bags or bank to keep them (green KEEP marker) - click again to unkeep. Click Done when finished.")
+    else
+        ns.Print("Keep mode off.")
+    end
+    -- show or hide the click layer on every visible slot now
+    pcall(ForEachItemButton, UpdateCatcher)
+    if not on then
+        -- slots of bags that are closed now too
+        for i = 1, (NUM_CONTAINER_FRAMES or 13) do pcall(HideAllCatchers, _G["ContainerFrame" .. i]) end
+        pcall(HideAllCatchers, _G.ContainerFrameCombinedBags)
+    end
+    Overlays.RefreshAll()
+end
+function Overlays.IsKeepMode() return keepMode end
+
+local function AddKeepButton(frame)
+    if not frame or rawget(frame, "fgrKeepBtn") then return end
+    local kb = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    kb:SetSize(56, 22)
+    kb:SetPoint("TOPRIGHT", frame, "TOPLEFT", -2, -28)
+    kb:SetText("Keep")
+    kb:SetScript("OnClick", function() Overlays.SetKeepMode(not keepMode) end)
+    kb:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:AddLine("FLAG: Keep items")
+        GameTooltip:AddLine("Click, then click items in your bags or bank to keep them - they're never posted, sold or disenchanted. Click a kept item again to unkeep it.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    kb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    -- bags closed: keep mode ends
+    frame:HookScript("OnHide", function() Overlays.SetKeepMode(false) end)
+    frame.fgrKeepBtn = kb
+    keepButtons[#keepButtons + 1] = kb
+    StyleKeepButtons()
+end
+
+ns.On("READY", function()
+    AddKeepButton(_G.ContainerFrame1)
+    AddKeepButton(_G.ContainerFrameCombinedBags)
+end)
+
+local keepEvents = CreateFrame("Frame")
+keepEvents:RegisterEvent("PLAYER_REGEN_DISABLED")   -- normal event: combat starts, keep mode ends
+keepEvents:SetScript("OnEvent", function() Overlays.SetKeepMode(false) end)
 
 -- ---------------------------------------------------------------------
 --  Tooltips
@@ -422,7 +544,7 @@ local function AddTooltipLines(tooltip, itemID)
     if e.tool then
         tooltip:AddLine("Profession tool - never sold or disenchanted", 0.3, 0.85, 0.45)
     elseif e.kept then
-        tooltip:AddLine("You chose to keep this - never sold or disenchanted (/fgr unkeep to undo)", 0.3, 0.85, 0.45, true)
+        tooltip:AddLine("You chose to keep this - never sold or disenchanted (Keep button beside your bags to undo)", 0.3, 0.85, 0.45, true)
     end
     if e.questNeed then
         local q = e.questNeed

@@ -1214,7 +1214,7 @@ do
         end
         if (t.kept or 0) > 0 then
             rows[#rows + 1] = { isHeader = true, color = T.muted,
-                text = format("%d item(s) you chose to keep are hidden  (/fgr unkeep to show them again)", t.kept) }
+                text = format("%d item(s) you chose to keep are hidden  (Keep button beside your bags to unkeep)", t.kept) }
         end
         if (t.hiddenBound or 0) > 0 then
             local de = (t.hiddenBoundDE or 0) > 0 and format(" (%d worth disenchanting)", t.hiddenBoundDE) or ""

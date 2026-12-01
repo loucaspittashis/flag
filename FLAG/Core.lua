@@ -696,7 +696,7 @@ function ns.EvaluateItem(itemID, opts)
     -- You chose to keep this item (right-click it in Post to AH or Vendor & DE):
     -- never on any sell list - AH, vendor or disenchant
     if db.keep and db.keep[itemID] then
-        e.bucket, e.reason, e.kept = nil, "You chose to keep this (/flag unkeep to undo)", true
+        e.bucket, e.reason, e.kept = nil, "You chose to keep this (Keep button beside your bags to undo)", true
     end
 
     -- An active quest still needs it ("2/10"): kept until the quest is done,
@@ -1137,7 +1137,7 @@ end
 function ns.ToggleKeep(itemID, name)
     ns.db.keep = ns.db.keep or {}
     ns.db.keep[itemID] = not ns.db.keep[itemID] or nil
-    ns.Print(ns.db.keep[itemID] and ("Keeping " .. (name or "item") .. " - it won't be posted, sold or disenchanted. (/flag unkeep to undo)")
+    ns.Print(ns.db.keep[itemID] and ("Keeping " .. (name or "item") .. " - it won't be posted, sold or disenchanted.")
         or ((name or "Item") .. " can be listed again."))
     ns.Scan()
 end
@@ -1467,6 +1467,8 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         ns.db.notAuctionable = {}
         ns.Print("Items the AH refused can be suggested for posting again.")
         ns.Scan()
+    elseif cmd == "keep" then
+        if ns.Overlays and ns.Overlays.SetKeepMode then ns.Overlays.SetKeepMode(not ns.Overlays.IsKeepMode()) end
     elseif cmd == "unkeep" then
         ns.db.keep = {}
         ns.Print("All kept items can be listed again.")
@@ -1571,6 +1573,7 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         print("  /fgr mail  - open all auction house mail (at a mailbox)")
         print("  /fgr unlock / lock  - move and resize the XP bar (also works in Edit Mode)")
         print("  /fgr minimap  - hide / show the minimap button")
+        print("  /fgr keep  - keep mode: click items in your bags to keep / unkeep them")
         print("  /fgr unkeep  - forget all items you marked to keep")
         print("  /fgr minpost 5  - only suggest AH posts worth at least 5 silver")
         print("  /fgr resetblocked  - forget items the AH refused to post")
