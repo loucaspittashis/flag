@@ -174,10 +174,11 @@ local function Store(itemID, price, listed, ladder)
         store[itemID] = { price = nil, time = GetTime(), listed = 0, ladder = {} }
         return
     end
-    -- Safety: a "live" price far below the synced one is almost surely a
-    -- misread, so keep the synced price instead (your own AH only).
+    -- Safety: a "live" price far below (or far above) the synced one is almost
+    -- surely a misread (e.g. a whole stack's buyout read as the price of one),
+    -- so keep the synced price instead (your own AH only).
     local m = not ns.neutralAH and ns.GetMarket(itemID)
-    if m and m.price and price < m.price * 0.3 then return end
+    if m and m.price and (price < m.price * 0.3 or price > m.price * 5) then return end
     ladder = ladder or {}
     table.sort(ladder, function(a, b) return a[1] < b[1] end)
     store[itemID] = { price = price, time = GetTime(), listed = listed, ladder = ladder }
@@ -331,13 +332,21 @@ end
 local function OnItemResults(itemKey)
     local itemID = itemKey and itemKey.itemID
     if not itemID or itemID ~= waitingFor then return end
+    -- Stack size decides if a buyout is the price of one or of a whole stack.
+    -- Not loaded yet: skip this live check (the synced price stays) rather
+    -- than guess and read a stack's buyout as the price of one.
+    local maxStack = select(8, ns.GetItemInfo(itemID))
+    if not maxStack then
+        if ns.RequestItem then ns.RequestItem(itemID) end
+        NextSoon()
+        return
+    end
     local best, listed, ladder = nil, 0, {}
     for i = 1, (AH.GetNumItemSearchResults(itemKey) or 0) do
         local r = AH.GetItemSearchResultInfo(itemKey, i)
         if r and not r.containsOwnerItem and r.buyoutAmount and r.buyoutAmount > 0 then
             -- Items that don't stack are grouped by the AH ("Available: 416"):
             -- the buyout is already the price of ONE, so don't divide it.
-            local maxStack = select(8, ns.GetItemInfo(itemID)) or 1
             local unit = maxStack <= 1 and r.buyoutAmount or r.buyoutAmount / math.max(1, r.quantity or 1)
             listed = listed + (r.quantity or 1)
             if #ladder < 40 then ladder[#ladder + 1] = { math.floor(unit), r.quantity or 1 } end

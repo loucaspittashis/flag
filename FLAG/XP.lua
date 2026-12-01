@@ -82,7 +82,7 @@ end
 function ns.XPInfo()
     local cur, maxXP = UnitXP("player") or 0, max(1, UnitXPMax("player") or 1)
     local level = UnitLevel("player") or 1
-    local rested = GetXPExhaustion and GetXPExhaustion() or 0
+    local rested = GetXPExhaustion and GetXPExhaustion() or 0   -- zero-ok: the game returns nil when you have no rested XP
     local quests, questXP = ns.QuestsReady()
     local session = time() - X.start
     local perHour = session > 60 and X.xp / (session / 3600) or 0

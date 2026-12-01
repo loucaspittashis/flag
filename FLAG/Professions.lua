@@ -207,7 +207,7 @@ function page:Refresh()
                         local it = items[m[1]] or {}
                         local n = math.ceil(m[2] * part)
                         GameTooltip:AddDoubleLine(format("%dx %s", n, (it.name and it.name ~= "" and it.name) or ("Item #" .. m[1])),
-                            M((it.price or 0) * n), 0.8, 0.8, 0.8, 1, 1, 1)
+                            it.price and M(it.price * n) or "price unknown", 0.8, 0.8, 0.8, 1, 1, 1)
                     end
                     if (st.train or 0) > 0 then GameTooltip:AddDoubleLine("Learn at trainer", M(st.train), 0.6, 0.6, 0.6, 1, 1, 1) end
                     if st.src and st.src ~= "trainer" then
@@ -235,23 +235,32 @@ function page:Refresh()
         local total = 0
         local sorted = {}
         for id, n in pairs(need) do sorted[#sorted + 1] = { id = id, n = n } end
-        table.sort(sorted, function(x, y)
-            local px, py = (items[x.id] and items[x.id].price or 0) * x.n, (items[y.id] and items[y.id].price or 0) * y.n
-            return px > py
-        end)
+        -- most expensive first; materials with no known price last
+        local function Cost(x)
+            local price = items[x.id] and items[x.id].price
+            return price and price * x.n or -1
+        end
+        table.sort(sorted, function(x, y) return Cost(x) > Cost(y) end)
+        local unpriced = 0
         for _, m in ipairs(sorted) do
             local have = (GetItemCount and GetItemCount(m.id, true)) or 0
             local it = items[m.id] or {}
-            local buy = math.max(0, m.n - have) * (it.price or 0)
-            total = total + buy
+            local missing = math.max(0, m.n - have)
+            -- no price known: "price unknown" (not "have all", and not added as 0)
+            local buy = (it.price and it.price > 0) and missing * it.price or nil
+            local value
+            if missing == 0 then value = ns.ColorText("have all", T.positive)
+            elseif buy then value = ns.ColorText(M(buy), T.accent); total = total + buy
+            else value = ns.ColorText("price unknown", T.muted); unpriced = unpriced + 1 end
             rows[#rows + 1] = { itemID = m.id, name = it.name ~= "" and it.name or nil,
                 note = it.vendor and "vendor" or nil,
                 a = "x" .. m.n,
                 b = have > 0 and ns.ColorText(tostring(have), have >= m.n and T.positive or T.accent) or "0",
-                value = buy > 0 and ns.ColorText(M(buy), T.accent) or ns.ColorText("have all", T.positive) }
+                value = value }
         end
         rows[2] = rows[2]   -- keep order
-        rows[1] = Header(format("SHOPPING LIST  %d -> 300  -  still to buy: %s", skill, M(total)))
+        rows[1] = Header(format("SHOPPING LIST  %d -> 300  -  still to buy: %s%s", skill, M(total),
+            unpriced > 0 and format(" + %d without a price", unpriced) or ""))
         info:SetText("Have = bags + bank. 'vendor' = sold by a trade supplies vendor. Click an item at the AH to search it.")
     end
     list:SetData(rows)

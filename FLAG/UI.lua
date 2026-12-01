@@ -1194,7 +1194,7 @@ do
         local t = ns.totals
         stats[1]:Set("Items to vendor", t.vendorCount or 0)
         stats[2]:Set("Vendor payout", ns.Money(t.vendorTotal or 0, true), T.accent)
-        stats[3]:Set("Disenchant instead", (t.deCount or 0) > 0 and format("%d  (%s)", t.deCount, ns.Money(t.deValue or 0, true)) or "0",
+        stats[3]:Set("Disenchant instead", (t.deCount or 0) > 0 and format("%d  (%s)", t.deCount, ns.Money(t.deValue, true)) or "0",
             C.buckets.DISENCHANT.color)
 
         local rows = {}
@@ -1938,7 +1938,7 @@ function UI.Refresh()
     local function Count(i, n) tabButtons[i].count:SetText((n or 0) > 0 and n or "") end
     Count(1, t.postCount)                                         -- ready to post
     Count(2, (t.vendorCount or 0) + (t.deCount or 0))             -- to sell / disenchant
-    Count(3, ns.CountTriggeredAlerts and ns.CountTriggeredAlerts() or 0)   -- price alerts hit
+    Count(3, ns.CountTriggeredAlerts and ns.CountTriggeredAlerts() or 0)   -- zero-ok: price alerts hit; the count is always a number, 0 when the module is off
     Count(6, t.upgrades)                                          -- upgrades in your bags
     Count(8, ns.Undercuts and #ns.Undercuts() or 0)               -- your auctions undercut
     local page = pages[UI.activeTab]

@@ -40,9 +40,26 @@ local DUAL_WIELD = { WARRIOR = true, ROGUE = true, HUNTER = true }
 
 local function ItemInfo(link) return ns.GetItemInfo(link) end
 
+-- equip location, class and subclass: GetItemInfoInstant knows them even
+-- before the item's data is loaded (GetItemInfo returns nil until then)
+local function InstantInfo(link)
+    local instant = GetItemInfoInstant or (C_Item and C_Item.GetItemInfoInstant)
+    if instant then
+        local ok, _, _, _, loc, _, classID, subID = pcall(instant, link)
+        if ok and loc and loc ~= "" then return loc, classID, subID end
+    end
+    local _, _, _, _, _, _, _, _, loc, _, _, classID, subID = ItemInfo(link)
+    return loc, classID, subID
+end
+
+-- Score of one item for these weights. nil = unknown: no stats found and
+-- the item/tooltip isn't loaded yet (an unloaded cloak is not a 0-point cloak).
+-- (Not ns.ItemScore: the finder scores any spec of your class, not just yours.)
 local function Score(link, weights)
+    local stats, complete = ns.ShortStats(link)
+    if not complete and next(stats) == nil then return nil end
     local s = 0
-    for k, v in pairs(ns.ShortStats(link)) do s = s + v * (weights[k] or 0) end
+    for k, v in pairs(stats) do s = s + v * (weights[k] or 0) end
     return s
 end
 
@@ -79,17 +96,32 @@ local function OwnedLinks()
     return links
 end
 
+-- Your best owned item per slot group. Groups with an owned item that isn't
+-- loaded yet are "pending" (base.pending[group] = true): their baseline would be
+-- too low (an unloaded cloak counted as 0 made every AH cloak "+100%").
 local function Baselines(weights)
     local best = {}   -- group -> sorted list of { score, link }
+    local pending = {}
+    local dualWield = DUAL_WIELD[select(2, UnitClass("player"))]
     for _, link in ipairs(OwnedLinks()) do
-        local _, _, _, _, _, _, _, _, loc, _, _, classID, subID = ItemInfo(link)
+        local loc, classID, subID = InstantInfo(link)
         local group = loc and GROUP[loc]
-        if group and ns.CanUseGear(classID, subID, loc) then
-            local s = Score(link, weights)
+        local s = group and ns.CanUseGear(classID, subID, loc) and Score(link, weights)
+        if not loc then
+            pending.all = true                    -- can't even tell its slot yet
+        elseif group and s == nil then
+            pending[group] = true                 -- can use it, stats not loaded yet
+            if loc == "INVTYPE_WEAPON" and dualWield then pending["Off hand"] = true end
+        end
+        if (not loc or (group and s == nil)) and ns.RequestItem then
+            local id = tonumber(link:match("item:(%d+)"))
+            ns.RequestItem(id)
+        end
+        if group and s then
             best[group] = best[group] or {}
             table.insert(best[group], { s, link })
             -- a one-hander can also be the off hand of a dual-wielder
-            if loc == "INVTYPE_WEAPON" and DUAL_WIELD[select(2, UnitClass("player"))] then
+            if loc == "INVTYPE_WEAPON" and dualWield then
                 best["Off hand"] = best["Off hand"] or {}
                 table.insert(best["Off hand"], { s, link })
             end
@@ -111,6 +143,14 @@ local function Baselines(weights)
         base["Main hand"] = { th[1] - oh[1], th[2], twoHand = true }
         base["Off hand"] = { th[1] - mh[1], th[2], twoHand = true }
     end
+    -- main hand, off hand and two-hand baselines depend on each other
+    if pending["Main hand"] or pending["Off hand"] or pending["Two-hand"] then
+        pending["Main hand"], pending["Off hand"], pending["Two-hand"] = true, true, true
+    end
+    if pending.all then
+        for _, g in ipairs(ns.FinderGroupOrder) do pending[g] = true end
+    end
+    base.pending = pending
     return base
 end
 
@@ -176,7 +216,8 @@ local function Check(j, c)
         local stats = ns.ShortStats(c.link)
         if next(stats) or c.tries >= MAX_TRIES then
             c.name, c.quality, c.score = name, quality, Score(c.link, j.weights)
-            j.scored[#j.scored + 1] = c
+            -- still unknown after every try: leave it out (never ranked as 0)
+            if c.score then j.scored[#j.scored + 1] = c end
             return true
         end
     end
@@ -253,7 +294,10 @@ local baseCache = { t = -99 }
 local function CachedBaselines(j)
     local t = GetTime()
     if baseCache.job ~= j or t - baseCache.t > 5 then
-        baseCache = { job = j, t = t, base = Baselines(j.weights) }
+        local base = Baselines(j.weights)
+        -- an owned item still loading: don't keep this baseline, read it again next time
+        if next(base.pending) then return base end
+        baseCache = { job = j, t = t, base = base }
     end
     return baseCache.base
 end
@@ -278,10 +322,13 @@ function ns.FinderScan(specKey)
     local j = job
     local base = CachedBaselines(j)
     local results = {}
+    local waitingGroups = 0
+    for g in pairs(base.pending) do if g ~= "all" then waitingGroups = waitingGroups + 1 end end
     for _, c in ipairs(j.scored) do
         local b = base[c.group] or { 0 }
         local gain = c.score - b[1]
-        if c.score > 0 and gain > 0.05 then
+        -- slot whose owned item is still loading: no results yet (the list fills in)
+        if not base.pending[c.group] and c.score > 0 and gain > 0.05 then
             results[#results + 1] = {
                 itemID = c.itemID, link = c.link, name = c.name, quality = c.quality, group = c.group,
                 price = c.price, qty = c.qty, score = c.score, gain = gain, req = c.req,
@@ -290,7 +337,7 @@ function ns.FinderScan(specKey)
         end
     end
     return { results = results, pending = #j.waiting, checked = math.min(j.checked, #j.cands), total = #j.cands,
-             done = j.i > #j.cands, specName = specName }
+             done = j.i > #j.cands, specName = specName, waitingOwned = waitingGroups }
 end
 
 -- Best few per slot, sorted by gain or by gain per gold

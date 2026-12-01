@@ -63,17 +63,31 @@ local function OnLootMessage(msg)
     if not itemID then return end
     qty = tonumber(qty) or 1
     S.items[itemID] = (S.items[itemID] or 0) + qty
-    S.lootValue = S.lootValue + ns.ItemValue(itemID) * qty
+    -- the value is worked out when it's shown (LootValue): a fresh loot is often
+    -- not loaded yet, and freezing it now would count it as 0 for the session
+end
+
+-- What the items looted this session are worth now (AH after cut, or vendor).
+-- Items with no known price are left out and counted in the second value.
+local function LootValue()
+    local total, unknown = 0, 0
+    for itemID, count in pairs(S.items) do
+        local each = ns.ItemValue(itemID)
+        if each then total = total + each * count else unknown = unknown + 1 end
+    end
+    return total, unknown
 end
 
 -- Gold per hour = coins gained (all sources) + value of items looted
 function ns.SessionSummary()
     local hours = max(1 / 60, (time() - (S.start or time())) / 3600)
     local earned = S.looted + S.vendor + S.mail + S.other
+    local lootValue, unpriced = LootValue()
+    S.lootValue = lootValue
     return {
         minutes = floor((time() - (S.start or time())) / 60),
-        earned = earned, lootValue = S.lootValue, spent = S.spent,
-        perHour = floor((earned + S.lootValue) / hours),
+        earned = earned, lootValue = lootValue, unpriced = unpriced, spent = S.spent,
+        perHour = floor((earned + lootValue) / hours),
     }
 end
 
@@ -405,12 +419,18 @@ function page:Refresh()
         rows[#rows + 1] = Header("ITEMS LOOTED  -  worth at your AH / vendor prices", T.positive)
         local items = {}
         for itemID, count in pairs(S.items) do
-            items[#items + 1] = { itemID = itemID, count = count, worth = ns.ItemValue(itemID) * count }
+            local each = ns.ItemValue(itemID)   -- nil = no price known (shown as "no price", sorted last)
+            items[#items + 1] = { itemID = itemID, count = count, worth = each and each * count }
         end
-        table.sort(items, function(a, b) return a.worth > b.worth end)
+        table.sort(items, function(a, b)
+            if (a.worth ~= nil) ~= (b.worth ~= nil) then return a.worth ~= nil end
+            if a.worth and a.worth ~= b.worth then return a.worth > b.worth end
+            return a.itemID < b.itemID
+        end)
         if #items == 0 then rows[#rows + 1] = { isHeader = true, text = "     Nothing looted yet this session.", color = T.muted } end
         for _, it in ipairs(items) do
-            rows[#rows + 1] = { itemID = it.itemID, detail = "x" .. it.count, value = ns.Money(it.worth, true), color = T.positive }
+            rows[#rows + 1] = { itemID = it.itemID, detail = "x" .. it.count,
+                value = it.worth and ns.Money(it.worth, true) or "no price", color = it.worth and T.positive or T.muted }
         end
         info:SetText("Gold per hour = coins earned + value of looted items, divided by session time. Resets when you log in.")
     elseif filter == "auctions" then

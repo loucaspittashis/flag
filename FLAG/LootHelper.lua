@@ -12,14 +12,18 @@ local UI = ns.UI
 local T, FS = C.colors, C.fontSize
 local format, max = string.format, math.max
 
--- what an item (stack) is worth to you: the best of AH / vendor / disenchant
+-- what an item (stack) is worth to you: the best of AH / vendor / disenchant.
+-- Returns nil when we don't know. An unbound item (not junk) needs an AH or
+-- disenchant price: its vendor price alone would make a BoE blue look like 8c.
 local function Worth(e)
-    if not e then return 0, "" end
-    if e.quality == 0 then return e.vendorTotal or 0, "vendor" end
-    local ah, vendor, de = e.netAH or 0, e.vendorTotal or 0, e.deValue or 0
-    if ah >= vendor and ah >= de then return ah, "AH" end
-    if de > vendor then return de, "disenchant" end
-    return vendor, "vendor"
+    if not e then return nil, "unknown" end
+    if e.quality == 0 then return e.vendorTotal, "vendor" end
+    local ah, de, vendor = e.netAH, e.deValue, e.vendorTotal or 0
+    if not e.bound and not ah and not de then return nil, "no AH price" end
+    local value, how = vendor, "vendor"
+    if de and de > value then value, how = de, "disenchant" end
+    if ah and ah >= value then value, how = ah, "AH" end
+    return value, how
 end
 ns.ItemWorth = Worth
 
@@ -30,10 +34,9 @@ function ns.TossCandidates(n)
     for key, e in pairs(ns.results or {}) do
         local protected = e.upgrade or e.kept or e.reagent or e.tool or e.inBank
         -- only items with a known value (an unknown price is not "worth nothing")
-        local known = e.quality == 0 or (e.netAH or 0) > 0 or (e.deValue or 0) > 0 or (e.vendorTotal or 0) > 0
-        if not protected and known and (e.quality == 0 or not e.bound) then
+        local value, how = Worth(e)
+        if not protected and value and (e.quality == 0 or not e.bound) then
             local bag, slot = key:match("^(%-?%d+):(%d+)$")
-            local value, how = Worth(e)
             list[#list + 1] = { e = e, value = value, how = how, bag = e.bag or tonumber(bag), slot = e.slot or tonumber(slot) }
         end
     end
@@ -47,7 +50,7 @@ end
 
 -- room for one more of this item on a stack you already have?
 local function FitsOnStack(itemID, count)
-    local maxStack = select(8, ns.GetItemInfo(itemID)) or 1
+    local maxStack = select(8, ns.GetItemInfo(itemID)) or 1   -- zero-ok: stack size unknown = assume it needs its own slot (the safe side)
     if maxStack <= 1 then return false end
     for _, e in pairs(ns.results or {}) do
         if e.itemID == itemID and not e.inBank and (e.count or 1) + (count or 1) <= maxStack then return true end
@@ -68,18 +71,21 @@ end
 -- the loot window's items that need a bag slot, best first
 local function LootNeedingSlots()
     local out = {}
-    for slot = 1, (GetNumLootItems and GetNumLootItems() or 0) do
+    for slot = 1, (GetNumLootItems and GetNumLootItems() or 0) do   -- zero-ok: no API = no loot slots to read
         local link = GetLootSlotLink(slot)
         local itemID = link and tonumber(link:match("item:(%d+)"))
         if itemID then
             local _, _, qty = GetLootSlotInfo(slot)
             qty = qty or 1
             if not FitsOnStack(itemID, qty) then
-                local bindType = select(14, ns.GetItemInfo(itemID))
-                local e = ns.EvaluateItem(itemID, { count = qty, link = link })
+                local name, _, _, _, _, _, _, _, _, _, _, _, _, bindType = ns.GetItemInfo(itemID)
+                -- Bind on pickup: it will be soulbound, so no AH price is expected
+                local e = name and ns.EvaluateItem(itemID, { count = qty, link = link, isBound = bindType == 1 })
                 local value, how = Worth(e)
-                local r = { link = link, itemID = itemID, name = (e and e.name) or ns.GetItemInfo(itemID) or link,
+                local r = { link = link, itemID = itemID, name = (e and e.name) or name or link,
                             value = value, how = how }
+                -- not loaded yet: no verdict until it is (ITEM_INFO redraws the card)
+                if not name then r.loading, r.how = true, "loading..." end
                 if bindType == 4 then r.quest, r.how = true, "quest item" end
                 if e and e.upgrade then r.upgradePct, r.how = e.upgrade.pct, "upgrade" end
                 out[#out + 1] = r
@@ -87,10 +93,11 @@ local function LootNeedingSlots()
         end
     end
     table.sort(out, function(a, b)
-        local pa = (a.quest or a.upgradePct) and 1 or 0
-        local pb = (b.quest or b.upgradePct) and 1 or 0
+        local pa = (a.quest or a.upgradePct) and 2 or (a.value and 1) or 0   -- unknown values last
+        local pb = (b.quest or b.upgradePct) and 2 or (b.value and 1) or 0
         if pa ~= pb then return pa > pb end
-        return a.value > b.value
+        if a.value and b.value and a.value ~= b.value then return a.value > b.value end
+        return tostring(a.link) < tostring(b.link)
     end)
     return out
 end
@@ -154,7 +161,7 @@ local function Row(i)
     return r
 end
 
-local function Money(v) return ns.Money(v or 0, true) end
+local function Money(v) return v and ns.Money(v, true) or "unknown" end
 
 function ns.UpdateLootCard()
     if not (ns.db and ns.db.bagsFullHelper ~= false and ns.Feature("lootCard")) then card:Hide(); return end
@@ -164,14 +171,24 @@ function ns.UpdateLootCard()
     if #loot == 0 then card:Hide(); return end      -- everything fits on your stacks
     local cheap = ns.TossCandidates(3)
     local best, worst = loot[1], cheap[1]
+    -- loot we can't price yet: never say "Leave it" or "Toss" based on a guess
+    local loading, unpriced
+    for _, r in ipairs(loot) do
+        if r.loading then loading = true elseif r.value == nil and not r.quest then unpriced = unpriced or r end
+    end
 
     if best.quest then
         advice:SetText(format("%s is a |cffffd100quest item|r - make room for it.", best.link))
     elseif best.upgradePct then
         advice:SetText(format("%s is an |cff4cd964upgrade (+%d%%)|r - make room for it.", best.link, math.floor(best.upgradePct + 0.5)))
-    elseif worst and best.value > worst.value then
+    elseif loading then
+        advice:SetText("|cffaaaaaaLoading item data...|r checking what the loot is worth.")
+    elseif worst and best.value and best.value > worst.value then
         advice:SetText(format("Toss %s (%s) to take %s (%s, %s).",
             worst.e.link or worst.e.name, Money(worst.value), best.link, Money(best.value), best.how))
+    elseif unpriced then
+        advice:SetText(format("No price known for %s - your call.%s", unpriced.link,
+            worst and format(" Cheapest in your bags: %s (%s).", worst.e.link or worst.e.name, Money(worst.value)) or ""))
     elseif worst then
         advice:SetText(format("|cffaaaaaaLeave it|r - nothing here is worth more than your cheapest item, %s (%s).",
             worst.e.link or worst.e.name, Money(worst.value)))
@@ -228,4 +245,10 @@ ev:SetScript("OnEvent", function(_, event, a, b)
         local msg = type(b) == "string" and b or a
         if ns.lootOpen and not (ns.IsSecret and ns.IsSecret(msg)) and msg == ERR_INV_FULL then ns.UpdateLootCard() end
     end
+end)
+
+-- Item data arrived (Core.lua coalesces GET_ITEM_INFO_RECEIVED into "ITEM_INFO"):
+-- redraw the card so "Loading item data..." turns into a real verdict.
+ns.On("ITEM_INFO", function()
+    if card:IsShown() then ns.UpdateLootCard() end
 end)

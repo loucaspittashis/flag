@@ -135,7 +135,7 @@ function ns.BriefingLines()
     local move
     for _, e in pairs(ns.results or {}) do
         local m = e.itemID and ns.GetMarket(e.itemID)
-        if m and m.fc and math.abs(m.fc) >= 15 and not e.inBank and (e.netAH or 0) > 0 then
+        if m and m.fc and math.abs(m.fc) >= 15 and not e.inBank and e.netAH and e.netAH > 0 then
             local impact = math.abs(e.netAH * m.fc / 100)
             if not move or impact > move.impact then move = { e = e, fc = m.fc, hit = m.fcHit or 0, impact = impact } end
         end
@@ -157,7 +157,7 @@ function ns.BriefingLines()
     local today, seen = ns.Today(), {}
     for _, e in pairs(ns.results or {}) do
         local m = e.itemID and ns.GetMarket(e.itemID)
-        if m and m.bestDay == today and not seen[e.itemID] and not e.inBank and (e.netAH or 0) > 0 then
+        if m and m.bestDay == today and not seen[e.itemID] and not e.inBank and e.netAH and e.netAH > 0 then
             seen[e.itemID] = true
             local hour = m.bestHour and format(" (best around %02d:00)", ns.LocalHour(m.bestHour)) or ""
             Add(format("%s sells best on %ss - today%s.", e.link or e.name, ns.DayName(today), hour))
@@ -415,25 +415,35 @@ local function Mark(i, text, color)
     m:Show()
 end
 
+-- Returns true when it's done, false when a choice isn't loaded yet (the
+-- caller asks again shortly). With one unknown choice, the "best" pick could
+-- be wrong, so nothing is marked or printed until all of them are known.
 function ns.PickQuestReward()
     for _, m in pairs(marks) do m:Hide() end
-    if ns.db.questRewards == false then return end
-    local n = GetNumQuestChoices and GetNumQuestChoices() or 0
-    if n < 2 then return end
+    if ns.db.questRewards == false then return true end
+    local n = GetNumQuestChoices and GetNumQuestChoices() or 0   -- zero-ok: no API = no choices to rank
+    if n < 2 then return true end
     local bestUp, bestGold
     for i = 1, n do
         local link = GetQuestItemLink("choice", i)
-        if link then
-            local _, _, count = GetQuestItemInfo("choice", i)
-            local itemID = tonumber(link:match("item:(%d+)"))
-            local up = ns.UpgradeInfo and ns.UpgradeInfo(link)
-            local sell = select(11, ns.GetItemInfo(link)) or 0
-            local gold = max(sell, itemID and ns.ItemValue(itemID) or 0) * max(1, count or 1)
-            if up and up.pct > (C.upgradeMinPct or 1) and not up.later and (not bestUp or up.pct > bestUp.pct) then
-                bestUp = { i = i, pct = up.pct, link = link }
-            end
-            if not bestGold or gold > bestGold.gold then bestGold = { i = i, gold = gold, link = link } end
+        if not link then return false end            -- reward buttons not filled in yet
+        local _, _, count = GetQuestItemInfo("choice", i)
+        local itemID = tonumber(link:match("item:(%d+)"))
+        local name = ns.GetItemInfo(link)
+        if not name then
+            if ns.RequestItem then ns.RequestItem(itemID) end
+            return false
         end
+        local up, pending = nil, false
+        if ns.UpgradeInfo then up, pending = ns.UpgradeInfo(link) end
+        if pending then return false end             -- its stats / your gear still loading
+        -- gold: AH after the cut or vendor, whichever is more; unknown = not ranked
+        local value = itemID and ns.ItemValue(itemID)
+        local gold = value and value * max(1, count or 1)
+        if up and up.pct > (C.upgradeMinPct or 1) and not up.later and (not bestUp or up.pct > bestUp.pct) then
+            bestUp = { i = i, pct = up.pct, link = link }
+        end
+        if gold and (not bestGold or gold > bestGold.gold) then bestGold = { i = i, gold = gold, link = link } end
     end
     if bestUp then
         Mark(bestUp.i, format("FLAG: +%d%%", floor(bestUp.pct + 0.5)), T.positive)
@@ -447,16 +457,28 @@ function ns.PickQuestReward()
     elseif bestGold and bestGold.gold > 0 then
         ns.Print(format("Quest reward: no upgrade for you - take %s for the most gold (%s).", bestGold.link, G(bestGold.gold)))
     end
+    return true
+end
+
+local QUEST_TRIES = 6     -- a choice not loaded yet: ask again every 0.5s, this many times
+local questTry = 0        -- bumps on every QUEST_COMPLETE so an old retry stops
+local function TryQuestReward(id, tries)
+    if id ~= questTry then return end
+    local ok, done = pcall(ns.PickQuestReward)
+    if not ok then
+        if ns.ReportError then ns.ReportError("QuestReward", done) end
+    elseif not done and tries < QUEST_TRIES then
+        C_Timer.After(0.5, function() TryQuestReward(id, tries + 1) end)
+    end
 end
 
 local qf = CreateFrame("Frame")
 qf:RegisterEvent("QUEST_COMPLETE")
 qf:SetScript("OnEvent", function()
     -- the reward buttons are filled in right after the event
-    C_Timer.After(0.2, function()
-        local ok, err = pcall(ns.PickQuestReward)
-        if not ok and ns.ReportError then ns.ReportError("QuestReward", err) end
-    end)
+    questTry = questTry + 1
+    local id = questTry
+    C_Timer.After(0.2, function() TryQuestReward(id, 0) end)
 end)
 
 -- =====================================================================
@@ -542,8 +564,8 @@ function ANSWERS.forecast()
     local up, down = {}, {}
     for itemID, d in pairs(ns.MarketData().items or {}) do
         -- only real markets: sells daily, enough listed, and ~5g+ of it changes hands per day
-        if d.fc and (d.sold or 0) >= 3 and (d.qty or 0) >= 5 and (d.price or 0) >= 50
-           and (d.price or 0) * (d.sold or 0) >= 50000 then
+        if d.fc and d.price and (d.sold or 0) >= 3 and (d.qty or 0) >= 5 and d.price >= 50
+           and d.price * (d.sold or 0) >= 50000 then
             local r = { id = itemID, fc = d.fc, hit = d.fcHit or 0, price = d.price }
             if d.fc > 0 then up[#up + 1] = r else down[#down + 1] = r end
         end
@@ -782,26 +804,36 @@ local function RollFrame(rollID)
 end
 
 -- bop = binds when picked up (can't go to the AH); canNeed = the game lets you need it
+-- Returns verdict, why, color. Verdict "?" = item data not loaded yet (the
+-- caller asks again shortly): never "GREED, worth 0c" for gear we can't read.
 function ns.RollAdvice(link, count, bop, canNeed)
     if not link then return nil end
     local itemID = tonumber(link:match("item:(%d+)"))
     if not itemID then return nil end
-    local ok, up, u = pcall(ns.IsUpgrade, link)
+    local name, _, _, _, _, _, _, _, _, _, vendor = ns.GetItemInfo(link)
+    if not name then
+        if ns.RequestItem then ns.RequestItem(itemID) end
+        return "?", "loading item data...", T.muted
+    end
+    local ok, up, u, pending = pcall(ns.IsUpgrade, link)
     if ok and up and u and canNeed ~= false then
         return "NEED", format("+%d%% upgrade for your spec", floor(u.pct + 0.5)), T.positive
     end
-    local vendor = select(11, ns.GetItemInfo(link)) or 0
-    local de = ns.DisenchantValue and ns.DisenchantValue(itemID) or 0
+    -- gear whose stats (or what you wear) aren't loaded yet: we can't tell if it's an upgrade
+    if ok and pending then return "?", "loading item data...", T.muted end
+    local n = max(1, count or 1)
+    local de = ns.DisenchantValue and ns.DisenchantValue(itemID)   -- nil = no disenchant / unpriced
     local m = ns.GetMarket(itemID)
     local why
     if bop then
         -- soulbound once looted: only a vendor or disenchanting turns it into gold
-        why = format("binds on pickup: vendor %s", G(vendor * max(1, count or 1)))
-        if de > vendor then why = why .. format(", disenchant %s", G(de)) end
+        why = (vendor or 0) > 0 and format("binds on pickup: vendor %s", G(vendor * n))
+            or "binds on pickup: no vendor price"
+        if de and de > (vendor or 0) then why = why .. format(", disenchant %s", G(de)) end
     else
-        local value = ns.ItemValue(itemID) or 0
-        why = format("worth %s on your AH", G(max(value, 0) * max(1, count or 1)))
-        if de > value * 1.1 and de > 0 then why = why .. format(" (disenchant %s)", G(de)) end
+        local value = ns.ItemValue(itemID)   -- nil = no price known
+        why = value and format("worth %s on your AH", G(value * n)) or "value unknown (no AH price)"
+        if de and de > 0 and (not value or de > value * 1.1) then why = why .. format(" (disenchant %s)", G(de)) end
         if m and m.sold then why = why .. format(", sells ~%d/day", floor(m.sold + 0.5)) end
     end
     return "GREED", why, T.accent
@@ -809,35 +841,48 @@ end
 
 local rollFrame = CreateFrame("Frame")
 rollFrame:RegisterEvent("START_LOOT_ROLL")
+local ROLL_TRIES = 6     -- item data not loaded: ask again every 0.5s, this many times
+local function AdviseRoll(rollID, tries)
+    local ok, err = pcall(function()
+        local link = GetLootRollItemLink and GetLootRollItemLink(rollID)
+        if not link then return end   -- roll is over
+        local _, _, count, _, bop, canNeed = GetLootRollItemInfo(rollID)
+        local verdict, why, color = ns.RollAdvice(link, count, bop, canNeed)
+        if not verdict then return end
+        if verdict == "?" then
+            if tries < ROLL_TRIES then
+                C_Timer.After(0.5, function() AdviseRoll(rollID, tries + 1) end)
+            else
+                why = "couldn't load the item - your call"
+            end
+        end
+        local f = RollFrame(rollID)
+        if f then
+            local m = rollMarks[f]
+            if not m then
+                m = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+                m:SetPoint("BOTTOM", f, "TOP", 0, 2)
+                rollMarks[f] = m
+            end
+            m:SetText("FLAG: " .. verdict .. " - " .. why)
+            m:SetTextColor(color[1], color[2], color[3])
+            m:Show()
+            -- the frame is reused for the next roll: clear the line when it closes
+            if not f.flagHooked and f.HookScript then
+                f.flagHooked = true
+                f:HookScript("OnHide", function() if rollMarks[f] then rollMarks[f]:Hide() end end)
+            end
+        end
+        -- chat line only for a real verdict (not while it's still loading)
+        if verdict ~= "?" then
+            ns.Print(format("%s: %s%s|r - %s", link, verdict == "NEED" and "|cff33ff66" or "|cffffc840", verdict, why))
+        end
+    end)
+    if not ok and ns.ReportError then ns.ReportError("RollAdvisor", err) end
+end
 rollFrame:SetScript("OnEvent", function(_, _, rollID)
     if (ns.db and ns.db.rollAdvisor == false) or not ns.Feature("rollAdvisor") then return end
-    C_Timer.After(0.1, function()
-        local ok, err = pcall(function()
-            local link = GetLootRollItemLink and GetLootRollItemLink(rollID)
-            local _, _, count, _, bop, canNeed = GetLootRollItemInfo(rollID)
-            local verdict, why, color = ns.RollAdvice(link, count, bop, canNeed)
-            if not verdict then return end
-            local f = RollFrame(rollID)
-            if f then
-                local m = rollMarks[f]
-                if not m then
-                    m = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-                    m:SetPoint("BOTTOM", f, "TOP", 0, 2)
-                    rollMarks[f] = m
-                end
-                m:SetText("FLAG: " .. verdict .. " - " .. why)
-                m:SetTextColor(color[1], color[2], color[3])
-                m:Show()
-                -- the frame is reused for the next roll: clear the line when it closes
-                if not f.flagHooked and f.HookScript then
-                    f.flagHooked = true
-                    f:HookScript("OnHide", function() if rollMarks[f] then rollMarks[f]:Hide() end end)
-                end
-            end
-            ns.Print(format("%s: %s%s|r - %s", link, verdict == "NEED" and "|cff33ff66" or "|cffffc840", verdict, why))
-        end)
-        if not ok and ns.ReportError then ns.ReportError("RollAdvisor", err) end
-    end)
+    C_Timer.After(0.1, function() AdviseRoll(rollID, 0) end)
 end)
 
 -- =====================================================================
@@ -856,9 +901,9 @@ function ns.OwnedShocks()
     end
     for id, n in pairs(owned) do
         local m = ns.GetMarket(id)
-        if m and m.shock and (m.price or 0) * n >= 10000 then   -- only when it's worth 1g+ to you
+        if m and m.shock and m.price and m.price * n >= 10000 then   -- only when it's worth 1g+ to you
             out[#out + 1] = { itemID = id, count = n, kind = m.shock, usual = m.shockUsual or 0, qty = m.qty or 0,
-                              worth = (m.price or 0) * n }
+                              worth = m.price * n }
         end
     end
     table.sort(out, function(a, b) return a.worth > b.worth end)

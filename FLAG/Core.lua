@@ -173,13 +173,36 @@ function ns.GetMarket(itemID)
     return items and items[itemID]
 end
 
+-- Ask the game to load an item's data (name, vendor price, stats) once.
+-- GET_ITEM_INFO_RECEIVED then fires "ITEM_INFO" (see the handler below), and
+-- every view that showed "loading..." redraws itself.
+local requestedItems = {}
+function ns.RequestItem(itemID)
+    if not itemID or requestedItems[itemID] then return end
+    requestedItems[itemID] = true
+    if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, itemID) end
+end
+
 -- What one of an item is worth to you: AH (after cut) or vendor, whichever is more.
+-- Returns nil when we don't know: no AH price and the item isn't loaded yet,
+-- or no AH price and no vendor price. Unknown is NOT "worth nothing" - every
+-- caller must skip (or say "unknown") instead of counting it as 0.
 function ns.ItemValue(itemID)
+    if not itemID then return nil end
     local m = ns.GetMarket(itemID)
-    local ah = (m and m.price) and floor(m.price * (1 - C.ahCut)) or 0
-    local vendor = select(11, GetItemInfo(itemID)) or 0
-    if ah >= vendor then return ah, "AH" end
-    return vendor, "vendor"
+    local ah = (m and m.price) and floor(m.price * (1 - C.ahCut)) or nil
+    local name, _, _, _, _, _, _, _, _, _, vendor = GetItemInfo(itemID)
+    if not name then
+        ns.RequestItem(itemID)
+        -- The AH price is still a real value. The vendor price only beats it for
+        -- items that hardly trade, and it arrives in a moment (ITEM_INFO).
+        if ah then return ah, "AH" end
+        return nil
+    end
+    vendor = vendor or 0
+    if ah and ah >= vendor then return ah, "AH" end
+    if vendor > 0 then return vendor, "vendor" end
+    return nil      -- no AH data and the vendor won't buy it: unknown
 end
 
 -- ---------------------------------------------------------------------
@@ -252,9 +275,14 @@ function ns.DisenchantValue(itemID)
         if not mats then return nil end
         entry = { 0, skill }
     end
+    -- One material without a price makes the total unknown (nil), not smaller:
+    -- a missing price is not "worth 0". The skill and materials are still
+    -- returned so tooltips can list what it gives.
     local total = 0
     for _, m in ipairs(mats) do
-        total = total + (m[2] / 100) * m[3] * ns.ItemValue(m[1])
+        local unit = ns.ItemValue(m[1])
+        if not unit then return nil, entry[2], mats end
+        total = total + (m[2] / 100) * m[3] * unit
     end
     return floor(total), entry[2], mats
 end
@@ -266,11 +294,16 @@ function ns.DisenchantBreakdown(itemID)
     if not mats then return nil end
     local out = {}
     for _, m in ipairs(mats) do
-        local unit = ns.ItemValue(m[1])
+        local unit = ns.ItemValue(m[1])     -- nil = no price known (shown as "no price")
         out[#out + 1] = { itemID = m[1], chance = m[2], avg = m[3], unit = unit,
-                          value = (m[2] / 100) * m[3] * unit }
+                          value = unit and (m[2] / 100) * m[3] * unit }
     end
-    table.sort(out, function(a, b) return a.value > b.value end)
+    -- priced materials first (best value first), then the unpriced ones by chance
+    table.sort(out, function(a, b)
+        if (a.value ~= nil) ~= (b.value ~= nil) then return a.value ~= nil end
+        if a.value and a.value ~= b.value then return a.value > b.value end
+        return a.chance > b.chance
+    end)
     return out
 end
 
@@ -436,6 +469,9 @@ function ns.EstimateDeposit(itemID, count, vendorUnit, bag, slot, isCommodity)
         end)
         if ok and value then return value end
     end
+    -- Away from the AH the deposit comes from the vendor price. No vendor price
+    -- (0 or not loaded) = we can't estimate it: unknown (nil), not "free".
+    if not vendorUnit or vendorUnit <= 0 then return nil end
     local mult = C.durationMultiplier[duration] or 1
     local rate = ns.neutralAH and C.depositRate * 5 or C.depositRate -- neutral AH deposits are much higher
     return floor(vendorUnit * count * rate * mult)
@@ -575,8 +611,13 @@ function ns.EvaluateItem(itemID, opts)
         if de and de > 0 then
             e.deValue, e.deSkill = de * count, skill
             e.canDE = ns.CanDisenchant(skill)   -- true / false / nil (unknown)
-            local best = max(e.netAH or 0, e.vendorTotal)
-            local worthIt = e.deValue >= needed and e.deValue > best * 1.1
+            -- Compare with the best other option. An unbound item with no AH price
+            -- could be worth far more on the AH (a BoE blue), so we don't know if
+            -- disenchanting wins: no suggestion. Soulbound items can't be
+            -- auctioned, so for them it is disenchant vs vendor.
+            local best = e.netAH and max(e.netAH, e.vendorTotal) or e.vendorTotal
+            local known = opts.isBound or e.netAH ~= nil
+            local worthIt = known and e.deValue >= needed and e.deValue > best * 1.1
             e.deWorthIt = worthIt
             if db.suggestDisenchant and e.canDE ~= false and worthIt and (not opts.isBound or (db.includeSoulbound and e.isGear)) then
                 e.bucket = ns.BUCKET.DISENCHANT
@@ -604,10 +645,15 @@ function ns.EvaluateItem(itemID, opts)
 
     -- An upgrade for you is never put on the vendor/AH/disenchant lists
     if not opts.inBank and (classID == 2 or classID == 4) and ns.IsUpgrade then
-        local ok, up, u = pcall(ns.IsUpgrade, opts.link or link)
+        local ok, up, u, pending = pcall(ns.IsUpgrade, opts.link or link)
         if ok and up then
             e.bucket, e.upgrade = ns.BUCKET.UPGRADE, u
             e.reason = format("Upgrade +%d%% for you - kept", math.floor(u.pct + 0.5))
+        elseif ok and pending then
+            -- can't tell yet (this item or what you wear isn't loaded): never put a
+            -- possible upgrade on a sell list; the scan runs again when data arrives
+            ns.needsItemInfo = true
+            e.bucket, e.reason, e.upgradePending = nil, "Checking if it's an upgrade (loading)", true
         end
     end
 
@@ -822,9 +868,10 @@ function ns.UpdateBagsFull()
     for key, e in pairs(ns.results) do
         -- only items we can price; never soulbound gear (unless it is gray junk)
         local protected = e.upgrade or e.kept or e.reagent or e.tool   -- never suggest tossing these
-        if not e.inBank and not protected and (e.quality == 0 or (not e.bound and (e.netAH or e.deValue))) then
-            local value = e.quality == 0 and e.vendorTotal or max(e.netAH or 0, e.vendorTotal or 0, e.deValue or 0)
-            if not lowestValue or value < lowestValue then lowest, lowestValue = e, value end
+        if not e.inBank and not protected and (e.quality == 0 or not e.bound) then
+            -- same value as the loot card (LootHelper.lua): nil = unknown, never "the cheapest"
+            local value = ns.ItemWorth and ns.ItemWorth(e)
+            if value and (not lowestValue or value < lowestValue) then lowest, lowestValue = e, value end
         end
     end
     if lowest then

@@ -48,6 +48,16 @@ ns.PatchNotes = {
         },
     },
     {
+        version = "1.2.3", date = "2026-12-01", title = "No more guessing",
+        fixed = {
+            "When item data hasn't loaded yet, FLAG now says \"loading\" and checks again, instead of treating the item as worthless. This fixes wrong advice on the loot card (\"leave it\"), the roll advisor (\"Greed, worth 0c\"), the quest reward picker and the AH upgrade finder (\"+100%\").",
+            "Items with no AH price are no longer valued at their vendor price: no more \"toss your BoE blue\" and no \"disenchant it\" for gear that may sell for much more.",
+            "Disenchant values, gold per kill, best dungeon, profession costs and gold per hour skip prices that aren't known yet, and say so, instead of counting them as 0.",
+            "Live AH prices ignore impossible results (more than 5x the usual price).",
+            "Gear: a build picked in Talent Compass no longer overrides your real talents. FLAG uses it only while you have few talent points, or when it matches your talents (for example Cat or Bear). Your own pick in FLAG's Gear tab still comes first.",
+        },
+    },
+    {
         version = "1.2.2", date = "2026-12-01", title = "Gear fixes",
         fixed = {
             "Gear: every item's stats are now cross-checked with its tooltip. The game sometimes leaves stats out - random suffixes like \"of Agility\" or \"of the Monkey\" - and FLAG now fills them in, so upgrade advice compares the right numbers.",

@@ -45,6 +45,7 @@ local TREE_NAMES = {
 -- report talents differently, so several ways are tried; the details are kept
 -- for "/flag spec".
 local specCache
+local specPoints     -- talent points the detection counted (nil = this client can't count them)
 ns.specDebug = {}
 
 local function TreePoints(tab)
@@ -115,11 +116,14 @@ end
 local function PlayerSpec()
     if specCache then return specCache end
     wipe(ns.specDebug)
+    specPoints = nil
     -- Talent points in the new talent system (most reliable on Forever)
     local pts = TraitTreePoints()
     if pts then
         local best, bestPoints = nil, 0
+        specPoints = 0
         for i = 1, math.min(3, #pts) do
+            specPoints = specPoints + pts[i]
             if pts[i] > bestPoints then best, bestPoints = i, pts[i] end
         end
         if best then specCache = best; return best end
@@ -150,9 +154,12 @@ local function PlayerSpec()
     ns.specDebug[#ns.specDebug + 1] = format("talent trees found: %s, level %d",
         tostring(GetNumTalentTabs and GetNumTalentTabs()), UnitLevel("player"))
     local best, bestPoints = nil, 0
-    for tab = 1, (GetNumTalentTabs and GetNumTalentTabs()) or 0 do
+    local numTabs = (GetNumTalentTabs and GetNumTalentTabs()) or 0
+    if numTabs > 0 then specPoints = 0 end
+    for tab = 1, numTabs do
         local points, a, b = TreePoints(tab)
         ns.specDebug[#ns.specDebug + 1] = format("tree %d: %d points (talents %d, tree info %d)", tab, points, a, b)
+        specPoints = specPoints + points
         if points > bestPoints then best, bestPoints = tab, points end
     end
     specCache = best   -- not cached when nothing found: talents may load a bit later
@@ -251,13 +258,19 @@ local function TalentHit(caster, mainSchool)
 end
 
 -- hit % on the gear you wear
+-- Second value: true when a worn item's stats aren't loaded yet (the total is
+-- then too low; the caller must not remember the result).
 local function GearHit()
-    local total = 0
+    local total, incomplete = 0, false
     for slot = 1, 18 do
         local link = GetInventoryItemLink("player", slot)
-        if link and ns.ItemStats then total = total + (ns.ItemStats(link).HIT or 0) end
+        if link and ns.ItemStats then
+            local stats, complete = ns.ItemStats(link)
+            if not complete then incomplete = true end
+            total = total + (stats.HIT or 0)
+        end
     end
-    return total
+    return total, incomplete
 end
 
 local function CurrentHit(caster, mainSchool)
@@ -271,7 +284,8 @@ local function CurrentHit(caster, mainSchool)
     end
     if got then return api, "game" end
     -- otherwise: your talents + your gear
-    return (TalentHit(caster, mainSchool) or 0) + GearHit(), "talents"
+    local gear, incomplete = GearHit()
+    return (TalentHit(caster, mainSchool) or 0) + gear, "talents", incomplete
 end
 
 function ns.HitInfo(weights, key)
@@ -281,10 +295,10 @@ function ns.HitInfo(weights, key)
     for school, f in pairs(key and SCHOOL_SHARE[key] or {}) do if f >= 0.9 then mainSchool = school end end
     local caps = (C.hitCap or HIT_CAP)[UnitLevel("player") < (C.levelCap or 60) and "leveling" or "max"]
     local cap = caster and caps.spell or caps.melee
-    local have, from = CurrentHit(caster, mainSchool)
+    local have, from, incomplete = CurrentHit(caster, mainSchool)
     local left = cap - have
     local factor = left <= 0 and 0.15 or (left < 1 and 0.5 or 1)
-    return { have = have, cap = cap, factor = factor, caster = caster, from = from }
+    return { have = have, cap = cap, factor = factor, caster = caster, from = from, incomplete = incomplete }
 end
 
 local adjCache = {}
@@ -300,26 +314,37 @@ local function Adjust(weights, key)
     if share and weights.SP then
         for school, f in pairs(share) do w["SP_" .. school] = weights.SP * f end
     end
-    adjCache[ck] = { w = w, hit = hit }
+    -- worn gear not loaded yet: the hit total is too low, so work it out again next time
+    if not (hit and hit.incomplete) then adjCache[ck] = { w = w, hit = hit } end
     return w, hit
 end
 
 function ns.UpgradeSpec()
     local class = select(2, UnitClass("player"))
     local chosen = ChosenSpec()
-    local key = C.upgradeSpec or chosen
+    local key = C.upgradeSpec or chosen      -- a spec picked in FLAG always wins
     local tab, guessed, coach
-    -- Talent Compass installed: use the build you picked there (even before your talents show it)
+    local detected
+    if not key then detected = PlayerSpec() end
+    -- Talent Compass installed: use the build you picked there, but only while your
+    -- own talents don't show a spec yet (under 10 points, or no talent data), or
+    -- when it is the same tree your talents show (it can add e.g. bear vs cat).
+    -- Your real talents beat an old pick: 31 points in Feral is a Feral druid,
+    -- even if you once picked "Restoration PvP" in Talent Compass.
     local getBuild = TalentCompass_GetBuild or TalentCoach_GetBuild
     if not key and getBuild then
         local ok, b = pcall(getBuild)
         if ok and type(b) == "table" and b.picked and tonumber(b.tree) then
-            key = (class == "DRUID" and b.tank) and "DRUID_2_BEAR" or (class .. "_" .. b.tree)
-            coach = b.name
+            local detectedTree = detected == "2_BEAR" and 2 or detected
+            local talentsClear = detected ~= nil and specPoints ~= nil and specPoints >= 10
+            if not talentsClear or tonumber(b.tree) == detectedTree then
+                key = (class == "DRUID" and b.tank) and "DRUID_2_BEAR" or (class .. "_" .. b.tree)
+                coach = b.name
+            end
         end
     end
     if not key then
-        tab = PlayerSpec()
+        tab = detected
         if not tab then tab, guessed = C.defaultSpec and C.defaultSpec[class], true end   -- no talents yet
         key = tab and (class .. "_" .. tab)
     else
@@ -498,27 +523,31 @@ local function TooltipStats(link)
     end
     return out
 end
+-- Second value: true when the tooltip was read (the stats are complete). False =
+-- not loaded yet / no tooltip: only the lookup's numbers, which can be empty.
 local function StatsOf(link)
     local raw = GetStats(link)
     local info = ns.GetItemInfo or GetItemInfo
-    if not (info and info(link)) then return raw end         -- not loaded yet: ask again later
+    if not (info and info(link)) then return raw, false end  -- not loaded yet: ask again later
     local tip = TooltipStats(link)
-    if not tip then return raw end
+    if not tip then return raw, false end
     local out = {}
     for k, v in pairs(raw or {}) do out[k] = v end
     for k, v in pairs(tip) do
         if type(out[k]) ~= "number" or out[k] < v then out[k] = v end
     end
-    return out
+    return out, true
 end
 
--- An item's stats as { STR = 10, SP = 12, ... } (only stats we know)
+-- An item's stats as { STR = 10, SP = 12, ... } (only stats we know).
+-- Second value: complete (true) or not (item/tooltip not loaded yet). Only
+-- complete results are remembered, so "no stats yet" is never cached.
 local statCache = {}
 local function ShortStats(link)
-    if not link then return {} end
-    if statCache[link] then return statCache[link] end
-    local raw = StatsOf(link)
-    if not raw then return {} end          -- not loaded yet: don't remember "no stats"
+    if not link then return {}, false end
+    if statCache[link] then return statCache[link], true end
+    local raw, complete = StatsOf(link)
+    if not raw then return {}, false end   -- not loaded yet: don't remember "no stats"
     local out = {}
     for key, value in pairs(raw) do
         local short = STAT_KEYS[key]
@@ -537,22 +566,29 @@ local function ShortStats(link)
             out[subClassID == 19 and "WAND" or "RDPS"], out.DPS = out.DPS, nil
         end
     end
-    statCache[link] = out
-    return out
+    if complete then statCache[link] = out end
+    return out, complete
 end
 
--- Score of one item for your spec (nil = can't tell)
+-- Score of one item for your spec (nil = can't tell). Gear with no stats found
+-- and no tooltip to check is unknown, not 0 ("+100%" vs a worn cloak).
 local scoreCache = {}
 function ns.ItemScore(link)
     if not link then return nil end
     if scoreCache[link] then return scoreCache[link] end
     local weights = C.statWeights and ns.UpgradeSpec()
     if not weights or not StatsOf(link) then return nil end
+    -- not loaded yet: the stat lookup alone can miss stats (random suffixes)
+    -- that only the tooltip shows, so the score would be too low
+    local info = ns.GetItemInfo or GetItemInfo
+    if not (info and info(link)) then return nil end
+    local stats, complete = ShortStats(link)
+    if not complete and next(stats) == nil then return nil end
     local score = 0
-    for short, value in pairs(ShortStats(link)) do
+    for short, value in pairs(stats) do
         if weights[short] then score = score + value * weights[short] end
     end
-    scoreCache[link] = score
+    if complete then scoreCache[link] = score end
     return score
 end
 
@@ -582,7 +618,20 @@ local function StatDiff(link, replaced)
     return diff
 end
 
--- Is this item an upgrade? Returns a table or nil:
+-- Where an item goes ("INVTYPE_WEAPON"...). GetItemInfoInstant always knows,
+-- even before the item's data is loaded; nil only when no API can tell.
+local function EquipLocOf(link)
+    if not link then return nil end
+    local instant = GetItemInfoInstant or (C_Item and C_Item.GetItemInfoInstant)
+    if instant then
+        local ok, _, _, _, loc = pcall(instant, link)
+        if ok and loc and loc ~= "" then return loc end
+    end
+    return (select(9, ns.GetItemInfo(link)))
+end
+
+-- Is this item an upgrade? Returns a table or nil (second value true = nil
+-- only because item data isn't loaded yet: ask again, don't decide):
 --   { pct = +12, score, vs = equipped link or nil, levelReq, later = true if you need more levels }
 local upgradeCache = {}
 function ns.UpgradeInfo(link)
@@ -590,19 +639,23 @@ function ns.UpgradeInfo(link)
     if upgradeCache[link] ~= nil then return upgradeCache[link] or nil end
     local result = false
     local itemName, _, _, _, reqLevel, _, _, _, equipLoc, _, _, classID, subClassID = ns.GetItemInfo(link)
-    if not itemName then return nil end   -- not loaded yet: ask again later, don't cache
+    if not itemName then return nil, true end   -- not loaded yet: ask again later, don't cache
     local slots = equipLoc and SLOTS[equipLoc]
     if slots and CanUse(classID, subClassID, equipLoc) then
         local score = ns.ItemScore(link)
-        if not score then return nil end   -- stats not loaded yet: don't cache
+        -- stats not loaded yet: don't cache (no weights at all is not "loading")
+        if not score then return nil, ns.UpgradeSpec() ~= nil end
         if score > 0 then
             local class = PlayerClass()
             local candidates = slots
             local mainHand = GetInventoryItemLink("player", 16)
-            local mainLoc = mainHand and select(9, ns.GetItemInfo(mainHand))
+            local mainLoc = mainHand and EquipLocOf(mainHand)
+            -- a worn weapon we can't place yet: the guards below need it, ask again later
+            if mainHand and not mainLoc then return nil, true end
             if equipLoc == "INVTYPE_WEAPON" then
                 local offHand = GetInventoryItemLink("player", 17)
-                local offLoc = offHand and select(9, ns.GetItemInfo(offHand))
+                local offLoc = offHand and EquipLocOf(offHand)
+                if offHand and not offLoc then return nil, true end
                 -- the off-hand slot only counts for a dual-wielder whose off hand is empty or a weapon
                 -- (not a shield/held item), and never while a two-hander is worn
                 local offOK = DUAL_WIELD[class] and mainLoc ~= "INVTYPE_2HWEAPON"
@@ -617,7 +670,7 @@ function ns.UpgradeInfo(link)
                 local mScore, oScore = 0, 0
                 if mainHand then mScore = ns.ItemScore(mainHand) end
                 if offHand then oScore = ns.ItemScore(offHand) end
-                if mScore == nil or oScore == nil then return nil end   -- a worn weapon isn't loaded yet: ask again
+                if mScore == nil or oScore == nil then return nil, true end   -- a worn weapon isn't loaded yet: ask again
                 eqScore = mScore + oScore
                 vs = mainHand
                 replaced = { mainHand, offHand }
@@ -630,7 +683,7 @@ function ns.UpgradeInfo(link)
                     local s = 0
                     if eq then
                         s = ns.ItemScore(eq)
-                        if s == nil then return nil end   -- worn item not loaded yet: don't cache, ask again
+                        if s == nil then return nil, true end   -- worn item not loaded yet: don't cache, ask again
                     end
                     if not eqScore or s < eqScore then eqScore, vs = s, eq end
                 end
@@ -711,9 +764,11 @@ function ns.EquippedFor(link)   -- what this item would replace (list of links)
 end
 
 -- Upgrade you can use now (or within a few levels): keep it out of sale lists
+-- Third value: true when we can't tell yet (item or worn gear not loaded).
 function ns.IsUpgrade(link)
-    local u = ns.UpgradeInfo(link)
-    if not u or u.pct <= (C.upgradeMinPct or 1) then return false end
+    local u, pending = ns.UpgradeInfo(link)
+    if not u then return false, nil, pending end
+    if u.pct <= (C.upgradeMinPct or 1) then return false end
     return (u.levelReq or 0) <= UnitLevel("player") + (C.upgradeLevelsAhead or 3), u
 end
 

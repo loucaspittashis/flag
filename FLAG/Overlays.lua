@@ -370,7 +370,7 @@ local function AddTooltipLines(tooltip, itemID)
         for _, m in ipairs(ns.DisenchantBreakdown(itemID) or {}) do
             local name = ns.UI and ns.UI.ItemName({ itemID = m.itemID }) or (ns.GetItemInfo(m.itemID) or ("Item #" .. m.itemID))
             local amount = (m.avg % 1 == 0) and format("%d", m.avg) or format("~%.1f", m.avg)
-            local price = m.unit > 0 and (ns.Money(m.unit) .. " each") or "no price"
+            local price = (m.unit and m.unit > 0) and (ns.Money(m.unit) .. " each") or "no price"
             tooltip:AddDoubleLine(format("   %s  %s%%  x%s", name, m.chance % 1 == 0 and format("%d", m.chance) or format("%.1f", m.chance), amount),
                 price, 0.8, 0.8, 0.8, 0.9, 0.9, 0.9)
         end

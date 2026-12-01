@@ -44,6 +44,8 @@ jobs:
           # patch notes must parse, and a version's staged feature must be switched on
           python tools/patch_notes.py --check
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then python tools/patch_notes.py --verify "${VERSION}"; fi
+          # no "unknown treated as zero" (an unloaded item or missing price counted as 0)
+          python tools/check_unknown_zero.py
           mkdir -p dist/FLAG
           cp FLAG/*.lua FLAG/*.toc FLAG/*.xml dist/FLAG/
           # version from the tag

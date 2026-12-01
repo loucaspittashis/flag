@@ -274,6 +274,14 @@ local function SumStats(links)
     return out
 end
 
+-- Item data not loaded yet (no name, or no stats and no tooltip to read them
+-- from)? Then any comparison would treat it as an empty item: "+100%".
+local function NotLoaded(link)
+    if not ns.GetItemInfo(link) then return true end
+    local stats, complete = ns.ShortStats(link)
+    return not complete and next(stats) == nil
+end
+
 local function Score(st, weights)
     local s = 0
     for k, v in pairs(st) do s = s + v * (weights[k] or 0) end
@@ -306,6 +314,12 @@ local function CompareRows(rows, weights, specName)
         info:SetText("Shift-click or drag an item into Item A. Item B is optional: empty = compared with what you wear.")
         return
     end
+    -- Item A first: what you wear in its slot depends on its slot
+    if NotLoaded(a) or (slotLinks[2] and NotLoaded(slotLinks[2])) then
+        rows[#rows + 1] = Header("Loading item data...", T.muted)
+        info:SetText("The game is still loading these items. This updates by itself in a moment.")
+        return
+    end
     local bLinks, bLabel
     if slotLinks[2] then
         bLinks, bLabel = { slotLinks[2] }, nil
@@ -319,6 +333,13 @@ local function CompareRows(rows, weights, specName)
         if slotA and slotB and slotA ~= slotB then
             rows[#rows + 1] = Header(format("These go in different slots (%s vs %s) - compare two items for the same slot.", slotA, slotB), T.negative)
             info:SetText("Tip: leave Item B empty to compare Item A with what you wear in that slot.")
+            return
+        end
+    end
+    for _, l in ipairs(bLinks) do
+        if NotLoaded(l) then
+            rows[#rows + 1] = Header("Loading item data...", T.muted)
+            info:SetText("The game is still loading what you wear. This updates by itself in a moment.")
             return
         end
     end
@@ -404,7 +425,9 @@ local function UpgradeRows(rows)
     for _, f in ipairs(found) do
         local vs = f.u.vs and ns.GetItemInfo(f.u.vs) or "empty slot"
         rows[#rows + 1] = { itemID = f.itemID, link = f.link, a = "replaces", b = vs,
-            value = ns.ColorText(f.u.eqScore == 0 and "new slot" or format("+%d%%", floor(f.u.pct + 0.5)), T.positive),
+            -- "new slot" only when nothing is worn there (a worn 0-point item is not an empty slot)
+            value = ns.ColorText(not f.u.vs and "new slot" or (f.u.eqScore == 0 and "vs 0 points")
+                or format("+%d%%", floor(f.u.pct + 0.5)), T.positive),
             onClickLink = f.link }
     end
     info:SetText("Gear in your bags better than what you wear (green arrow in bags). Click a row to compare it in detail.")
@@ -456,7 +479,9 @@ end
 
 -- AH finder results
 local function FinderRow(r, specName)
-    local better = (not r.vs and (r.vsScore or 0) <= 0) and "new slot" or format("+%d%%", floor(r.pct + 0.5))
+    -- "new slot" only when you own nothing for it; a 0-point item you own is "vs 0 points"
+    local better = (not r.vs and (r.vsScore or 0) <= 0) and "new slot"
+        or ((r.vsScore or 0) <= 0 and "vs 0 points") or format("+%d%%", floor(r.pct + 0.5))
     return {
         itemID = r.itemID, link = r.link, name = r.name, quality = r.quality,
         a = r.group, b = ns.Money(r.price, true),
@@ -510,7 +535,7 @@ local function FinderRows()
             end
             rows[#rows + 1] = FinderRow(r, specName)
         end
-        if #list == 0 and scan.done and scan.pending == 0 then
+        if #list == 0 and scan.done and scan.pending == 0 and (scan.waitingOwned or 0) == 0 then
             rows[#rows + 1] = Header("  No upgrades on your AH right now for this spec. Nice gear!", T.muted)
         end
     end
@@ -518,6 +543,9 @@ local function FinderRows()
         rows[#rows + 1] = Header(format("  Checking %d / %d gear versions... (runs in the background, the list fills in)", scan.checked, scan.total), T.muted)
     elseif scan.pending > 0 then
         rows[#rows + 1] = Header(format("  Loading item data from the server: %d version(s) left - the list fills in by itself.", scan.pending), T.muted)
+    end
+    if (scan.waitingOwned or 0) > 0 then
+        rows[#rows + 1] = Header(format("  Loading your own items: %d slot(s) shown once they're loaded.", scan.waitingOwned), T.muted)
     end
     info:SetText(format("%d gear versions on your AH for your level (-15 to +%d). Compared with your worn, bag and bank items for the chosen spec.",
         scan.total or 0, C.upgradeLevelsAhead or 3))

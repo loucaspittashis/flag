@@ -126,39 +126,58 @@ end
 -- ---------------------------------------------------------------------
 --  2. Gold-per-kill math
 -- ---------------------------------------------------------------------
--- Returns goldPerKill (copper), source ("yours" or "estimate"), yourKills, drops
+-- Returns goldPerKill (copper), source ("yours" or "estimate"), yourKills, drops,
+-- skinValue, unknownDrops
 -- drops = { { itemID, chance (%), value (copper per kill) }, ... } best first
+-- Drops without a known price (not loaded / no AH or vendor price) are left out
+-- of the total and the list, and counted in unknownDrops: an unknown price is
+-- not "worth 0", and guessing would reorder the mobs.
 function ns.MobValue(npcID, estimate)
     local rec = ns.db and ns.db.loot[npcID]
-    local drops, total, source = {}, 0, "estimate"
+    local drops, total, source, unknown = {}, 0, "estimate", 0
     if rec and rec.kills >= C.minOwnKills then
         source = "yours"
         total = rec.copper / rec.kills
         for itemID, count in pairs(rec.items) do
             local chance = count / rec.kills * 100
-            local v = ns.ItemValue(itemID) * count / rec.kills
-            drops[#drops + 1] = { itemID = itemID, chance = chance, value = v }
-            total = total + v
+            local each = ns.ItemValue(itemID)
+            if each then
+                local v = each * count / rec.kills
+                drops[#drops + 1] = { itemID = itemID, chance = chance, value = v }
+                total = total + v
+            else
+                unknown = unknown + 1
+            end
         end
     elseif estimate then
         total = estimate.gold or 0
         for _, d in ipairs(estimate.drops or {}) do
-            local v = ns.ItemValue(d.itemID) * (d.chance or 0) / 100
-            drops[#drops + 1] = { itemID = d.itemID, chance = d.chance, value = v }
-            total = total + v
+            local each = ns.ItemValue(d.itemID)
+            if each then
+                local v = each * (d.chance or 0) / 100
+                drops[#drops + 1] = { itemID = d.itemID, chance = d.chance, value = v }
+                total = total + v
+            else
+                unknown = unknown + 1
+            end
         end
     end
     -- Skinning: your own loot log doesn't count skinning, so use the estimate
     local skinValue = 0
     if estimate and estimate.skin and ns.SkinningOn() then
         for _, d in ipairs(estimate.skin) do
-            local v = ns.ItemValue(d.itemID) * (d.chance or 0) / 100 * (d.avg or 1)
-            drops[#drops + 1] = { itemID = d.itemID, chance = d.chance, value = v, skin = true }
-            total, skinValue = total + v, skinValue + v
+            local each = ns.ItemValue(d.itemID)
+            if each then
+                local v = each * (d.chance or 0) / 100 * (d.avg or 1)
+                drops[#drops + 1] = { itemID = d.itemID, chance = d.chance, value = v, skin = true }
+                total, skinValue = total + v, skinValue + v
+            else
+                unknown = unknown + 1
+            end
         end
     end
     table.sort(drops, function(a, b) return a.value > b.value end)
-    return floor(total), source, rec and rec.kills or 0, drops, floor(skinValue)
+    return floor(total), source, rec and rec.kills or 0, drops, floor(skinValue), unknown
 end
 
 -- Add skinning value? Only if the setting is on and you have Skinning
@@ -223,20 +242,23 @@ local function MobTooltip(row)
         GameTooltip:AddDoubleLine(format("%s  %.1f%%%s", UI.ItemName({ itemID = d.itemID }), d.chance or 0,
             d.skin and "  (skinning)" or ""), ns.Money(d.value), 0.9, 0.9, 0.9, 1, 1, 1)
     end
+    if (e.unknownDrops or 0) > 0 then
+        GameTooltip:AddLine(format("%d drop(s) with no price yet - not counted", e.unknownDrops), 0.6, 0.6, 0.6)
+    end
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine("Click: put a pin on the map", 0.3, 0.85, 0.45)
     GameTooltip:Show()
 end
 
 local function Entry(npcID, info, estimate)
-    local gpk, source, kills, drops, skinValue = ns.MobValue(npcID, estimate)
+    local gpk, source, kills, drops, skinValue, unknownDrops = ns.MobValue(npcID, estimate)
     local best = drops[1]
     local minL, maxL = info.minLevel or 0, info.maxLevel or info.minLevel or 0
     return {
         npcID = npcID, name = info.name, minLevel = minL, maxLevel = maxL, elite = info.elite, rare = info.rare,
         levelText = (minL == maxL) and tostring(minL) or (minL .. "-" .. maxL),
         zoneName = info.zoneName or info.zone, uiMapID = info.uiMapID, x = info.x, y = info.y,
-        gpk = gpk, source = source, kills = kills, drops = drops, skinValue = skinValue,
+        gpk = gpk, source = source, kills = kills, drops = drops, skinValue = skinValue, unknownDrops = unknownDrops,
         coins = source == "yours" and (ns.db.loot[npcID].copper / max(1, kills)) or (estimate and estimate.gold),
         tooltip = MobTooltip,
     }
@@ -321,11 +343,11 @@ local function NodeTooltip(row)
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine("Gives (per loot: chance x amount)", 1, 0.78, 0.25)
     for _, d in ipairs(g.drops or {}) do
-        local each = ns.ItemValue(d.itemID)
+        local each = ns.ItemValue(d.itemID)   -- nil = no price known
         GameTooltip:AddDoubleLine(format("%s  %s%%  x%s", UI.ItemName({ itemID = d.itemID }),
             (d.chance % 1 == 0) and format("%d", d.chance) or format("%.1f", d.chance),
             (d.avg % 1 == 0) and format("%d", d.avg) or format("~%.1f", d.avg)),
-            each > 0 and (ns.Money(each) .. " each") or "no price", 0.9, 0.9, 0.9, 1, 1, 1)
+            (each and each > 0) and (ns.Money(each) .. " each") or "no price", 0.9, 0.9, 0.9, 1, 1, 1)
     end
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine("Spawn points = places a node can appear, not how many are up at once.", 0.6, 0.6, 0.6, true)
@@ -370,14 +392,19 @@ function ns.DungeonRows(level)
     for _, d in ipairs(FLAGDungeons or {}) do
         local inRange = d.min <= level + 4 and d.max >= level - 6
         if inRange and (not d.raid or level >= 58) then
-            local value, upgrades, drops = 0, {}, {}
+            local value, upgrades, drops, unknown = 0, {}, {}, 0
             for _, boss in ipairs(d.bosses) do
                 value = value + (boss.gold or 0)
                 for id, chance in boss.drops:gmatch("(%d+):([%d%.]+)") do
                     id, chance = tonumber(id), tonumber(chance)
-                    local each = ns.ItemValue(id) * chance / 100
-                    value = value + each
-                    drops[#drops + 1] = { itemID = id, chance = chance, value = each, boss = boss.name }
+                    local price = ns.ItemValue(id)   -- nil = no price known: not counted
+                    if price then
+                        local each = price * chance / 100
+                        value = value + each
+                        drops[#drops + 1] = { itemID = id, chance = chance, value = each, boss = boss.name }
+                    else
+                        unknown = unknown + 1
+                    end
                     if FLAGGearInfo and FLAGGearInfo[id] then
                         local link = "item:" .. id
                         if not ns.GetItemInfo(link) then
@@ -403,7 +430,7 @@ function ns.DungeonRows(level)
             rows[#rows + 1] = {
                 name = d.name, levelText = d.min == d.max and tostring(d.min) or (d.min .. "-" .. d.max),
                 minLevel = d.min, raid = d.raid, bosses = #d.bosses, value = floor(value),
-                upgrades = upgrades, drops = drops, gearScore = gearScore,
+                upgrades = upgrades, drops = drops, gearScore = gearScore, unknownDrops = unknown,
             }
         end
     end
@@ -440,6 +467,9 @@ local function DungeonTooltip(row)
             GameTooltip:AddDoubleLine("  " .. UI.ItemName({ itemID = dr.itemID }) .. "  (" .. dr.boss .. ")",
                 ns.Money(dr.value) .. " per run", 0.8, 0.8, 0.8, 1, 1, 1)
         end
+    end
+    if (d.unknownDrops or 0) > 0 then
+        GameTooltip:AddLine(format("  %d drop(s) with no price yet - not counted", d.unknownDrops), 0.6, 0.6, 0.6)
     end
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine("Coins + each boss drop's chance x its value on your AH.", 0.6, 0.6, 0.6, true)
@@ -528,14 +558,20 @@ function page:Refresh()
                 -- your log always uses your own numbers, even below minOwnKills
                 local e = rows[#rows]
                 if e.source ~= "yours" then
-                    local total, drops = rec.copper / rec.kills, {}
+                    local total, drops, unknown = rec.copper / rec.kills, {}, 0
                     for itemID, count in pairs(rec.items) do
-                        local v = ns.ItemValue(itemID) * count / rec.kills
-                        drops[#drops + 1] = { itemID = itemID, chance = count / rec.kills * 100, value = v }
-                        total = total + v
+                        local each = ns.ItemValue(itemID)   -- nil = no price known: not counted
+                        if each then
+                            local v = each * count / rec.kills
+                            drops[#drops + 1] = { itemID = itemID, chance = count / rec.kills * 100, value = v }
+                            total = total + v
+                        else
+                            unknown = unknown + 1
+                        end
                     end
                     table.sort(drops, function(a, b) return a.value > b.value end)
                     e.gpk, e.drops, e.source, e.coins = floor(total), drops, "yours", rec.copper / rec.kills
+                    e.unknownDrops = unknown
                 end
                 e.levelText = e.kills .. " kills"
             end
