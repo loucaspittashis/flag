@@ -10,8 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
-        version = "1.4.1", date = "2026-12-01", title = "FLAG Bags switch",
+        version = "1.4.1", date = "2026-12-01", title = "Roomier window",
+        improved = {
+            "The FLAG window opens bigger by default (930 x 645), so every tab has room. The restore button next to the X goes back to this size.",
+        },
         fixed = {
+            "In a small window, the line under FLAG's name no longer runs under the Settings cog and buttons - it ends with \"...\" instead (hover it for the details).",
             "Settings > Display > FLAG Bags now shows whether FLAG Bags is on - also when it turned on by itself (no other bag addon). Untick it for the game's own bags.",
         },
     },

@@ -793,6 +793,16 @@ function UI.UpdateHeader()
     if placePill:IsShown() then neutralPill:SetPoint("RIGHT", placePill, "LEFT", -8, 0)
     else neutralPill:SetPoint("RIGHT", UI.settingsBtn or UI.notesBtn or sizeBtn, "LEFT", -10, 0) end
     neutralPill:Set(ns.neutralAH and "NEUTRAL AH - 15% CUT" or nil, T.negative)
+
+    -- the two header lines stop before the buttons and pills ("..." when the window is narrow)
+    local stop = (neutralPill:IsShown() and neutralPill) or (placePill:IsShown() and placePill)
+        or UI.settingsBtn or UI.notesBtn or sizeBtn
+    subtitle:ClearAllPoints()
+    subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
+    subtitle:SetPoint("RIGHT", stop, "LEFT", -10, 0)
+    tagline:ClearAllPoints()
+    tagline:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 10, 3)
+    tagline:SetPoint("RIGHT", stop, "LEFT", -10, 0)
 end
 
 -- Tabs -----------------------------------------------------------------

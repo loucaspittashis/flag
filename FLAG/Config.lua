@@ -147,8 +147,8 @@ ns.Config = {
     --  LOOK & FEEL
     -- -----------------------------------------------------------------
     frame = {
-        width     = 780,
-        height    = 610,
+        width     = 930,
+        height    = 645,
         scale     = 1.0,
         rowHeight = 30,
     },
