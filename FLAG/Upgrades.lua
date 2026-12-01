@@ -187,7 +187,15 @@ function ns.UpgradeSpec()
     local class = select(2, UnitClass("player"))
     local chosen = ChosenSpec()
     local key = C.upgradeSpec or chosen
-    local tab, guessed
+    local tab, guessed, coach
+    -- Talent Coach installed: use the build you picked there (even before your talents show it)
+    if not key and TalentCoach_GetBuild then
+        local ok, b = pcall(TalentCoach_GetBuild)
+        if ok and type(b) == "table" and b.picked and tonumber(b.tree) then
+            key = (class == "DRUID" and b.tank) and "DRUID_2_BEAR" or (class .. "_" .. b.tree)
+            coach = b.name
+        end
+    end
     if not key then
         tab = PlayerSpec()
         if not tab then tab, guessed = C.defaultSpec and C.defaultSpec[class], true end   -- no talents yet
@@ -201,10 +209,12 @@ function ns.UpgradeSpec()
     local weights = key and ((leveling and leveling[key]) or C.statWeights[key])
     local name = tab and TREE_NAMES[class] and TREE_NAMES[class][tab]
     if key == "DRUID_2_BEAR" then name = "Guardian (bear)" end
-    local info = { spec = name, leveling = leveling and true or false, picked = chosen and true or false, guessed = guessed }
+    local info = { spec = name, leveling = leveling and true or false, picked = chosen and true or false, guessed = guessed,
+                   coach = coach }
     if guessed and name then name = name .. ", no talents yet" end
     if leveling and name then name = name .. ", leveling" end
     if chosen and name then name = name .. " (your pick)" end
+    if coach and not chosen and name then name = name .. " (Talent Coach: " .. coach .. ")" end
     return weights, name, info
 end
 

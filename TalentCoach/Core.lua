@@ -1,15 +1,18 @@
 -- =====================================================================
---  Talent Coach - Core.lua (PREVIEW)
+--  Talent Coach - Core.lua
 --  * reads your real talent tree (WoW: Forever: one tree, 3 classic columns)
---  * light overlay on the game's talent buttons: NEXT glow + planned level
+--  * light overlay on the game's talent buttons: NEXT frame + "+N" badges
+--  * Coach tips inside each talent's tooltip
 --  * a Coach tab docked beside the talent window: next point, coming up,
---    notes, sources, and a check of the plan against the real tree
+--    how to play, stats, notes, options, share codes
+--  * a small card when you level up with a talent point to spend
 --  /tc        open the Coach tab        /tc check   check the plan
 --  /tc dump   save the whole tree to TalentCoachDB (for verifying guides)
 -- =====================================================================
 local ADDON, ns = ...
 local format, floor = string.format, math.floor
 local GREEN = { 0.30, 0.85, 0.45 }
+local C_muted = { 0.58, 0.61, 0.68 }
 
 local function Print(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff4cd964Talent Coach:|r " .. tostring(msg)) end
 
@@ -91,18 +94,68 @@ local function ReadTree()
     end
     return { list = list, byName = byName, configID = configID }
 end
+ns.ReadTree = ReadTree
 
 -- ---------------------------------------------------------------------
 --  The plan vs. your tree
 -- ---------------------------------------------------------------------
+-- classic tree order per class (1/2/3 = left/middle/right)
+local TREES = {
+    WARRIOR = { "Arms", "Fury", "Protection" },     PALADIN = { "Holy", "Protection", "Retribution" },
+    HUNTER  = { "Beast Mastery", "Marksmanship", "Survival" }, ROGUE = { "Assassination", "Combat", "Subtlety" },
+    PRIEST  = { "Discipline", "Holy", "Shadow" },   SHAMAN  = { "Elemental", "Enhancement", "Restoration" },
+    MAGE    = { "Arcane", "Fire", "Frost" },        WARLOCK = { "Affliction", "Demonology", "Destruction" },
+    DRUID   = { "Balance", "Feral", "Restoration" },
+}
+local function MyClass() return select(2, UnitClass("player")) end
+local function TreeNames() return TREES[MyClass()] or { "Left", "Middle", "Right" } end
+
+-- every build for your class: the built-in plans + a shared build you loaded
+local function AllPlans()
+    local class = MyClass()
+    local list = {}
+    for _, p in ipairs(ns.Plans[class] or {}) do list[#list + 1] = p end
+    local custom = TalentCoachDB and TalentCoachDB.custom and TalentCoachDB.custom[class]
+    if custom and custom.points and #custom.points > 0 then list[#list + 1] = custom end
+    return list
+end
+ns.AllPlans = AllPlans
+
 local function CurrentPlan()
-    local class = select(2, UnitClass("player"))
-    local plans = ns.Plans[class]
-    if not plans then return nil end
+    local plans = AllPlans()
+    if #plans == 0 then return nil end
     local want = TalentCoachDB and TalentCoachDB.plan
     for _, p in ipairs(plans) do if p.key == want then return p end end
-    return plans[1]
+    -- no choice yet: a leveling build below 60, an endgame build at 60,
+    -- in the tree you've put the most points in
+    local atCap = (UnitLevel("player") or 1) >= 60
+    local tree = ns.ReadTree and ns.ReadTree()
+    local mine = { 0, 0, 0 }
+    for _, n in ipairs(tree and tree.list or {}) do mine[n.col] = mine[n.col] + n.rank end
+    local myMain = (mine[1] + mine[2] + mine[3] > 0) and ((mine[2] >= mine[1] and mine[2] >= mine[3]) and 2 or (mine[1] >= mine[3] and 1 or 3))
+    local best, bestScore = plans[1], -1
+    for i, p in ipairs(plans) do
+        local leveling = p.key:find("leveling") ~= nil
+        local score = 0
+        if leveling ~= atCap then score = score + 2 end
+        if p.mode == "PvE" then score = score + 1 end
+        if myMain and ns.MainTree(p) == myMain then score = score + 4 end
+        if score > bestScore then best, bestScore = p, score end
+    end
+    return best
 end
+
+-- the tree a plan puts the most points in (1/2/3)
+function ns.MainTree(p)
+    local per = { 0, 0, 0 }
+    for _, pt in ipairs(p.points or {}) do
+        if per[pt[3]] then per[pt[3]] = per[pt[3]] + pt[2] end
+    end
+    local t = 1
+    for i = 2, 3 do if per[i] > per[t] then t = i end end
+    return t
+end
+ns.CurrentPlan = CurrentPlan
 
 -- expand the plan into single points: { talent, wantRank, level, entry }
 local function Steps(plan)
@@ -149,11 +202,11 @@ end
 function ns.CheckPlan(silent)
     local tree, err = ReadTree()
     local plan = CurrentPlan()
-    if not plan then if not silent then Print("No plan for your class yet (preview: druid only).") end return {} end
+    if not plan then if not silent then Print("No builds for your class yet.") end return {} end
     if not tree then if not silent then Print("Can't read your talents: " .. tostring(err)) end return {} end
     local problems, seen, spentIn = {}, {}, { 0, 0, 0 }
-    local TREE = { "left (Balance)", "middle (Feral)", "right (Restoration)" }
-    local TREE_SHORT = { "Balance", "Feral", "Restoration" }
+    local TREE_SHORT = TreeNames()
+    local TREE = { "left (" .. TREE_SHORT[1] .. ")", "middle (" .. TREE_SHORT[2] .. ")", "right (" .. TREE_SHORT[3] .. ")" }
     for _, s in ipairs(Steps(plan)) do
         local node = tree.byName[s.name:lower()]
         if not node then
@@ -204,6 +257,78 @@ function ns.DumpTree()
     TalentCoachDB.dump = TalentCoachDB.dump or {}
     TalentCoachDB.dump[class] = { time = time(), level = UnitLevel("player"), talents = out }
     Print(format("Saved %d talents of the %s tree. Type /reload so the game writes the file.", #out, class))
+end
+
+-- ---------------------------------------------------------------------
+--  Share builds: a short code of your talents (node.rank list)
+--  TC1-DRUID-12345.5-12346.2-...  (node IDs are the same for everyone)
+-- ---------------------------------------------------------------------
+function ns.ExportCode()
+    local tree, err = ReadTree()
+    if not tree then return nil, "Can't read your talents: " .. tostring(err) end
+    local parts = { "TC1", MyClass() }
+    for _, n in ipairs(tree.list) do
+        if n.rank > 0 then parts[#parts + 1] = n.nodeID .. "." .. n.rank end
+    end
+    if #parts == 2 then return nil, "You have no talent points spent yet." end
+    return table.concat(parts, "-")
+end
+
+-- a code becomes a build: biggest tree first, top row down (always a legal order)
+function ns.ImportCode(code)
+    code = (code or ""):gsub("%s+", "")
+    local ver, class, rest = code:match("^(TC1)%-(%u+)%-(.+)$")
+    if not ver then return nil, "That isn't a Talent Coach code." end
+    if class ~= MyClass() then return nil, "That code is for a " .. class:lower() .. ", you are a " .. MyClass():lower() .. "." end
+    local tree, err = ReadTree()
+    if not tree then return nil, "Can't read your talents: " .. tostring(err) end
+    local byID = {}
+    for _, n in ipairs(tree.list) do byID[n.nodeID] = n end
+    local picks, perTree, total = {}, { 0, 0, 0 }, 0
+    for id, r in rest:gmatch("(%d+)%.(%d+)") do
+        local n = byID[tonumber(id)]
+        r = tonumber(r)
+        if n and r > 0 then
+            r = math.min(r, n.max)
+            picks[#picks + 1] = { n = n, r = r }
+            perTree[n.col] = perTree[n.col] + r
+            total = total + r
+        end
+    end
+    if #picks == 0 then return nil, "No talents in that code match your tree." end
+    if total > 51 then return nil, "That code has more than 51 points." end
+    local order = { 1, 2, 3 }
+    table.sort(order, function(a, b) return perTree[a] > perTree[b] end)
+    local treeRank = {}
+    for i, c in ipairs(order) do treeRank[c] = i end
+    table.sort(picks, function(a, b)
+        if a.n.col ~= b.n.col then return treeRank[a.n.col] < treeRank[b.n.col] end
+        if a.n.row ~= b.n.row then return a.n.row < b.n.row end
+        return a.n.x < b.n.x
+    end)
+    local points = {}
+    for _, p in ipairs(picks) do points[#points + 1] = { p.n.name, p.r, p.n.col, "Part of the shared build." } end
+    local names = TreeNames()
+    local plan = {
+        key = "custom_shared", name = "Shared build", mode = "Code",
+        source = format("Shared code · %d/%d/%d", perTree[1], perTree[2], perTree[3]),
+        points = points,
+        notes = { format("Loaded from a code: %d points (%s %d, %s %d, %s %d).", total,
+            names[1], perTree[1], names[2], perTree[2], names[3], perTree[3]) },
+    }
+    TalentCoachDB = TalentCoachDB or {}
+    TalentCoachDB.custom = TalentCoachDB.custom or {}
+    TalentCoachDB.custom[class] = plan
+    TalentCoachDB.plan = plan.key
+    return plan
+end
+
+-- free talent points right now (level 10 = first point)
+local function FreePoints(tree)
+    if not tree then return 0 end
+    local spent = 0
+    for _, n in ipairs(tree.list) do spent = spent + n.rank end
+    return math.max(0, (UnitLevel("player") or 1) - 9 - spent)
 end
 
 -- ---------------------------------------------------------------------
@@ -303,6 +428,70 @@ local function DrawOverlay(tree, a, window)
                 end
                 m:Show()
             end
+        end
+    end
+end
+
+-- ---------------------------------------------------------------------
+--  Hover tips: a "Coach" line in each talent's tooltip
+-- ---------------------------------------------------------------------
+local tips, tipHooked = {}, {}
+local function TipsOn() return not (TalentCoachDB and TalentCoachDB.tooltips == false) end
+
+local function BuildTips(tree, a, plan)
+    wipe(tips)
+    if not (tree and plan) then return end
+    local levels = {}   -- [key] = { level of each rank still to take }
+    for _, s in ipairs(a.steps) do
+        local key = s.name:lower()
+        local node = tree.byName[key]
+        if (node and node.rank or 0) < s.want then
+            levels[key] = levels[key] or {}
+            table.insert(levels[key], s.level)
+        end
+    end
+    for _, n in ipairs(tree.list) do
+        local key = n.name:lower()
+        local want = a.planned[key]
+        local t = {}
+        if not want then
+            t[1] = { "Not part of " .. plan.name .. ".", C_muted }
+        elseif n.rank >= want then
+            t[1] = { format("Done: %d/%d for %s.", want, n.max, plan.name), GREEN }
+        else
+            local lv = levels[key] or {}
+            local isNext = a.nextStep and a.nextStep.name:lower() == key
+            local head = isNext and "Next point: take this now." or
+                format("Take rank %d at level %d.", n.rank + 1, lv[1] or 60)
+            t[1] = { head, isNext and GREEN or { 1, 0.82, 0.2 } }
+            if want > n.rank + 1 then
+                t[#t + 1] = { format("Plan: %d/%d by level %d.", want, n.max, lv[#lv] or 60), C_muted }
+            end
+            for _, s in ipairs(a.steps) do
+                if s.name:lower() == key then t[#t + 1] = { s.entry[4], { 0.9, 0.9, 0.9 } }; break end
+            end
+        end
+        tips[n.nodeID] = t
+    end
+end
+
+local function TipLines(self)
+    if not TipsOn() then return end
+    local id = self.nodeID or (self.GetNodeID and select(2, pcall(self.GetNodeID, self)))
+    local t = id and tips[id]
+    if not (t and GameTooltip:IsOwned(self)) then return end
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine("|cff4cd964Talent Coach|r")
+    for _, l in ipairs(t) do GameTooltip:AddLine(l[1], l[2][1], l[2][2], l[2][3], true) end
+    GameTooltip:Show()
+end
+
+local function HookTips(window)
+    if not (window and window:IsShown()) then return end
+    for _, b in pairs(FindButtons(window)) do
+        if not tipHooked[b] and b.HookScript then
+            tipHooked[b] = true
+            b:HookScript("OnEnter", TipLines)
         end
     end
 end
@@ -432,48 +621,40 @@ picker:SetScript("OnLeave", function(self) self:SetBackdropBorderColor(C.border[
 local menu = CreateFrame("Frame", nil, tab, BackdropTemplateMixin and "BackdropTemplate" or nil)
 menu:SetPoint("TOPLEFT", picker, "BOTTOMLEFT", 0, -2); menu:SetPoint("TOPRIGHT", picker, "BOTTOMRIGHT", 0, -2)
 menu:SetFrameStrata("DIALOG"); Skin(menu, C.panel, C.accent); menu:Hide()
--- every druid build; only those with a plan can be picked in the preview
-local BUILDS = {
-    { key = "feral_leveling_pve", label = "Feral leveling", mode = "PvE" },
-    { key = "feral_tank_pve",     label = "Feral tank (bear)", mode = "PvE" },
-    { key = "feral_dps_pve",      label = "Feral damage (cat)", mode = "PvE" },
-    { key = "balance_pve",        label = "Balance", mode = "PvE" },
-    { key = "resto_pve",          label = "Restoration", mode = "PvE" },
-    { key = "feral_dps_pvp",      label = "Feral damage (cat)", mode = "PvP" },
-    { key = "balance_pvp",        label = "Balance", mode = "PvP" },
-    { key = "resto_pvp",          label = "Restoration", mode = "PvP" },
-}
+-- one row per build for your class (built-in plans + a loaded shared build)
 local menuRows = {}
-local function PlanByKey(key)
-    for _, p in ipairs(ns.Plans[select(2, UnitClass("player"))] or {}) do if p.key == key then return p end end
-end
-for i, b in ipairs(BUILDS) do
-    local r = CreateFrame("Button", nil, menu)
+local function MenuRow(i)
+    local r = menuRows[i]
+    if r then return r end
+    r = CreateFrame("Button", nil, menu)
     r:SetPoint("TOPLEFT", 1, -1 - (i - 1) * 24); r:SetPoint("TOPRIGHT", -1, -1 - (i - 1) * 24); r:SetHeight(24)
     r.hl = r:CreateTexture(nil, "BACKGROUND"); r.hl:SetAllPoints(); r.hl:SetColorTexture(1, 1, 1, 0.06); r.hl:Hide()
     r.label = Text(r, 12, C.text); r.label:SetPoint("LEFT", 10, 0)
     r.mode = Text(r, 10, C.muted); r.mode:SetPoint("RIGHT", -10, 0)
     r:SetScript("OnEnter", function(self) self.hl:Show() end)
     r:SetScript("OnLeave", function(self) self.hl:Hide() end)
-    r:SetScript("OnClick", function()
-        if PlanByKey(b.key) then
-            TalentCoachDB = TalentCoachDB or {}
-            TalentCoachDB.plan = b.key
-            menu:Hide(); ns.Refresh()
-        end
+    r:SetScript("OnClick", function(self)
+        TalentCoachDB = TalentCoachDB or {}
+        TalentCoachDB.plan = self.key
+        menu:Hide(); ns.Refresh()
     end)
     menuRows[i] = r
+    return r
 end
-menu:SetHeight(2 + #BUILDS * 24)
 picker:SetScript("OnClick", function()
     if menu:IsShown() then menu:Hide(); return end
-    for i, b in ipairs(BUILDS) do
-        local has = PlanByKey(b.key) ~= nil
-        local r = menuRows[i]
-        r.label:SetText(b.label)
-        r.label:SetTextColor(unpack(has and C.text or C.muted))
-        r.mode:SetText(has and b.mode or (b.mode .. "  ·  soon"))
+    local plans, current = AllPlans(), CurrentPlan()
+    for _, r in ipairs(menuRows) do r:Hide() end
+    for i, p in ipairs(plans) do
+        local r = MenuRow(i)
+        r.key = p.key
+        r.label:SetText(p.name)
+        r.label:SetTextColor(unpack(p == current and C.green or C.text))
+        r.mode:SetText(p.mode or "")
+        r:Show()
     end
+    if #plans == 0 then return end
+    menu:SetHeight(2 + #plans * 24)
     menu:Show()
 end)
 
@@ -529,6 +710,27 @@ local function Block(kind)
         elseif kind == "note" then
             b.dot = b:CreateTexture(nil, "ARTWORK"); b.dot:SetSize(4, 4); b.dot:SetPoint("TOPLEFT", PAD + 2, -7)
             b.text = Text(b, 11, C.text); b.text:SetPoint("TOPLEFT", PAD + 12, 0); b.text:SetPoint("RIGHT", -PAD, 0)
+        elseif kind == "step" then
+            b.num = Text(b, 11, C.accent); b.num:SetPoint("TOPLEFT", PAD, 0); b.num:SetWidth(16)
+            b.text = Text(b, 11, C.text); b.text:SetPoint("TOPLEFT", PAD + 18, 0); b.text:SetPoint("RIGHT", -PAD, 0)
+        elseif kind == "toggle" then
+            b.check = CreateFrame("CheckButton", nil, b, "UICheckButtonTemplate")
+            b.check:SetSize(22, 22); b.check:SetPoint("LEFT", PAD - 4, 0)
+            b.label = Text(b, 12, C.text); b.label:SetPoint("LEFT", b.check, "RIGHT", 2, 0); b.label:SetPoint("RIGHT", -PAD, 0)
+            b.label:SetWordWrap(false)
+        elseif kind == "buttons" then
+            b.btns = {}
+            for i = 1, 2 do
+                local btn = CreateFrame("Button", nil, b, BackdropTemplateMixin and "BackdropTemplate" or nil)
+                Skin(btn, C.panel, C.border)
+                btn:SetHeight(24)
+                btn.text = Text(btn, 11, C.text); btn.text:SetPoint("CENTER"); btn.text:SetJustifyH("CENTER")
+                btn:SetScript("OnEnter", function(self) self:SetBackdropBorderColor(C.accent[1], C.accent[2], C.accent[3], 1) end)
+                btn:SetScript("OnLeave", function(self) self:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], 1) end)
+                b.btns[i] = btn
+            end
+            b.btns[1]:SetPoint("LEFT", PAD, 0); b.btns[1]:SetPoint("RIGHT", b, "CENTER", -3, 0)
+            b.btns[2]:SetPoint("LEFT", b, "CENTER", 3, 0); b.btns[2]:SetPoint("RIGHT", -PAD, 0)
         end
         pool[used] = b
     end
@@ -558,6 +760,73 @@ local function Note(text, color)
     b.dot:SetColorTexture((color or C.muted)[1], (color or C.muted)[2], (color or C.muted)[3], 1)
     Place(b, math.max(14, (b.text:GetStringHeight() or 14)) + 2, 6)
 end
+local function Step(i, text)
+    local b = Block("step")
+    b.num:SetText(i .. ".")
+    b.text:SetWidth(W - PAD * 2 - 18)
+    b.text:SetText(text)
+    Place(b, math.max(14, (b.text:GetStringHeight() or 14)) + 2, 5)
+end
+local function Toggle(label, on, onClick)
+    local b = Block("toggle")
+    b.label:SetText(label)
+    b.check:SetChecked(on)
+    b.check:SetScript("OnClick", function(self) onClick(self:GetChecked() and true or false) end)
+    Place(b, 24, 2)
+end
+local function Buttons(l1, f1, l2, f2)
+    local b = Block("buttons")
+    b.btns[1].text:SetText(l1); b.btns[1]:SetScript("OnClick", f1)
+    b.btns[2].text:SetText(l2); b.btns[2]:SetScript("OnClick", f2)
+    Place(b, 26, 6)
+end
+
+-- share dialog: copy your code, or paste a friend's
+local share = CreateFrame("Frame", "TalentCoachShare", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+share:SetSize(380, 150); share:SetPoint("CENTER", 0, 120)
+Skin(share, C.bg, C.accent, 0.98); share:SetFrameStrata("DIALOG"); share:EnableMouse(true); share:Hide()
+table.insert(UISpecialFrames, "TalentCoachShare")   -- Esc closes it
+share.title = Text(share, 14, C.text); share.title:SetPoint("TOPLEFT", 14, -12)
+share.hint = Text(share, 11, C.muted); share.hint:SetPoint("TOPLEFT", share.title, "BOTTOMLEFT", 0, -4); share.hint:SetPoint("RIGHT", -14, 0)
+local shareClose = CreateFrame("Button", nil, share, "UIPanelCloseButton"); shareClose:SetPoint("TOPRIGHT", 0, 0)
+local boxBg = CreateFrame("Frame", nil, share, BackdropTemplateMixin and "BackdropTemplate" or nil)
+boxBg:SetPoint("TOPLEFT", 14, -56); boxBg:SetPoint("TOPRIGHT", -14, -56); boxBg:SetHeight(28)
+Skin(boxBg, C.panel, C.border)
+share.box = CreateFrame("EditBox", nil, boxBg)
+share.box:SetPoint("TOPLEFT", 8, 0); share.box:SetPoint("BOTTOMRIGHT", -8, 0)
+share.box:SetFont(STANDARD_TEXT_FONT, 12, ""); share.box:SetAutoFocus(false)
+share.box:SetScript("OnEscapePressed", function() share:Hide() end)
+share.msg = Text(share, 11, C.muted); share.msg:SetPoint("TOPLEFT", boxBg, "BOTTOMLEFT", 0, -8); share.msg:SetPoint("RIGHT", -14, 0)
+share.go = CreateFrame("Button", nil, share, BackdropTemplateMixin and "BackdropTemplate" or nil)
+share.go:SetSize(110, 24); share.go:SetPoint("BOTTOMRIGHT", -14, 12); Skin(share.go, C.panel, C.green)
+share.go.text = Text(share.go, 12, C.text); share.go.text:SetPoint("CENTER")
+
+local function OpenShare(mode)
+    share.msg:SetText("")
+    share.box:SetText("")
+    if mode == "copy" then
+        local code, err = ns.ExportCode()
+        share.title:SetText("Copy my talents")
+        share.hint:SetText("Press Ctrl+C to copy, then send it to a friend.")
+        share.go.text:SetText("Done")
+        share.go:SetScript("OnClick", function() share:Hide() end)
+        share.box:SetScript("OnEnterPressed", function() share:Hide() end)
+        if code then share.box:SetText(code) else share.msg:SetText(err) end
+        share:Show(); share.box:SetFocus(); share.box:HighlightText()
+    else
+        share.title:SetText("Load a build code")
+        share.hint:SetText("Paste a friend's code (Ctrl+V). It shows as \"Shared build\" in your build list.")
+        share.go.text:SetText("Load build")
+        share.go:SetScript("OnClick", function()
+            local plan, err = ns.ImportCode(share.box:GetText())
+            if plan then share:Hide(); ns.Refresh(); Print("Loaded a shared build.")
+            else share.msg:SetText("|cffff6b5b" .. err .. "|r") end
+        end)
+        share.box:SetScript("OnEnterPressed", function() share.go:Click() end)
+        share:Show(); share.box:SetFocus()
+    end
+end
+ns.OpenShare = OpenShare
 
 function ns.Refresh()
     if menu:IsShown() then menu:Hide() end
@@ -567,9 +836,14 @@ function ns.Refresh()
     for i = 1, #pool do pool[i]:Hide() end
     used, y = 0, 10
     content:SetWidth(W)
+    local coords = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[MyClass()]
+    if coords then
+        barIcon:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles")
+        barIcon:SetTexCoord(unpack(coords))
+    end
     if not plan then
         pickerLabel:SetText("No builds for your class yet")
-        Note("The preview has druid builds only. Your class is coming soon.", C.muted)
+        Note("Builds for your class are coming in an update.", C.muted)
         content:SetHeight(y); ClearMarks(); return
     end
     pickerLabel:SetText(format("%s  %s· %s|r", plan.name, Hex(C.muted), plan.mode))
@@ -625,17 +899,60 @@ function ns.Refresh()
         y = y + 10
     end
 
+    -- SWITCHING BUILDS: how much of what you have already fits this build
+    if tree then
+        local spent, fits = 0, 0
+        for _, n in ipairs(tree.list) do
+            spent = spent + n.rank
+            fits = fits + math.min(n.rank, a.planned[n.name:lower()] or 0)
+        end
+        local move = spent - fits
+        if move >= 5 and fits < spent * 0.7 then   -- only when it's really a different build
+            Heading("Switching to this build")
+            Note(format("%d of your %d points already fit. To switch, reset your talents at your class trainer " ..
+                "(costs a little gold, more each time), then follow the green hints.", fits, spent))
+            y = y + 4
+        end
+    end
+
+    -- HOW TO PLAY: rotation in order
+    if plan.rotation and #plan.rotation > 0 then
+        Heading("How to play")
+        for i, line in ipairs(plan.rotation) do Step(i, line) end
+        y = y + 6
+    end
+
+    -- STATS: best first
+    if plan.stats and #plan.stats > 0 then
+        Heading("Stats to look for")
+        Note(table.concat(plan.stats, "  >  "), C.text)
+        y = y + 4
+    end
+
     -- NOTES (tips only - plan checks stay behind /tc check)
     if plan.notes and #plan.notes > 0 then
         Heading("Notes")
         for _, n in ipairs(plan.notes) do Note(n) end
+        y = y + 4
     end
-    y = y + 4
+
+    -- OPTIONS + SHARING
+    Heading("Options")
+    Toggle("Remind me when I get a talent point", not (TalentCoachDB and TalentCoachDB.nudge == false), function(on)
+        TalentCoachDB = TalentCoachDB or {}; TalentCoachDB.nudge = on
+    end)
+    Toggle("Coach tips in talent tooltips", TipsOn(), function(on)
+        TalentCoachDB = TalentCoachDB or {}; TalentCoachDB.tooltips = on
+    end)
+    y = y + 8
+    Heading("Share")
+    Buttons("Copy my talents", function() OpenShare("copy") end, "Load a code", function() OpenShare("load") end)
 
     content:SetHeight(y + 10)
     sourceLabel:SetText("Source: " .. (plan.source or "?"))
     if ns.UpdateSwitch then ns.UpdateSwitch() end
-    if tree then DrawOverlay(tree, a, window) end
+    BuildTips(tree, a, plan)
+    if tree then DrawOverlay(tree, a, window); HookTips(window) end
 end
 
 
@@ -659,10 +976,69 @@ local function HookWindow()
         local f = _G[name]
         if f and not hooked[f] and f.HookScript then
             hooked[f] = true
-            f:HookScript("OnShow", function() Dock(); tab:Show(); C_Timer.After(0.2, ns.Refresh) end)
+            f:HookScript("OnShow", function() Dock(); tab:Show(); ns.HideNudge(); C_Timer.After(0.2, ns.Refresh) end)
             f:HookScript("OnHide", function() tab:Hide(); ClearMarks() end)
         end
     end
+end
+
+-- ---------------------------------------------------------------------
+--  Level-up nudge: a small card when you have a talent point to spend
+-- ---------------------------------------------------------------------
+local function OpenTalents()
+    if InCombatLockdown and InCombatLockdown() then Print("Open your talents after combat (N).") return end
+    if PlayerSpellsUtil and PlayerSpellsUtil.ToggleClassTalentFrame then pcall(PlayerSpellsUtil.ToggleClassTalentFrame)
+    elseif ToggleTalentFrame then pcall(ToggleTalentFrame) end
+    local w = TalentWindow()
+    if not (w and w:IsShown()) then Print("Press N to open your talents.") end
+end
+
+local toast = CreateFrame("Button", "TalentCoachNudge", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+toast:SetSize(300, 58); toast:SetPoint("TOP", 0, -140)
+Skin(toast, C.bg, C.green, 0.96); toast:SetFrameStrata("HIGH"); toast:Hide()
+toast:SetMovable(true); toast:RegisterForDrag("LeftButton"); toast:SetClampedToScreen(true)
+toast:SetScript("OnDragStart", toast.StartMoving)
+toast:SetScript("OnDragStop", toast.StopMovingOrSizing)
+toast.icon = toast:CreateTexture(nil, "ARTWORK"); toast.icon:SetSize(38, 38); toast.icon:SetPoint("LEFT", 10, 0)
+toast.title = Text(toast, 13, C.green); toast.title:SetPoint("TOPLEFT", toast.icon, "TOPRIGHT", 10, 0); toast.title:SetPoint("RIGHT", -28, 0)
+toast.title:SetWordWrap(false)
+toast.line = Text(toast, 12, C.text); toast.line:SetPoint("TOPLEFT", toast.title, "BOTTOMLEFT", 0, -3); toast.line:SetPoint("RIGHT", -28, 0)
+toast.line:SetWordWrap(false)
+toast.hint = Text(toast, 10, C.muted); toast.hint:SetPoint("TOPLEFT", toast.line, "BOTTOMLEFT", 0, -3)
+toast.hint:SetText("Click to open your talents")
+local toastClose = CreateFrame("Button", nil, toast, "UIPanelCloseButton"); toastClose:SetSize(22, 22); toastClose:SetPoint("TOPRIGHT", 0, 0)
+toast:SetScript("OnClick", function(self) self:Hide(); OpenTalents() end)
+toast:SetScript("OnEnter", function(self) self:SetBackdropColor(C.panel[1], C.panel[2], C.panel[3], 0.98) end)
+toast:SetScript("OnLeave", function(self) self:SetBackdropColor(C.bg[1], C.bg[2], C.bg[3], 0.96) end)
+
+function ns.Nudge()
+    local w = TalentWindow()
+    if (TalentCoachDB and TalentCoachDB.nudge == false) or (w and w:IsShown()) then toast:Hide(); return end
+    local plan, tree = CurrentPlan(), ReadTree()
+    local free = FreePoints(tree)
+    if not plan or free <= 0 then toast:Hide(); return end
+    local a = Analyse(tree, plan)
+    toast.title:SetText(free == 1 and "1 talent point to spend" or format("%d talent points to spend", free))
+    if a.nextStep then
+        local node = tree.byName[a.nextStep.name:lower()]
+        toast.icon:SetTexture(SpellIcon(node and node.spellID))
+        toast.line:SetText(format("Next: %s  %s(rank %d)|r", a.nextStep.name, Hex(C.muted), a.nextStep.want))
+    else
+        toast.icon:SetTexture(134400)
+        toast.line:SetText("Your build is complete.")
+    end
+    toast:Show()
+end
+
+function ns.HideNudge() toast:Hide() end
+
+-- for other addons (FLAG reads the stat order of your chosen build)
+function TalentCoach_GetBuild()
+    local p = CurrentPlan()
+    if not p then return nil end
+    -- picked = you chose it in the Coach tab (not just our default guess)
+    return { key = p.key, name = p.name, mode = p.mode, stats = p.stats, tree = ns.MainTree(p),
+             tank = p.key:find("_tank_") ~= nil, picked = TalentCoachDB and TalentCoachDB.plan == p.key }
 end
 
 -- ---------------------------------------------------------------------
@@ -682,10 +1058,14 @@ ev:SetScript("OnEvent", function(_, event, arg)
         C_Timer.After(5, function()
             if CurrentPlan() then
                 Print("Ready - open your talents (N) to see the Coach tab.")
+                ns.Nudge()
             end
         end)
-    elseif tab:IsShown() then
-        C_Timer.After(0.2, ns.Refresh)
+    else
+        if tab:IsShown() then C_Timer.After(0.2, ns.Refresh) end
+        -- the level-up event fires before the new level is readable: wait a moment
+        if event == "PLAYER_LEVEL_UP" then C_Timer.After(1, ns.Nudge)
+        elseif event == "TRAIT_CONFIG_UPDATED" then C_Timer.After(0.3, ns.Nudge) end
     end
 end)
 
