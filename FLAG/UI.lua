@@ -624,6 +624,7 @@ local function Relayout()
 end
 UI.Relayout = Relayout
 frame:SetScript("OnSizeChanged", function()
+    if UI.LayoutTabs then UI.LayoutTabs() end
     if frame.relayoutPending then return end
     frame.relayoutPending = true
     C_Timer.After(0.05, function() frame.relayoutPending = false; Relayout() end)   -- once per drag step
@@ -790,7 +791,7 @@ function UI.UpdateHeader()
     else placePill:Set(nil) end
     neutralPill:ClearAllPoints()
     if placePill:IsShown() then neutralPill:SetPoint("RIGHT", placePill, "LEFT", -8, 0)
-    else neutralPill:SetPoint("RIGHT", UI.notesBtn or sizeBtn, "LEFT", -10, 0) end
+    else neutralPill:SetPoint("RIGHT", UI.settingsBtn or UI.notesBtn or sizeBtn, "LEFT", -10, 0) end
     neutralPill:Set(ns.neutralAH and "NEUTRAL AH - 15% CUT" or nil, T.negative)
 end
 
@@ -830,18 +831,18 @@ function UI.SelectTab(index)
     UI.Refresh()
 end
 
-local x = PAD
 for i, def in ipairs(TABS) do
     local name, tip = def[1], def[2]
     local tab = CreateFrame("Button", nil, tabBar)
-    tab.label = UI.Text(tab, FS.normal + 1, T.muted)
-    tab.label:SetPoint("LEFT", 4, 0)
+    tab.label = UI.Text(tab, FS.normal + 1, T.muted, "CENTER")
     tab.label:SetText(name)
     tab.count = UI.Text(tab, FS.small, T.accent)
-    tab.count:SetPoint("LEFT", tab.label, "RIGHT", 6, 0)
-    tab:SetSize(tab.label:GetStringWidth() + 28, TABS_H)
-    tab:SetPoint("BOTTOMLEFT", x, 0)
-    x = x + tab:GetWidth() + 6
+    tab.count:SetPoint("LEFT", tab.label, "RIGHT", 5, 0)
+    tab:SetHeight(TABS_H)
+    -- thin divider on the tab's right edge
+    tab.sep = UI.Tex(tab, "ARTWORK", T.border)
+    tab.sep:SetSize(1, 14)
+    tab.sep:SetPoint("RIGHT", tab, "RIGHT", 0, 1)
     tab.underline = UI.Tex(tab, "OVERLAY", T.accent)
     tab.underline:SetPoint("BOTTOMLEFT"); tab.underline:SetPoint("BOTTOMRIGHT"); tab.underline:SetHeight(2)
     tab:SetScript("OnClick", function() UI.SelectTab(i) end)
@@ -860,6 +861,41 @@ for i, def in ipairs(TABS) do
 end
 
 if tabBar.SetClipsChildren then tabBar:SetClipsChildren(true) end   -- a tab can never stick out of the window
+
+-- Lay the tabs out across the window. Roomy by default; in a narrow window the
+-- padding shrinks first, then the font, so tabs never touch each other.
+local function LayoutTabs()
+    local shown = {}
+    for i = 1, 8 do if tabButtons[i] and tabButtons[i]:IsShown() ~= false then shown[#shown + 1] = tabButtons[i] end end
+    local avail = (frame:GetWidth() or W) - PAD * 2
+    local fonts = { FS.normal + 1, FS.normal, FS.small + 1 }
+    local pad, size
+    for _, fsz in ipairs(fonts) do
+        for _, t in ipairs(shown) do t.label:SetFont(C.font, fsz, "") end
+        local natural = 0
+        for _, t in ipairs(shown) do
+            natural = natural + t.label:GetStringWidth() + ((t.count:GetText() or "") ~= "" and t.count:GetStringWidth() + 5 or 0)
+        end
+        -- padding on each side of a label: 18 when there's room, never under 7
+        pad = math.floor((avail - natural) / (#shown * 2))
+        size = fsz
+        if pad >= 7 then break end
+    end
+    pad = math.max(7, math.min(18, pad))
+    local x = PAD
+    for n, t in ipairs(shown) do
+        local extra = (t.count:GetText() or "") ~= "" and t.count:GetStringWidth() + 5 or 0
+        local w = t.label:GetStringWidth() + extra + pad * 2
+        t:ClearAllPoints()
+        t:SetPoint("BOTTOMLEFT", tabBar, "BOTTOMLEFT", x, 0)
+        t:SetWidth(w)
+        t.label:ClearAllPoints()
+        t.label:SetPoint("LEFT", t, "LEFT", pad, 0)
+        t.sep:SetShown(n < #shown)
+        x = x + w
+    end
+end
+UI.LayoutTabs = LayoutTabs
 
 -- Patch notes: a "What's new" button in the header, not a 10th tab
 do
@@ -882,14 +918,34 @@ do
     nb.badge:Hide()
     tabButtons[10] = nb
     UI.notesBtn = nb
+
+    -- Settings: a cog next to "What's new", not a tab
+    tabButtons[9]:Hide()
+    local sb = UI.Button(frame, "", 26, 26, "ghost", function()
+        if frame:IsShown() and UI.activeTab == 9 then UI.SelectTab(1) else UI.Show(9) end
+    end)
+    sb:SetPoint("RIGHT", nb, "LEFT", -6, 0)
+    sb.tooltip = "Settings - " .. TABS[9][2]
+    local cog = sb:CreateTexture(nil, "OVERLAY")
+    cog:SetSize(16, 16)
+    cog:SetPoint("CENTER")
+    cog:SetTexture("Interface\\Buttons\\UI-OptionsButton")
+    sb.underline = UI.Tex(sb, "OVERLAY", T.accent)
+    sb.underline:SetPoint("BOTTOMLEFT", 1, 1); sb.underline:SetPoint("BOTTOMRIGHT", -1, 1); sb.underline:SetHeight(2)
+    sb.underline:Hide()
+    tabButtons[9] = sb
+    UI.settingsBtn = sb
+
     placePill:ClearAllPoints()
-    placePill:SetPoint("RIGHT", nb, "LEFT", -10, 0)
+    placePill:SetPoint("RIGHT", sb, "LEFT", -10, 0)
+    LayoutTabs()
 end
 
 -- A small label next to a tab's name (e.g. "NEW"); nil clears it
 function UI.SetTabBadge(index, text)
     local tab = tabButtons[index]
     if tab then tab.count:SetText(text or "") end
+    if index <= 8 and UI.LayoutTabs then UI.LayoutTabs() end
     if tab and tab.badge then tab.badge:SetShown(text ~= nil and text ~= "") end
 end
 

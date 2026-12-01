@@ -181,7 +181,7 @@ local function BuildFrame()
     close:SetPoint("TOPRIGHT", -PAD + 4, -8)
     local cog = IconButton(head, "Interface\\Icons\\Trade_Engineering", { "FLAG Bags settings",
         "Columns, and turn FLAG Bags off to get the game's own bags back." }, function()
-        if ns.UI and ns.UI.ToggleWindow then ns.UI.ToggleWindow(9) end
+        if ns.UI and ns.UI.Show then ns.UI.Show(9) end
     end)
     cog:SetPoint("RIGHT", close, "LEFT", -4, 0)
     frame.keep = IconButton(head, "Interface\\TargetingFrame\\UI-RaidTargetingIcon_4", { "Keep / unkeep items",
