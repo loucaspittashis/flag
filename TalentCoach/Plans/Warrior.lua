@@ -2,7 +2,7 @@
 --  Talent Coach - Plans/Warrior.lua
 --  Builds, each a list of talent points in order (level 10 = first point).
 --  Every point: { talent, ranks, tree (1/2/3 = Arms/Fury/Protection), why }
---  Optional per build: rotation = { lines }, stats = { "Strength", ... }, notes.
+--  Optional per build: stats = { "Strength", ... }, notes.
 --  The game's real tree always wins: talents are matched by name, live.
 -- =====================================================================
 local ADDON, ns = ...
@@ -48,12 +48,6 @@ ns.Plans.WARRIOR = {
                 "Spearing Strike and Bloodthrill are WoW: Forever talents - they are not in the old Classic tree.",
                 "A slow two-handed weapon with high top-end damage is your biggest upgrade while leveling.",
             },
-            rotation = {
-                "Open with Charge, then apply Rend.",
-                "Use Overpower every time it lights up.",
-                "Mortal Strike on cooldown once you have it (level 40).",
-                "Heroic Strike only with spare Rage; pull two mobs together for Sweeping Strikes.",
-            },
             stats = { "Strength", "Hit", "Critical Strike", "Agility", "Stamina" },
         },
         {
@@ -87,12 +81,6 @@ ns.Plans.WARRIOR = {
                 "Dungeon version swaps 1 Improved Execute for Piercing Howl.",
                 "Furious Precision, Raging Blows and Improved Whirlwind are WoW: Forever talents.",
             },
-            rotation = {
-                "Keep Rage for Bloodthirst - it comes first.",
-                "Whirlwind when it is ready and Bloodthirst is on cooldown.",
-                "Spend extra Rage on Heroic Strike (Cleave on several targets).",
-                "Use Death Wish in a safe melee phase; Execute at the end of the fight.",
-            },
             stats = { "Hit", "Strength", "Critical Strike", "Agility", "Attack Power", "Stamina" },
         },
         {
@@ -125,11 +113,6 @@ ns.Plans.WARRIOR = {
                 "Raid version: Anticipation 5/5, Improved Shield Wall, Improved Overpower; no Thunder Clap or Vanguard.",
                 "Save Last Stand and Shield Wall for big hits, not just low health.",
             },
-            rotation = {
-                "Shield Slam on cooldown, then Revenge whenever it lights up.",
-                "Sunder Armor to fill; Thunder Clap on packs.",
-                "Heroic Strike with spare Rage; keep Shield Block for dangerous hits.",
-            },
             stats = { "Stamina", "Defense", "Armor", "Hit", "Strength" },
         },
         {
@@ -161,12 +144,6 @@ ns.Plans.WARRIOR = {
             },
             notes = {
                 "Weaponmaster gives a different bonus per weapon type - read the tooltip for yours.",
-            },
-            rotation = {
-                "Keep Mortal Strike on your focus target.",
-                "Hamstring runners; Piercing Howl when several enemies are close.",
-                "Overpower after dodges; keep Rage for an interrupt (Pummel).",
-                "Hold a defensive answer for the counterattack.",
             },
             stats = { "Strength", "Stamina", "Critical Strike", "Hit", "Agility" },
         },

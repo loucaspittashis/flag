@@ -43,13 +43,6 @@ ns.Plans.SHAMAN = {
                 "Maelstrom Weapon stacks make Lightning Bolt fast and cheap - use 5 stacks to damage or heal.",
                 "Drop totems only when the fight is long enough to be worth the mana.",
             },
-            rotation = {
-                "Keep Lightning Shield and Rockbiter Weapon active.",
-                "Pull with Lightning Bolt, then Flame Shock early.",
-                "From level 30: Stormstrike, then Earth Shock.",
-                "At 5 Maelstrom stacks, cast an instant Lightning Bolt (or heal).",
-                "Rage of the Farseer for tough fights.",
-            },
             stats = {
                 "Strength",
                 "Intellect",
@@ -91,12 +84,6 @@ ns.Plans.SHAMAN = {
             notes = {
                 "WoW: Forever: Chain Lightning now has a 2.5 sec cast and costs much more mana - pick its casts.",
                 "Plan Lightning Mastery for your main damage window.",
-            },
-            rotation = {
-                "Keep useful totems in range of your group.",
-                "Lightning Bolt is your main spell.",
-                "Chain Lightning only when its damage is worth the mana.",
-                "Lightning Mastery for burst; keep mana for shocks and interrupts.",
             },
             stats = {
                 "Spell Damage",
@@ -144,12 +131,6 @@ ns.Plans.SHAMAN = {
                 "Save Rage of the Farseer for time you can really stay in melee.",
                 "Don't waste Maelstrom stacks - spend 5 stacks before you get more.",
             },
-            rotation = {
-                "Keep weapon imbues and your totems up.",
-                "Stormstrike on cooldown, then Earth Shock.",
-                "Instant Lightning Bolt at 5 Maelstrom stacks.",
-                "Rage of the Farseer when you can stay on the target.",
-            },
             stats = {
                 "Strength",
                 "Intellect",
@@ -192,12 +173,6 @@ ns.Plans.SHAMAN = {
             notes = {
                 "WoW: Forever: Riptide only heals over time (no direct heal) and has a 12 sec cooldown.",
                 "Include Water Shield in your mana plan; coordinate Mana Tide with other healers.",
-            },
-            rotation = {
-                "Water Shield up; Mana Spring and Healing Stream totems down.",
-                "Healing Wave on the player in danger first.",
-                "Riptide on a target, then Chain Heal through it when several are hurt.",
-                "Nature's Swiftness for an instant emergency heal.",
             },
             stats = {
                 "Healing Power",

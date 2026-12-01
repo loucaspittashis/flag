@@ -2,7 +2,7 @@
 --  Talent Coach - Plans/Mage.lua
 --  Builds, each a list of talent points in order (level 10 = first point).
 --  Every point: { talent, ranks, tree (1/2/3 = Arcane/Fire/Frost), why }
---  Optional per build: rotation = { lines }, stats = { "Intellect", ... }, notes.
+--  Optional per build: stats = { "Intellect", ... }, notes.
 --  The game's real tree always wins: talents are matched by name, live.
 -- =====================================================================
 local ADDON, ns = ...
@@ -48,13 +48,6 @@ ns.Plans.MAGE = {
             "WoW: Forever change: Ice Lance and Fire Blast share an 8 second cooldown.",
             "WoW: Forever change: Ice Barrier gives +15% Frost damage for a minute, +5% more while it holds.",
         },
-        rotation = {
-            "Open with Frostbolt from max range.",
-            "When the target gets close, Frost Nova and step back.",
-            "Spend the frozen window on Ice Lance (Shatter crits), then Frostbolt again.",
-            "Groups: Frost Nova, back off, then Blizzard - keep an escape ready.",
-            "Keep Ice Barrier up between pulls; Ice Block and Cold Snap are your safety net.",
-        },
         stats = { "Intellect", "Spell Power", "Stamina", "Spirit", "Critical Strike" },
     },
     {
@@ -91,13 +84,6 @@ ns.Plans.MAGE = {
         notes = {
             "WoW: Forever change: Ice Barrier is a damage cooldown too - cast it before big burn windows.",
             "Dungeon preset trades Winter's Chill for Improved Blizzard, Permafrost and Improved Frost Nova.",
-        },
-        rotation = {
-            "Cast Ice Barrier before the pull for the Frost damage bonus.",
-            "Frostbolt is your main spell - keep casting it.",
-            "Use Ice Lance only on frozen targets or Fingers of Frost procs.",
-            "Recast Ice Barrier when it breaks or the bonus runs out.",
-            "Close to the target with 5 Winter's Chill stacks? Spend them on Cone of Cold.",
         },
         stats = { "Spell Power", "Hit", "Intellect", "Critical Strike", "Stamina" },
     },
@@ -137,12 +123,6 @@ ns.Plans.MAGE = {
             "Fire is mana hungry and threat heavy - watch the threat meter on early pulls.",
             "WoW: Forever change: Fire Blast shares an 8 second cooldown with Ice Lance.",
         },
-        rotation = {
-            "Open with Pyroblast while the tank builds threat.",
-            "Keep Improved Scorch stacks on the boss.",
-            "Fireball as your filler; use Heating Up procs on Pyroblast.",
-            "Pop Combustion when you can keep casting for its whole duration.",
-        },
         stats = { "Spell Power", "Hit", "Critical Strike", "Intellect", "Stamina" },
     },
     {
@@ -180,12 +160,6 @@ ns.Plans.MAGE = {
         notes = {
             "WoW: Forever change: Ice Lance and Fire Blast share an 8 second cooldown - pick one.",
             "Keep Blink and Ice Block as separate escapes; Cold Snap gives a second Ice Block.",
-        },
-        rotation = {
-            "Slow the target with Frostbolt and keep distance.",
-            "Frost Nova when they reach you, then Ice Lance or Frostbolt for Shatter crits.",
-            "Counterspell healers and big casts.",
-            "Ice Barrier on cooldown; Blink, then Ice Block, then Cold Snap when focused.",
         },
         stats = { "Stamina", "Spell Power", "Intellect", "Hit", "Critical Strike" },
     },

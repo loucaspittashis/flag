@@ -2,7 +2,7 @@
 --  Talent Coach - Plans/Paladin.lua
 --  Builds, each a list of talent points in order (level 10 = first point).
 --  Every point: { talent, ranks, tree (1/2/3 = Holy/Protection/Retribution), why }
---  Optional per build: rotation = { lines }, stats = { "Strength", ... }, notes.
+--  Optional per build: stats = { "Strength", ... }, notes.
 --  The game's real tree always wins: talents are matched by name, live.
 -- =====================================================================
 local ADDON, ns = ...
@@ -49,11 +49,6 @@ ns.Plans.PALADIN = {
                 "Unsealed Wrath: swap to a different Seal after 3 stacks to cash in the stored Seal procs.",
                 "Judgement counts as a ranged attack: it uses ranged hit and does not trigger melee effects.",
             },
-            rotation = {
-                "Keep Seal of Command up and open with Judgement.",
-                "Use Holy Strike and melee as they come off cooldown.",
-                "Re-seal after each Judgement; keep mana for heals and big pulls.",
-            },
             stats = { "Strength", "Critical Strike", "Hit", "Intellect", "Stamina" },
         },
         {
@@ -88,11 +83,6 @@ ns.Plans.PALADIN = {
                 "Light's Vigil heals the target's party only - one Paladin does not cover the whole raid.",
                 "Dungeon version: Holy Conduit 2/2 and Improved Hammer of Justice; no Divine Strength, Benediction 3/5.",
             },
-            rotation = {
-                "Holy Light for big tank damage, Flash of Light for small gaps.",
-                "Mark a party with Light's Vigil, then Holy Shock them for party healing.",
-                "Save Divine Favor for a healing spike; Cleanse and bless before the pull.",
-            },
             stats = { "Healing Power", "Intellect", "Mana per 5 sec", "Critical Strike", "Stamina" },
         },
         {
@@ -125,11 +115,6 @@ ns.Plans.PALADIN = {
                 "Templar's Bulwark applies Forbearance - plan it together with your immunities.",
                 "Shieldsworn lets Holy Strike trigger your block talents and block spells for 6 sec.",
             },
-            rotation = {
-                "Turn on Righteous Fury, then Holy Shield before the pull hits you.",
-                "Consecration on packs; Holy Strike and Judgement on cooldown.",
-                "Refresh Holy Shield and keep mana for the next pull.",
-            },
             stats = { "Stamina", "Defense", "Armor", "Spell Damage", "Intellect" },
         },
         {
@@ -160,12 +145,6 @@ ns.Plans.PALADIN = {
             notes = {
                 "Assign Judgements with the other Paladins before the pull.",
                 "Do not force every Seal swap: lost melee time or empty mana can cost more than the echo gains.",
-            },
-            rotation = {
-                "Keep a Seal up and build 3 Unsealed Wrath stacks with melee hits.",
-                "Hit with a different Seal to cash in the stored stacks.",
-                "Holy Strike on cooldown to refresh your Judgements.",
-                "Plan Judgements and Seal swaps around your mana.",
             },
             stats = { "Strength", "Hit", "Critical Strike", "Intellect", "Agility", "Stamina" },
         },

@@ -47,13 +47,6 @@ ns.Plans.ROGUE = {
                 "Hack and Slash changes with your weapon: swords/axes get extra attacks, daggers/fists more crits.",
                 "Weapons matter most: keep main-hand and off-hand up to date and pick poisons for the enemy.",
             },
-            rotation = {
-                "Open from Stealth, then build combo points with Sinister Strike.",
-                "Put up Slice and Dice early in each fight.",
-                "Spend 5 combo points on Eviscerate to finish.",
-                "Use Shank whenever it is ready for extra Energy.",
-                "Two or more enemies or an elite: Blade Flurry plus Adrenaline Rush.",
-            },
             stats = {
                 "Agility",
                 "Hit",
@@ -99,12 +92,6 @@ ns.Plans.ROGUE = {
                 "Since the 20 Nov hotfix Blade Flurry also copies Shank's damage to a second target.",
                 "Don't waste Adrenaline Rush during forced downtime - save it for time on the boss.",
             },
-            rotation = {
-                "Keep Slice and Dice up the whole fight.",
-                "Build combo points with Sinister Strike; use Shank on cooldown for Energy.",
-                "Spend 5 combo points on Eviscerate, keeping Energy for Kick.",
-                "Adrenaline Rush and Blade Flurry when you can stay on the target.",
-            },
             stats = {
                 "Hit",
                 "Agility",
@@ -149,12 +136,6 @@ ns.Plans.ROGUE = {
             notes = {
                 "WoW: Forever: Venom is passive - Shank boosts your poisons for 6 sec, so keep Shank rolling.",
                 "Needs daggers for Mutilate; check poisons before every pull.",
-            },
-            rotation = {
-                "Keep Slice and Dice up.",
-                "Build combo points with Mutilate; Shank on cooldown for Energy and poison damage.",
-                "Spend combo points on Eviscerate or Rupture on long fights.",
-                "Cold Blood before a 5-point Eviscerate.",
             },
             stats = {
                 "Hit",
@@ -207,13 +188,6 @@ ns.Plans.ROGUE = {
                 "WoW: Forever capstone Death Mark stores your damage for 6 sec; Garrote and Rupture count double.",
                 "Preparation only resets rogue cooldowns - plan your second Vanish around it.",
                 "Bleeds break Blind and Gouge - don't Rupture a target you want to keep controlled.",
-            },
-            rotation = {
-                "Plan your escape and control target before you open.",
-                "Open with Premeditation and Cheap Shot or Garrote from Stealth.",
-                "Build combo points with Hemorrhage, Ghostly Strike and Shank (Boot Knife).",
-                "Kidney Shot or Death Mark with 5 combo points.",
-                "Blind, Vanish and Preparation when the fight turns.",
             },
             stats = {
                 "Stamina",

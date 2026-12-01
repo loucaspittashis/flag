@@ -2,7 +2,7 @@
 --  Talent Coach - Plans/Warlock.lua
 --  Builds, each a list of talent points in order (level 10 = first point).
 --  Every point: { talent, ranks, tree (1/2/3 = Affliction/Demonology/Destruction), why }
---  Optional per build: rotation = { lines }, stats = { "Intellect", ... }, notes.
+--  Optional per build: stats = { "Intellect", ... }, notes.
 --  The game's real tree always wins: talents are matched by name, live.
 -- =====================================================================
 local ADDON, ns = ...
@@ -44,13 +44,6 @@ ns.Plans.WARLOCK = {
             "WoW: Forever change: Wrack is the Affliction capstone - DoTs tick twice as fast while you channel it.",
             "WoW: Forever change: Shadow Mastery now gives up to +10% Shadow damage (was 5%).",
         },
-        rotation = {
-            "Send your demon in first so it holds threat.",
-            "Corruption, Bane of Agony and Siphon Life on the target.",
-            "Channel Wrack while all three DoTs are up, then Drain Life or Shadow Bolt.",
-            "Use Nightfall procs (instant Shadow Bolt) right away.",
-            "Life Tap only with health to spare, and Drain Life it back.",
-        },
         stats = { "Stamina", "Spell Power", "Intellect", "Spirit", "Hit" },
     },
     {
@@ -88,12 +81,6 @@ ns.Plans.WARLOCK = {
         notes = {
             "Dungeon preset swaps Grim Reach and Destructive Reach for Soul Harvest and Shadowburn.",
         },
-        rotation = {
-            "Corruption, Bane of Agony and Siphon Life on the boss; add a support Curse.",
-            "Channel Wrack while all three DoTs are up - don't refresh them early.",
-            "Fill with Shadow Bolt; spend Nightfall procs at once.",
-            "Life Tap when mana runs low and the healers are comfortable.",
-        },
         stats = { "Spell Power", "Hit", "Critical Strike", "Intellect", "Stamina" },
     },
     {
@@ -128,13 +115,6 @@ ns.Plans.WARLOCK = {
         },
         notes = {
             "WoW: Forever change: Shadow and Flame raises Shadow or Fire damage by 20%, and Conflagrate keeps Immolate.",
-        },
-        rotation = {
-            "Immolate the target and keep it up.",
-            "Conflagrate on cooldown - it no longer eats Immolate and gives +20% Shadow damage.",
-            "Shadowburn for the +20% Fire damage buff when you have shards.",
-            "Fill with Shadow Bolt or Incinerate, matching the school you have buffed.",
-            "Bane of Havoc on a second target when there is one.",
         },
         stats = { "Spell Power", "Hit", "Critical Strike", "Intellect", "Stamina" },
     },
@@ -175,12 +155,6 @@ ns.Plans.WARLOCK = {
         },
         notes = {
             "Siphon Life helps, but it won't save you from focus fire - Fear or run first.",
-        },
-        rotation = {
-            "Curse of Exhaustion on melee, then Corruption, Bane of Agony and Siphon Life.",
-            "Fear one enemy, keep DoTs rolling on everyone you can reach.",
-            "Channel Wrack on your kill target when all three DoTs are up.",
-            "Drain Life to stay alive; instant Shadow Bolt on Nightfall procs.",
         },
         stats = { "Stamina", "Spell Power", "Hit", "Intellect", "Critical Strike" },
     },

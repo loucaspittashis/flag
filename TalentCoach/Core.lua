@@ -172,11 +172,12 @@ end
 -- next point, first level each talent is planned at, off-plan talents
 local function Analyse(tree, plan)
     local steps = Steps(plan)
-    local nextStep, firstLevel, planned, dueNow = nil, {}, {}, {}
+    local nextStep, firstLevel, planned, dueNow, entryEnd = nil, {}, {}, {}, {}
     local myLevel = UnitLevel("player") or 60
     for _, s in ipairs(steps) do
         local key = s.name:lower()
         planned[key] = math.max(planned[key] or 0, s.want)
+        entryEnd[s.entry] = s.want
         if s.level <= myLevel then dueNow[key] = math.max(dueNow[key] or 0, s.want) end
         local node = tree and tree.byName[key]
         local rank = node and node.rank or 0
@@ -195,7 +196,7 @@ local function Analyse(tree, plan)
         split[col] = split[col] + p[2]
     end
     return { steps = steps, nextStep = nextStep, firstLevel = firstLevel, offPlan = offPlan, split = split,
-             planned = planned, dueNow = dueNow }
+             planned = planned, dueNow = dueNow, entryEnd = entryEnd }
 end
 
 -- Does the plan fit the real tree? names, ranks, columns, row unlocks
@@ -881,7 +882,12 @@ function ns.Refresh()
     local rows, after = {}, false
     for _, s in ipairs(a.steps) do
         if s == a.nextStep then after = true
-        elseif after and #rows < 5 and s.entry[2] == s.want then rows[#rows + 1] = s end
+        elseif after and #rows < 5 then
+            -- one row per plan entry (its last rank), and only if you don't have it yet
+            local node = tree and tree.byName[s.name:lower()]
+            local last = (s.want == (a.entryEnd[s.entry] or s.want))
+            if last and (node and node.rank or 0) < s.want then rows[#rows + 1] = s end
+        end
     end
     if #rows > 0 then
         Heading("Coming up")
@@ -913,13 +919,6 @@ function ns.Refresh()
                 "(costs a little gold, more each time), then follow the green hints.", fits, spent))
             y = y + 4
         end
-    end
-
-    -- HOW TO PLAY: rotation in order
-    if plan.rotation and #plan.rotation > 0 then
-        Heading("How to play")
-        for i, line in ipairs(plan.rotation) do Step(i, line) end
-        y = y + 6
     end
 
     -- STATS: best first

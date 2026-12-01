@@ -2,7 +2,7 @@
 --  Talent Coach - Plans/Hunter.lua
 --  Builds, each a list of talent points in order (level 10 = first point).
 --  Every point: { talent, ranks, tree (1/2/3 = Beast Mastery/Marksmanship/Survival), why }
---  Optional per build: rotation = { lines }, stats = { "Agility", ... }, notes.
+--  Optional per build: stats = { "Agility", ... }, notes.
 --  The game's real tree always wins: talents are matched by name, live.
 -- =====================================================================
 local ADDON, ns = ...
@@ -46,12 +46,6 @@ ns.Plans.HUNTER = {
                 "Summon Hawk costs 11% of base mana at every rank and attacks the target it was summoned on.",
                 "Dismiss Pet also sends your summoned hawks away.",
             },
-            rotation = {
-                "Send the pet in first and let it build threat.",
-                "Keep a Sting on the target and shoot from range.",
-                "Use Summon Hawk for extra pressure on tough mobs.",
-                "Save Intimidation for tough mobs or when the pet loses threat.",
-            },
             stats = { "Agility", "Intellect", "Critical Strike", "Hit", "Stamina" },
         },
         {
@@ -80,11 +74,6 @@ ns.Plans.HUNTER = {
             },
             notes = {
                 "Raid version plays without a pet: Lone Wolf (+20% damage) and Survival points instead of BM.",
-            },
-            rotation = {
-                "Stay at range with clear line of sight.",
-                "Aimed Shot and Multi-Shot in safe standing windows.",
-                "Keep Trueshot Aura up for the group; Arcane Shot while moving.",
             },
             stats = { "Agility", "Hit", "Critical Strike", "Attack Power", "Intellect" },
         },
@@ -117,11 +106,6 @@ ns.Plans.HUNTER = {
                 "Melee only when mechanics and your assignment allow it.",
                 "Resourcefulness is not triggered by trap critical strikes.",
             },
-            rotation = {
-                "Keep Hunter's Mark up to enable Mongoose Bite.",
-                "Mongoose Bite when it lights up - Lacerating Strikes adds a bleed.",
-                "Traps on reachable targets that live long enough; back to range when needed.",
-            },
             stats = { "Agility", "Hit", "Critical Strike", "Attack Power", "Stamina" },
         },
         {
@@ -153,11 +137,6 @@ ns.Plans.HUNTER = {
             },
             notes = {
                 "Do not send the pet through extra enemies or behind cover it cannot reach.",
-            },
-            rotation = {
-                "Use Intimidation and Bestial Wrath together for a burst.",
-                "Concussive Shot and traps to keep melee away from you.",
-                "Deterrence when a melee player catches you.",
             },
             stats = { "Agility", "Stamina", "Critical Strike", "Hit", "Intellect" },
         },

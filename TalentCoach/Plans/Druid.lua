@@ -2,7 +2,7 @@
 --  Talent Coach - Plans/Druid.lua
 --  Builds, each a list of talent points in order (level 10 = first point).
 --  Every point: { talent, ranks, tree (1/2/3 = Balance/Feral/Resto), why }
---  Optional per build: rotation = { lines }, stats = { "Agility", ... }, notes.
+--  Optional per build: stats = { "Agility", ... }, notes.
 --  The game's real tree always wins: talents are matched by name, live.
 -- =====================================================================
 local ADDON, ns = ...
@@ -13,49 +13,44 @@ ns.Plans.DRUID = {
         key = "feral_leveling_pve", name = "Feral leveling", mode = "PvE",
         -- written after Blizzard's 2 Nov 2026 druid tree reshuffle; level snapshots
         -- at 10/20/30/40/50/60, spread here one point per level in the page's order
-        source = "wowforever.gg · 13 Nov 2026 (after the druid tree reshuffle)",
+        source = "wowforever.gg · 13 Nov 2026 · Cat-focused (Bear-only picks swapped)",
+        -- Cat-focused: wowforever.gg's leveling build without its Bear-only picks
+        -- (Feral Charge needs Bear form on Forever, Lacerate and Primal Bite are Bear
+        -- moves); those points go to Thick Hide and Natural Instinct (+20% crit damage)
         points = {
             -- level 10-20
-            { "Ferocity",            5, 2, "Cheaper Maul, Swipe and Claw - more attacks per fight." },
+            { "Ferocity",            5, 2, "Cheaper Claw, Rake and Shred - more attacks per fight." },
             { "Feral Swiftness",     2, 2, "Faster outdoors in Cat form - quicker questing." },
-            { "Furor",               3, 2, "Energy or rage when you shift into a form." },
-            { "Feral Charge",        1, 2, "Charge in: Cat leaps behind the target, Bear stuns and interrupts." },
+            { "Furor",               3, 2, "Energy when you shift into Cat form." },
+            { "Thick Hide",          1, 2, "More armor in Cat form - take less damage while leveling." },
             -- level 21-30
-            { "Shredding Attacks",   3, 2, "Cheaper Shred and Lacerate." },
-            { "Sharpened Claws",     2, 2, "More critical strikes in Cat and Bear form." },
-            { "Predatory Discipline", 1, 2, "WoW: Forever talent: changes Ferocious Bite; needed for Shifting Power." },
-            { "Savage Fury",         2, 2, "More damage from Claw, Rake, Maul and Swipe." },
-            { "Lacerate",            1, 2, "WoW: Forever talent: a stacking bleed with high threat." },
+            { "Shredding Attacks",   3, 2, "Cheaper Shred - your hardest hit from behind." },
+            { "Sharpened Claws",     2, 2, "More critical strikes in Cat form." },
+            { "Predatory Discipline", 1, 2, "Ferocious Bite keeps its extra energy; leads to Shifting Power." },
+            { "Savage Fury",         2, 2, "More damage from Claw, Rake and Shred." },
+            { "Thick Hide",          1, 2, "Thick Hide 2/3: even more armor." },
             { "Predatory Strikes",   1, 2, "More attack power in forms, growing with your level." },
             -- level 31-40
             { "Predatory Strikes",   2, 2, "More attack power in forms - the biggest kill-speed boost." },
             { "Leader of the Pack",  1, 2, "+3% critical strike for you and your party." },
             { "Blood Frenzy",        2, 2, "Critical strikes give extra combo points." },
-            { "Rend and Tear",       4, 2, "More damage to bleeding targets - pairs with Rake and Lacerate." },
+            { "Rend and Tear",       4, 2, "More damage to bleeding targets - keep Rake up." },
             { "Shifting Power",      1, 2, "Capstone for Cat: turns mana into energy, keeps Cat form going." },
             -- level 41-50
-            { "Furor",               2, 2, "Furor to 5/5: always get energy or rage when shifting." },
-            { "Primal Bite",         1, 2, "WoW: Forever talent: a bite with extra threat (the Bear capstone)." },
-            { "Heart of the Wild",   5, 3, "More Intellect, Strength in Cat, Stamina in Bear." },
-            { "Naturalist",          2, 3, "Faster Healing Touch and more physical damage." },
+            { "Furor",               2, 2, "Furor to 5/5: always get energy when shifting into Cat." },
+            { "Natural Instinct",    2, 2, "Critical strikes hit 20% harder." },
+            { "Heart of the Wild",   5, 3, "More Strength in Cat form and more Intellect." },
+            { "Naturalist",          1, 3, "Faster Healing Touch and more physical damage." },
             -- level 51-60
-            { "Naturalist",          3, 3, "Naturalist to 5/5." },
+            { "Naturalist",          4, 3, "Naturalist to 5/5." },
             { "Natural Shapeshifter", 3, 3, "Cheaper shapeshifting - shift more often." },
             { "Reflection",          3, 3, "Keep some mana regeneration while casting." },
-            { "Gift of Nature",      1, 3, "Stronger healing spells." },
         },
         notes = {
-            "Capstone choice: Shifting Power for Cat damage, Primal Bite if you tank in Bear form.",
+            "Made for Cat form. Tanking in Bear form? Pick the Bear tank build instead.",
             "WoW: Forever change: Berserk was removed - don't wait for it.",
         },
-        rotation = {
-            "Cat Form: open with Rake (or Pounce from Prowl).",
-            "Claw, or Shred from behind, up to 4-5 combo points.",
-            "Finish with Ferocious Bite; Rip on tougher mobs.",
-            "Low on energy? Shifting Power. Low on health? Shift out, heal, Furor refills you.",
-            "Big pulls: Bear Form, Lacerate and Swipe, Maul with spare rage.",
-        },
-        stats = { "Strength", "Agility", "Stamina", "Critical Strike", "Hit", "Intellect" },
+        stats = { "Agility", "Strength", "Hit", "Critical Strike", "Stamina" },
     },
     {
         key = "feral_tank_pve", name = "Bear tank", mode = "PvE",
@@ -90,12 +85,6 @@ ns.Plans.DRUID = {
         notes = {
             "WoW: Forever: Heart of the Wild sits in Restoration (row 1); Primal Bite needs Leader of the Pack.",
             "WoW: Forever change: Tiger's Fury and Berserk were removed.",
-        },
-        rotation = {
-            "Feral Charge in, then Swipe packs or Lacerate the main target.",
-            "Stack Lacerate to 5 and keep it rolling on the main target.",
-            "Primal Bite on cooldown for big threat; Maul with spare rage.",
-            "Mark targets and call for help early if a mob slips to a healer.",
         },
         stats = { "Armor", "Stamina", "Agility", "Defense", "Hit", "Strength" },
     },
@@ -136,13 +125,7 @@ ns.Plans.DRUID = {
             "WoW: Forever change: Tiger's Fury was removed - old Classic rotations built on it don't apply.",
             "Shifting Power costs mana, so Natural Shapeshifter and Reflection keep it going longer.",
         },
-        rotation = {
-            "Attack only after the tank has the target.",
-            "Keep Rake and Rip bleeding (Rend and Tear rewards bleeds).",
-            "Shred from behind to build combo points.",
-            "Ferocious Bite at 5 combo points; Shifting Power when energy runs dry.",
-        },
-        stats = { "Strength", "Agility", "Hit", "Critical Strike", "Attack Power", "Stamina" },
+        stats = { "Agility", "Strength", "Hit", "Critical Strike", "Attack Power", "Stamina" },
     },
     {
         key = "balance_dps_pve", name = "Balance", mode = "PvE",
@@ -178,12 +161,6 @@ ns.Plans.DRUID = {
         notes = {
             "WoW: Forever change: Improved Starfire now has 2 ranks; Moonkin Form is the 31-point capstone.",
             "With 5/5 Dreamstate, agree on an Innervate target with your healers - you get its effect too.",
-        },
-        rotation = {
-            "Moonkin Form at all times (no healing spells while in it).",
-            "Insect Swarm and Moonfire on targets that will live long enough.",
-            "Wrath to build Eclipse charges, then Starfire with the faster casts.",
-            "Hurricane on big packs; save cooldowns for boss burn windows.",
         },
         stats = { "Spell Power", "Hit", "Intellect", "Critical Strike", "Spirit", "Stamina" },
     },
@@ -222,12 +199,6 @@ ns.Plans.DRUID = {
             "WoW: Forever change: Swiftmend only consumes your own Rejuvenation or Regrowth.",
             "WoW: Forever: Wild Growth has a 3 sec cast; Naturalist makes it 2.5 sec, Nature's Swiftness instant.",
         },
-        rotation = {
-            "Rejuvenation and Regrowth on whoever is about to take damage.",
-            "Swiftmend or Healing Touch for urgent danger.",
-            "Wild Growth when several party members are hurt and in range.",
-            "Keep Nature's Swiftness for a real emergency; assign Innervate and Rebirth before the pull.",
-        },
         stats = { "Healing Power", "Intellect", "Spirit", "Mana per 5", "Stamina" },
     },
     {
@@ -265,13 +236,7 @@ ns.Plans.DRUID = {
         notes = {
             "Shifting form breaks roots and slows; it makes you immune to new disarms but won't remove one.",
         },
-        rotation = {
-            "Prowl in; Pounce, or Feral Charge to close the gap.",
-            "Rake and Rip to keep them bleeding, Shred or Claw for combo points.",
-            "Ferocious Bite for the kill; Shifting Power for a burst of energy.",
-            "Bash a healer or a big cast; shift to Bear and back when focused.",
-        },
-        stats = { "Stamina", "Strength", "Agility", "Critical Strike", "Hit", "Armor" },
+        stats = { "Stamina", "Agility", "Strength", "Critical Strike", "Hit", "Armor" },
     },
     {
         key = "balance_dps_pvp", name = "Balance PvP", mode = "PvP",
@@ -307,12 +272,6 @@ ns.Plans.DRUID = {
         },
         notes = {
             "No healing in Moonkin Form - shifting out to heal costs mana, so plan it.",
-        },
-        rotation = {
-            "Root melee players with Entangling Roots and keep your distance.",
-            "Moonfire and Insect Swarm on targets you can reach.",
-            "Wrath for Eclipse charges, then Starfire bursts (it can stun).",
-            "Shift out of Moonkin to heal yourself or a teammate when needed.",
         },
         stats = { "Stamina", "Spell Power", "Intellect", "Hit", "Critical Strike" },
     },
@@ -353,12 +312,6 @@ ns.Plans.DRUID = {
         },
         notes = {
             "Keep Nature's Swiftness for a real rescue, not every heal.",
-        },
-        rotation = {
-            "Rejuvenation and Regrowth on teammates before you have to move.",
-            "Swiftmend for quick saves; Nature's Swiftness plus Healing Touch for emergencies.",
-            "Wild Growth when the team takes spread damage.",
-            "When focused: Bear or Cat form to break slows, Bash the attacker, run to cover.",
         },
         stats = { "Healing Power", "Stamina", "Intellect", "Spirit", "Mana per 5" },
     },

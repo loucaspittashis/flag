@@ -45,12 +45,6 @@ ns.Plans.PRIEST = {
                 "Keep an up-to-date wand: it shortens fights and lets Spirit Tap refill your mana.",
                 "WoW: Forever: Vampiric Embrace heals the party for 10% of your Shadow damage, you get double.",
             },
-            rotation = {
-                "Shadow Word: Pain first, then open with Mind Blast.",
-                "Mind Flay as your filler between other spells.",
-                "Finish the enemy with your wand so mana can recover.",
-                "Power Word: Shield yourself before taking hits.",
-            },
             stats = {
                 "Spirit",
                 "Spell Damage",
@@ -93,12 +87,6 @@ ns.Plans.PRIEST = {
                 "Dark Inspiration does not stack with another Shadow Priest's in the same party.",
                 "Healing means leaving Shadowform - budget the mana and the lost damage.",
             },
-            rotation = {
-                "Shadowform on, Vampiric Embrace on the target.",
-                "Keep Shadow Word: Pain on long-lived targets.",
-                "Mind Blast on cooldown, Mind Flay as filler.",
-                "Inner Focus for a free, likely-crit Mind Blast.",
-            },
             stats = {
                 "Spell Damage",
                 "Spell Hit",
@@ -139,12 +127,6 @@ ns.Plans.PRIEST = {
             notes = {
                 "WoW: Forever capstone Prayer of Mending jumps up to 5 times - place it before damage, not after.",
                 "Litany of Light rewards switching between different heals.",
-            },
-            rotation = {
-                "Put Prayer of Mending on a target before damage comes in.",
-                "Heal (or Greater Heal) for steady damage, Flash Heal for emergencies.",
-                "Prayer of Healing only when several party members are hurt.",
-                "Renew on players who will keep taking damage.",
             },
             stats = {
                 "Healing Power",
@@ -191,12 +173,6 @@ ns.Plans.PRIEST = {
             notes = {
                 "Shadow Word: Death backlash is 30% of your max health if the target survives.",
                 "Healing needs you to leave Shadowform - pick the moment carefully.",
-            },
-            rotation = {
-                "Shadowform, then Shadow Word: Pain and Vampiric Embrace on your target.",
-                "Mind Blast on cooldown, Mind Flay to slow and finish.",
-                "Psychic Scream and Silence to stop healers and casters.",
-                "Shield yourself and keep your dots on several targets.",
             },
             stats = {
                 "Stamina",
