@@ -35,7 +35,7 @@ local HEAD_H, SECTION_H, FOOT_H = 64, 26, 40
 -- Section order and look. key = FLAG bucket, or a marker / group of our own.
 local SECTIONS = {
     { key = "UPGRADE",    short = "Upgrades", label = "Upgrades",        hint = "Better for your spec - never sold" },
-    { key = "QUEST",      short = "Quest", label = "Quest items",     hint = "Your active quests still need these" },
+    { key = "QUEST",      short = "Quest", label = "Quest items",     hint = "Quest items - and items your active quests still need" },
     { key = "POST_AH",    short = "Post on AH", label = "Post on AH",      hint = "Worth more on the auction house" },
     { key = "HOLD_TREND", short = "Trending", label = "Trending",        hint = "Prices moving - see the tooltip" },
     { key = "BANK_ALERT", short = "Sell soon", label = "Sell soon",       hint = "Worth selling from the bank" },
@@ -46,6 +46,7 @@ local SECTIONS = {
     { key = "CONSUMABLE", short = "Consumables", label = "Consumables", hint = "Food, drink, potions, scrolls, bandages" },
     { key = "TRADE",      short = "Trade goods", label = "Trade goods", hint = "Crafting materials" },
     { key = "TOOLS",      short = "Tools & reagents", label = "Tools & reagents", hint = "Profession tools and your class reagents - always kept" },
+    { key = "KEYS",       short = "Keys", label = "Keys", hint = "Keys and key-like items" },
     { key = "OTHER",      short = "Misc", label = "Misc", hint = "Everything else with no sale advice" },
     { key = "EMPTY",      short = "Free", label = "Empty slots",     hint = "Drop items here" },
 }
@@ -359,6 +360,8 @@ local function SectionOf(e, info)
     if e and e.kept then return "KEEP" end
     if e and (e.tool or e.reagent) then return "TOOLS" end
     local classID = GetItemClass(info.itemID)
+    if classID == 12 then return "QUEST" end                    -- any quest item, even for a finished quest
+    if classID == 13 then return "KEYS" end
     if classID == 2 or classID == 4 then return "GEAR" end
     if classID == 0 then return "CONSUMABLE" end
     if classID == 7 or classID == 5 then return "TRADE" end
