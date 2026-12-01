@@ -10,6 +10,13 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.4.7", date = "2026-12-02", title = "Fix: FLAG Bank shows your whole bank",
+        fixed = {
+            "FLAG Bank showed only the main bank: hiding the game's bank window made the game end your bank visit, so your bank tabs looked empty. FLAG Bank now keeps the visit open and shows every tab.",
+            "Post to AH: an item you skipped, or already posted from that bag slot this session, now says so in its tooltip (and how to bring it back). A slot that gets more of the item after posting shows up in the list again.",
+        },
+    },
+    {
         version = "1.4.6", date = "2026-12-01", title = "Fix: bank tabs in FLAG Bank",
         fixed = {
             "FLAG Bank now shows your bank tabs, not just the main bank. Some game versions report bank tabs as empty to addons; FLAG now learns each tab's size from the game's own bank window and reads every item in it.",

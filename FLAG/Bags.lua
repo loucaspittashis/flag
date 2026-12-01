@@ -768,10 +768,31 @@ hiddenParent:Hide()
 -- The game's bank window, for what FLAG Bank doesn't do (buying bank tabs or
 -- slots, depositing gold): the "Game bank" button shows it, again hides it.
 local gameBankShown = false
+-- The game's bank window ends the bank visit whenever it's hidden (its OnHide
+-- closes the bank). Parking it out of sight would end the visit at once and the
+-- bank tabs would read as empty. So its OnHide is switched off while it's parked,
+-- and put back as soon as it's shown again or the visit ends.
+local savedOnHide = nil       -- nil = not switched off; false = it had none
+local function QuietBankOnHide()
+    if savedOnHide ~= nil then return end
+    savedOnHide = BankFrame:GetScript("OnHide") or false
+    BankFrame:SetScript("OnHide", nil)
+end
+local function RestoreBankOnHide()
+    if savedOnHide == nil then return end
+    BankFrame:SetScript("OnHide", savedOnHide or nil)
+    savedOnHide = nil
+end
 local function PlaceGameBank()
     if not BankFrame or (InCombatLockdown and InCombatLockdown()) then return end
     local hide = active and ns.atBank and not gameBankShown
-    BankFrame:SetParent(hide and hiddenParent or UIParent)
+    if hide then
+        QuietBankOnHide()
+        BankFrame:SetParent(hiddenParent)
+    else
+        BankFrame:SetParent(UIParent)
+        RestoreBankOnHide()
+    end
 end
 local function CloseBank()
     local f = (C_Bank and C_Bank.CloseBankFrame) or _G.CloseBankFrame
@@ -914,7 +935,10 @@ end
 function Bags.OnBankClosed()
     gameBankShown = false
     if bankView.frame then bankView.frame:Hide() end
-    if BankFrame and not (InCombatLockdown and InCombatLockdown()) then BankFrame:SetParent(UIParent) end
+    if BankFrame and not (InCombatLockdown and InCombatLockdown()) then
+        BankFrame:SetParent(UIParent)
+        RestoreBankOnHide()
+    end
 end
 
 -- ---------------------------------------------------------------------
