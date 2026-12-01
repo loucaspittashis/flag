@@ -270,6 +270,11 @@ ns.Config = {
         DISENCHANT = { label = "Disenchant", tag = "DE",   color = { 0.72, 0.45, 1.00 },
                        icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_3" }, -- purple diamond
     },
+    -- markers only (these items are on no list): needed for a quest / you chose to keep it
+    markers = {
+        QUEST = { tag = "QUEST", color = { 1.00, 0.82, 0.10 }, icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1" }, -- yellow star
+        KEEP  = { tag = "KEEP",  color = { 0.55, 0.85, 0.55 }, icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_4" }, -- green triangle
+    },
 
     -- Bag slot badge: "icon", "border" or "both".
     badgeStyle = "both",

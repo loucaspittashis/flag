@@ -51,6 +51,16 @@ local function GetBadge(button)
     b.tagBg:SetPoint("TOPLEFT", b.tag, "TOPLEFT", -2, 1)
     b.tagBg:SetPoint("BOTTOMRIGHT", b.tag, "BOTTOMRIGHT", 2, -1)
 
+    -- second, smaller tag in the top-left: what the market says about an item
+    -- that is held back (QUEST + HOT, KEEP + AH)
+    b.tag2Bg = b:CreateTexture(nil, "OVERLAY", nil, 6)
+    b.tag2Bg:SetColorTexture(0, 0, 0, 0.75)
+    b.tag2 = b:CreateFontString(nil, "OVERLAY")
+    b.tag2:SetFont(C.font, 8, "OUTLINE")
+    b.tag2:SetPoint("TOPLEFT", 3, -3)
+    b.tag2Bg:SetPoint("TOPLEFT", b.tag2, "TOPLEFT", -2, 1)
+    b.tag2Bg:SetPoint("BOTTOMRIGHT", b.tag2, "BOTTOMRIGHT", 2, -1)
+
     button.fgrBadge = b
     return b
 end
@@ -64,8 +74,10 @@ end
 -- spec-based UP marker shows; badges off = the game's arrow is back. Alpha, not
 -- Hide(): the game shows/hides the arrow itself on every bag update.
 local function GameUpgradeArrow(button, hide)
-    local icon = button.UpgradeIcon
-    if icon and icon.SetAlpha then icon:SetAlpha(hide and 0 or 1) end
+    local icon = rawget(button, "UpgradeIcon")
+    if type(icon) == "table" and type(icon.SetAlpha) == "function" then
+        pcall(icon.SetAlpha, icon, hide and 0 or 1)   -- never let the game's arrow block FLAG's badge
+    end
 end
 
 function Overlays.Apply(button, bag, slot)
@@ -76,6 +88,9 @@ function Overlays.Apply(button, bag, slot)
     local key = ns.Key(bag, slot)
     local e = ns.results[key]
     local bucket = e and e.bucket and C.buckets[e.bucket]
+    if not bucket and e and C.markers then
+        bucket = (e.questNeed and C.markers.QUEST) or (e.kept and C.markers.KEEP) or nil
+    end
     if key == ns.lowestKey then   -- bags almost full: this is the item to drop/sell
         bucket = { color = { 0.60, 0.60, 0.60 }, icon = C.bagsFullIcon, tag = "DROP" }
     end
@@ -95,6 +110,15 @@ function Overlays.Apply(button, bag, slot)
     badge.tag:SetTextColor(r, g, b)
     badge.tag:SetShown(bucket.tag ~= nil)
     badge.tagBg:SetShown(bucket.tag ~= nil)
+    -- held back (quest / keep) but the market has an opinion: show it small
+    local market = e and (e.questNeed or e.kept) and e.marketBucket and C.buckets[e.marketBucket]
+    if market and market.tag then
+        badge.tag2:SetText(market.tag)
+        badge.tag2:SetTextColor(market.color[1], market.color[2], market.color[3])
+        badge.tag2:Show(); badge.tag2Bg:Show()
+    else
+        badge.tag2:Hide(); badge.tag2Bg:Hide()
+    end
     badge:Show()
 end
 
@@ -399,6 +423,14 @@ local function AddTooltipLines(tooltip, itemID)
         tooltip:AddLine("Profession tool - never sold or disenchanted", 0.3, 0.85, 0.45)
     elseif e.kept then
         tooltip:AddLine("You chose to keep this - never sold or disenchanted (/fgr unkeep to undo)", 0.3, 0.85, 0.45, true)
+    end
+    if e.questNeed then
+        local q = e.questNeed
+        tooltip:AddLine(format("Needed for %s (%d/%d) - kept until the quest is done", q.quest, q.have, q.need), 1, 0.82, 0.1, true)
+        local market = e.marketBucket and C.buckets[e.marketBucket]
+        if market then
+            tooltip:AddLine(format("Market says %s - sell any extras after the quest", market.label), market.color[1], market.color[2], market.color[3], true)
+        end
     end
 
     -- Soulbound and the "Include soulbound items" box is off: say why it isn't listed

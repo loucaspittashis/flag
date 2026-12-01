@@ -44,6 +44,8 @@ ns.PatchNotes = {
             "Ask FLAG: \"best dungeon\".",
         },
         improved = {
+            "Quest items: anything your active quests still need (\"2/10\") is kept with a yellow QUEST marker and never offered for sale, however well it sells. A small second tag still shows what the market says (HOT, AH...), and normal advice returns once the quest is done.",
+            "Items you chose to keep now show a KEEP marker in your bags, so they don't look forgotten.",
             "A short welcome card the first time you open FLAG, showing how to get new prices every hour (optional). It only appears once.",
         },
     },

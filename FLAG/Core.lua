@@ -183,6 +183,59 @@ function ns.RequestItem(itemID)
     if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, itemID) end
 end
 
+-- ---------------------------------------------------------------------
+--  Items your active quests still need ("Wastewander Water Pouch: 2/10"):
+--  never offered for sale while the quest needs them.
+--  { [item name] = { quest = title, have = 2, need = 10 } }
+-- ---------------------------------------------------------------------
+local questNeeds, questNeedsAt = {}, -1
+local function ReadQuestNeeds()
+    local out = {}
+    local function Add(text, have, need, done, title)
+        if done or type(text) ~= "string" then return end
+        local item = text:match("^(.-):%s*%d+%s*/%s*%d+") or text:match("^%d+%s*/%s*%d+%s+(.+)$")
+        if not item or item == "" then return end
+        need = tonumber(need) or tonumber(text:match("/%s*(%d+)")) or 1
+        have = tonumber(have) or tonumber(text:match("(%d+)%s*/")) or 0
+        local cur = out[item]
+        if not cur or need - have > cur.need - cur.have then
+            out[item] = { quest = title or "a quest", have = have, need = need }
+        end
+    end
+    if C_QuestLog and C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetInfo and C_QuestLog.GetQuestObjectives then
+        local n = C_QuestLog.GetNumQuestLogEntries() or 0   -- zero-ok: an empty quest log
+        for i = 1, n do
+            local info = C_QuestLog.GetInfo(i)
+            if info and not info.isHeader and info.questID then
+                for _, o in ipairs(C_QuestLog.GetQuestObjectives(info.questID) or {}) do
+                    if o.type == "item" then Add(o.text, o.numFulfilled, o.numRequired, o.finished, info.title) end
+                end
+            end
+        end
+    elseif GetNumQuestLogEntries and GetQuestLogLeaderBoard then
+        local n = GetNumQuestLogEntries() or 0   -- zero-ok: an empty quest log
+        for i = 1, n do
+            local title, _, _, isHeader = GetQuestLogTitle(i)
+            if not isHeader then
+                for j = 1, GetNumQuestLeaderBoards(i) or 0 do   -- zero-ok: a quest with no objectives
+                    local text, kind, done = GetQuestLogLeaderBoard(j, i)
+                    if kind == "item" then Add(text, nil, nil, done, title) end
+                end
+            end
+        end
+    end
+    return out
+end
+function ns.QuestNeed(name)
+    if not name then return nil end
+    if questNeedsAt ~= ns.questLogStamp then
+        local ok, t = pcall(ReadQuestNeeds)
+        questNeeds, questNeedsAt = ok and t or {}, ns.questLogStamp
+    end
+    return questNeeds[name]
+end
+ns.questLogStamp = 0
+
 -- What one of an item is worth to you: AH (after cut) or vendor, whichever is more.
 -- Returns nil when we don't know: no AH price and the item isn't loaded yet,
 -- or no AH price and no vendor price. Unknown is NOT "worth nothing" - every
@@ -637,10 +690,21 @@ function ns.EvaluateItem(itemID, opts)
         e.bucket, e.reason, e.reagent = nil, "Reagent for " .. myReagents[itemID] .. " - always kept", true
     end
 
+    -- what the market says, kept for the marker even when the item is held back below
+    e.marketBucket = e.bucket
+
     -- You chose to keep this item (right-click it in Post to AH or Vendor & DE):
     -- never on any sell list - AH, vendor or disenchant
     if db.keep and db.keep[itemID] then
         e.bucket, e.reason, e.kept = nil, "You chose to keep this (/flag unkeep to undo)", true
+    end
+
+    -- An active quest still needs it ("2/10"): kept until the quest is done,
+    -- however well it sells
+    local q = ns.QuestNeed(name)
+    if q then
+        e.bucket, e.questNeed = nil, q
+        e.reason = format("Needed for %s (%d/%d) - kept until the quest is done", q.quest, q.have, q.need)
     end
 
     -- An upgrade for you is never put on the vendor/AH/disenchant lists
@@ -1316,6 +1380,12 @@ function handlers.MERCHANT_CLOSED()
     ns.atMerchant = false
     ns.Fire("MERCHANT_CLOSED")
     ns.Fire("SCAN_DONE")
+end
+
+-- quest log changed (picked up, progress, turned in): re-read what quests need
+function handlers.QUEST_LOG_UPDATE()
+    ns.questLogStamp = (ns.questLogStamp or 0) + 1
+    if ns.RequestScan then ns.RequestScan() end
 end
 
 for event in pairs(handlers) do
