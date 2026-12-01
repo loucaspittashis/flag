@@ -4,15 +4,17 @@
 # Needs two repository secrets: BLIZZARD_CLIENT_ID and BLIZZARD_CLIENT_SECRET.
 name: Hourly AH sync
 
+# GitHub often delays or drops scheduled runs for hours, so each run works for
+# about an hour (a sync every 15 minutes) and then starts the next run itself.
+# The schedule is only a backup that restarts the chain if it ever breaks.
 on:
   schedule:
-    # 4 times an hour: GitHub often skips or delays scheduled runs, and a run
-    # whose houses have no new Blizzard snapshot finishes in seconds
-    - cron: "7,22,37,52 * * * *"
-  workflow_dispatch: {}         # "Run workflow" button in the Actions tab
+    - cron: "7 * * * *"
+  workflow_dispatch: {}         # "Run workflow" button in the Actions tab (also used by the chain)
 
 permissions:
   contents: write
+  actions: write                # to start the next run
 
 concurrency:
   group: ah-sync
@@ -21,7 +23,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
 
@@ -50,17 +52,30 @@ jobs:
           git clone --depth 1 --branch data "https://github.com/${{ github.repository }}.git" out || mkdir -p out
           rm -rf out/.git
 
-      - name: Sync all houses (EU + US)
+      # 4 rounds, 15 minutes apart: sync (houses without a new Blizzard snapshot
+      # are skipped in seconds), then publish to the data branch
+      - name: Sync and publish every 15 minutes
         env:
           BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
           BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
           FLAG_GAME_DIR: ""
+          PUSH_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
         run: |
-          ok=0
-          python sync_trends.py --region eu --all-houses out && ok=1 || echo "::warning::EU sync had errors"
-          python sync_trends.py --region us --all-houses out && ok=1 || echo "::warning::US sync had errors"
-          # fail the run (red) when no region worked, e.g. wrong Blizzard secrets
-          [ "$ok" = 1 ] || { echo "::error::No region synced - check the BLIZZARD_CLIENT_ID / BLIZZARD_CLIENT_SECRET secrets"; exit 1; }
+          for round in 1 2 3 4; do
+            echo "::group::Round ${round} - $(date -u '+%H:%M UTC')"
+            ok=0
+            python sync_trends.py --region eu --all-houses out && ok=1 || echo "::warning::EU sync had errors"
+            python sync_trends.py --region us --all-houses out && ok=1 || echo "::warning::US sync had errors"
+            if [ "$ok" = 1 ] && ls out/*/*.lua >/dev/null 2>&1; then
+              # the data branch only ever holds the latest files (no history), so the repo stays small
+              (cd out && rm -rf .git                 && echo "Latest WoW: Forever AH prices for FLAG. Updated $(date -u '+%Y-%m-%d %H:%M UTC')." > README.md                 && git init -q -b data && git config user.name "flag-bot"                 && git config user.email "flag-bot@users.noreply.github.com"                 && git add -A && git commit -q -m "AH prices $(date -u '+%Y-%m-%d %H:%M UTC')"                 && git push -q -f "$PUSH_URL" data && rm -rf .git) || echo "::warning::publish failed this round"
+            elif [ "$round" = 1 ]; then
+              # first round and nothing worked: wrong Blizzard secrets, or no data at all
+              echo "::error::No region synced - check the BLIZZARD_CLIENT_ID / BLIZZARD_CLIENT_SECRET secrets"; exit 1
+            fi
+            echo "::endgroup::"
+            [ "$round" = 4 ] || sleep 840
+          done
 
       - name: Save price history
         if: always()
@@ -73,16 +88,9 @@ jobs:
             sync_data/recipes.json
           key: ah-history-${{ github.run_id }}
 
-      # The data branch only ever holds the latest files (no history), so the repo stays small
-      - name: Publish to the data branch
-        run: |
-          # never replace good data with an empty branch
-          if ! ls out/*/*.lua >/dev/null 2>&1; then echo "::error::No price files to publish"; exit 1; fi
-          cd out
-          echo "Latest WoW: Forever AH prices for FLAG. Updated $(date -u '+%Y-%m-%d %H:%M UTC')." > README.md
-          git init -q -b data
-          git config user.name "flag-bot"
-          git config user.email "flag-bot@users.noreply.github.com"
-          git add -A
-          git commit -q -m "AH prices $(date -u '+%Y-%m-%d %H:%M UTC')"
-          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data
+      # keep the chain going: start the next run (queued behind this one if needed)
+      - name: Start the next run
+        if: success()   # a failing run must not start the next one (the hourly backup retries)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run sync.yml --ref "${{ github.ref_name }}" -R "${{ github.repository }}"
