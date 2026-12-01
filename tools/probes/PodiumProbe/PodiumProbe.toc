@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Podium Probe (test)
-## Notes: Test addon: records which combat summary data WoW: Forever lets addons read after combat. Type /pp to snapshot now.
+## Notes: Tiny test addon: type /pp during a fight, then /reload. Does nothing in the background.
 ## Version: 0.1
 ## SavedVariables: PodiumProbeDB
 
