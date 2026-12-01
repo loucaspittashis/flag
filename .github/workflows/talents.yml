@@ -1,0 +1,42 @@
+# Weekly talent check for Talent Coach: downloads WoW: Forever talent data from
+# wowforever.gg and talentsforever.com, checks every build in TalentCoach/Plans,
+# compares the two sources and the last reviewed snapshot. Anything new or broken
+# -> one GitHub issue (label "talent-data"), updated instead of duplicated.
+name: Weekly talent check
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"        # Mondays 06:17 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Check talents
+        id: check
+        run: |
+          set +e
+          python tools/talent_check.py --report report.md
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+      - name: Open or update the issue
+        if: steps.check.outputs.status != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create talent-data --color D4A72C --description "Talent Coach: talent data changed" 2>/dev/null || true
+          num=$(gh issue list --label talent-data --state open --json number -q '.[0].number')
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --body-file report.md
+          else
+            gh issue create --title "Talent data changed - check Talent Coach builds" --label talent-data --body-file report.md
+          fi

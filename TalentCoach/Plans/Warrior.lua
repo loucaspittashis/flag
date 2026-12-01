@@ -58,7 +58,9 @@ ns.Plans.WARRIOR = {
             -- level 60 raid build (Arms 18 / Fury 33) from wowforever.gg; the site gives no
             -- point order, so Fury is filled first in row order, then Arms
             -- adjusted: 1 Improved Charge -> Improved Heroic Strike 3/3 (Charge is used once
-            -- per raid pull; Heroic Strike is the Rage dump all fight)
+            -- per raid pull; Heroic Strike is the Rage dump all fight); Raging Blows ->
+            -- Reckless Swings (Raging Blows is missing from the game's data since the 1 Oct
+            -- Fury rework, per talentsforever.com; Reckless Swings is in both sources)
             source = "wowforever.gg · 3 Nov 2026 (Fury raid build, level 60) · adjusted",
             points = {
                 { "Cruelty",                 5, 2, "+5% melee critical strike chance." },
@@ -68,7 +70,7 @@ ns.Plans.WARRIOR = {
                 { "Dual Wield Specialization", 5, 2, "Off-hand hits harder and gives more Rage." },
                 { "Death Wish",              1, 2, "Big damage cooldown - also makes you immune to Fear." },
                 { "Enrage",                  3, 2, "Enrage to 5/5." },
-                { "Raging Blows",            1, 2, "WoW: Forever talent: cheaper Cleave and Whirlwind." },
+                { "Reckless Swings",         1, 2, "WoW: Forever talent: burst of extra Rage on demand." },
                 { "Flurry",                  3, 2, "Attack much faster after a crit." },
                 { "Improved Whirlwind",      2, 2, "WoW: Forever talent: Whirlwind comes back sooner, hits harder." },
                 { "Bloodthirst",             1, 2, "Your main attack - press it on cooldown." },
@@ -83,7 +85,7 @@ ns.Plans.WARRIOR = {
                 { "Impale",                  2, 1, "Your ability crits hit much harder." },
             },
             notes = {
-                "Furious Precision, Raging Blows and Improved Whirlwind are WoW: Forever talents.",
+                "Furious Precision, Reckless Swings and Improved Whirlwind are WoW: Forever talents.",
             },
             optional = {
                 { "Piercing Howl", 1, 2, "Dungeons: slow fleeing or loose mobs in a pack.", instead = "Improved Execute" },
