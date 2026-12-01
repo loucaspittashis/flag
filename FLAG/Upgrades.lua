@@ -463,12 +463,34 @@ local function EquipEffects(link, out)
     end
 end
 
+-- The game's stat lookup can return nothing for some items (e.g. random
+-- "of Agility" suffixes): then read the green / white stat lines of the tooltip
+local TOOLTIP_STATS = {
+    Strength = "ITEM_MOD_STRENGTH_SHORT", Agility = "ITEM_MOD_AGILITY_SHORT", Stamina = "ITEM_MOD_STAMINA_SHORT",
+    Intellect = "ITEM_MOD_INTELLECT_SHORT", Spirit = "ITEM_MOD_SPIRIT_SHORT",
+}
+local function StatsOf(link)
+    local raw = GetStats(link)
+    if raw and next(raw) then return raw end
+    if not (ns.GetItemInfo(link)) then return raw end        -- not loaded yet: ask again later
+    local ok, lines = pcall(TooltipLines, link)
+    if not ok or #lines == 0 then return raw end
+    local out = {}
+    for _, line in ipairs(lines) do
+        local n, stat = line:match("^%+(%d+) (%a+)$")
+        if n and TOOLTIP_STATS[stat] then out[TOOLTIP_STATS[stat]] = (out[TOOLTIP_STATS[stat]] or 0) + tonumber(n) end
+        local armor = line:match("^(%d+) Armor$")
+        if armor then out.RESISTANCE0_NAME = tonumber(armor) end
+    end
+    return out
+end
+
 -- An item's stats as { STR = 10, SP = 12, ... } (only stats we know)
 local statCache = {}
 local function ShortStats(link)
     if not link then return {} end
     if statCache[link] then return statCache[link] end
-    local raw = GetStats(link)
+    local raw = StatsOf(link)
     if not raw then return {} end          -- not loaded yet: don't remember "no stats"
     local out = {}
     for key, value in pairs(raw) do
@@ -498,7 +520,7 @@ function ns.ItemScore(link)
     if not link then return nil end
     if scoreCache[link] then return scoreCache[link] end
     local weights = C.statWeights and ns.UpgradeSpec()
-    if not weights or not GetStats(link) then return nil end
+    if not weights or not StatsOf(link) then return nil end
     local score = 0
     for short, value in pairs(ShortStats(link)) do
         if weights[short] then score = score + value * weights[short] end
@@ -574,7 +596,11 @@ function ns.UpgradeInfo(link)
                 -- the weakest of the slots it can go in (rings, dual wield)
                 for _, slot in ipairs(candidates) do
                     local eq = GetInventoryItemLink("player", slot)
-                    local s = eq and (ns.ItemScore(eq) or 0) or 0
+                    local s = 0
+                    if eq then
+                        s = ns.ItemScore(eq)
+                        if s == nil then return nil end   -- worn item not loaded yet: don't cache, ask again
+                    end
                     if not eqScore or s < eqScore then eqScore, vs = s, eq end
                 end
                 replaced = { vs }
@@ -691,8 +717,10 @@ local function AddUpgradeLine(tooltip)
     if not u then return end
     local vsName = u.vs and (ns.GetItemInfo(u.vs)) or "empty slot"
     local text, r, g, b
-    if u.eqScore == 0 then
+    if u.eqScore == 0 and not u.vs then
         text, r, g, b = "Upgrade - that slot is empty", 0.2, 1, 0.4
+    elseif u.eqScore == 0 then
+        text, r, g, b = format("Upgrade - your %s has nothing for this spec", vsName), 0.2, 1, 0.4
     elseif u.pct > (C.upgradeMinPct or 1) then
         text, r, g, b = format("Upgrade +%d%% vs %s", math.floor(u.pct + 0.5), vsName), 0.2, 1, 0.4
     elseif u.pct < -(C.upgradeMinPct or 1) then
