@@ -62,9 +62,10 @@ def main():
         config = (NOTES.parent / "Config.lua").read_text(encoding="utf-8")
         for e in entries:
             if e.get("version") == version and e.get("feature"):
-                m = re.search(r"\b" + re.escape(e["feature"]) + r"\s*=\s*(true|false)", config)
-                if not m or m.group(1) != "true":
-                    sys.exit(f"{version} ships '{e['feature']}' but it is still off in Config.lua features")
+                for feature in re.findall(r"[^,\s]+", e["feature"]):   # "a,b" = several switches
+                    m = re.search(r"\b" + re.escape(feature) + r"\s*=\s*(true|false)", config)
+                    if not m or m.group(1) != "true":
+                        sys.exit(f"{version} ships '{feature}' but it is still off in Config.lua features")
         print(f"{version}: ok")
         return
     version = sys.argv[1].lstrip("v")

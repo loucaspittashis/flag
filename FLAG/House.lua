@@ -282,7 +282,7 @@ ns.On("READY", function()
     RememberForHelper(ns.CurrentHouse())
     -- one-time confirmation the first time the helper's prices are loaded
     C_Timer.After(6, function()
-        if ns.db and not ns.db.hourlyConfirmed and ns.HourlyStatus() ~= "off" then
+        if ns.db and not ns.db.hourlyConfirmed and ns.Feature("hourlyStatus") and ns.HourlyStatus() ~= "off" then
             ns.db.hourlyConfirmed = true
             ns.Print("|cff4cd964Hourly prices are working.|r New prices load each time you log in or /reload. "
                 .. "Status: Settings > Hourly prices.")

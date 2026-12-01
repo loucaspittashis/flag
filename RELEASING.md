@@ -9,6 +9,10 @@ Releases are staged: features are already in the code but switched off in
 | 1.3.0   | `bestDungeon`     | Best dungeon for you           | 2026-12-02 |
 | 1.4.0   | `rollAdvisor`     | Need or Greed?                 | 2026-12-03 |
 | 1.5.0   | `marketWarnings`  | Market crash & spike warnings  | 2026-12-04 |
+| 1.6.0   | `lootCard`        | Bags full? Toss or leave       | 2026-12-05 |
+
+Some releases switch on two features (`feature = "a,b"` in PatchNotes.lua):
+1.3.0 also turns on `welcomeCard`, 1.4.0 also `hourlyStatus`. Turn on every switch listed.
 
 ## Each release
 

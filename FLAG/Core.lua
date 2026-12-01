@@ -144,7 +144,11 @@ function ns.Today() local ok, t = pcall(date, "*t"); return ok and t and t.wday 
 
 -- Is a staged feature switched on? (released, or previewed on this PC)
 function ns.Feature(name)
-    return (C.features and C.features[name]) or (ns.db and ns.db.preview) or false
+    if ns.db and ns.db.preview then return true end
+    for one in tostring(name):gmatch("[^,%s]+") do   -- "a,b" = all of them
+        if not (C.features and C.features[one]) then return false end
+    end
+    return true
 end
 
 function ns.Pct(value, withSign)

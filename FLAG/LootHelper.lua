@@ -157,7 +157,7 @@ end
 local function Money(v) return ns.Money(v or 0, true) end
 
 function ns.UpdateLootCard()
-    if not (ns.db and ns.db.bagsFullHelper ~= false) then card:Hide(); return end
+    if not (ns.db and ns.db.bagsFullHelper ~= false and ns.Feature("lootCard")) then card:Hide(); return end
     if not (LootFrame and LootFrame:IsShown()) and not ns.lootOpen then card:Hide(); return end
     if FreeSlots() > 0 then card:Hide(); return end
     local loot = LootNeedingSlots()

@@ -771,7 +771,7 @@ local function DataAgeText()
     local text = format("AH prices from %s  -  %s %s", age, string.upper(d.region or "?"),
         house or (d.faction or ""))
     if d.source == "bundle" then text = text .. "  -  daily prices (get hourly: Settings)" end
-    local hs = ns.HourlyStatus and ns.HourlyStatus()
+    local hs = ns.Feature("hourlyStatus") and ns.HourlyStatus and ns.HourlyStatus()
     if hs == "on" then text = text .. ns.ColorText("  -  hourly prices on", T.positive)
     elseif hs == "late" then text = text .. ns.ColorText("  -  hourly helper: no new prices yet", T.accent) end
     local mine = UnitFactionGroup and UnitFactionGroup("player")
@@ -1921,7 +1921,7 @@ do
     later:SetPoint("BOTTOMLEFT", card, "BOTTOM", 6, 16)
 
     frame:HookScript("OnShow", function()
-        if not ns.db or ns.db.welcomeSeen then return end
+        if not ns.db or ns.db.welcomeSeen or not ns.Feature("welcomeCard") then return end
         if ns.HourlyPricesOn and ns.HourlyPricesOn() then ns.db.welcomeSeen = true; return end
         card:Show()
     end)

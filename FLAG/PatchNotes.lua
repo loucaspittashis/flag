@@ -10,6 +10,14 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.6.0", date = "2026-12-05", title = "Bags full? Toss or leave", feature = "lootCard",
+        new = {
+            "Bags full while looting: a small card next to the loot window compares the loot with the cheapest things in your bags (AH, vendor or disenchant value - whichever is best) and says what to toss, or to leave it.",
+            "Click an item in the list to pick it up - FLAG never deletes anything. Upgrades, quest items, reagents and kept items are never suggested.",
+            "Loot that fits on a stack you already have doesn't count - it needs no free slot.",
+        },
+    },
+    {
         version = "1.5.0", date = "2026-12-04", title = "Market crash & spike warnings", feature = "marketWarnings",
         new = {
             "Market warnings for items you own: when something is bought out on your auction house, FLAG tells you to hold it (the price is likely going up); when it's flooded, it tells you to wait before posting.",
@@ -18,28 +26,38 @@ ns.PatchNotes = {
         },
     },
     {
-        version = "1.4.0", date = "2026-12-03", title = "Need or Greed?", feature = "rollAdvisor",
+        version = "1.4.0", date = "2026-12-03", title = "Need or Greed?", feature = "rollAdvisor,hourlyStatus",
         new = {
             "Loot roll advisor: every group loot roll shows NEED (an upgrade for your spec, and by how much) or GREED (what the item is worth on your auction house, and how fast it sells).",
             "Bind-on-pickup items are valued by vendor or disenchant price, because they can't be sold on the auction house.",
             "Never suggests NEED when the game doesn't let you need the item.",
         },
+        improved = {
+            "Hourly prices helper: \"hourly prices on\" in the window header when it's working, and a one-time \"working\" message the first time its prices load.",
+        },
     },
     {
-        version = "1.3.0", date = "2026-12-02", title = "Best dungeon for you", feature = "bestDungeon",
+        version = "1.3.0", date = "2026-12-02", title = "Best dungeon for you", feature = "bestDungeon,welcomeCard",
         new = {
             "Farming > Best dungeon: every dungeon near your level, scored by the boss drops that are upgrades for your spec and the gold per run at your auction house's prices.",
             "Hover a dungeon to see each upgrade with its boss, drop chance and how much better it is, plus the most valuable drops.",
             "Ask FLAG: \"best dungeon\".",
         },
         improved = {
-            "Bags full while looting: a small card next to the loot window compares the loot with the cheapest things in your bags (AH, vendor or disenchant value - whichever is best) and says what to toss, or to leave it. Click an item in the list to pick it up; FLAG never deletes anything. Upgrades, quest items, reagents and kept items are never suggested.",
-            "Gear: spell school damage counts now - \"Increases damage done by Fire spells\" is worth full spell power to a Fire mage (Shadow for warlocks and shadow priests, Nature for Balance and Elemental, and so on).",
-            "Gear: hit knows what you already have. If your talents and gear already cover the hit you need (for example a mage's Precision talent while leveling), more hit on gear counts for much less.",
-            "Patch notes moved to a \"What's new\" button at the top of the window - the tabs always fit, even in a small window.",
             "A short welcome card the first time you open FLAG, showing how to get new prices every hour (optional). It only appears once.",
-            "Hourly prices helper: easy to see that it works - \"hourly prices on\" in the window header, a status in Settings > Hourly prices (working / no new prices for a while / off) and a one-time \"working\" message.",
-            "Fresher hourly prices: the price files are now updated up to 4 times an hour, and the helper checks every 20 minutes (re-run install.cmd from the new helper zip to get this).",
+        },
+    },
+    {
+        version = "1.2.1", date = "2026-12-01", title = "Fixes",
+        fixed = {
+            "The Patch notes tab could stick out of the window on smaller screens - it is now a \"What's new\" button at the top, and the tabs always fit.",
+            "Settings > Hourly prices said OFF when the helper was installed but its prices were a few hours old. It now shows: working / no new prices for a while / off.",
+            "Gear: spell school damage counts now - \"Increases damage done by Fire spells\" is worth full spell power to a Fire mage (Shadow for warlocks and shadow priests, Nature for Balance and Elemental, and so on). Such items were undervalued before.",
+            "Gear: hit knows what you already have. If your talents and gear already cover the hit you need (for example a mage's Precision talent while leveling), more hit on gear counts for much less.",
+            "The bags-full skull could mark an upgrade or an item you chose to keep as the one to throw away. It never does now.",
+        },
+        improved = {
+            "Fresher hourly prices: the price files are now updated up to 4 times an hour, and the hourly helper checks every 20 minutes (re-run install.cmd from the new FLAG-HourlyPrices.zip to get this).",
         },
     },
     {
