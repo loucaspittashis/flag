@@ -88,14 +88,26 @@ end
 -- the bank: bag 5 is yours if it has slots then, or the game has a reagent-bag slot.
 local bag5Mine = nil
 local function DecideBag5()
-    if bag5Mine ~= nil or ns.atBank then return end
+    if bag5Mine ~= nil then return end
+    -- Best answer: which equipment slot holds bag 5. Your bag slots are low
+    -- numbers (about 20-24); bank bag slots are far higher (60+).
+    local toInv = (C_Container and C_Container.ContainerIDToInventoryID) or _G.ContainerIDToInventoryID
+    if toInv then
+        local ok, inv = pcall(toInv, 5)
+        if ok and type(inv) == "number" and inv > 0 then bag5Mine = inv < 40; return end
+    end
+    if _G.CharacterReagentBag0Slot ~= nil then bag5Mine = true; return end
+    -- Fallback: bag 5 has slots while you're away from the bank. Only a YES is
+    -- final - right after login a bag can still read 0 slots, so "no" is asked again.
+    if ns.atBank then return end
     local numSlots = (C_Container and C_Container.GetContainerNumSlots) or _G.GetContainerNumSlots
     local ok, n = pcall(numSlots, 5)
-    bag5Mine = (_G.CharacterReagentBag0Slot ~= nil) or (ok and (n or 0) > 0) or false   -- zero-ok: no bag 5
+    if ok and (n or 0) > 0 then bag5Mine = true end   -- zero-ok: no bag 5 (yet)
 end
 local function LastPlayerBag()
     DecideBag5()
     local four = NUM_BAG_SLOTS or 4
+    -- bag 5 counts as yours unless it's known to be a bank bag
     if (NUM_TOTAL_EQUIPPED_BAG_SLOTS or four) > four and bag5Mine ~= false then return NUM_TOTAL_EQUIPPED_BAG_SLOTS end
     return four
 end
