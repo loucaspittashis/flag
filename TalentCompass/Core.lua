@@ -110,6 +110,7 @@ local TREES = {
 }
 local function MyClass() return select(2, UnitClass("player")) end
 local function TreeNames() return TREES[MyClass()] or { "Left", "Middle", "Right" } end
+ns.TreeNames = TreeNames
 
 -- every build for your class: the built-in plans + a shared build you loaded
 local function AllPlans()
@@ -1058,6 +1059,12 @@ function ns.Refresh()
         TalentCompassDB = TalentCompassDB or {}; TalentCompassDB.tooltips = on
     end)
     y = y + 8
+    Heading("Second spec")
+    Note(FLAG_SecondSpecKit and "Your other build: its talents, the gear you own for it, what's missing and the cost on your AH."
+        or "Your other build's talents. With FLAG: your gear for it, what's missing and the cost on your AH.", C.muted)
+    Buttons("Second spec kit", function() if ns.OpenKit then ns.OpenKit() end end,
+        "Next build", function() if ns.KitStep then ns.KitStep(1); if ns.OpenKit and not TalentCompassKit:IsShown() then ns.OpenKit() end end end)
+    y = y + 8
     Heading("Share")
     Buttons("Copy my talents", function() OpenShare("copy") end, "Load a code", function() OpenShare("load") end)
 
@@ -1189,6 +1196,7 @@ SLASH_TALENTCOMPASS3 = "/compass"
 SlashCmdList.TALENTCOMPASS = function(msg)
     msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     if msg == "check" then ns.CheckPlan()
+    elseif msg == "kit" or msg == "second" then if ns.OpenKit then ns.OpenKit() end
     elseif msg == "dump" then ns.DumpTree()
     else
         HookWindow(); Dock()

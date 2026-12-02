@@ -806,6 +806,11 @@ function ns.EvaluateItem(itemID, opts)
     if db.keep and db.keep[itemID] then
         e.bucket, e.reason, e.kept = nil, "You chose to keep this (FLAG Keep button on your bags to undo)", true
     end
+    -- gear your second spec wears (picked in Talent Compass > Second spec): kept
+    if not e.kept and e.isGear and ns.SecondSpecKeep then
+        local spec = ns.SecondSpecKeep(e.link)
+        if spec then e.bucket, e.reason, e.kept = nil, "Gear for your second spec (" .. spec .. ") - kept", true end
+    end
 
     -- An active quest still needs it ("2/10"): kept until the quest is done,
     -- however well it sells

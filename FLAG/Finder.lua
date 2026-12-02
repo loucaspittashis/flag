@@ -428,3 +428,129 @@ function ns.FinderBuildSet(scan, budget)
     end)
     return set, total, gain
 end
+
+-- =====================================================================
+--  Second spec kit (shown by Talent Compass): for another spec of your
+--  class, the best gear you own per slot and where it is, plus the best
+--  piece to buy on your auction house for each slot. Gear picked for your
+--  second spec is kept (never offered for sale) - see Core.lua.
+-- =====================================================================
+
+-- Everything you own that could be gear, with where it is
+local function OwnedWithWhere()
+    local out = {}
+    for slot = 1, 18 do
+        local l = GetInventoryItemLink("player", slot)
+        if l then out[#out + 1] = { link = l, where = "worn" } end
+    end
+    for _, bag in ipairs(ns.PlayerBags()) do
+        local n = ns.ContainerSize and ns.ContainerSize(bag) or 0   -- zero-ok: an empty bag slot
+        for slot = 1, n do
+            local info = ns.GetSlotInfo(bag, slot)
+            if info and info.hyperlink then out[#out + 1] = { link = info.hyperlink, where = "bags" } end
+        end
+    end
+    local me = ns.CharKey and ns.CharKey()
+    local bank = ns.db and ns.db.bankCache and me and ns.db.bankCache[me]
+    for _, it in ipairs(bank and bank.items or {}) do
+        if it.link then out[#out + 1] = { link = it.link, where = "bank" } end
+    end
+    -- your alts: what they carry (mail it over if it isn't soulbound)
+    for key, inv in pairs(ns.db and ns.db.inventory or {}) do
+        if key ~= me then
+            local alt = key:match("^([^%-]+)") or key
+            for itemID in pairs(inv.bags or {}) do out[#out + 1] = { link = "item:" .. itemID, where = "alt", alt = alt } end
+            local altBank = ns.db.bankCache and ns.db.bankCache[key]
+            for _, it in ipairs(altBank and altBank.items or {}) do
+                if it.link then out[#out + 1] = { link = it.link, where = "alt", alt = alt } end
+            end
+        end
+    end
+    return out
+end
+
+-- Best owned piece per slot group for a spec: group -> { score, link, where, alt }
+-- second value: true while some owned item is still loading (the list fills in)
+local function BestOwned(specKey)
+    local weights = ns.WeightsForSpec(specKey)
+    if not weights then return {}, false end
+    local best, loading = {}, false
+    local dualWield = DUAL_WIELD[select(2, UnitClass("player"))]
+    for _, o in ipairs(OwnedWithWhere()) do
+        local loc, classID, subID = InstantInfo(o.link)
+        local group = loc and GROUP[loc]
+        if group and ns.CanUseGear(classID, subID, loc) then
+            local s = Score(o.link, weights)
+            if s == nil then
+                loading = true
+                local id = tonumber(o.link:match("item:(%d+)"))
+                if id and ns.RequestItem then ns.RequestItem(id) end
+            elseif s > 0 then
+                local groups = { group }
+                if loc == "INVTYPE_WEAPON" and dualWield then groups[2] = "Off hand" end
+                for _, g in ipairs(groups) do
+                    local cur = best[g]
+                    -- same score: the one on this character wins over an alt's
+                    if not cur or s > cur.score or (s == cur.score and cur.where == "alt" and o.where ~= "alt") then
+                        best[g] = { score = s, link = o.link, where = o.where, alt = o.alt }
+                    end
+                end
+            end
+        end
+    end
+    return best, loading
+end
+
+function ns.SecondSpecKit(specKey)
+    local weights, specName = ns.WeightsForSpec(specKey)
+    if not weights then return nil end
+    local owned, loading = BestOwned(specKey)
+    local scan = ns.FinderScan(specKey)
+    local buy = {}
+    for _, r in ipairs(ns.FinderBestPerSlot(scan, false, 1)) do buy[r.group] = r end
+    local kit = { specName = specName, slots = {}, ready = 0, total = 0, cost = 0, loading = loading,
+                  scanDone = scan.done, checked = scan.checked, toCheck = scan.total }
+    for _, g in ipairs(ns.FinderGroupOrder) do
+        local o, b = owned[g], buy[g]
+        if o or b then
+            kit.slots[#kit.slots + 1] = {
+                group = g,
+                owned = o and { link = o.link, where = o.where, alt = o.alt } or nil,
+                buy = b and { link = b.link, name = b.name, price = b.price, gain = b.gain, pct = b.pct } or nil,
+            }
+            kit.total = kit.total + 1
+            if o then kit.ready = kit.ready + 1 end
+            if b and b.price then kit.cost = kit.cost + b.price end
+        end
+    end
+    return kit
+end
+
+-- The pieces you own that your second spec wears: kept, never sold.
+-- Cached for a few seconds (asked for every item of every bag scan).
+local keepCache = { t = -99 }
+function ns.SecondSpecKeep(link)
+    local key = ns.db and ns.db.secondSpec
+    if not key or not link then return nil end
+    local t = GetTime()
+    if keepCache.key ~= key or t - keepCache.t > 10 then
+        local set = {}
+        local owned = BestOwned(key)
+        for _, o in pairs(owned) do
+            if o.where ~= "alt" then set[o.link] = true end
+        end
+        local _, specName = ns.WeightsForSpec(key)
+        keepCache = { key = key, t = t, set = set, specName = specName }
+    end
+    return keepCache.set[link] and (keepCache.specName or "second spec") or nil
+end
+
+-- For Talent Compass
+function FLAG_SecondSpecKit(specKey) return ns.SecondSpecKit(specKey) end
+function FLAG_SetSecondSpec(specKey)
+    if not ns.db then return end
+    ns.db.secondSpec = specKey
+    keepCache.t = -99
+    if ns.RequestScan then ns.RequestScan() end
+end
+function FLAG_GetSecondSpec() return ns.db and ns.db.secondSpec end

@@ -3,6 +3,15 @@
 Newest first. The release workflow uses the section of the version being released
 as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-02 - Title`).
 
+## 1.1.0 - 2026-12-02 - Second spec kit
+
+**New**
+- Second spec kit: pick the build you want as your second spec and see its talents. With FLAG installed it also shows, for every gear slot, the best piece you already own for that spec and where it is (worn, bags, bank or an alt), the best piece to buy on your auction house for each missing slot, and what it all costs. Open it with the "Second spec kit" button in the Compass tab or /tc kit.
+- With FLAG, the gear you own for your second spec is kept: FLAG never offers it for sale.
+
+**Fixed**
+- The X at the top of the Compass panel now closes the whole panel (it only hid the title bar). Reopen it with /tc or by opening your talents again.
+
 ## 1.0.1 - 2026-12-01 - Fixes
 
 **Fixed**
