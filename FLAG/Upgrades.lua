@@ -387,8 +387,8 @@ local function Adjust(weights, key)
     if hit and hit.factor < 1 then w.HIT = weights.HIT * hit.factor end
     TalentStatAdjust(w, key)
     -- "chance on hit" procs only count for specs that hit things in melee:
-    -- not casters or healers, not hunters (ranged), not Feral druids (weapon
-    -- procs don't fire in cat or bear form)
+    -- not casters or healers, not hunters (ranged), Feral druids: see below
+    -- (Config.feralWeaponProcs)
     local caster = (weights.SP or 0) >= 0.5 and (weights.AP or 0) < 0.3
     local skip = caster or (weights.HEAL or 0) >= 0.5 or tostring(key):find("^HUNTER")
     -- Feral: procs on rings and trinkets fire in cat / bear form; weapon procs

@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.5.4", date = "2026-12-02", title = "Feral weapon procs",
+        improved = {
+            "Feral druids: \"Chance on hit\" effects on weapons now count in upgrade scores too. On WoW: Forever they fire in Cat and Bear form (Classic Era rules said they don't, so FLAG used to skip them).",
+        },
+    },
+    {
         version = "1.5.3", date = "2026-12-02", title = "Fixes",
         fixed = {
             "Fixed a Lua error (\"attempt to compare a secret number value\") when leveling up or looting in combat or a dungeon. The game hides your hit chance from addons there; FLAG now uses the last value it could read.",

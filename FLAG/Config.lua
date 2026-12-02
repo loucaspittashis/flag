@@ -285,8 +285,10 @@ ns.Config = {
     --             the missing ranks' share of that is taken off
     --   pct     = "+10% Intellect" talents: the stat is worth (1 + pct x ranks/max) / (1 + pct)
     -- Do weapon "chance on hit" effects fire in Cat / Bear form on this client?
-    -- Classic rules say no (forms don't swing the weapon); set true if Forever does.
-    feralWeaponProcs = false,
+    -- Classic Era: no. WoW: Forever: yes - its class page and guides say weapon
+    -- enchants and chance-on-hit effects work while shapeshifted (and Windfury
+    -- procs in form). Set false if that changes.
+    feralWeaponProcs = true,
 
     talentStatAdjust = {
         WARRIOR_1 = { { talent = "Impale", stat = "CRIT", without = 0.85 } },
