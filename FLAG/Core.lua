@@ -1131,6 +1131,7 @@ end
 -- Coalesce many bag events into one scan.
 local scanPending = false
 function ns.RequestScan()
+    if ns.BagsBusy and ns.BagsBusy() then return end   -- FLAG Bags is tidying: it asks for one scan when done
     if scanPending then return end
     scanPending = true
     C_Timer.After(0.25, function()

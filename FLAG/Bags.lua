@@ -658,6 +658,7 @@ function View:WaitForMouseLeave()
     C_Timer.After(0.25, Check)
 end
 function View:RequestRefresh()
+    if Bags.tidying then return end   -- the game is moving items: one refresh when it's done
     if self.refreshQueued or not (self.frame and self.frame:IsShown()) then return end
     self.refreshQueued = true
     local v = self
@@ -724,6 +725,63 @@ function Bags.UpdateCooldowns() for _, v in ipairs(views) do v:UpdateCooldowns()
 -- ---------------------------------------------------------------------
 --  The two windows
 -- ---------------------------------------------------------------------
+-- ---------------------------------------------------------------------
+--  Tidy up: the game's own sort moves items one at a time over a few
+--  seconds, firing bag and item-lock events for every move. Rebuilding the
+--  window (and re-pricing the bags) on each of them froze the game, so while
+--  it runs FLAG waits: a "Tidying up..." cover blocks clicks (the slots would
+--  show items that already moved), and one refresh follows when the bags
+--  have been quiet for a second.
+-- ---------------------------------------------------------------------
+local TIDY_QUIET, TIDY_MAX = 1.0, 20
+local tidyStart, tidyLastEvent = 0, 0
+function ns.BagsBusy() return Bags.tidying and true or false end
+
+local function TidyCover(v, on)
+    local f = v.frame
+    if not f then return end
+    if on and not v.tidyCover then
+        local c = CreateFrame("Frame", nil, f, BT)
+        c:SetPoint("TOPLEFT", 1, -40); c:SetPoint("BOTTOMRIGHT", -1, 1)
+        c:SetFrameLevel(f:GetFrameLevel() + 60)
+        c:EnableMouse(true)   -- blocks clicks on slots that are being moved
+        c.bg = c:CreateTexture(nil, "BACKGROUND"); c.bg:SetAllPoints(); c.bg:SetColorTexture(0, 0, 0, 0.55)
+        c.text = c:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); c.text:SetPoint("CENTER")
+        c.text:SetText("Tidying up...")
+        v.tidyCover = c
+    end
+    if v.tidyCover then v.tidyCover:SetShown(on and true or false) end
+end
+
+local function EndTidy()
+    Bags.tidying = false
+    for _, v in ipairs(views) do
+        TidyCover(v, false)
+        if v.frame and v.frame:IsShown() then
+            if InCombatLockdown and InCombatLockdown() then v:RedrawInPlace(); v.afterCombat = true else v:Refresh() end
+        end
+    end
+    if ns.RequestScan then ns.RequestScan() end
+end
+
+local function Tidy(sortFunc)
+    if InCombatLockdown and InCombatLockdown() then ns.Print("Tidy up after combat."); return end
+    if not sortFunc then return end
+    Bags.tidying = true
+    tidyStart, tidyLastEvent = GetTime(), GetTime()
+    for _, v in ipairs(views) do if v.frame and v.frame:IsShown() then TidyCover(v, true) end end
+    local ok = pcall(sortFunc)
+    if not ok then EndTidy(); return end
+    local function Check()
+        if not Bags.tidying then return end
+        local now = GetTime()
+        if now - tidyLastEvent >= TIDY_QUIET or now - tidyStart >= TIDY_MAX then EndTidy()
+        else C_Timer.After(0.25, Check) end
+    end
+    C_Timer.After(0.5, Check)
+end
+function Bags.NoteBagEvent() tidyLastEvent = GetTime() end
+
 local function ToggleKeep()
     if ns.Overlays and ns.Overlays.SetKeepMode then ns.Overlays.SetKeepMode(not ns.Overlays.IsKeepMode()) end
 end
@@ -741,7 +799,7 @@ local bagsView = NewView({
           click = function() if ns.UI and ns.UI.Show then ns.UI.Show(9) end end },
         { key = "keep", icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_4", tip = KEEP_TIP, click = ToggleKeep },
         { icon = "Interface\\Icons\\INV_Pet_Broom", tip = { "Tidy up bags", "Lets the game stack and tidy your bags. FLAG's groups stay sorted either way." },
-          click = function() if C_Container and C_Container.SortBags then C_Container.SortBags() elseif SortBags then SortBags() end end },
+          click = function() Tidy((C_Container and C_Container.SortBags) or SortBags) end },
     } end,
     onShow = function()
         if PlaySound and SOUNDKIT and SOUNDKIT.IG_BACKPACK_OPEN then PlaySound(SOUNDKIT.IG_BACKPACK_OPEN) end
@@ -805,9 +863,7 @@ local bankView = NewView({
           click = function() gameBankShown = not gameBankShown; PlaceGameBank() end },
         { key = "keep", icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_4", tip = KEEP_TIP, click = ToggleKeep },
         { icon = "Interface\\Icons\\INV_Pet_Broom", tip = { "Tidy up bank", "Lets the game stack and tidy your bank." },
-          click = function()
-              if C_Container and C_Container.SortBankBags then C_Container.SortBankBags() elseif SortBankBags then SortBankBags() end
-          end },
+          click = function() Tidy((C_Container and C_Container.SortBankBags) or SortBankBags) end },
     } end,
     onHide = function()
         gameBankShown = false
@@ -966,6 +1022,10 @@ ev:SetScript("OnEvent", function(_, event)
     if event == "BANKFRAME_OPENED" then C_Timer.After(0, Bags.OnBankOpened); return end
     if event == "BANKFRAME_CLOSED" then Bags.OnBankClosed(); return end
     if event == "BAG_UPDATE_COOLDOWN" then Bags.UpdateCooldowns(); return end
+    if Bags.tidying then
+        if event ~= "PLAYER_MONEY" then Bags.NoteBagEvent() end
+        return
+    end
     Bags.RequestRefresh()
 end)
 

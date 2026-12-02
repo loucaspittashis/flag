@@ -13,6 +13,7 @@ ns.PatchNotes = {
         version = "1.5.3", date = "2026-12-02", title = "Fixes",
         fixed = {
             "Fixed a Lua error (\"attempt to compare a secret number value\") when leveling up or looting in combat or a dungeon. The game hides your hit chance from addons there; FLAG now uses the last value it could read.",
+            "FLAG Bags: \"Tidy up\" no longer freezes the game. While the game sorts, the window shows \"Tidying up...\" and waits, then updates once when the sort is done (it used to rebuild the window and re-price your bags on every item the game moved).",
         },
     },
     {
