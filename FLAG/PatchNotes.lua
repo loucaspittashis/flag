@@ -13,6 +13,7 @@ ns.PatchNotes = {
         version = "1.5.1", date = "2026-12-02", title = "Smarter HOT",
         improved = {
             "No more HOT (\"Price rising\") on gear with a random suffix like \"of the Owl\" or \"of the Eagle\". The auction house data mixes every version of such an item, so its trend says little about yours - it now gets normal advice (usually Post on AH). The tooltip's trend line says \"(all versions)\" for these items.",
+            "Bag markers: the short tag (AH, HOT, VEND, QUEST...) moved to the top-left corner, so it never covers the stack count at the bottom of the slot.",
         },
     },
     {

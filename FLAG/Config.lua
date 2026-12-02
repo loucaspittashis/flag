@@ -343,7 +343,7 @@ ns.Config = {
 
     -- Bag slot badge: "icon", "border" or "both".
     badgeStyle = "both",
-    badgeSize  = 14,
+    badgeSize  = 12,
     borderSize = 2,
 
     -- Velocity labels written by sync_trends.py and their colors.

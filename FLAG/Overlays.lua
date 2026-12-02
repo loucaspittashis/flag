@@ -41,24 +41,26 @@ local function GetBadge(button)
     -- corner icon (raid marker shape)
     b.icon = b:CreateTexture(nil, "OVERLAY", nil, 7)
     b.icon:SetSize(C.badgeSize, C.badgeSize)
-    b.icon:SetPoint("TOPRIGHT", 2, 2)
+    b.icon:SetPoint("TOPRIGHT", 3, 3)   -- tucked into the corner, clear of the tag on the left
 
-    -- short text tag in the bottom-left corner ("AH", "UP", "DE"...) on a dark chip
+    -- short text tag in the TOP-left corner ("AH", "UP", "DE"...) on a dark chip.
+    -- The bottom of the slot is left to the game's stack count ("20"), so
+    -- the two never overlap.
     b.tagBg = b:CreateTexture(nil, "OVERLAY", nil, 6)
     b.tagBg:SetColorTexture(0, 0, 0, 0.75)
     b.tag = b:CreateFontString(nil, "OVERLAY")
-    b.tag:SetFont(C.font, 9, "OUTLINE")
-    b.tag:SetPoint("BOTTOMLEFT", 3, 3)
+    b.tag:SetFont(C.font, 8, "OUTLINE")
+    b.tag:SetPoint("TOPLEFT", 3, -3)
     b.tagBg:SetPoint("TOPLEFT", b.tag, "TOPLEFT", -2, 1)
     b.tagBg:SetPoint("BOTTOMRIGHT", b.tag, "BOTTOMRIGHT", 2, -1)
 
-    -- second, smaller tag in the top-left: what the market says about an item
-    -- that is held back (QUEST + HOT, KEEP + AH)
+    -- second, smaller tag right under the first: what the market says about an
+    -- item that is held back (QUEST + HOT, KEEP + AH)
     b.tag2Bg = b:CreateTexture(nil, "OVERLAY", nil, 6)
     b.tag2Bg:SetColorTexture(0, 0, 0, 0.75)
     b.tag2 = b:CreateFontString(nil, "OVERLAY")
     b.tag2:SetFont(C.font, 8, "OUTLINE")
-    b.tag2:SetPoint("TOPLEFT", 3, -3)
+    b.tag2:SetPoint("TOPLEFT", b.tag, "BOTTOMLEFT", 0, -3)
     b.tag2Bg:SetPoint("TOPLEFT", b.tag2, "TOPLEFT", -2, 1)
     b.tag2Bg:SetPoint("BOTTOMRIGHT", b.tag2, "BOTTOMRIGHT", 2, -1)
 
