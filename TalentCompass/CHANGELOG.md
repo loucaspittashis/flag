@@ -5,6 +5,9 @@ as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-02 - Title`).
 
 ## 1.2.0 - 2026-12-02 - PvE and PvP builds for every spec
 
+**New**
+- An "i" button at the top of the Compass panel shows what Talent Compass does together with FLAG (gear scores for your build, the respec planner's gear and auction house prices, keeping your other spec's gear) and whether FLAG is installed.
+
 **Changed**
 - Respec planner: keeping a spec's gear is now your choice. Picking a spec in the "Respec to" dropdown only shows it; tick "Keep gear for this spec" (bottom right) and FLAG keeps the gear you own for it, never selling or disenchanting it. Untick to stop. Because looking at a spec used to switch keeping on by itself, that automatic choice is cleared once when you update - tick the box again for the spec you collect gear for.
 

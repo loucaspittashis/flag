@@ -700,6 +700,57 @@ respec:SetScript("OnEnter", function(self)
 end)
 respec:SetScript("OnLeave", function(self) self:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], 1); GameTooltip:Hide() end)
 
+-- "i": what Talent Compass does together with FLAG (and whether FLAG is installed)
+local FLAG_FEATURES = {
+    { "Gear scores for your build", "FLAG scores every item for the build you play here - upgrades are marked in your bags and tooltips. The \"Stats to look for\" list is the same order FLAG uses." },
+    { "Respec planner gear", "For your other spec: the best gear you already own and where it is (worn, bags, bank or an alt), what's missing, and the best upgrade on your auction house with its price." },
+    { "Keep your other spec's gear", "Tick \"Keep gear for this spec\" in the respec planner and FLAG never sells or disenchants the gear you collect for it." },
+    { "Your real spec", "FLAG reads your talents, so a build you only look at here never changes how your gear is scored." },
+}
+local info = CreateFrame("Button", nil, bar, BackdropTemplateMixin and "BackdropTemplate" or nil)
+info:SetSize(24, 24); info:SetPoint("RIGHT", respec, "LEFT", -2, 0)
+Skin(info, C.bg, C.border)
+info.text = Text(info, 13, C.accent); info.text:SetPoint("CENTER", 0, 0); info.text:SetText("i")
+local infoPanel = CreateFrame("Frame", "TalentCompassFlagInfo", tab, BackdropTemplateMixin and "BackdropTemplate" or nil)
+infoPanel:SetPoint("TOPLEFT", tab, "TOPLEFT", PAD, -40); infoPanel:SetPoint("TOPRIGHT", tab, "TOPRIGHT", -PAD, -40)
+infoPanel:SetFrameStrata("DIALOG"); infoPanel:EnableMouse(true)
+Skin(infoPanel, C.bg, C.accent); infoPanel:Hide()
+local infoTitle = Text(infoPanel, 13, C.accent); infoTitle:SetPoint("TOPLEFT", 12, -10); infoTitle:SetText("Talent Compass + FLAG")
+local infoStatus = Text(infoPanel, 11, C.muted); infoStatus:SetPoint("TOPLEFT", infoTitle, "BOTTOMLEFT", 0, -4)
+infoStatus:SetPoint("RIGHT", -12, 0); infoStatus:SetWordWrap(true)
+local infoLines, last = {}, infoStatus
+for i, f in ipairs(FLAG_FEATURES) do
+    local h = Text(infoPanel, 12, C.text); h:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, i == 1 and -10 or -8); h:SetText(f[1])
+    local d = Text(infoPanel, 11, C.muted); d:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, -2); d:SetPoint("RIGHT", infoPanel, "RIGHT", -12, 0)
+    d:SetWordWrap(true); d:SetText(f[2])
+    infoLines[i] = { h, d }
+    last = d
+end
+local infoClose = Text(infoPanel, 10, C.muted); infoClose:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -10); infoClose:SetText("Click the i again to close.")
+local function ShowInfo()
+    local have = FLAG_SecondSpecKit ~= nil
+    infoStatus:SetText(have and "|cff4cd964FLAG is installed|r - all of this is on."
+        or "FLAG isn't installed. It's a free addon (search FLAG on CurseForge) - with it, Talent Compass also does:")
+    for _, l in ipairs(infoLines) do l[1]:SetTextColor(unpack(have and C.text or C.muted)) end
+    infoPanel:Show()
+    -- fit the height to the text
+    local h = 10 + infoTitle:GetStringHeight() + 4 + infoStatus:GetStringHeight() + 10
+    for _, l in ipairs(infoLines) do h = h + l[1]:GetStringHeight() + 2 + l[2]:GetStringHeight() + 8 end
+    infoPanel:SetHeight(h + 10 + infoClose:GetStringHeight() + 12)
+end
+ns.ShowFlagInfo = ShowInfo   -- (tests)
+-- the header is narrow: the version tag stops before the buttons
+barTag:SetPoint("RIGHT", info, "LEFT", -4, 0); barTag:SetWordWrap(false)
+info:SetScript("OnClick", function() if infoPanel:IsShown() then infoPanel:Hide() else ShowInfo() end end)
+info:SetScript("OnEnter", function(self)
+    self:SetBackdropBorderColor(C.accent[1], C.accent[2], C.accent[3], 1)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:AddLine("What Talent Compass does with FLAG")
+    GameTooltip:Show()
+end)
+info:SetScript("OnLeave", function(self) self:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], 1); GameTooltip:Hide() end)
+tab:HookScript("OnHide", function() infoPanel:Hide() end)
+
 -- build picker (button + menu)
 local picker = CreateFrame("Button", nil, tab, BackdropTemplateMixin and "BackdropTemplate" or nil)
 picker:SetPoint("TOPLEFT", PAD, -48); picker:SetPoint("TOPRIGHT", -PAD, -48); picker:SetHeight(30)
