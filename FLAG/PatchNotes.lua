@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.5.1", date = "2026-12-02", title = "Smarter HOT",
+        improved = {
+            "No more HOT (\"Price rising\") on gear with a random suffix like \"of the Owl\" or \"of the Eagle\". The auction house data mixes every version of such an item, so its trend says little about yours - it now gets normal advice (usually Post on AH). The tooltip's trend line says \"(all versions)\" for these items.",
+        },
+    },
+    {
         version = "1.5.0", date = "2026-12-02", title = "Short tooltips",
         improved = {
             "Item tooltips are short now: FLAG's advice, what the item is worth and the upgrade verdict. Hold Shift for the full details (prices, trend, forecast, who has it, the stat-by-stat comparison) - handy when inspecting other players. /flag tooltip full shows the details always.",

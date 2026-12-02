@@ -667,7 +667,7 @@ local function AddTooltipLines(tooltip, itemID)
         end
         local trendColor = (e.trendPct or 0) >= C.trendHotPct and C.buckets.HOLD_TREND.color
             or ((e.trendPct or 0) < 0 and T.negative or T.text)
-        Line(tooltip, "24h trend", (e.trendPct or 0) == 0 and "- (needs a day of syncs)" or ns.Pct(e.trendPct, true), trendColor)
+        Line(tooltip, "24h trend" .. (e.mixedTrend and " (all versions)" or ""), (e.trendPct or 0) == 0 and "- (needs a day of syncs)" or ns.Pct(e.trendPct, true), trendColor)
         -- How often it sells, and is it worth the deposit risk?
         local mk = ns.GetMarket(itemID) or {}
         if mk.sold then

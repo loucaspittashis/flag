@@ -418,6 +418,17 @@ function ns.TooltipFull()
     return (ns.db and ns.db.tooltipFull) or (IsShiftKeyDown and IsShiftKeyDown()) or false
 end
 
+-- Is this a "random suffix" item ("Darkmist Wizard Hat of the Owl")? The link
+-- carries a suffix number, or its name differs from the plain item's name.
+function ns.IsRandomSuffix(link, itemID)
+    if type(link) ~= "string" then return false end
+    local suffix = link:match("item:%-?%d+:%-?%d*:%-?%d*:%-?%d*:%-?%d*:%-?%d*:(%-?%d+)")
+    if suffix and tonumber(suffix) and tonumber(suffix) ~= 0 then return true end
+    local linkName = link:match("%[(.-)%]")
+    local baseName = itemID and (GetItemInfo(itemID))
+    return linkName ~= nil and baseName ~= nil and linkName ~= baseName
+end
+
 function ns.GetEnchantingSkill() return ns.GetProfessionSkill(333, "Enchanting") end
 
 -- A recipe item: "known", "learn" (yours, skill high enough), "later" (yours,
@@ -666,12 +677,17 @@ function ns.EvaluateItem(itemID, opts)
     local db = ns.db or C.defaults
     local needed = e.vendorTotal * (1 + db.minProfitPct / 100)
 
+    -- Gear with a random suffix ("of the Owl", "of the Eagle"): the AH data puts
+    -- every version of the item together, so its price trend mixes them all and
+    -- doesn't say much about YOUR version - no "Price rising" advice for it.
+    e.mixedTrend = ns.IsRandomSuffix(e.link, itemID)
+
     if quality == 0 then
         e.bucket, e.reason = ns.BUCKET.VENDOR, "Gray junk"
     elseif not e.netAH then
         e.bucket, e.reason = nil, "No AH data" -- unknown: never auto-vendor it
     elseif e.netAH >= needed then
-        if e.trendPct >= C.trendHotPct then
+        if e.trendPct >= C.trendHotPct and not e.mixedTrend then
             e.bucket, e.reason = ns.BUCKET.HOLD_TREND, "Price rising"
         else
             e.bucket, e.reason = ns.BUCKET.POST_AH, "Beats vendor"
@@ -816,7 +832,7 @@ function ns.EvaluateItem(itemID, opts)
     -- Bank item whose price is spiking: take it out and sell. Only for items that
     -- are worth posting anyway - never cheap stacks ("AH value under 2s"), and never
     -- quest, kept, reagent, tool or upgrade items (their bucket is nil or UPGRADE).
-    if opts.inBank and e.trendPct and e.trendPct >= C.bankAlertPct
+    if opts.inBank and e.trendPct and e.trendPct >= C.bankAlertPct and not e.mixedTrend
         and (e.bucket == ns.BUCKET.POST_AH or e.bucket == ns.BUCKET.HOLD_TREND) then
         e.bucket, e.reason = ns.BUCKET.BANK_ALERT, format("Price up %d%% in 24h - withdraw & sell", floor(e.trendPct + 0.5))
     end
