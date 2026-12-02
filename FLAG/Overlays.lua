@@ -605,6 +605,13 @@ local function Line(tooltip, left, right, rc)
     tooltip:AddDoubleLine(left, right, T.muted[1], T.muted[2], T.muted[3], rc[1], rc[2], rc[3])
 end
 
+-- "8s 29c  (2s 7c each)" for a stack; just the total for one item
+local function WithEach(total, count)
+    if not total then return "?" end
+    if (count or 1) <= 1 then return ns.Money(total) end
+    return ns.Money(total) .. "  |cff8c94a3(" .. ns.Money(math.floor(total / count + 0.5)) .. " each)|r"
+end
+
 local function AddTooltipLines(tooltip, itemID)
     if not (ns.db and ns.db.showTooltip) or not itemID then return end
     local count, isBound = StackCountFromOwner(tooltip)
@@ -643,7 +650,11 @@ local function AddTooltipLines(tooltip, itemID)
             tooltip:AddLine("No advice: " .. e.reason, 0.6, 0.62, 0.68, true)
         end
         local worth = e.netAH and e.netAH > (e.vendorTotal or 0) and e.netAH or (e.vendorTotal > 0 and e.vendorTotal) or nil
-        if worth then Line(tooltip, "Worth", ns.Money(worth) .. (e.netAH and worth == e.netAH and "  (AH)" or "  (vendor)")) end
+        if worth then
+            local n = count or 1
+            Line(tooltip, n > 1 and ("Worth (x" .. n .. ")") or "Worth",
+                WithEach(worth, n) .. (e.netAH and worth == e.netAH and "  (AH)" or "  (vendor)"))
+        end
         if e.heldBack then tooltip:AddLine(e.heldBack == "skipped" and "Skipped this session" or "Already posted from this slot", 0.95, 0.75, 0.3) end
         tooltip:Show()
         return
@@ -671,14 +682,14 @@ local function AddTooltipLines(tooltip, itemID)
 
     local suffix = count > 1 and (" (x" .. count .. ")") or ""
     if e.vendorTotal > 0 then
-        Line(tooltip, "Vendor" .. suffix, ns.Money(e.vendorTotal))
+        Line(tooltip, "Vendor" .. suffix, WithEach(e.vendorTotal, count))
     else
         Line(tooltip, "Vendor", "can't be sold to vendors", T.muted)
     end
 
     if e.netAH then
         local cutPct = math.floor(ns.GetCut() * 100 + 0.5)
-        Line(tooltip, "AH" .. suffix .. " after " .. cutPct .. "% cut", ns.Money(e.netAH))
+        Line(tooltip, "AH" .. suffix .. " after " .. cutPct .. "% cut", WithEach(e.netAH, count))
         if (e.deposit or 0) > 0 then
             Line(tooltip, C.includeDeposit and "Deposit (counted as cost)" or "Deposit (refunded when sold)",
                 ns.Money(e.deposit), T.muted)

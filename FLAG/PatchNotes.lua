@@ -16,6 +16,7 @@ ns.PatchNotes = {
         },
         improved = {
             "Bags full while looting: all three items the card suggests tossing now get the skull (DROP) marker and a pulsing glow in your bags, so you can find them and toss more than one. The marks go away when the card closes.",
+            "Tooltips on a stack now show the price of one item too: \"Vendor (x4)  6s  (1s 50c each)\", \"AH (x4) after 5% cut  8s 29c  (2s 7c each)\", and the same on the short tooltip's Worth line.",
             "Quest rewards: FLAG's pick (the upgrade \"+12%\" or the most gold \"7g\") is now a small chip on the item's icon with a coloured frame, so it no longer runs into long item names that wrap to two lines.",
         },
     },
