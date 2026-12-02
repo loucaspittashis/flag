@@ -74,7 +74,7 @@ end
 -- ---------------------------------------------------------------------
 --  The window
 -- ---------------------------------------------------------------------
-local KW, ROWH, TOP = 660, 32, 132
+local KW, ROWH, TOP = 660, 32, 146
 
 -- item icon, name and quality colour (nil until the item has loaded)
 local function ItemLook(link)
@@ -111,29 +111,86 @@ local gold = win:CreateTexture(nil, "ARTWORK")
 gold:SetColorTexture(C.accent[1], C.accent[2], C.accent[3], 1)
 gold:SetPoint("TOPLEFT", 1, -1); gold:SetPoint("TOPRIGHT", -1, -1); gold:SetHeight(2)
 
-local title = Text(win, 15, C.accent); title:SetPoint("TOPLEFT", PAD, -14); title:SetText("Second spec")
+local title = Text(win, 15, C.accent); title:SetPoint("TOPLEFT", PAD, -14); title:SetText("Respec planner")
 local sub = Text(win, 11, C.muted); sub:SetPoint("LEFT", title, "RIGHT", 10, -1)
-sub:SetText("your other build, and the gear for it")
+sub:SetText("the gear for your other spec, from your bags, bank and auction house")
 local close = CreateFrame("Button", nil, win, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT", 2, 2)
 
--- build switcher card: < name / talents >
+-- header card: MAIN SPEC (your current build, automatic)  ->  RESPEC TO [dropdown]
 local card = CreateFrame("Frame", nil, win, BT)
-card:SetPoint("TOPLEFT", PAD, -42); card:SetPoint("TOPRIGHT", -PAD, -42); card:SetHeight(48)
+card:SetPoint("TOPLEFT", PAD, -42); card:SetPoint("TOPRIGHT", -PAD, -42); card:SetHeight(64)
 Skin(card, C.panel, C.border)
-local prev = SmallButton(card, "<", 26, function() ns.KitStep(-1) end); prev:SetPoint("LEFT", 10, 0)
-local nextB = SmallButton(card, ">", 26, function() ns.KitStep(1) end); nextB:SetPoint("RIGHT", -10, 0)
-local buildName = Text(card, 14, C.text); buildName:SetPoint("TOPLEFT", prev, "TOPRIGHT", 12, 4)
-buildName:SetPoint("RIGHT", nextB, "LEFT", -10, 0)
-local talents = Text(card, 11, C.muted); talents:SetPoint("TOPLEFT", buildName, "BOTTOMLEFT", 0, -4)
-talents:SetPoint("RIGHT", nextB, "LEFT", -10, 0)
+local half = (KW - PAD * 2) / 2
+local mainLabel = Text(card, 10, C.muted); mainLabel:SetPoint("TOPLEFT", 14, -9); mainLabel:SetText("MAIN SPEC")
+local mainName = Text(card, 14, C.text); mainName:SetPoint("TOPLEFT", mainLabel, "BOTTOMLEFT", 0, -4); mainName:SetWidth(half - 60)
+local mainSub = Text(card, 10, C.muted); mainSub:SetPoint("TOPLEFT", mainName, "BOTTOMLEFT", 0, -3); mainSub:SetWidth(half - 60)
+local arrow = Text(card, 20, C.accent); arrow:SetPoint("CENTER", card, "LEFT", half - 18, 0); arrow:SetText(">")
+local toLabel = Text(card, 10, C.muted); toLabel:SetPoint("TOPLEFT", half + 6, -9); toLabel:SetText("RESPEC TO")
+-- the dropdown
+local drop = CreateFrame("Button", nil, card, BT)
+drop:SetPoint("TOPLEFT", toLabel, "BOTTOMLEFT", -4, -3); drop:SetPoint("RIGHT", card, "RIGHT", -12, 0); drop:SetHeight(24)
+Skin(drop, C.bg, C.border)
+local buildName = Text(drop, 13, C.text); buildName:SetPoint("LEFT", 8, 0); buildName:SetPoint("RIGHT", -22, 0)
+local caret = Text(drop, 11, C.accent); caret:SetPoint("RIGHT", -8, 0); caret:SetText("v")
+local talents = Text(card, 10, C.muted); talents:SetPoint("TOPLEFT", drop, "BOTTOMLEFT", 4, -3); talents:SetWidth(half - 20)
+drop:SetScript("OnEnter", function(self) self:SetBackdropBorderColor(C.accent[1], C.accent[2], C.accent[3], 1) end)
+drop:SetScript("OnLeave", function(self) self:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], 1) end)
+
+-- the dropdown's list: every build of your class except your main one
+local menu = CreateFrame("Frame", nil, win, BT)
+menu:SetFrameStrata("FULLSCREEN_DIALOG"); Skin(menu, C.bg, C.accent); menu:Hide()
+menu:SetPoint("TOPLEFT", drop, "BOTTOMLEFT", 0, -2); menu:SetPoint("TOPRIGHT", drop, "BOTTOMRIGHT", 0, -2)
+local menuItems = {}
+local function OpenMenu()
+    if menu:IsShown() then menu:Hide(); return end
+    local main = ns.CurrentPlan and ns.CurrentPlan()
+    local n = 0
+    for _, p in ipairs(ns.AllPlans and ns.AllPlans() or {}) do
+        if p ~= main then
+            n = n + 1
+            local it = menuItems[n]
+            if not it then
+                it = CreateFrame("Button", nil, menu)
+                it:SetHeight(22)
+                it.text = Text(it, 12, C.text); it.text:SetPoint("LEFT", 8, 0); it.text:SetPoint("RIGHT", -8, 0)
+                it.hl = it:CreateTexture(nil, "BACKGROUND"); it.hl:SetAllPoints()
+                it.hl:SetColorTexture(C.accent[1], C.accent[2], C.accent[3], 0.12); it.hl:Hide()
+                it:SetScript("OnEnter", function(self) self.hl:Show() end)
+                it:SetScript("OnLeave", function(self) self.hl:Hide() end)
+                menuItems[n] = it
+            end
+            it:ClearAllPoints()
+            it:SetPoint("TOPLEFT", 1, -1 - (n - 1) * 22); it:SetPoint("TOPRIGHT", -1, -1 - (n - 1) * 22)
+            local trees = ns.TreeNames and ns.TreeNames() or {}
+            it.text:SetText((p.name or p.key) .. "  |cff8c94a3" .. (trees[ns.MainTree(p)] or "") .. "|r")
+            it:SetScript("OnClick", function()
+                TalentCompassDB = TalentCompassDB or {}
+                TalentCompassDB.secondPlan = p.key
+                if FLAG_SetSecondSpec then
+                    local class = select(2, UnitClass("player"))
+                    FLAG_SetSecondSpec((class == "DRUID" and p.key:find("_tank_")) and "DRUID_2_BEAR" or (class .. "_" .. ns.MainTree(p)))
+                end
+                menu:Hide()
+                ns.KitRefresh()
+            end)
+            it:Show()
+        end
+    end
+    for i = n + 1, #menuItems do menuItems[i]:Hide() end
+    menu:SetHeight(n * 22 + 2)
+    menu:Show()
+end
+drop:SetScript("OnClick", OpenMenu)
+ns.KitMenu, ns.KitMenuItems = OpenMenu, menuItems   -- (tests)
+win:HookScript("OnHide", function() menu:Hide() end)
 
 -- column heads
 local function Head(text, x)
-    local h = Text(win, 10, C.muted); h:SetPoint("TOPLEFT", PAD + x, -104); h:SetText(text)
+    local h = Text(win, 10, C.muted); h:SetPoint("TOPLEFT", PAD + x, -118); h:SetText(text)
 end
 Head("SLOT", 8); Head("YOU HAVE", 82); Head("UPGRADE ON YOUR AH", 352)
 local line = win:CreateTexture(nil, "ARTWORK"); line:SetColorTexture(C.border[1], C.border[2], C.border[3], 1)
-line:SetPoint("TOPLEFT", PAD, -118); line:SetPoint("TOPRIGHT", -PAD, -118); line:SetHeight(1)
+line:SetPoint("TOPLEFT", PAD, -132); line:SetPoint("TOPRIGHT", -PAD, -132); line:SetHeight(1)
 
 -- an icon with a thin quality-coloured frame
 local function IconBox(parent, x)
@@ -156,7 +213,7 @@ local rows = {}
 for i = 1, ROWS do
     local r = CreateFrame("Button", nil, win)
     r:SetSize(KW - PAD * 2, ROWH)
-    r:SetPoint("TOPLEFT", PAD, -(TOP - 10) - (i - 1) * ROWH)
+    r:SetPoint("TOPLEFT", PAD, -(TOP - 8) - (i - 1) * ROWH)
     r.bg = r:CreateTexture(nil, "BACKGROUND"); r.bg:SetAllPoints()
     r.bg:SetColorTexture(1, 1, 1, (i % 2 == 0) and 0.025 or 0)
     r.hl = r:CreateTexture(nil, "BACKGROUND", nil, 1); r.hl:SetAllPoints()
@@ -217,10 +274,11 @@ local function Plans() return ns.AllPlans and ns.AllPlans() or {} end
 local function SecondPlan()
     local plans = Plans()
     local want = TalentCompassDB and TalentCompassDB.secondPlan
-    for _, p in ipairs(plans) do if p.key == want then return p end end
     local cur = ns.CurrentPlan and ns.CurrentPlan()
+    for _, p in ipairs(plans) do if p.key == want and p ~= cur then return p end end
     local curTree = cur and ns.MainTree(cur)
     for _, p in ipairs(plans) do if ns.MainTree(p) ~= curTree then return p end end
+    for _, p in ipairs(plans) do if p ~= cur then return p end end
     return plans[1]
 end
 
@@ -255,9 +313,12 @@ function ns.KitRefresh()
         return
     end
     local trees = ns.TreeNames and ns.TreeNames() or {}
+    local main = ns.CurrentPlan and ns.CurrentPlan()
+    mainName:SetText(main and (main.name or main.key) or "?")
+    mainSub:SetText(main and format("%s%s", trees[ns.MainTree(main)] or "", main.mode and ("  -  " .. main.mode) or "") or "")
     buildName:SetText(plan.name or plan.key)
     talents:SetText(format("%d talent points, mostly %s%s", PlanPoints(plan), trees[ns.MainTree(plan)] or "?",
-        plan.mode and ("   |cff8c94a3" .. plan.mode .. "|r") or ""))
+        plan.mode and ("  -  " .. plan.mode) or ""))
 
     if not FLAG_SecondSpecKit then
         noFlag:SetText("Install FLAG (free on CurseForge) to see the gear you own for this spec, what's missing, the best upgrades on your auction house and what they cost. FLAG also keeps your second spec's gear from being sold.")
