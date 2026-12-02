@@ -370,6 +370,25 @@ local function Adjust(weights, key)
     for k, v in pairs(weights) do w[k] = v end
     if hit and hit.factor < 1 then w.HIT = weights.HIT * hit.factor end
     TalentStatAdjust(w, key)
+    -- "chance on hit" procs only count for specs that hit things in melee:
+    -- not casters or healers, not hunters (ranged), not Feral druids (weapon
+    -- procs don't fire in cat or bear form)
+    local caster = (weights.SP or 0) >= 0.5 and (weights.AP or 0) < 0.3
+    local skip = caster or (weights.HEAL or 0) >= 0.5 or tostring(key):find("^HUNTER")
+    -- Feral: procs on rings and trinkets fire in cat / bear form; weapon procs
+    -- only if Config.feralWeaponProcs says this client fires them in forms
+    local feral = tostring(key):find("^DRUID_2") ~= nil
+    if not skip then
+        local procDPS = w.DPS or ((w.AP or 0) * 14)   -- zero-ok: no melee value at all means procs are worth nothing
+        w.PROCDPS = procDPS
+        if not feral or C.feralWeaponProcs then w.WPROCDPS = procDPS end
+        for _, stat in ipairs({ "STR", "AGI", "STA", "AP", "ARMOR" }) do
+            if w[stat] then
+                w["PROC_" .. stat] = w[stat]
+                if not feral or C.feralWeaponProcs then w["WPROC_" .. stat] = w[stat] end
+            end
+        end
+    end
     local share = key and SCHOOL_SHARE[key]
     if share and weights.SP then
         for school, f in pairs(share) do w["SP_" .. school] = weights.SP * f end
@@ -485,6 +504,10 @@ local STAT_NAMES = {
     DEF = "Defense", DODGE = "% Dodge", PARRY = "% Parry", BLOCK = "% Block", BLOCKVALUE = "Block value",
     HASTE = "% Haste", EXPERTISE = "% Expertise", RDPS = "Ranged weapon DPS", WAND = "Wand DPS",
     FERALAP = "Feral Attack Power",
+    PROCDPS = "Proc damage per sec (est.)", WPROCDPS = "Proc damage per sec (est.)",
+    WPROC_STR = "Strength from proc (avg)", WPROC_AGI = "Agility from proc (avg)", WPROC_STA = "Stamina from proc (avg)",
+    WPROC_AP = "Attack Power from proc (avg)", WPROC_ARMOR = "Armor from proc (avg)", PROC_STR = "Strength from proc (avg)", PROC_AGI = "Agility from proc (avg)",
+    PROC_STA = "Stamina from proc (avg)", PROC_AP = "Attack Power from proc (avg)", PROC_ARMOR = "Armor from proc (avg)",
     SP_ARCANE = "Arcane spell damage", SP_FIRE = "Fire spell damage", SP_FROST = "Frost spell damage",
     SP_NATURE = "Nature spell damage", SP_SHADOW = "Shadow spell damage", SP_HOLY = "Holy spell damage",
 }
@@ -529,10 +552,53 @@ local EQUIP_PATTERNS = {
     { "(%d+) mana per 5 sec", "MP5" },
     { "^Equip: %+(%d+) Attack Power", "AP" },
 }
+-- "Chance on hit:" effects, as an estimate. Most melee procs of this era fire
+-- about once a minute (1 per minute, whatever the weapon speed):
+--   damage  -> extra damage per second (PROCDPS)
+--   a stat for N sec -> that stat x N/60 on average (PROC_STR, PROC_AGI...)
+-- Only specs that melee get credit for them (see Adjust).
+local PROC_PER_MIN = 1
+local PROC_STAT = { strength = "STR", agility = "AGI", stamina = "STA", ["attack power"] = "AP", armor = "ARMOR" }
+local function ProcEffect(line, out, weapon)
+    -- weapon procs are kept apart (WPROC...): in cat / bear form the weapon isn't swung
+    local pre = weapon and "W" or ""
+    local l = line:lower()
+    local per, every, dur = l:match("(%d+) [%a ]-damage every ([%d%.]+) sec[%a ]- for (%d+) sec")
+    local dmg
+    if per then
+        dmg = tonumber(per) * (tonumber(dur) / math.max(0.5, tonumber(every)))
+    else
+        local lo, hi = l:match("(%d+) to (%d+) [%a ]-damage")
+        if lo then dmg = (tonumber(lo) + tonumber(hi)) / 2
+        else
+            local one = l:match("for (%d+) [%a ]-damage") or l:match("deals (%d+) [%a ]-damage") or l:match("(%d+) [%a]+ damage")
+            if one then dmg = tonumber(one) end
+        end
+    end
+    if dmg then
+        out[pre .. "PROCDPS"] = (out[pre .. "PROCDPS"] or 0) + dmg * PROC_PER_MIN / 60
+        return
+    end
+    -- "increases your Strength by 100 for 10 sec" / "+100 Strength for 10 sec"
+    local stat, n, secs = l:match("increases? your ([%a ]-) by (%d+) for (%d+) sec")
+    if not stat then n, stat, secs = l:match("%+(%d+) ([%a ]-) for (%d+) sec") end
+    local key = stat and PROC_STAT[stat:gsub("%s+$", "")]
+    if key then
+        local k = pre .. "PROC_" .. key
+        out[k] = (out[k] or 0) + tonumber(n) * math.min(1, tonumber(secs) * PROC_PER_MIN / 60)
+    end
+end
+
 local function EquipEffects(link, out)
     local ok, lines = pcall(TooltipLines, link)
     if not ok then return end
     for _, line in ipairs(lines) do
+        if line:find("Chance on hit:") then
+            local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+            local okI, _, _, _, _, _, classID = false, nil, nil, nil, nil, nil, nil
+            if instant then okI, _, _, _, _, _, classID = pcall(instant, link) end
+            pcall(ProcEffect, line, out, okI and classID == 2)
+        end
         if line:find("Equip:") then
             for _, p in ipairs(EQUIP_PATTERNS) do
                 local a, b = line:match(p[1])

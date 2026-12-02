@@ -669,6 +669,23 @@ barTag:SetText(version and ("v" .. version) or "")
 local close = CreateFrame("Button", nil, bar, "UIPanelCloseButton"); close:SetPoint("RIGHT", 0, 0)
 close:SetScript("OnClick", function() tab:Hide(); bar:Show() end)   -- close the whole panel, not just its title bar
 
+-- Respec planner button, right beside the X: always in sight
+local respec = CreateFrame("Button", nil, bar, BackdropTemplateMixin and "BackdropTemplate" or nil)
+respec:SetSize(24, 24); respec:SetPoint("RIGHT", close, "LEFT", -2, 0)
+Skin(respec, C.bg, C.border)
+respec.icon = respec:CreateTexture(nil, "ARTWORK")
+respec.icon:SetPoint("TOPLEFT", 4, -4); respec.icon:SetPoint("BOTTOMRIGHT", -4, 4)
+respec.icon:SetTexture("Interface\\Buttons\\UI-RefreshButton")
+respec:SetScript("OnClick", function() if ns.OpenKit then ns.OpenKit() end end)
+respec:SetScript("OnEnter", function(self)
+    self:SetBackdropBorderColor(C.accent[1], C.accent[2], C.accent[3], 1)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:AddLine("Respec planner")
+    GameTooltip:AddLine("Your other spec: its talents, the gear you own for it and what to buy on your auction house (with FLAG). Also /tc kit.", 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+respec:SetScript("OnLeave", function(self) self:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], 1); GameTooltip:Hide() end)
+
 -- build picker (button + menu)
 local picker = CreateFrame("Button", nil, tab, BackdropTemplateMixin and "BackdropTemplate" or nil)
 picker:SetPoint("TOPLEFT", PAD, -48); picker:SetPoint("TOPRIGHT", -PAD, -48); picker:SetHeight(30)
@@ -1059,10 +1076,10 @@ function ns.Refresh()
         TalentCompassDB = TalentCompassDB or {}; TalentCompassDB.tooltips = on
     end)
     y = y + 8
-    Heading("Second spec")
+    Heading("Respec planner")
     Note(FLAG_SecondSpecKit and "Your other build: its talents, the gear you own for it, what's missing and the cost on your AH."
         or "Your other build's talents. With FLAG: your gear for it, what's missing and the cost on your AH.", C.muted)
-    Buttons("Second spec kit", function() if ns.OpenKit then ns.OpenKit() end end,
+    Buttons("Respec planner", function() if ns.OpenKit then ns.OpenKit() end end,
         "Next build", function() if ns.KitStep then ns.KitStep(1); if ns.OpenKit and not TalentCompassKit:IsShown() then ns.OpenKit() end end end)
     y = y + 8
     Heading("Share")

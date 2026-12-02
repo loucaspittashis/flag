@@ -284,6 +284,10 @@ ns.Config = {
     --   convert = a stat that feeds another: e.g. Intellect -> spell damage (60%);
     --             the missing ranks' share of that is taken off
     --   pct     = "+10% Intellect" talents: the stat is worth (1 + pct x ranks/max) / (1 + pct)
+    -- Do weapon "chance on hit" effects fire in Cat / Bear form on this client?
+    -- Classic rules say no (forms don't swing the weapon); set true if Forever does.
+    feralWeaponProcs = false,
+
     talentStatAdjust = {
         WARRIOR_1 = { { talent = "Impale", stat = "CRIT", without = 0.85 } },
         PALADIN_1 = { { talent = "Divine Strength", stat = "STR", pct = 0.10 } },

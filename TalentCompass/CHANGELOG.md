@@ -6,7 +6,7 @@ as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-02 - Title`).
 ## 1.1.0 - 2026-12-02 - Respec planner
 
 **New**
-- Respec planner: your main spec is picked up from your build; choose the spec to respec to from a dropdown and see its talents. With FLAG installed it also shows, for every gear slot, the best piece you already own for that spec and where it is (worn, bags, bank or an alt), the best piece to buy on your auction house for each missing slot, and what it all costs. Each piece shows its icon, where it is and how much better the upgrade is. Open it with the "Second spec kit" button in the Compass tab or /tc kit.
+- Respec planner: your main spec is picked up from your build; choose the spec to respec to from a dropdown and see its talents. With FLAG installed it also shows, for every gear slot, the best piece you already own for that spec and where it is (worn, bags, bank or an alt), the best piece to buy on your auction house for each missing slot, and what it all costs. Each piece shows its icon, where it is and how much better the upgrade is. Open it with the respec button at the top of the Compass panel (next to the X), the "Respec planner" button in the Compass tab, or /tc kit.
 - With FLAG, the gear you own for your second spec is kept: FLAG never offers it for sale.
 
 **Fixed**
