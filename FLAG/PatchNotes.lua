@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.5.6", date = "2026-12-02", title = "Second spec gear fix",
+        fixed = {
+            "Respec planner / second spec: gear for your main spec no longer counts as gear for your other spec. A Feral helm (Agility, Strength, Stamina) scored a little for Balance through its Stamina, so the planner showed it as your Balance helm and FLAG kept it from being sold. An item now has to get most of its value from stats your other spec really uses; for tanks, Stamina and Armor still count.",
+        },
+    },
+    {
         version = "1.5.5", date = "2026-12-02", title = "Bags full: what to toss",
         fixed = {
             "Gear FLAG keeps for your second spec (KEEP marker) could not be unkept. The FLAG Keep button (and right-click in Post to AH / Vendor & DE) now releases it too, and FLAG remembers that you released it.",

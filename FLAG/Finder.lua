@@ -471,6 +471,30 @@ end
 
 -- Best owned piece per slot group for a spec: group -> { score, link, where, alt }
 -- second value: true while some owned item is still loading (the list fills in)
+-- Does an item really suit a spec, or does it only score through stats every
+-- spec gets something from (Stamina, Armor, resistances)? A Feral helm with
+-- Agility, Strength and Stamina still scores a little for Balance through its
+-- Stamina; it must not count as Balance gear (or be kept for Balance). Tanks
+-- live on Stamina and Armor, so for them everything counts.
+local TANK_SPECS = { DRUID_2_BEAR = true, WARRIOR_3 = true, PALADIN_2 = true }
+local function Generic(stat)
+    return stat == "STA" or stat:find("ARMOR", 1, true) ~= nil or stat:find("_STA$") ~= nil or stat:find("RES$") ~= nil
+end
+local function Suits(link, weights, specKey)
+    if TANK_SPECS[specKey] then return true end
+    local stats = ns.ShortStats(link)
+    local total, core = 0, 0
+    for k, v in pairs(stats or {}) do
+        local val = v * (weights[k] or 0)
+        if val > 0 then
+            total = total + val
+            if not Generic(k) then core = core + val end
+        end
+    end
+    return total > 0 and core >= total * 0.5
+end
+
+ns.SuitsSpec = Suits   -- (tests)
 local function BestOwned(specKey)
     local weights = ns.WeightsForSpec(specKey)
     if not weights then return {}, false end
@@ -485,7 +509,7 @@ local function BestOwned(specKey)
                 loading = true
                 local id = tonumber(o.link:match("item:(%d+)"))
                 if id and ns.RequestItem then ns.RequestItem(id) end
-            elseif s > 0 then
+            elseif s > 0 and Suits(o.link, weights, specKey) then
                 local groups = { group }
                 if loc == "INVTYPE_WEAPON" and dualWield then groups[2] = "Off hand" end
                 for _, g in ipairs(groups) do
