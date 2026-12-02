@@ -590,10 +590,16 @@ local function AddTooltipLines(tooltip, itemID)
     if not e then return end
 
     tooltip:AddLine(" ")
-    tooltip:AddLine("FLAG", T.accent[1], T.accent[2], T.accent[3])
+    local full = ns.TooltipFull()
+    if full then
+        tooltip:AddLine("FLAG", T.accent[1], T.accent[2], T.accent[3])
+    else
+        -- the Shift hint right next to the title, where the eye lands first
+        tooltip:AddDoubleLine("FLAG", "Hold SHIFT for details", T.accent[1], T.accent[2], T.accent[3], 0.95, 0.95, 0.95)
+    end
 
     -- Short version (default): the advice and what it's worth - Shift shows everything
-    if not ns.TooltipFull() then
+    if not full then
         if e.bucket then
             local b = C.buckets[e.bucket]
             Line(tooltip, "Advice", b.label, b.color)
@@ -610,7 +616,6 @@ local function AddTooltipLines(tooltip, itemID)
         local worth = e.netAH and e.netAH > (e.vendorTotal or 0) and e.netAH or (e.vendorTotal > 0 and e.vendorTotal) or nil
         if worth then Line(tooltip, "Worth", ns.Money(worth) .. (e.netAH and worth == e.netAH and "  (AH)" or "  (vendor)")) end
         if e.heldBack then tooltip:AddLine(e.heldBack == "skipped" and "Skipped this session" or "Already posted from this slot", 0.95, 0.75, 0.3) end
-        tooltip:AddLine("Hold Shift for details", 0.5, 0.5, 0.55)
         tooltip:Show()
         return
     end
