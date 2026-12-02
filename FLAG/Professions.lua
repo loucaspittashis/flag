@@ -87,7 +87,7 @@ end
 local list = UI.PageList(page, {
     { title = "Step" },
     { title = "Crafts", width = 80, tip = "How many times to craft it. Yellow/green recipes don't always give a point, so this includes the extra crafts." },
-    { title = "Have / Recipe", width = 110, tip = "Steps: where the recipe comes from (trainer, vendor, AH) or 'known'. Shopping list: how many you already have (bags + bank)." },
+    { title = "Have / Recipe", width = 150, tip = "Steps: where the recipe comes from (trainer, vendor, AH) or 'known'. Shopping list: how many you already have (bags + bank)." },
     { title = "Gold", width = 110, tip = "Cost of the materials at your AH prices (vendor price for things vendors sell)." },
 }, function(row, e)
     row.cols[1]:SetText(e.itemID and UI.ItemName(e) or (e.name or ""))
@@ -134,11 +134,12 @@ end
 ns.KnowsRecipe = KnowsRecipe
 
 -- "Trainer", "Vendor 50s", "AH 1g 20s" or "known"
+-- Where the RECIPE comes from (not the materials: those are in the tooltip)
 local function SourceText(st)
-    if st.src == "trainer" or not st.src then return "trainer" end
-    if KnowsRecipe(st.spell) then return "known" end
+    if st.src == "trainer" or not st.src then return "recipe: trainer" end
+    if KnowsRecipe(st.spell) then return "recipe known" end
     local cost = ns.Money(st.recipeCost or 0, true)
-    return (st.src == "vendor" and "vendor " or "AH ") .. cost
+    return (st.src == "vendor" and "recipe: vendor " or "recipe: AH ") .. cost
 end
 
 local function ParseMats(text)
@@ -206,7 +207,10 @@ function page:Refresh()
                     for _, m in ipairs(ParseMats(st.mats)) do
                         local it = items[m[1]] or {}
                         local n = math.ceil(m[2] * part)
-                        GameTooltip:AddDoubleLine(format("%dx %s", n, (it.name and it.name ~= "" and it.name) or ("Item #" .. m[1])),
+                        -- where to get it: vendors sell some materials; the rest come from the AH
+                        -- or from gathering, fishing and drops (the price is the AH's)
+                        local where = it.vendor and "  |cff8c94a3(vendor)|r" or "  |cff8c94a3(AH, or gather / fish it)|r"
+                        GameTooltip:AddDoubleLine(format("%dx %s", n, (it.name and it.name ~= "" and it.name) or ("Item #" .. m[1])) .. where,
                             it.price and M(it.price * n) or "price unknown", 0.8, 0.8, 0.8, 1, 1, 1)
                     end
                     if (st.train or 0) > 0 then GameTooltip:AddDoubleLine("Learn at trainer", M(st.train), 0.6, 0.6, 0.6, 1, 1, 1) end

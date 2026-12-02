@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.5.7", date = "2026-12-03", title = "Profession routes: clearer",
+        improved = {
+            "Professions > cheapest route: the column that said \"vendor 40c\" is the price of the RECIPE, not the materials - it now says \"recipe: vendor 40c\" (or \"recipe: trainer\" / \"recipe known\"). Hover a step to see each material and where it comes from: a vendor, or the AH / gathering and fishing (e.g. Raw Brilliant Smallfish is fished or bought on the AH; only the recipe is sold by cooking vendors).",
+        },
+    },
+    {
         version = "1.5.6", date = "2026-12-02", title = "Second spec gear fix",
         fixed = {
             "Respec planner / second spec: gear for your main spec no longer counts as gear for your other spec. A Feral helm (Agility, Strength, Stamina) scored a little for Balance through its Stamina, so the planner showed it as your Balance helm and FLAG kept it from being sold. An item now has to get most of its value from stats your other spec really uses; for tanks, Stamina and Armor still count.",
