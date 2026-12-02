@@ -38,9 +38,16 @@ local function ItemInfo(link)
     local ok, name, l = pcall(f, link)
     if ok then return name, l end
 end
+-- 12g 34s 5c with coin colours (the game's coin formatter isn't on every client)
 local function Money(c)
     if not c then return "?" end
-    return GetCoinTextureString and GetCoinTextureString(floor(c)) or (floor(c / 10000) .. "g")
+    c = floor(c + 0.5)
+    local g, sv, cp = floor(c / 10000), floor(c % 10000 / 100), c % 100
+    local parts = {}
+    if g > 0 then parts[#parts + 1] = g .. "|cffffd100g|r" end
+    if sv > 0 and g < 100 then parts[#parts + 1] = sv .. "|cffc7c7cfs|r" end
+    if (cp > 0 and g == 0) or #parts == 0 then parts[#parts + 1] = cp .. "|cffeda55fc|r" end
+    return table.concat(parts, " ")
 end
 local function SmallButton(parent, label, w, onClick)
     local b = CreateFrame("Button", nil, parent, BT)
@@ -93,7 +100,7 @@ local talents = Text(win, 11, C.muted); talents:SetPoint("TOPLEFT", prev, "BOTTO
 local function Head(text, x)
     local h = Text(win, 10, C.muted); h:SetPoint("TOPLEFT", PAD + x, -96); h:SetText(text)
 end
-Head("SLOT", 0); Head("YOU HAVE", 80); Head("MISSING - BEST ON YOUR AH", 340)
+Head("SLOT", 0); Head("YOU HAVE", 80); Head("UPGRADE ON YOUR AH", 340)
 local line = win:CreateTexture(nil, "ARTWORK"); line:SetColorTexture(C.border[1], C.border[2], C.border[3], 1)
 line:SetPoint("TOPLEFT", PAD, -110); line:SetPoint("TOPRIGHT", -PAD, -110); line:SetHeight(1)
 
@@ -201,7 +208,20 @@ function ns.KitRefresh()
         end
         r:Show()
     end
-    summary:SetText(format("Ready: %d of %d slots   -   best upgrades on your AH: %s", kit.ready, kit.total, Money(kit.cost)))
+    -- what it costs to fill the empty slots, and to take every upgrade
+    local fill, empty = 0, 0
+    for _, s in ipairs(kit.slots) do
+        if not s.owned then
+            empty = empty + 1
+            if s.buy and s.buy.price then fill = fill + s.buy.price end
+        end
+    end
+    if empty > 0 then
+        summary:SetText(format("Ready: %d of %d slots   -   fill the %d empty: %s   -   all upgrades: %s",
+            kit.ready, kit.total, empty, Money(fill), Money(kit.cost)))
+    else
+        summary:SetText(format("Ready: every slot   -   all upgrades on your AH: %s", Money(kit.cost)))
+    end
     local bits = {}
     if not kit.scanDone then bits[#bits + 1] = format("Checking your auction house: %d of %d items...", kit.checked or 0, kit.toCheck or 0) end
     if kit.loading then bits[#bits + 1] = "Some of your items are still loading." end
