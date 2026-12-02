@@ -96,7 +96,12 @@ end
 
 -- ---------------------------------------------------------------------
 --  2. Auction history
---  db.auctions[itemName] = { posted, sold, expired, soldCopper, lastPrice, lastSold }
+--  db.auctions[itemName] = { posted, sold, expired, soldCopper, lastPrice, lastSold,
+--                             pu, su, eu, suCopper }
+--  posted / sold / expired count events (posts and mails). A stack can sell in
+--  parts (one mail each), so those don't add up: pu / su / eu count UNITS
+--  (items) and suCopper is the gold from the su units (avg per item).
+--  Units are recorded from 1.5.2 on; older records only have the event counts.
 -- ---------------------------------------------------------------------
 local function History(name)
     local h = ns.db.auctions[name]
@@ -117,10 +122,27 @@ end
 ns.On("POSTED", function(e, qty, total)
     if not (ns.db and e and e.name) then return end
     local h = History(e.name)
-    h.posted = h.posted + 1
-    h.itemID = e.itemID
+    h.itemID = e.itemID   -- (the post itself is counted by the PostItem/PostCommodity hook below)
     Log("posted", e.name, qty, total)
 end)
+
+-- Every post counts, FLAG's Post button and the game's own auction window alike
+local function CountPost(loc, quantity)
+    if not (ns.db and loc and C_Item and C_Item.GetItemName) then return end
+    local ok, name = pcall(C_Item.GetItemName, loc)
+    if not ok or not name then return end
+    local h = History(name)
+    h.posted = h.posted + 1
+    h.pu = (h.pu or 0) + (tonumber(quantity) or 1)
+    local okID, id = pcall(C_Item.GetItemID, loc)
+    if okID and id then h.itemID = id end
+end
+if C_AuctionHouse and C_AuctionHouse.PostItem then
+    hooksecurefunc(C_AuctionHouse, "PostItem", function(loc, _, quantity) CountPost(loc, quantity) end)
+end
+if C_AuctionHouse and C_AuctionHouse.PostCommodity then
+    hooksecurefunc(C_AuctionHouse, "PostCommodity", function(loc, _, quantity) CountPost(loc, quantity) end)
+end
 
 -- Mail subjects -> patterns ("Auction successful: %s")
 local function SubjectPattern(fmt)
@@ -151,8 +173,17 @@ local function ReadInbox()
         elseif WON and subject:match(WON) then kind, name = "won", subject:match(WON)
         elseif OUTBID and subject:match(OUTBID) then kind, name = "outbid", subject:match(OUTBID) end
         if kind then
-            name = name:gsub("%s*%(%d+%)$", "")   -- "Superior Healing Potion (3)" -> "Superior Healing Potion"
-            inbox[i] = { kind = kind, name = name, money = money or 0, cod = cod or 0, items = itemCount or 0 }
+            -- "Superior Healing Potion (3)" -> "Superior Healing Potion", 3 units
+            local qty = tonumber(name:match("%((%d+)%)$"))
+            name = name:gsub("%s*%(%d+%)$", "")
+            if not qty and kind == "expired" and GetInboxItem then
+                -- returned items: count what's attached
+                for a = 1, itemCount or 0 do
+                    local ok, _, _, _, count = pcall(GetInboxItem, i, a)
+                    if ok and count then qty = (qty or 0) + count end
+                end
+            end
+            inbox[i] = { kind = kind, name = name, money = money or 0, cod = cod or 0, items = itemCount or 0, qty = qty or 1 }
         end
     end
     -- gold from sold auctions still waiting in the mailbox
@@ -259,10 +290,12 @@ local function RecordMail(index)
     if m.kind == "sold" then
         h.sold = h.sold + 1
         h.soldCopper = h.soldCopper + m.money
+        h.su, h.suCopper = (h.su or 0) + m.qty, (h.suCopper or 0) + m.money
         h.lastPrice, h.lastSold = m.money, time()
         Log("sold", m.name, nil, m.money)
     elseif m.kind == "expired" then
         h.expired = h.expired + 1
+        h.eu = (h.eu or 0) + m.qty
         Log("expired", m.name)
     end
 end
@@ -275,6 +308,24 @@ if TakeInboxItem then hooksecurefunc("TakeInboxItem", function(i) RecordMail(i) 
 -- How an item has done on the AH for you: "sold 4/5", "expired 3x"
 function ns.AuctionRecord(name)
     return ns.db and name and ns.db.auctions[name]
+end
+
+-- Your results with an item, in UNITS when they were recorded (1.5.2+), else
+-- in mails (older records). nil = no results yet.
+--   sold, expired, posted (nil = not known), avg = gold per item (nil = not known),
+--   results = number of sale/expiry mails (how much evidence there is), units = true/false
+function ns.AuctionStats(name)
+    local h = ns.AuctionRecord(name)
+    if not h then return nil end
+    if (h.su or 0) + (h.eu or 0) > 0 then
+        return { sold = h.su or 0, expired = h.eu or 0, posted = h.pu,
+                 avg = (h.su or 0) > 0 and h.suCopper / h.su or nil,
+                 results = (h.sold or 0) + (h.expired or 0), units = true }
+    end
+    if (h.sold or 0) + (h.expired or 0) == 0 then return nil end
+    return { sold = h.sold, expired = h.expired, posted = nil, avg = nil,
+             perSale = h.sold > 0 and h.soldCopper / h.sold or nil,
+             results = h.sold + h.expired, units = false }
 end
 
 -- ---------------------------------------------------------------------
@@ -471,16 +522,25 @@ function page:Refresh()
         for name, h in pairs(ns.db.auctions) do all[#all + 1] = { name = name, h = h } end
         table.sort(all, function(a, b) return (a.h.soldCopper or 0) > (b.h.soldCopper or 0) end)
         for _, a in ipairs(all) do
-            local h = a.h
-            local verdict = ""
-            if h.expired >= 3 and h.sold == 0 then verdict = ns.ColorText("  - vendor it next time", T.negative)
-            elseif h.sold > 0 and h.expired == 0 then verdict = ns.ColorText("  - sells well", T.positive) end
-            rows[#rows + 1] = {
-                itemID = h.itemID, name = a.name,
-                detail = format("posted %d, sold %d, expired %d", h.posted, h.sold, h.expired) .. verdict,
-                value = h.sold > 0 and (ns.Money(h.soldCopper / h.sold, true) .. " avg") or "-",
-                color = T.accent,
-            }
+            local h, st = a.h, ns.AuctionStats(a.name)
+            local verdict, detail, value = "", nil, "-"
+            if st then
+                if st.results >= 3 and st.sold == 0 then verdict = ns.ColorText("  - vendor it next time", T.negative)
+                elseif st.sold > 0 and st.expired == 0 then verdict = ns.ColorText("  - sells well", T.positive) end
+            end
+            if st and st.units then
+                -- items, not auctions: a stack that sold in 3 parts is still one stack of N items
+                detail = format("items: %ssold %d, expired %d", st.posted and format("posted %d, ", st.posted) or "",
+                    st.sold, st.expired)
+                value = st.avg and (ns.Money(st.avg, true) .. " each") or "-"
+            elseif st then
+                -- older record (before 1.5.2): counted per mail, not per item
+                detail = ns.ColorText(format("older record: %d sale mail(s), %d expired", st.sold, st.expired), T.muted)
+                value = st.perSale and (ns.Money(st.perSale, true) .. " per sale") or "-"
+            else
+                detail = format("items: posted %d  -  no results yet", h.pu or 0)
+            end
+            rows[#rows + 1] = { itemID = h.itemID, name = a.name, detail = detail .. verdict, value = value, color = T.accent }
         end
         info:SetText("Your own AH results. Sales and expiries are learned from your mail - use the \"Open all AH mail\" button at the mailbox.")
     else

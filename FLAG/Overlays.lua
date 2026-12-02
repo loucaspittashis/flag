@@ -694,12 +694,18 @@ local function AddTooltipLines(tooltip, itemID)
             end
         end
         -- Your own results with this item (from AH mail)
-        local h = ns.AuctionRecord and ns.AuctionRecord(e.name)
-        if h and ((h.sold or 0) + (h.expired or 0)) > 0 then
-            local results = h.sold + h.expired
-            local avg = h.sold > 0 and ("  -  avg " .. ns.Money(h.soldCopper / h.sold)) or ""
-            Line(tooltip, "Your AH history", format("sold %d of %d (%d expired)%s", h.sold, results, h.expired, avg),
-                h.sold == 0 and T.negative or (h.expired > h.sold and T.accent or T.positive))
+        local st = ns.AuctionStats and ns.AuctionStats(e.name)
+        if st then
+            local text
+            if st.units then
+                text = format("%d of %d items sold%s", st.sold, st.sold + st.expired,
+                    st.avg and ("  -  " .. ns.Money(st.avg) .. " each") or "")
+            else
+                text = format("%d sale(s), %d expired%s", st.sold, st.expired,
+                    st.perSale and ("  -  " .. ns.Money(st.perSale) .. " per sale") or "")
+            end
+            Line(tooltip, "Your AH history", text,
+                st.sold == 0 and T.negative or (st.expired > st.sold and T.accent or T.positive))
         end
         local m = ns.GetMarket(itemID) or {}
         local cheaper = ns.CheaperText(itemID, e.ahUnit)

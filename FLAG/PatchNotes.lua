@@ -10,6 +10,13 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.5.2", date = "2026-12-02", title = "Auction history in items",
+        fixed = {
+            "My auctions > Each item didn't add up (e.g. \"posted 9, sold 4, expired 11\"): posts made in the game's own auction window weren't counted, and a stack that sold in parts counted once per sale mail. It now counts items: every post (FLAG's button or the game's window), every item sold and every item returned, and the price is per item (\"1g 30s each\"). Older records are shown greyed as \"older record\" until new results come in.",
+            "Item tooltips and the chance-to-sell estimate use the same item counts.",
+        },
+    },
+    {
         version = "1.5.1", date = "2026-12-02", title = "Second spec kit",
         new = {
             "Second spec kit (with Talent Compass): pick your second spec's build in Talent Compass and see the gear you already own for it (worn, bags, bank or an alt), what's missing, the best piece on your auction house for each missing slot and the total cost.",

@@ -1222,11 +1222,12 @@ function ns.SellChance(e)
     end
 
     -- 2) YOUR results: sold vs expired from your AH mail (needs 2+ results)
-    local h = ns.AuctionRecord and ns.AuctionRecord(e.name)
-    local results = h and ((h.sold or 0) + (h.expired or 0)) or 0
-    if results >= 2 then
-        local own = h.sold / results
-        e.ownSold, e.ownResults = h.sold, results
+    -- (share of ITEMS sold when known; the weight comes from the number of results)
+    local st = ns.AuctionStats and ns.AuctionStats(e.name)
+    local results = st and st.results or 0
+    if results >= 2 and st.sold + st.expired > 0 then
+        local own = st.sold / (st.sold + st.expired)
+        e.ownSold, e.ownResults = st.sold, st.sold + st.expired
         -- the more results you have, the more your own history counts (max 60%):
         -- a few expiries (bad price, AH outage) shouldn't outweigh a busy market
         local weight = math.min(0.6, results / (results + 5))
