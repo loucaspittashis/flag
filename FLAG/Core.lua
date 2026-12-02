@@ -121,15 +121,6 @@ function ns.BankBags()
     if ns.BankTabIDs then for _, id in ipairs(ns.BankTabIDs()) do Add(id) end end
     -- At the bank: every other container with slots that isn't one of your
     -- bags (or the keyring) is bank too - whatever numbers this client uses.
-    if ns.atBank then
-        local numSlots = (C_Container and C_Container.GetContainerNumSlots) or _G.GetContainerNumSlots
-        for bag = -6, 30 do
-            if bag ~= -2 and not ns.IsPlayerBag(bag) then
-                local ok, n = pcall(numSlots, bag)
-                if ok and n and n > 0 then Add(bag) end
-            end
-        end
-    end
     return t
 end
 
@@ -429,10 +420,12 @@ function ns.RecipeStatus(link)
     end
     if not prof then return nil end
     local mine = ns.GetMyProfessions()
-    local my = mine and mine[prof]
+    if type(mine) ~= "table" or next(mine) == nil then return nil end    -- professions not readable yet: can't tell
+    local my = mine[prof]
     if not my then
-        -- gathering skills and others FLAG doesn't track as crafts: can't tell
-        local crafts = { Alchemy = 1, Blacksmithing = 1, Enchanting = 1, Engineering = 1, Leatherworking = 1, Tailoring = 1, Cooking = 1, ["First Aid"] = 1 }
+        -- only the main crafts can be called "not yours"; Cooking and First Aid
+        -- aren't always listed by the game, and gathering skills aren't tracked
+        local crafts = { Alchemy = 1, Blacksmithing = 1, Enchanting = 1, Engineering = 1, Leatherworking = 1, Tailoring = 1 }
         if crafts[prof] then return "notmine", prof, need, 0 end
         return nil
     end
@@ -743,6 +736,12 @@ function ns.EvaluateItem(itemID, opts)
     local myReagents = C.classReagents and C.classReagents[select(2, UnitClass("player"))]
     if myReagents and myReagents[itemID] then
         e.bucket, e.reason, e.reagent = nil, "Reagent for " .. myReagents[itemID] .. " - always kept", true
+    end
+    -- your class's other supplies: a Hunter's arrows and bullets, a Rogue's poisons
+    local myClass = select(2, UnitClass("player"))
+    if (myClass == "HUNTER" and classID == 6)
+        or (myClass == "ROGUE" and type(name) == "string" and name:find("Poison", 1, true)) then
+        e.bucket, e.reason, e.reagent = nil, (myClass == "HUNTER" and "Your ammo" or "Your poison") .. " - always kept", true
     end
 
     -- what the market says, kept for the marker even when the item is held back below
@@ -1257,8 +1256,7 @@ function ns.PostNext()
     ns.lastPost = { itemID = e.itemID, name = e.link or e.name, key = e.key, time = GetTime() }
     ns.Fire("POSTED", e, count, isCommodity and RoundPrice(e.ahUnit) * count or RoundPrice((e.ahUnit - ns.db.undercutCopper) * count))
     -- this slot's item was posted; remember what was left, so a bigger stack later shows again
-    local left = (e.count or count) - count
-    ns.session.posted[e.key] = { id = e.itemID, count = math.max(0, left) }
+    ns.session.posted[e.key] = { id = e.itemID, count = e.count or count }
     ns.postBusy = true
     table.remove(ns.lists.post, 1)
     ns.Fire("SCAN_DONE")

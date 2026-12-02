@@ -13,6 +13,11 @@ ns.PatchNotes = {
         version = "1.4.8", date = "2026-12-02", title = "Deposits and gold per hour",
         fixed = {
             "Gold per hour waits until you've played 10 minutes (\"after 10 min\"). Before, one vendor trip in the first minutes could show silly numbers like 157g per hour.",
+            "A Hunter's arrows and bullets and a Rogue's poisons are always kept: they're never in Sell or \"Sell all\" at a vendor, and they show in your class group in FLAG Bags.",
+            "Restock: clicking Buy twice no longer buys everything twice.",
+            "FLAG Bank no longer changes the game's bank window in a way other bank and bag addons could notice, and hiding the whole interface (Alt+Z) at the bank no longer ends your bank visit.",
+            "Post to AH: an auction you just posted can't pop back into the list for a moment.",
+            "Recipes: no advice until FLAG can read your professions, so a recipe for your own profession is never marked VEND by mistake.",
         },
         improved = {
             "Post to AH shows the deposit: for the next auction next to its price, and the total for everything in the queue (you get deposits back when the auction sells).",

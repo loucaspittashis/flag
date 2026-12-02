@@ -772,26 +772,18 @@ local gameBankShown = false
 -- closes the bank). Parking it out of sight would end the visit at once and the
 -- bank tabs would read as empty. So its OnHide is switched off while it's parked,
 -- and put back as soon as it's shown again or the visit ends.
-local savedOnHide = nil       -- nil = not switched off; false = it had none
-local function QuietBankOnHide()
-    if savedOnHide ~= nil then return end
-    savedOnHide = BankFrame:GetScript("OnHide") or false
-    BankFrame:SetScript("OnHide", nil)
-end
-local function RestoreBankOnHide()
-    if savedOnHide == nil then return end
-    BankFrame:SetScript("OnHide", savedOnHide or nil)
-    savedOnHide = nil
-end
-local function PlaceGameBank()
+local parked, parkedScale = false, 1
+local function PlaceGameBank(leaving)
     if not BankFrame or (InCombatLockdown and InCombatLockdown()) then return end
-    local hide = active and ns.atBank and not gameBankShown
-    if hide then
-        QuietBankOnHide()
-        BankFrame:SetParent(hiddenParent)
-    else
-        BankFrame:SetParent(UIParent)
-        RestoreBankOnHide()
+    local hide = active and ns.atBank and not gameBankShown and not leaving
+    if hide and not parked then
+        parked, parkedScale = true, BankFrame:GetScale() or 1
+        BankFrame:SetAlpha(0)
+        BankFrame:SetScale(0.0001)      -- still "open" for the game, but nothing to see or click
+    elseif not hide and parked then
+        parked = false
+        BankFrame:SetScale(parkedScale)
+        BankFrame:SetAlpha(1)
     end
 end
 local function CloseBank()
@@ -819,7 +811,9 @@ local bankView = NewView({
     } end,
     onHide = function()
         gameBankShown = false
-        if ns.atBank then CloseBank() end    -- closing FLAG Bank ends the bank visit, like the game's window
+        -- closing FLAG Bank ends the bank visit, like the game's window - but not
+        -- when the whole UI is hidden (Alt+Z) or FLAG Bags was just turned off
+        if ns.atBank and active and UIParent:IsShown() then CloseBank() end
     end,
 })
 
@@ -935,10 +929,7 @@ end
 function Bags.OnBankClosed()
     gameBankShown = false
     if bankView.frame then bankView.frame:Hide() end
-    if BankFrame and not (InCombatLockdown and InCombatLockdown()) then
-        BankFrame:SetParent(UIParent)
-        RestoreBankOnHide()
-    end
+    PlaceGameBank(true)   -- back to normal size for next time (after combat if needed: see PLAYER_REGEN_ENABLED)
 end
 
 -- ---------------------------------------------------------------------
@@ -954,6 +945,7 @@ ev:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_REGEN_ENABLED" then
         if pendingApply then Bags.Apply() end
         for _, v in ipairs(views) do if v.afterCombat then v:Refresh() end end   -- the re-sort that waited
+        PlaceGameBank()
         return
     end
     if event == "BANKFRAME_OPENED" then C_Timer.After(0, Bags.OnBankOpened); return end

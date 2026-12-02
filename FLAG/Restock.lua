@@ -183,6 +183,7 @@ function Restock.Stop(r)
     Restock.Update()
 end
 
+local buying = false
 function Restock.Update()
     if not (ns.atMerchant and MerchantFrame and MerchantFrame:IsShown()) or dismissed then
         if card then card:Hide() end
@@ -216,7 +217,7 @@ function Restock.Update()
     card.buy:SetPoint("TOPRIGHT", -12, -44 - shown * 24 - 4)
     card.later:ClearAllPoints()
     card.later:SetPoint("RIGHT", card.buy, "LEFT", -6, 0)
-    card.buy:SetActive(total <= money)
+    card.buy:SetActive(total <= money and not buying)
     card.buy.tooltip = total <= money and "Buys everything listed. Nothing is bought until you click." or "Not enough gold for all of it - lower a target with -"
     card:SetHeight(44 + shown * 24 + 40)
     card:ClearAllPoints()
@@ -250,7 +251,8 @@ function Restock.BuyAll()
         local q = queue[i]
         if not q or not ns.atMerchant then
             if #bought > 0 then ns.Print("Restocked: " .. table.concat(bought, ", ") .. ".") end
-            C_Timer.After(0.5, Restock.Update)
+            -- the bag counts reach FLAG a moment after the last purchase
+            C_Timer.After(1.0, function() buying = false; Restock.Update() end)
             return
         end
         -- the item can move in the vendor list: check it's still the same one
@@ -259,6 +261,8 @@ function Restock.BuyAll()
         end
         C_Timer.After(0.2, Next)
     end
+    if buying then return end
+    buying = true
     card.buy:SetActive(false)
     Next()
 end
