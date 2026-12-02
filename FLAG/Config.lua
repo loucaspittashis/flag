@@ -34,6 +34,7 @@ ns.Config = {
         bagColumns       = 12,    -- FLAG Bags: slots per row
         restockReminder  = true,  -- at a vendor: offer to buy the class reagents / ammo you're low on
         showTooltip      = true,  -- extra lines on item tooltips
+        tooltipFull      = false, -- false = short tooltip, full details while Shift is held
         smartPricing     = true,  -- adjust price by sales speed (see below)
         suggestDisenchant = true, -- mark gear whose materials are worth more than AH/vendor
         includeSoulbound = false, -- list soulbound items in Vendor & DE (tick box in that tab)

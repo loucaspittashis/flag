@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.5.0", date = "2026-12-02", title = "Short tooltips",
+        improved = {
+            "Item tooltips are short now: FLAG's advice, what the item is worth and the upgrade verdict. Hold Shift for the full details (prices, trend, forecast, who has it, the stat-by-stat comparison) - handy when inspecting other players. /flag tooltip full shows the details always.",
+        },
+    },
+    {
         version = "1.4.9", date = "2026-12-02", title = "Fix: faded game bags",
         fixed = {
             "With FLAG Bags turned off, the game's own bag windows (like a Herb Pouch in the reagent bag slot) could look faded. FLAG now puts each bag window back exactly where the game keeps it, and leaves them alone while FLAG Bags is off.",

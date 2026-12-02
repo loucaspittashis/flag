@@ -413,6 +413,11 @@ function ns.GetProfessionSkill(skillLine, englishName)
     return nil
 end
 
+-- Show FLAG's full tooltip details? Always when chosen, otherwise only while Shift is held
+function ns.TooltipFull()
+    return (ns.db and ns.db.tooltipFull) or (IsShiftKeyDown and IsShiftKeyDown()) or false
+end
+
 function ns.GetEnchantingSkill() return ns.GetProfessionSkill(333, "Enchanting") end
 
 -- A recipe item: "known", "learn" (yours, skill high enough), "later" (yours,
@@ -1639,6 +1644,14 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
             ns.SetOption("restockReminder", not (ns.db.restockReminder ~= false))
             ns.Print("Restock reminder " .. (ns.db.restockReminder and "on" or "off") .. ".")
         end
+    elseif cmd == "tooltip" then
+        if arg == "full" or arg == "short" then
+            ns.db.tooltipFull = (arg == "full")
+        else
+            ns.db.tooltipFull = not ns.db.tooltipFull
+        end
+        ns.Print(ns.db.tooltipFull and "Tooltips: FLAG's full details always (/flag tooltip short for the short version)."
+            or "Tooltips: short - hold Shift for FLAG's full details (/flag tooltip full to always show them).")
     elseif cmd == "bags" then
         if not ns.Bags then return end
         if arg == "on" then ns.Bags.SetEnabled(true)

@@ -881,6 +881,7 @@ local function AddUpgradeLine(tooltip)
     if specName then text = text .. "  |cff888888(" .. specName .. ")|r" end
     tooltip:AddLine(" ")
     tooltip:AddLine(text, r, g, b)
+    if ns.TooltipFull and not ns.TooltipFull() then return end   -- short tooltip: the verdict only (Shift for why)
     -- How much: score for your spec, this item vs what you wear
     if u.eqScore > 0 then
         tooltip:AddDoubleLine("  Score for your spec", format("%.0f vs %.0f now  (%+.0f)", u.score, u.eqScore, u.score - u.eqScore),
@@ -907,6 +908,25 @@ local function AddUpgradeLine(tooltip)
         tooltip:AddLine("    Not useful for you: " .. table.concat(ignored, ", "), 0.5, 0.5, 0.5, true)
     end
 end
+
+-- Shift pressed or released over an item: redraw the tooltip (short <-> full)
+local shiftWatch = CreateFrame("Frame")
+pcall(shiftWatch.RegisterEvent, shiftWatch, "MODIFIER_STATE_CHANGED")
+shiftWatch:SetScript("OnEvent", function(_, key)
+    if ns.db and ns.db.tooltipFull then return end
+    if key ~= "LSHIFT" and key ~= "RSHIFT" then return end
+    for _, tip in ipairs({ GameTooltip, ItemRefTooltip }) do
+        if tip and tip:IsShown() and tip.GetItem and select(2, tip:GetItem()) then
+            if tip.RefreshData then
+                pcall(tip.RefreshData, tip)
+            else
+                local owner = tip:GetOwner()
+                local onEnter = owner and owner.GetScript and owner:GetScript("OnEnter")
+                if onEnter then pcall(onEnter, owner) end
+            end
+        end
+    end
+end)
 
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip)

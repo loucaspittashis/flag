@@ -592,6 +592,29 @@ local function AddTooltipLines(tooltip, itemID)
     tooltip:AddLine(" ")
     tooltip:AddLine("FLAG", T.accent[1], T.accent[2], T.accent[3])
 
+    -- Short version (default): the advice and what it's worth - Shift shows everything
+    if not ns.TooltipFull() then
+        if e.bucket then
+            local b = C.buckets[e.bucket]
+            Line(tooltip, "Advice", b.label, b.color)
+        elseif e.questNeed then
+            local q = e.questNeed
+            tooltip:AddLine(format("Needed for %s (%d/%d) - kept", q.quest, q.have, q.need), 1, 0.82, 0.1, true)
+        elseif e.learn and e.reason then
+            tooltip:AddLine(e.reason, 1.00, 0.45, 0.78, true)
+        elseif e.kept or e.tool or e.reagent then
+            tooltip:AddLine(e.reason or "Kept", 0.3, 0.85, 0.45, true)
+        elseif e.reason then
+            tooltip:AddLine("No advice: " .. e.reason, 0.6, 0.62, 0.68, true)
+        end
+        local worth = e.netAH and e.netAH > (e.vendorTotal or 0) and e.netAH or (e.vendorTotal > 0 and e.vendorTotal) or nil
+        if worth then Line(tooltip, "Worth", ns.Money(worth) .. (e.netAH and worth == e.netAH and "  (AH)" or "  (vendor)")) end
+        if e.heldBack then tooltip:AddLine(e.heldBack == "skipped" and "Skipped this session" or "Already posted from this slot", 0.95, 0.75, 0.3) end
+        tooltip:AddLine("Hold Shift for details", 0.5, 0.5, 0.55)
+        tooltip:Show()
+        return
+    end
+
     -- Where you have it: this character and your alts (bags, bank, worn)
     if ns.db.showOwned ~= false and ns.WhoHas then
         local who, total = ns.WhoHas(itemID)
