@@ -100,6 +100,7 @@ Run it once, then again after big game patches:
 python build_farm_db.py
 ```
 - **Mob names, levels, map locations, and which mob drops what:** from **QuestieDB** (your installed Questie addon, WoW: Forever build).
+- **Who sells each recipe and material on WoW: Forever, for which faction, and where:** also from **QuestieDB** (Forever build), used by `build_profession_db.py`. Profession routes only count a vendor that serves your faction; recipe items QuestieDB doesn't know keep the VMaNGOS (classic) source.
 - **Drop chances and coin drops:** from the open-source **VMaNGOS** database (vanilla 1.12 data, downloaded once, about 30 MB). These are **estimates**: WoW: Forever-only mobs and items have no rates, and Forever loot changes aren't included. Your own loot recordings replace the estimates as you play.
 - Both projects are **GPL-licensed**. Using them on your own PC is fine. If you publish this addon with their data inside, the addon must also be GPL.
 

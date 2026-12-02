@@ -26,7 +26,14 @@ def load_db():
         return None
 
 
-def _make_pricer(db, ah_prices):
+def _mine(vendors, letter):
+    """Your faction's vendors (friendly 'A', 'H' or 'AH'); None = no vendor data at all."""
+    if vendors is None:
+        return None
+    return [v for v in vendors if letter in (v[2] or "")]
+
+
+def _make_pricer(db, ah_prices, letter="H"):
     items, recipes = db["items"], db["recipes"]
     makers = {}
     for sid, r in recipes.items():
@@ -43,7 +50,10 @@ def _make_pricer(db, ah_prices):
         if ah:
             best, how = ah, "ah"
         info = items.get(str(item_id)) or {}
-        if info.get("vendor") and info.get("buy"):
+        # a vendor price only counts when a vendor of YOUR faction sells it (Forever data)
+        mine = _mine(info.get("vendors"), letter)
+        sold_to_me = info.get("vendor") and (mine is None or len(mine) > 0)
+        if sold_to_me and info.get("buy"):
             if best is None or info["buy"] < best:
                 best, how = info["buy"], "vendor"
         if depth < 3:
@@ -64,12 +74,15 @@ def _make_pricer(db, ah_prices):
     return price
 
 
-def build_routes(ah_prices, db=None):
-    """ah_prices = {itemID: market price in copper}. Returns {profession: route}."""
+def build_routes(ah_prices, db=None, faction="Horde"):
+    """ah_prices = {itemID: market price in copper}; faction = 'Horde' or 'Alliance'
+    (recipes and materials only count as vendor-bought when a vendor of that
+    faction sells them). Returns {profession: route}."""
     db = db or load_db()
     if not db:
         return {}
-    price = _make_pricer(db, ah_prices)
+    letter = "A" if str(faction).lower().startswith("a") else "H"
+    price = _make_pricer(db, ah_prices, letter)
     items = db["items"]
     by_prof = {}
     for sid, r in db["recipes"].items():
@@ -95,9 +108,11 @@ def build_routes(ah_prices, db=None):
         # what it costs to GET each recipe (trainer: counted separately)
         acquire = {}
         for sid, r in recipes:
-            if r.get("src") == "vendor":
+            mine = _mine(r.get("vendors"), letter)
+            if r.get("src") == "vendor" and (mine is None or mine):
                 acquire[sid] = (r.get("recipeBuy") or 0, "vendor")
-            elif r.get("src") == "drop":
+            elif r.get("src") in ("vendor", "drop"):
+                # a drop, or sold only to the other faction: only if it's on your AH
                 p = ah_prices.get(r.get("recipeItem"))
                 if p:
                     acquire[sid] = (p, "ah")       # someone sells it on your AH
@@ -130,7 +145,9 @@ def build_routes(ah_prices, db=None):
                 st = {"from": skill, "to": skill, "spell": sid, "name": r["name"], "makes": r["makes"],
                       "crafts": 0.0, "cost": 0.0, "train": r["train"], "mats": r["mats"],
                       "src": acquire[sid][1], "recipeItem": r.get("recipeItem") or 0,
-                      "recipeCost": acquire[sid][0] if acquire[sid][1] != "trainer" else 0}
+                      "recipeCost": acquire[sid][0] if acquire[sid][1] != "trainer" else 0,
+                      # where to buy the recipe: your faction's vendors (name, zone, map, x, y)
+                      "vendors": (_mine(r.get("vendors"), letter) or [])[:6] if acquire[sid][1] == "vendor" else []}
                 steps.append(st)
             st["to"] = skill + 1
             st["crafts"] += 1 / chance

@@ -142,6 +142,43 @@ local function SourceText(st)
     return (st.src == "vendor" and "recipe: vendor " or "recipe: AH ") .. cost
 end
 
+-- Vendors from the sync: "name|zone|uiMapID|x|y;..." -> { {name, zone, map, x, y}, ... }
+local function ParseVendors(text)
+    local out = {}
+    for part in (text or ""):gmatch("[^;]+") do
+        local name, zone, map, x, y = part:match("^([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)$")
+        if name and name ~= "" then
+            out[#out + 1] = { name = name, zone = zone, map = tonumber(map), x = tonumber(x), y = tonumber(y) }
+        end
+    end
+    return out
+end
+
+-- The vendor to send you to: one in the zone you're in, else one on your
+-- continent (same parent map), else the first one listed.
+local function NearestVendor(vendors)
+    if #vendors == 0 then return nil end
+    local here = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+    if here then
+        for _, v in ipairs(vendors) do if v.map == here and v.x then return v end end
+        local function Continent(id)
+            local info = id and C_Map.GetMapInfo and C_Map.GetMapInfo(id)
+            for _ = 1, 4 do
+                if not info then return nil end
+                if info.mapType == (Enum and Enum.UIMapType and Enum.UIMapType.Continent or 2) then return info.mapID end
+                info = info.parentMapID and C_Map.GetMapInfo(info.parentMapID)
+            end
+        end
+        local mine = Continent(here)
+        if mine then
+            for _, v in ipairs(vendors) do if v.x and Continent(v.map) == mine then return v end end
+        end
+    end
+    for _, v in ipairs(vendors) do if v.x then return v end end
+    return vendors[1]
+end
+ns.NearestVendor, ns.ParseVendors = NearestVendor, ParseVendors   -- (tests)
+
 local function ParseMats(text)
     local out = {}
     for id, n in (text or ""):gmatch("(%d+):(%d+)") do out[#out + 1] = { tonumber(id), tonumber(n) } end
@@ -192,7 +229,9 @@ function page:Refresh()
             local done = part == 0
             local crafts = math.ceil(st.crafts * part)
             local label = format("%d-%d  %s", st.from, st.to, st.name)
+            local vendors = (st.src == "vendor" and not KnowsRecipe(st.spell)) and ParseVendors(st.vendors) or {}
             rows[#rows + 1] = {
+                vendors = (#vendors > 0 and not done) and vendors or nil,
                 itemID = st.makes ~= 0 and st.makes or nil, name = label,
                 note = done and "done" or nil,
                 a = done and ns.ColorText("done", T.muted) or ("x" .. crafts),
@@ -220,6 +259,15 @@ function page:Refresh()
                             GameTooltip:AddLine("You already know this recipe.", 0.3, 0.9, 0.45)
                         elseif st.src == "vendor" then
                             GameTooltip:AddDoubleLine("Buy " .. rname .. " from a vendor", M(st.recipeCost), 1, 0.82, 0.25, 1, 1, 1)
+                            -- WHO sells it to your faction on WoW: Forever, and where
+                            for i, v in ipairs(vendors) do
+                                if i > 5 then GameTooltip:AddLine(format("   ... and %d more", #vendors - 5), 0.6, 0.6, 0.6); break end
+                                GameTooltip:AddDoubleLine("   " .. v.name, (v.zone ~= "" and v.zone or "?") ..
+                                    (v.x and format("  %.0f, %.0f", v.x, v.y) or ""), 0.9, 0.9, 0.9, 0.7, 0.7, 0.7)
+                            end
+                            if #vendors > 0 then
+                                GameTooltip:AddLine("Click: map pin on the nearest one.", 0.3, 0.9, 0.45)
+                            end
                         else
                             GameTooltip:AddDoubleLine("Buy " .. rname .. " on the AH", M(st.recipeCost), 1, 0.82, 0.25, 1, 1, 1)
                             GameTooltip:AddLine("(it drops in the world; this is the cheapest one on your AH)", 0.6, 0.6, 0.6, true)
@@ -271,7 +319,16 @@ function page:Refresh()
 end
 
 -- Steps: hover shows the materials of that step
-list.onClick = function(e) if e and e.itemID then UI.SearchAH(e) end end
+-- Click a step whose recipe a vendor sells: map pin on the nearest vendor.
+-- Otherwise (at the AH): search the item.
+list.onClick = function(e)
+    if not e then return end
+    if e.vendors then
+        local v = NearestVendor(e.vendors)
+        if v and ns.SetWaypoint then ns.SetWaypoint(v.name, v.map, v.x, v.y, v.zone) return end
+    end
+    if e.itemID then UI.SearchAH(e) end
+end
 
 page:SetScript("OnShow", function() page:Refresh() end)
 local ev = CreateFrame("Frame")

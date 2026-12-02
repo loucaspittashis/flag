@@ -34,6 +34,70 @@ def latest_by_build(rows, key):
     return best
 
 
+ITEM_VENDORS = 14   # QuestieDB itemMeta: NPC ids of the vendors that sell it
+MAX_VENDORS = 6     # per item and faction, the ones we ship to the addon
+
+
+def forever_vendor_lookup():
+    """(vendors_of(item) -> list or None if QuestieDB doesn't know the item).
+    Each vendor: [npcId, name, friendly 'A'/'H'/'AH', zone name, uiMapID or 0, x, y]."""
+    store = farm.QuestieStore(farm.QUESTIE_TOC)
+    npcs = farm.load_questie_npcs(store)
+    zone_names, ui_maps, _ = farm.load_zone_info()
+    known = set(store.ids("Item"))
+
+    def vendors_of(item_id):
+        if item_id not in known:
+            return None
+        out = []
+        for npc_id in store.table("Item", item_id, ITEM_VENDORS) or []:
+            n = npcs.get(npc_id)
+            if not n or not n.get("friendly"):
+                continue          # hostile to both factions: nobody can buy from it
+            zone, x, y = 0, None, None
+            for z, pts in (n.get("spawns") or {}).items():
+                if pts:
+                    zone, (x, y) = z, pts[0][:2]
+                    break
+            out.append([npc_id, n["name"], n["friendly"], zone_names.get(zone, ""), ui_maps.get(zone) or 0,
+                        round(x, 1) if x is not None else None, round(y, 1) if y is not None else None])
+        return out
+    return vendors_of
+
+
+def apply_forever_vendors(recipes, item_info, items):
+    try:
+        vendors_of = forever_vendor_lookup()
+    except Exception as err:        # no QuestieDB installed: keep the classic data
+        farm.log(f"  Forever vendors skipped ({err})")
+        return
+    changed = {"toVendor": 0, "toDrop": 0, "unknown": 0}
+    for r in recipes.values():
+        if r["src"] == "trainer":
+            continue
+        v = vendors_of(r["recipeItem"])
+        if v is None:
+            changed["unknown"] += 1
+            continue                # not in QuestieDB: keep what VMaNGOS says
+        if v:
+            if r["src"] != "vendor":
+                changed["toVendor"] += 1
+                r["recipeBuy"] = (items.get(r["recipeItem"]) or {}).get("buy_price") or 0
+            r["src"] = "vendor"
+        elif r["src"] == "vendor":
+            changed["toDrop"] += 1
+            r["src"], r["recipeBuy"] = "drop", 0
+        r["vendors"] = v[:MAX_VENDORS * 2]
+    for item_id, info in item_info.items():
+        v = vendors_of(int(item_id))
+        if v is not None:
+            info["vendor"] = bool(v)
+            info["vendorFactions"] = "".join(sorted(set("".join(x[2] for x in v))))
+            info["vendors"] = v[:MAX_VENDORS * 2]
+    farm.log(f"  Forever vendors (QuestieDB): {changed['toVendor']} recipes now vendor-sold, "
+             f"{changed['toDrop']} no longer sold, {changed['unknown']} not in QuestieDB (kept)")
+
+
 def build():
     zip_path = farm.get_vmangos_zip()
     farm.log("Reading recipe tables from VMaNGOS (takes a minute)...")
@@ -127,6 +191,12 @@ def build():
         if r:
             item_info[str(item_id)] = {"name": r.get("name"), "buy": r.get("buy_price") or 0,
                                        "sell": r.get("sell_price") or 0, "vendor": item_id in vendor_items}
+
+    # WoW: Forever vendors (QuestieDB Forever): who REALLY sells each recipe and
+    # material on Forever, for which faction, and where. VMaNGOS is classic data -
+    # Forever moved and removed vendors (e.g. Orgrimmar's fishing supplier doesn't
+    # sell Recipe: Brilliant Smallfish; Undercity's does).
+    apply_forever_vendors(recipes, item_info, items)
 
     OUTPUT_FILE.parent.mkdir(exist_ok=True)
     OUTPUT_FILE.write_text(json.dumps({"recipes": recipes, "items": item_info}, separators=(",", ":")), encoding="utf-8")

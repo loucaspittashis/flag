@@ -10,8 +10,9 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
-        version = "1.5.8", date = "2026-12-03", title = "Faster live prices",
+        version = "1.5.8", date = "2026-12-03", title = "Faster live prices, recipe vendors",
         improved = {
+            "Profession routes now use WoW: Forever's real vendors (QuestieDB Forever data) instead of classic ones, for your faction only: no more recipes that only the other faction's vendors sell, or that Forever vendors don't sell at all. Hover a step to see WHO sells its recipe and where (e.g. Recipe: Brilliant Smallfish - Lizbeth Cromwell, Undercity 81, 31; Orgrimmar's fishing supplier doesn't have it), and click the step for a map pin on the nearest one.",
             "Live AH prices: your Post to AH items are checked first and re-priced as soon as they're done, instead of waiting behind your other auctions and market checks (31 searches before). Items checked in the last 5 minutes aren't searched again.",
         },
         fixed = {

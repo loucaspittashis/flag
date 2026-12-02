@@ -163,6 +163,16 @@ def save_json(path, data):
     tmp.replace(path)
 
 
+def vendor_text(vendors):
+    """Vendors for the addon: 'name|zone|uiMapID|x|y;...' (x/y empty when unknown)."""
+    out = []
+    for v in vendors or []:
+        _, name, _, zone, ui_map, x, y = v
+        clean = lambda t: str(t or "").replace("|", "/").replace(";", ",")
+        out.append(f"{clean(name)}|{clean(zone)}|{int(ui_map or 0)}|{'' if x is None else x}|{'' if y is None else y}")
+    return ";".join(out)
+
+
 def lua_string(s):
     s = str(s).replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ")
     return f'"{s}"'
@@ -631,7 +641,7 @@ def write_lua(path, region, ruleset, house, now, items, flips, cache, extras=Non
                        f"makes = {int(st['makes'] or 0)}, crafts = {st['crafts']}, cost = {int(st['cost'])}, "
                        f"train = {int(st['train'])}, src = {lua_string(st.get('src') or 'trainer')}, "
                        f"recipeItem = {int(st.get('recipeItem') or 0)}, recipeCost = {int(st.get('recipeCost') or 0)}, "
-                       f"mats = {lua_string(st['matsText'])} }},")
+                       f"mats = {lua_string(st['matsText'])}, vendors = {lua_string(vendor_text(st.get('vendors')))} }},")
         out.append("        } },")
     out.append("    },")
     # names + prices of every material the routes use
@@ -999,7 +1009,8 @@ def main():
     try:
         prof_db = pr.load_db()
         if prof_db:
-            extras["professions"] = pr.build_routes({i: d["price"] for i, d in items.items()}, prof_db)
+            extras["professions"] = pr.build_routes({i: d["price"] for i, d in items.items()}, prof_db,
+                                                    FACTION_OF.get(args.house, "Horde"))
             extras["profItems"] = prof_db["items"]
         else:
             print("  profession guides skipped: run build_profession_db.py once")
