@@ -74,10 +74,31 @@ end
 -- ---------------------------------------------------------------------
 --  The window
 -- ---------------------------------------------------------------------
+local KW, ROWH, TOP = 660, 32, 132
+
+-- item icon, name and quality colour (nil until the item has loaded)
+local function ItemLook(link)
+    local f = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo
+    local name, quality, icon
+    if f then
+        local ok, n, _, q, _, _, _, _, _, _, tex = pcall(f, link)
+        if ok then name, quality, icon = n, q, tex end
+    end
+    if not icon then
+        local id = tonumber(tostring(link):match("item:(%d+)"))
+        local byID = (C_Item and C_Item.GetItemIconByID) or _G.GetItemIcon
+        if id and byID then local ok, t = pcall(byID, id); if ok then icon = t end end
+    end
+    local r, g, b = 0.92, 0.92, 0.94
+    local qc = quality and ((C_Item and C_Item.GetItemQualityColor) or _G.GetItemQualityColor)
+    if qc then local ok, qr, qg, qb = pcall(qc, quality); if ok and qr then r, g, b = qr, qg, qb end end
+    return name, icon, r, g, b
+end
+
 local win = CreateFrame("Frame", "TalentCompassKit", UIParent, BT)
-win:SetSize(W, 470)
+win:SetSize(KW, 520)
 win:SetPoint("CENTER", 0, 40)
-Skin(win, C.bg, C.accent)
+Skin(win, C.bg, C.border)
 win:SetFrameStrata("DIALOG")
 win:EnableMouse(true); win:SetMovable(true); win:RegisterForDrag("LeftButton")
 win:SetScript("OnDragStart", win.StartMoving); win:SetScript("OnDragStop", win.StopMovingOrSizing)
@@ -85,47 +106,107 @@ win:SetClampedToScreen(true)
 win:Hide()
 table.insert(UISpecialFrames, "TalentCompassKit")
 
-local title = Text(win, 15, C.accent); title:SetPoint("TOPLEFT", PAD, -12); title:SetText("Second spec kit")
-local close = CreateFrame("Button", nil, win, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT", 0, 0)
+-- gold line along the top (the Compass look)
+local gold = win:CreateTexture(nil, "ARTWORK")
+gold:SetColorTexture(C.accent[1], C.accent[2], C.accent[3], 1)
+gold:SetPoint("TOPLEFT", 1, -1); gold:SetPoint("TOPRIGHT", -1, -1); gold:SetHeight(2)
 
--- build picker: < name >
-local prev = SmallButton(win, "<", 24, function() ns.KitStep(-1) end)
-prev:SetPoint("TOPLEFT", PAD, -40)
-local buildName = Text(win, 13, C.text); buildName:SetPoint("LEFT", prev, "RIGHT", 10, 0); buildName:SetWidth(W - PAD * 2 - 70)
-local nextB = SmallButton(win, ">", 24, function() ns.KitStep(1) end)
-nextB:SetPoint("TOPRIGHT", -PAD, -40)
-local talents = Text(win, 11, C.muted); talents:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -8); talents:SetWidth(W - PAD * 2)
+local title = Text(win, 15, C.accent); title:SetPoint("TOPLEFT", PAD, -14); title:SetText("Second spec")
+local sub = Text(win, 11, C.muted); sub:SetPoint("LEFT", title, "RIGHT", 10, -1)
+sub:SetText("your other build, and the gear for it")
+local close = CreateFrame("Button", nil, win, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT", 2, 2)
+
+-- build switcher card: < name / talents >
+local card = CreateFrame("Frame", nil, win, BT)
+card:SetPoint("TOPLEFT", PAD, -42); card:SetPoint("TOPRIGHT", -PAD, -42); card:SetHeight(48)
+Skin(card, C.panel, C.border)
+local prev = SmallButton(card, "<", 26, function() ns.KitStep(-1) end); prev:SetPoint("LEFT", 10, 0)
+local nextB = SmallButton(card, ">", 26, function() ns.KitStep(1) end); nextB:SetPoint("RIGHT", -10, 0)
+local buildName = Text(card, 14, C.text); buildName:SetPoint("TOPLEFT", prev, "TOPRIGHT", 12, 4)
+buildName:SetPoint("RIGHT", nextB, "LEFT", -10, 0)
+local talents = Text(card, 11, C.muted); talents:SetPoint("TOPLEFT", buildName, "BOTTOMLEFT", 0, -4)
+talents:SetPoint("RIGHT", nextB, "LEFT", -10, 0)
 
 -- column heads
 local function Head(text, x)
-    local h = Text(win, 10, C.muted); h:SetPoint("TOPLEFT", PAD + x, -96); h:SetText(text)
+    local h = Text(win, 10, C.muted); h:SetPoint("TOPLEFT", PAD + x, -104); h:SetText(text)
 end
-Head("SLOT", 0); Head("YOU HAVE", 80); Head("UPGRADE ON YOUR AH", 340)
+Head("SLOT", 8); Head("YOU HAVE", 82); Head("UPGRADE ON YOUR AH", 352)
 local line = win:CreateTexture(nil, "ARTWORK"); line:SetColorTexture(C.border[1], C.border[2], C.border[3], 1)
-line:SetPoint("TOPLEFT", PAD, -110); line:SetPoint("TOPRIGHT", -PAD, -110); line:SetHeight(1)
+line:SetPoint("TOPLEFT", PAD, -118); line:SetPoint("TOPRIGHT", -PAD, -118); line:SetHeight(1)
+
+-- an icon with a thin quality-coloured frame
+local function IconBox(parent, x)
+    local box = CreateFrame("Frame", nil, parent, BT)
+    box:SetSize(26, 26); box:SetPoint("LEFT", x, 0)
+    box:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    box:SetBackdropColor(0, 0, 0, 0.6)
+    box.icon = box:CreateTexture(nil, "ARTWORK")
+    box.icon:SetPoint("TOPLEFT", 1, -1); box.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+    box.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    function box:Set(icon, r, g, b)
+        self.icon:SetTexture(icon or "Interface\\PaperDoll\\UI-Backpack-EmptySlot")
+        self:SetBackdropBorderColor(r or C.border[1], g or C.border[2], b or C.border[3], 1)
+        self:Show()
+    end
+    return box
+end
 
 local rows = {}
 for i = 1, ROWS do
     local r = CreateFrame("Button", nil, win)
-    r:SetSize(W - PAD * 2, ROW_H)
-    r:SetPoint("TOPLEFT", PAD, -114 - (i - 1) * ROW_H)
-    r.slot = Text(r, 11, C.muted); r.slot:SetPoint("LEFT", 0, 0); r.slot:SetWidth(76)
-    r.have = Text(r, 11, C.text); r.have:SetPoint("LEFT", 80, 0); r.have:SetWidth(250)
-    r.buy = Text(r, 11, C.text); r.buy:SetPoint("LEFT", 340, 0); r.buy:SetWidth(W - PAD * 2 - 340)
-    -- hover a piece for its tooltip
+    r:SetSize(KW - PAD * 2, ROWH)
+    r:SetPoint("TOPLEFT", PAD, -(TOP - 10) - (i - 1) * ROWH)
+    r.bg = r:CreateTexture(nil, "BACKGROUND"); r.bg:SetAllPoints()
+    r.bg:SetColorTexture(1, 1, 1, (i % 2 == 0) and 0.025 or 0)
+    r.hl = r:CreateTexture(nil, "BACKGROUND", nil, 1); r.hl:SetAllPoints()
+    r.hl:SetColorTexture(C.accent[1], C.accent[2], C.accent[3], 0.07); r.hl:Hide()
+    r.slot = Text(r, 11, C.muted); r.slot:SetPoint("LEFT", 8, 0); r.slot:SetWidth(70)
+    -- what you have
+    r.hBox = IconBox(r, 82)
+    r.hName = Text(r, 12, C.text); r.hName:SetPoint("TOPLEFT", r.hBox, "TOPRIGHT", 8, 0); r.hName:SetWidth(200)
+    r.hWhere = Text(r, 10, C.muted); r.hWhere:SetPoint("TOPLEFT", r.hName, "BOTTOMLEFT", 0, -2)
+    r.arrow = Text(r, 14, C.muted); r.arrow:SetPoint("LEFT", 322, 0); r.arrow:SetText(">")
+    -- the upgrade
+    r.bBox = IconBox(r, 352)
+    r.bName = Text(r, 12, C.text); r.bName:SetPoint("TOPLEFT", r.bBox, "TOPRIGHT", 8, 0); r.bName:SetWidth(180)
+    r.bWhy = Text(r, 10, C.green); r.bWhy:SetPoint("TOPLEFT", r.bName, "BOTTOMLEFT", 0, -2)
+    r.price = Text(r, 12, C.text); r.price:SetPoint("RIGHT", -8, 0); r.price:SetJustifyH("RIGHT")
+    -- hover: the item's tooltip (the upgrade on the right half, yours on the left)
     r:SetScript("OnEnter", function(self)
-        local link = self.buyLink or self.haveLink
+        self.hl:Show()
+        local x = GetCursorPosition() / (self:GetEffectiveScale() or 1)
+        local left = self:GetLeft() or 0
+        local link = (x - left > 340 and self.buyLink) or self.haveLink or self.buyLink
         if not link then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         pcall(GameTooltip.SetHyperlink, GameTooltip, link)
         GameTooltip:Show()
     end)
-    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    r:SetScript("OnLeave", function(self) self.hl:Hide(); GameTooltip:Hide() end)
     rows[i] = r
 end
 
-local summary = Text(win, 12, C.text); summary:SetPoint("BOTTOMLEFT", PAD, 40); summary:SetWidth(W - PAD * 2)
-local status = Text(win, 11, C.muted); status:SetPoint("BOTTOMLEFT", PAD, 22); status:SetWidth(W - PAD * 2); status:SetWordWrap(true)
+-- summary card: ready / fill the empty slots / all upgrades
+local foot = CreateFrame("Frame", nil, win, BT)
+foot:SetPoint("BOTTOMLEFT", PAD, 34); foot:SetPoint("BOTTOMRIGHT", -PAD, 34); foot:SetHeight(46)
+Skin(foot, C.panel, C.border)
+local function Stat(i, label)
+    local s = {}
+    s.label = Text(foot, 10, C.muted)
+    s.value = Text(foot, 14, C.text)
+    local x = 14 + (i - 1) * ((KW - PAD * 2) / 3)
+    s.label:SetPoint("TOPLEFT", x, -8); s.label:SetText(label)
+    s.value:SetPoint("TOPLEFT", s.label, "BOTTOMLEFT", 0, -3)
+    return s
+end
+local statReady, statFill, statAll = Stat(1, "READY"), Stat(2, "FILL THE EMPTY SLOTS"), Stat(3, "ALL UPGRADES ON YOUR AH")
+local status = Text(win, 10, C.muted); status:SetPoint("BOTTOMLEFT", PAD, 12); status:SetPoint("RIGHT", -PAD, 0)
+status:SetWordWrap(true)
+
+-- no FLAG: one card explaining what it adds
+local noFlag = Text(win, 12, C.text); noFlag:SetPoint("TOPLEFT", PAD + 8, -(TOP + 4)); noFlag:SetPoint("RIGHT", -PAD - 8, 0)
+noFlag:SetWordWrap(true)
 
 -- ---------------------------------------------------------------------
 --  Filling it
@@ -166,49 +247,80 @@ function ns.KitRefresh()
     if not win:IsShown() then return end
     local plan = SecondPlan()
     for _, r in ipairs(rows) do r:Hide(); r.haveLink, r.buyLink = nil, nil end
+    noFlag:SetText("")
     if not plan then
         buildName:SetText("No builds for your class")
-        talents:SetText(""); summary:SetText(""); status:SetText("")
+        talents:SetText(""); status:SetText("")
+        foot:Hide(); win:SetHeight(TOP + 60)
         return
     end
     local trees = ns.TreeNames and ns.TreeNames() or {}
     buildName:SetText(plan.name or plan.key)
-    talents:SetText(format("Talents: %d points, mostly %s%s", PlanPoints(plan), trees[ns.MainTree(plan)] or "?",
-        plan.mode and ("  -  " .. plan.mode) or ""))
+    talents:SetText(format("%d talent points, mostly %s%s", PlanPoints(plan), trees[ns.MainTree(plan)] or "?",
+        plan.mode and ("   |cff8c94a3" .. plan.mode .. "|r") or ""))
 
     if not FLAG_SecondSpecKit then
-        summary:SetText("Install FLAG to see your gear for this spec, what's missing and what it costs.")
-        status:SetText("FLAG is free on CurseForge. It also keeps your second spec's gear from being sold.")
+        noFlag:SetText("Install FLAG (free on CurseForge) to see the gear you own for this spec, what's missing, the best upgrades on your auction house and what they cost. FLAG also keeps your second spec's gear from being sold.")
+        foot:Hide(); status:SetText("")
+        win:SetHeight(TOP + 80)
         return
     end
     local kit = FLAG_SecondSpecKit(SpecKey(plan))
     if not kit then
-        summary:SetText("FLAG doesn't know this spec yet.")
-        status:SetText("")
+        noFlag:SetText("FLAG doesn't know this spec yet.")
+        foot:Hide(); status:SetText("")
+        win:SetHeight(TOP + 60)
         return
     end
+    foot:Show()
+
+    local shown = 0
     for i, s in ipairs(kit.slots) do
         local r = rows[i]
         if not r then break end
+        shown = i
         r.slot:SetText(s.group)
+        -- what you have
         if s.owned then
             r.haveLink = s.owned.link
-            local _, l = ItemInfo(s.owned.link)
-            local where = s.owned.where == "alt" and ("on " .. (s.owned.alt or "an alt")) or WHERE[s.owned.where] or ""
-            r.have:SetText((l or s.owned.link) .. "  |cff8c94a3" .. where .. "|r")
+            local name, icon, qr, qg, qb = ItemLook(s.owned.link)
+            r.hBox:Set(icon, qr, qg, qb)
+            r.hName:SetText(name or "Loading...")
+            r.hName:SetTextColor(qr, qg, qb)
+            r.hWhere:SetText(s.owned.where == "alt" and ("on " .. (s.owned.alt or "an alt")) or WHERE[s.owned.where] or "")
         else
-            r.have:SetText("|cff8c94a3-|r")
+            r.hBox:Set(nil)
+            r.hName:SetText("Empty"); r.hName:SetTextColor(C.accent[1], C.accent[2], C.accent[3])
+            r.hWhere:SetText("nothing for this spec yet")
         end
+        -- the upgrade
         if s.buy then
             r.buyLink = s.buy.link
-            local _, l = ItemInfo(s.buy.link)
-            r.buy:SetText((l or s.buy.name or "?") .. "  " .. Money(s.buy.price))
+            local name, icon, qr, qg, qb = ItemLook(s.buy.link)
+            r.bBox:Set(icon, qr, qg, qb)
+            r.bName:SetText(name or s.buy.name or "?"); r.bName:SetTextColor(qr, qg, qb)
+            if not s.owned then r.bWhy:SetText("fills the empty slot")
+            elseif s.buy.pct then r.bWhy:SetText(format("+%d%% for this spec", floor(s.buy.pct + 0.5)))
+            else r.bWhy:SetText("upgrade for this spec") end
+            r.bWhy:SetTextColor(C.green[1], C.green[2], C.green[3])
+            r.price:SetText(Money(s.buy.price))
+            r.arrow:SetText(">"); r.arrow:Show()
         else
-            r.buy:SetText(s.owned and "|cff4cd964ok|r" or "|cff8c94a3nothing on the AH|r")
+            r.bBox:Hide(); r.price:SetText("")
+            if s.owned then
+                r.bName:SetText("Best you can get"); r.bName:SetTextColor(C.green[1], C.green[2], C.green[3])
+                r.bWhy:SetText("nothing better on your AH")
+            else
+                r.bName:SetText("Nothing on your AH"); r.bName:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+                r.bWhy:SetText("")
+            end
+            r.bWhy:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+            r.arrow:Hide()
         end
         r:Show()
     end
-    -- what it costs to fill the empty slots, and to take every upgrade
+
+    -- ready / fill the empty slots / all upgrades
     local fill, empty = 0, 0
     for _, s in ipairs(kit.slots) do
         if not s.owned then
@@ -216,17 +328,17 @@ function ns.KitRefresh()
             if s.buy and s.buy.price then fill = fill + s.buy.price end
         end
     end
-    if empty > 0 then
-        summary:SetText(format("Ready: %d of %d slots   -   fill the %d empty: %s   -   all upgrades: %s",
-            kit.ready, kit.total, empty, Money(fill), Money(kit.cost)))
-    else
-        summary:SetText(format("Ready: every slot   -   all upgrades on your AH: %s", Money(kit.cost)))
-    end
+    statReady.value:SetText(format("%d / %d", kit.ready, kit.total))
+    statReady.value:SetTextColor(unpack(kit.ready == kit.total and C.green or C.text))
+    statFill.value:SetText(empty > 0 and Money(fill) or "|cff4cd964none empty|r")
+    statAll.value:SetText(Money(kit.cost))
+
     local bits = {}
-    if not kit.scanDone then bits[#bits + 1] = format("Checking your auction house: %d of %d items...", kit.checked or 0, kit.toCheck or 0) end
-    if kit.loading then bits[#bits + 1] = "Some of your items are still loading." end
-    bits[#bits + 1] = "FLAG keeps the pieces you own for this spec - they're never offered for sale."
-    status:SetText(table.concat(bits, "  "))
+    if not kit.scanDone then bits[#bits + 1] = format("Checking your auction house: %d of %d...", kit.checked or 0, kit.toCheck or 0) end
+    if kit.loading then bits[#bits + 1] = "Some items are still loading." end
+    bits[#bits + 1] = "FLAG keeps the gear you own for this spec - it's never offered for sale."
+    status:SetText(table.concat(bits, "   "))
+    win:SetHeight(TOP + shown * ROWH + 96)
 end
 
 -- refresh while open: the auction house check fills in
