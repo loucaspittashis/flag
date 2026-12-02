@@ -12,12 +12,17 @@ ns.Plans.SHAMAN = {
         {
             key = "enhancement_leveling_pve", name = "Enhancement leveling", mode = "PvE",
             -- exact level-by-level order from the site's leveling guide (data-curated-order)
-            source = "wowforever.gg · 3 Nov 2026 (leveling guide, exact per-level order; talent data 26 Nov 2026) · simulated",
+            source = "wowforever.gg · 3 Nov 2026 (leveling guide, per-level order; talent data 26 Nov 2026) · close to Wowhead (Enhancement leveling, 18 Nov 2026) · checked against talentsforever.com pick rates · simulated",
+            -- adjusted (cross-check): Improved Lightning Shield 3 -> Ancestral Knowledge 3, and Mental Dexterity
+            -- moved to levels 15-17 (Wowhead's leveling build and talentsforever's most common order both go
+            -- TS 5 -> Mental Dexterity 3 -> Ancestral Knowledge; Improved Lightning Shield is in under 20% of
+            -- Enhancement builds); Convection 5 -> 3 pays for Improved Stormstrike 2 (Wowhead: "later Improved
+            -- Stormstrike" for mana; 93% of Enhancement builds take it)
             points = {
                 -- level 10-20
                 { "Thundering Strikes",            5, 2, "+5% critical strike chance with spells and attacks." },
-                { "Improved Lightning Shield",     3, 2, "Lightning Shield orbs deal more damage." },
                 { "Mental Dexterity",              3, 2, "WoW: Forever talent: your Intellect also gives attack power." },
+                { "Ancestral Knowledge",           3, 2, "+6% Intellect - more mana and more attack power with Dexterity." },
                 -- level 21-30
                 { "Elemental Weapons",             3, 2, "Stronger Rockbiter, Windfury and Flametongue weapons." },
                 { "Shamanistic Focus",             1, 2, "WoW: Forever talent: shocks and Lightning Shield cost much less." },
@@ -30,12 +35,13 @@ ns.Plans.SHAMAN = {
                 { "Maelstrom Weapon",              5, 2, "WoW: Forever talent: melee hits make Lightning Bolt fast and cheap." },
                 { "Rage of the Farseer",           1, 2, "WoW: Forever capstone: 30% faster attacks for 25 sec." },
                 -- level 41-50
-                { "Convection",                    5, 1, "Cheaper shocks and lightning spells - more casts per mana bar." },
+                { "Improved Stormstrike",          2, 2, "WoW: Forever talent: Stormstrike keeps half your mana regen going while casting - less drinking." },
                 { "Concussion",                    5, 1, "Lightning Bolt, Chain Lightning and Earth Shock hit harder." },
+                { "Convection",                    3, 1, "Cheaper shocks and lightning spells - more casts per mana bar." },
                 -- level 51-60
-                { "Elemental Focus",               1, 1, "Spells can make your next damage spell free." },
                 { "Elemental Devastation",         3, 1, "Spell crits raise your melee crit chance for 10 sec." },
-                { "Tidal Focus",             3, 3, "+hit chance and cheaper heals - fewer misses." },
+                { "Elemental Focus",               1, 1, "Spells can make your next damage spell free." },
+                { "Tidal Focus",                   3, 3, "+hit chance and cheaper heals - fewer misses." },
                 { "Call of Flame",                 3, 1, "Stronger Flame Shock and fire totems; Flame Shock lasts longer." },
             },
             notes = {
@@ -51,7 +57,15 @@ ns.Plans.SHAMAN = {
         {
             key = "elemental_dps_pve", name = "Elemental damage", mode = "PvE",
             -- the site gives only the finished 51-point build; the order here is ours: the site's leveling order where it overlaps, then row by row
-            source = "wowforever.gg · 3 Nov 2026 (level 60 Raids build; point order ours, not the site's) · adjusted · simulated",
+            source = "wowforever.gg · 3 Nov 2026 (level 60 Raids build; point order ours, not the site's) · Wowhead (Mana Tide Totem raid build, 16 Nov 2026) · checked against talentsforever.com pick rates · adjusted · simulated",
+            -- adjusted: the site took Improved Healing Wave 5 (a healing talent) as Restoration row filler;
+            -- Tidal Focus 5 (+5% spell hit) reaches the same rows.
+            -- adjusted (cross-check): now Wowhead's Mana Tide Totem raid build. Reverberation 5 -> Eye of the
+            -- Storm 3 + Trial by Fire 1 (Wowhead's single-target rotation only keeps Flame Shock up, which lasts
+            -- 30 sec with Call of Flame, so a shorter shock cooldown does little), and Natural Grace 2 +
+            -- Improved Reincarnation 1 -> Thundering Strikes 4 (+4% spell crit, doubled by Elemental Fury;
+            -- 82% of Elemental builds take Thundering Strikes, Natural Grace is under 20%). Natural Grace 1
+            -- stays as the point that opens Mana Tide Totem's row.
             points = {
                 -- level 10-20
                 { "Convection",                    5, 1, "Cheaper shocks and lightning spells - more casts per mana bar." },
@@ -60,30 +74,23 @@ ns.Plans.SHAMAN = {
                 -- level 21-30
                 { "Elemental Alacrity",            3, 1, "Faster Lightning Bolt and Chain Lightning casts." },
                 { "Call of Flame",                 3, 1, "Stronger Flame Shock and fire totems; Flame Shock lasts longer." },
-                { "Reverberation",                 3, 1, "Shorter cooldown on your shocks." },
+                { "Eye of the Storm",              3, 1, "Lightning Bolt keeps casting when raid damage hits you." },
                 { "Call of Thunder",               1, 1, "WoW: Forever talent: +5% crit on Lightning Bolt and Chain." },
                 -- level 31-40
                 { "Lightning Overload",            3, 1, "Lightning spells can cast a free second copy." },
-                { "Reverberation",               2, 1, "Shocks come back sooner - more damage." },
+                { "Trial by Fire",                 1, 1, "Magma Totem lasts longer and Fire Nova hits harder - for packs." },
                 { "Elemental Fury",                5, 1, "Much bigger critical hits with your spells." },
-                -- level 41-50
                 { "Lightning Mastery",             1, 1, "Capstone: faster Lightning Bolt and no Chain Lightning cooldown." },
-                -- adjusted: the site took Improved Healing Wave 5 (a healing talent) as
-                -- Restoration row filler; Tidal Focus 5 (+5% spell hit) reaches the same
-                -- rows, so those 5 points go to Totemic Focus 5/5 and Improved Reincarnation.
+                -- level 41-50
                 { "Tidal Focus",                   5, 3, "+5% chance to hit with spells - fewer missed bolts." },
-                { "Mindfulness",                   3, 3, "WoW: Forever talent: keep 50% of mana regen while casting." },
-                -- kept: Natural Grace (the sim gives threat no value for a damage build): Lightning Bolt
-                -- crits pull aggro off the tank, and it fills the Restoration rows to Water Shield
-                { "Natural Grace",                 1, 3, "15% less threat at 3/3 - Lightning Bolt crits pull aggro in raids." },
+                { "Thundering Strikes",            4, 2, "+4% spell crit - every crit is doubled by Elemental Fury." },
+                { "Mindfulness",                   1, 3, "WoW: Forever talent: keep mana regen while casting." },
                 -- level 51-60
-                { "Natural Grace",                 2, 3, "Natural Grace to 3/3 - keep blasting without pulling the boss." },
-                { "Water Shield",                  1, 3, "WoW: Forever talent: a shield that gives you mana back." },
+                { "Mindfulness",                   2, 3, "Mindfulness to 3/3 - keep 50% of mana regen while casting." },
+                { "Natural Grace",                 1, 3, "Opens Mana Tide Totem's row; 5% less spell threat." },
                 { "Totemic Focus",                 5, 3, "Totems cost 25% less mana - more mana for Lightning Bolt." },
+                { "Water Shield",                  1, 3, "WoW: Forever talent: a shield that gives you mana back." },
                 { "Mana Tide Totem",               1, 3, "A totem that restores mana to your group." },
-                -- kept: the last point has no damage talent in reach; +2% health always works (Elemental
-                -- Warding 1 or Eye of the Storm 1 are the alternatives, both narrower)
-                { "Improved Reincarnation",        1, 3, "Spare point: +2% max health and Reincarnation comes back sooner." },
             },
             notes = {
                 "WoW: Forever: Chain Lightning now has a 2.5 sec cast and costs much more mana - pick its casts.",
@@ -94,7 +101,10 @@ ns.Plans.SHAMAN = {
         {
             key = "enhancement_dps_pve", name = "Enhancement damage", mode = "PvE",
             -- the site gives only the finished 51-point build; the order here is ours: the site's leveling order where it overlaps, then row by row
-            source = "wowforever.gg · 3 Nov 2026 (level 60 Raids build; point order ours, not the site's)",
+            source = "wowforever.gg · 3 Nov 2026 (level 60 Raids build; point order ours, not the site's) · close to Wowhead (raid build, 19 Nov 2026) · checked against talentsforever.com pick rates · simulated",
+            -- kept (cross-check): Wowhead's raid build differs by 4 points: Ancestral Knowledge 3 + Improved Ghost Wolf 2
+            -- (travel) where we take Ancestral Knowledge 5 (more Intellect = attack power and mana), and Reverberation 3 +
+            -- Trial by Fire 2 where we take Convection 4 + Reverberation 1. Neither swap adds raid damage.
             points = {
                 -- level 10-20
                 { "Thundering Strikes",            5, 2, "+5% critical strike chance with spells and attacks." },
@@ -134,7 +144,12 @@ ns.Plans.SHAMAN = {
         {
             key = "restoration_heal_pve", name = "Restoration healing", mode = "PvE",
             -- the site gives only the finished 51-point build; the order here is ours: the site's leveling order where it overlaps, then row by row
-            source = "wowforever.gg · 3 Nov 2026 (level 60 Raids build; point order ours, not the site's)",
+            source = "wowforever.gg · 3 Nov 2026 (level 60 Raids build; point order ours, not the site's) · Wowhead (Restorative Totems raid build, 24 Nov 2026) · checked against talentsforever.com pick rates · adjusted",
+            -- adjusted (cross-check): Totemic Focus 5 + Guardian Totems 1 -> Thundering Strikes 5 + Healing Focus 3/3.
+            -- Both Wowhead raid builds take Thundering Strikes 5 and skip Totemic Focus: heal crits refill mana
+            -- through Water Shield and give the armor buff from Ancestral Healing. Talentsforever agrees
+            -- (Thundering Strikes in 88% of Restoration builds, Totemic Focus in 37%). Same as Wowhead's
+            -- Restorative Totems build, and talentsforever's most popular Restoration build (0/10/41).
             points = {
                 -- level 10-20
                 { "Improved Healing Wave",         5, 3, "Faster Healing Wave casts." },
@@ -154,29 +169,25 @@ ns.Plans.SHAMAN = {
                 -- level 41-50
                 { "Purification",                  1, 3, "Purification to 5/5." },
                 { "Riptide",                       1, 3, "WoW: Forever capstone: a heal over time that boosts Chain Heal." },
-                { "Totemic Focus",                 5, 3, "Totems cost 25% less mana." },
-                { "Healing Focus",                 2, 3, "Less pushback when you are hit while healing." },
-                { "Restorative Totems",            1, 3, "Stronger Mana Spring and Healing Stream totems." },
+                { "Healing Focus",                 3, 3, "70% chance to keep casting a heal when you are hit." },
+                { "Restorative Totems",            5, 3, "Stronger Mana Spring and Healing Stream totems." },
                 -- level 51-60
-                { "Restorative Totems",            4, 3, "Restorative Totems to 5/5." },
-                { "Ancestral Knowledge",           5, 2, "+10% Intellect - more mana (and attack power with Dexterity)." },
-                -- kept: Guardian Totems is group utility the sim can't see (Stoneskin 10% stronger for the tank's group,
-                -- Grounding 1 sec sooner); Thundering Strikes' +1% heal crit stays listed under optional
-                { "Guardian Totems",               1, 2, "Stoneskin protects the tank's group more; Grounding comes back sooner." },
+                { "Ancestral Knowledge",           5, 2, "+10% Intellect - a bigger mana bar." },
+                { "Thundering Strikes",            5, 2, "+5% crit on heals - each crit refills mana through Water Shield." },
             },
             notes = {
                 "WoW: Forever: Riptide only heals over time (no direct heal) and has a 12 sec cooldown.",
                 "Include Water Shield in your mana plan; coordinate Mana Tide with other healers.",
             },
             optional = {
-                { "Thundering Strikes",            1, 2, "+1% crit on your heals instead of stronger Stoneskin.", instead = "Guardian Totems" },
+                { "Guardian Totems",               2, 2, "Stronger Stoneskin for the tank's group and a faster Grounding Totem, for 2% less heal crit.", instead = "Thundering Strikes" },
             },
             stats = { "Mana per 5", "Healing Power", "Intellect", "Haste", "Critical Strike", "Spirit" },   -- from FLAG SHAMAN_3
         },
         {
             key = "elemental_dps_pvp", name = "Elemental PvP", mode = "PvP",
             -- the guide gives only the finished 51-point build; the order here is ours
-            source = "wowforever.gg · 3 Nov 2026 (Elemental guide, PvP level 60 sample build; point order ours) · adjusted · simulated",
+            source = "wowforever.gg · 3 Nov 2026 (Elemental guide, PvP level 60 sample build; point order ours) · close to Wowhead (Deep Elemental PvP, 16 Nov 2026) · checked against talentsforever.com pick rates · adjusted · simulated",
             -- adjusted: the guide's Earth's Grasp 2 and Improved Lightning Shield 3 (Enhancement
             -- row filler) go to Thundering Strikes 5/5, Ancestral Knowledge 5/5 and Anticipation 3/3
             points = {
@@ -204,9 +215,12 @@ ns.Plans.SHAMAN = {
                 -- level 51-60
                 { "Ancestral Knowledge",           1, 2, "Ancestral Knowledge to 5/5." },
                 { "Guardian Totems",               2, 2, "Stronger Stoneskin and a faster Grounding Totem to eat enemy spells." },
+                -- adjusted (cross-check): Toughness 2 -> Shamanistic Focus 1 + Eye of the Storm 3/3 (Wowhead's Deep
+                -- Elemental PvP build: shocks are your interrupt and kiting tools, 45% cheaper keeps them going)
+                { "Shamanistic Focus",             1, 2, "WoW: Forever talent: Earth and Frost Shock cost 45% less - interrupt and slow more." },
                 { "Anticipation",                  3, 2, "+6% dodge against melee." },
                 { "Improved Ghost Wolf",           2, 2, "Instant Ghost Wolf - run away or catch up fast." },
-                { "Toughness",                     2, 2, "+4% Stamina - more health." },
+                { "Eye of the Storm",              1, 1, "Eye of the Storm to 3/3 - 70% chance to ignore pushback." },
             },
             notes = {
                 "Drop Grounding Totem before a big enemy cast; Earthbind roots melee chasing you.",
@@ -217,7 +231,7 @@ ns.Plans.SHAMAN = {
         {
             key = "enhancement_dps_pvp", name = "Enhancement PvP", mode = "PvP",
             -- the guide gives only the finished 51-point build; the order here is ours
-            source = "wowforever.gg · 3 Nov 2026 (Enhancement guide, PvP level 60 sample build; point order ours) · adjusted · simulated",
+            source = "wowforever.gg · 3 Nov 2026 (Enhancement guide, PvP level 60 sample build; point order ours) · checked against talentsforever.com pick rates · adjusted · simulated",
             -- adjusted: Elemental Weapons 3 -> Anticipation 3 (same row) and
             -- Earth's Grasp 2 -> Improved Stormstrike 2 (mana while casting, Stormstrike resets)
             points = {
@@ -259,7 +273,7 @@ ns.Plans.SHAMAN = {
         {
             key = "restoration_heal_pvp", name = "Restoration PvP", mode = "PvP",
             -- the guide gives only the finished 51-point build; the order here is ours
-            source = "wowforever.gg · 3 Nov 2026 (Restoration guide, PvP level 60 sample build; point order ours) · adjusted · simulated",
+            source = "wowforever.gg · 3 Nov 2026 (Restoration guide, PvP level 60 sample build; point order ours) · close to Wowhead (Deep Restoration PvP, 24 Nov 2026) · checked against talentsforever.com pick rates · adjusted · simulated",
             -- adjusted: Improved Lightning Shield 3 (you wear Water Shield, not Lightning Shield)
             -- and Earth's Grasp 2 go to Thundering Strikes 5/5 (+5% crit on heals)
             points = {
@@ -278,19 +292,22 @@ ns.Plans.SHAMAN = {
                 -- level 31-40
                 { "Healing Way",                   2, 3, "Healing Way to 3/3 - Healing Wave heals 25% more." },
                 { "Nature's Swiftness",            1, 3, "Cooldown: your next Nature spell is instant - a rescue heal." },
-                { "Totemic Focus",                 1, 3, "Cheaper totems." },
+                -- adjusted (cross-check): Totemic Focus 1 + Improved Reincarnation 1 + Toughness 2 -> Tidal Mastery
+                -- 5/5 + Shamanistic Focus 1 (Wowhead's Deep Restoration PvP build: Shamanistic Focus "mandatory" for
+                -- cheap Earth Shock interrupts and Purge, and heal crits refill mana through Water Shield)
+                { "Tidal Mastery",                 1, 3, "More critical heals." },
                 { "Purification",                  5, 3, "All your heals are 10% stronger." },
                 { "Riptide",                       1, 3, "WoW: Forever capstone: an instant heal over time that boosts Chain Heal." },
                 -- level 41-50
-                { "Improved Reincarnation",        1, 3, "+2% max health and Reincarnation comes back sooner." },
+                { "Tidal Mastery",                 2, 3, "Tidal Mastery to 5/5 - crit heals give mana back through Water Shield." },
                 { "Ancestral Knowledge",           5, 2, "+10% Intellect - a bigger mana bar." },
-                { "Guardian Totems",               2, 2, "Stronger Stoneskin and a faster Grounding Totem to eat enemy spells." },
-                { "Thundering Strikes",            2, 2, "More critical heals." },
+                { "Thundering Strikes",            3, 2, "More critical heals." },
                 -- level 51-60
-                { "Thundering Strikes",            3, 2, "Thundering Strikes to 5/5 - +5% crit on heals." },
+                { "Thundering Strikes",            2, 2, "Thundering Strikes to 5/5 - +5% crit on heals." },
+                { "Guardian Totems",               2, 2, "Stronger Stoneskin and a faster Grounding Totem to eat enemy spells." },
+                { "Shamanistic Focus",             1, 2, "WoW: Forever talent: Earth Shock costs 45% less - interrupt and Purge often." },
                 { "Anticipation",                  3, 2, "+6% dodge against melee." },
                 { "Improved Ghost Wolf",           2, 2, "Instant Ghost Wolf - run to your team or out of line of sight." },
-                { "Toughness",                     2, 2, "+4% Stamina - more health." },
             },
             notes = {
                 "WoW: Forever: Riptide only heals over time - put it on the target before the burst lands.",

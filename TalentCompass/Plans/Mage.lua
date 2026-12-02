@@ -18,7 +18,12 @@ ns.Plans.MAGE = {
         -- kept: Improved Blizzard, Permafrost and Arctic Reach - the guide's AoE-kiting kit (Blizzard
         -- slows the pack, longer chills and 20% more range keep it off you); the sim scores single
         -- targets only and sees no value in slowing a pack
-        source = "wowforever.gg · 3 Nov 2026 (Frost leveling guide 1-60) · adjusted · simulated",
+        -- kept (cross-check): Wowhead's Frost leveling build (30 Nov 2026) is 7/0/44 - Wand Specialization 2
+        -- first, then deep Frost with Winter's Chill, Improved Cone of Cold and Frost Channeling, finishing
+        -- with Arcane Resilience and Arcane Subtlety. This build spends those points on Arcane sustain
+        -- (Missile Barrage, Arcane Concentration, Arcane Meditation - fewer drink breaks) instead; the sim
+        -- scores the two the same (40.2 vs 40.4), so the wowforever.gg leveling path stays
+        source = "wowforever.gg · 3 Nov 2026 (Frost leveling guide 1-60) · adjusted · checked against talentsforever.com pick rates · simulated",
         points = {
             -- level 10-20
             { "Improved Frostbolt",    5, 3, "Faster Frostbolt casts - more damage per minute." },
@@ -64,7 +69,16 @@ ns.Plans.MAGE = {
         -- calculator preset gives only the final 51-point build; order is ours
         -- adjusted: Arctic Reach 2 -> Frostbite 2 at levels 37-38 (same row reach): range adds no damage,
         -- while Frostbite freezes trash and adds for Shatter crits and Ice Lance (bosses are immune; sim +1.2)
-        source = "wowforever.gg · 3 Nov 2026 (talent calculator Frost raid preset) · adjusted · simulated",
+        -- adjusted (cross-check): Incineration 4 -> Arcane Subtlety 2 + Incineration 2. Every Frost raid build
+        -- on Wowhead (30 Nov 2026) and Icy Veins (10 Nov 2026) takes Arcane Subtlety 2/2 (-15 target
+        -- resistance on every spell), while Incineration only adds crit to Ice Lance (sim 64.6 -> 65.6)
+        -- kept: Missile Barrage and Improved Channeling where both guides take Wand Specialization, Arcane
+        -- Resilience, Magic Absorption, Arcane Geometry and Arcane Meditation: in Forever every Frostbolt can
+        -- proc a free fast Arcane Missiles (the sim's 4th best talent here, 58% of Frost builds take it);
+        -- Icy Veins itself calls its no-Meditation variant the highest-damage one
+        -- kept: Frostbite 2 and Ice Block (the guides take Arctic Reach / Frost Channeling 2 or Improved
+        -- Blizzard there) - see the adjusted note above
+        source = "wowforever.gg · close to Wowhead (30 Nov 2026) and Icy Veins (10 Nov 2026) Frost raid builds · checked against talentsforever.com pick rates · simulated",
         points = {
             -- level 10-20
             { "Improved Frostbolt",    5, 3, "Faster Frostbolt casts - your main damage spell." },
@@ -90,7 +104,8 @@ ns.Plans.MAGE = {
             -- level 51-60
             { "Arcane Concentration",  4, 1, "Arcane Concentration to 5/5 - more free casts." },
             { "Missile Barrage",       2, 1, "WoW: Forever: free fast Arcane Missiles procs." },
-            { "Incineration",          4, 2, "More critical strikes on Ice Lance and Fire Blast." },
+            { "Arcane Subtlety",       2, 1, "Targets resist your spells less often - boss resistances hit every cast." },
+            { "Incineration",          2, 2, "More critical strikes on Ice Lance and Fire Blast." },
         },
         notes = {
             "WoW: Forever change: Ice Barrier is a damage cooldown too - cast it before big burn windows.",
@@ -101,41 +116,46 @@ ns.Plans.MAGE = {
     {
         key = "fire_dps_pve", name = "Fire damage", mode = "PvE",
         -- calculator preset gives only the final 51-point build; order is ours
-        source = "wowforever.gg · 3 Nov 2026 (talent calculator Fire raid preset) · simulated",
+        -- adjusted (cross-check): now the Deep Fire build Wowhead (4 Nov 2026) and Icy Veins (4 Nov 2026,
+        -- "Fire Arcane") both give, point for point: Burning Soul 3, Flame Throwing 2 and 1 Arcane-row filler
+        -- -> Improved Fire Blast 2/2 (more Fire Blasts = more Heating Up stacks), Arcane Subtlety 2, Arcane
+        -- Blast 1 (keep 1-2 stacks up: +12% of Intellect as spell damage per stack, for every spell) and
+        -- Arcane Meditation 1 (sim 51.4 -> 54.6). The old Flame Throwing "kept" reason (nothing better left
+        -- in Fire) no longer holds once those points go to Arcane
+        -- kept: Improved Channeling is the Arcane row-1 filler for Arcane Concentration and Missile
+        -- Barrage; the other row-1 talents (Wand Specialization, Arcane Resilience) do even less
+        source = "wowforever.gg · Wowhead (4 Nov 2026) · Icy Veins (4 Nov 2026) · checked against talentsforever.com pick rates · simulated",
         points = {
             -- level 10-20
             { "Incineration",          5, 2, "More critical strikes on Scorch and Fire Blast." },
             { "Ignite",                5, 2, "Fire crits leave a burn that deals extra damage." },
-            { "Pyroblast",             1, 2, "A big hard-hitting opener." },
+            { "Pyroblast",             1, 2, "A big hard-hitting nuke - fast once Heating Up is stacked." },
             -- level 21-30
-            { "Burning Soul",          3, 2, "Less cast pushback and less threat on Fire spells." },
-            { "Accelerant",            2, 2, "Faster Fireball casts." },
-            { "Heating Up",            1, 2, "Fire spell procs that set up your next Pyroblast." },
+            { "Improved Fire Blast",   2, 2, "Fire Blast every 6 sec - each one adds a Heating Up stack." },
+            { "Accelerant",            3, 2, "Faster Fireball casts." },
+            { "Heating Up",            1, 2, "Fire crits and Fire Blasts speed up your next Pyroblast." },
             { "Improved Scorch",       3, 2, "Scorch makes the target take more Fire damage." },
             { "Critical Mass",         1, 2, "More critical strikes with Fire spells." },
             -- level 31-40
             { "Critical Mass",         2, 2, "Critical Mass to 3/3." },
             { "Master of Elements",    3, 2, "Spell crits refund part of their mana cost." },
             { "Fire Power",            3, 2, "More Fire damage for each of your burns on the target." },
-            { "Accelerant",            1, 2, "Accelerant to 3/5." },
-            { "Combustion",            1, 2, "Cooldown that stacks Fire critical strike chance." },
-            -- level 41-50
             { "Accelerant",            2, 2, "Accelerant to 5/5." },
-            -- kept: Flame Throwing - +6 yards lets you stand out of boss and cleave range without losing
-            -- casts; every Fire talent left in reach is a stun, AoE or ward (the sim sees no range value)
-            { "Flame Throwing",        2, 2, "+6 yd Fire spell range - keep casting from outside boss AoE." },
-            { "Improved Fire Blast",   1, 2, "Faster Fire Blast cooldown." },
+            -- level 41-50
+            { "Combustion",            1, 2, "Cooldown that stacks Fire critical strike chance." },
             { "Precision",             3, 3, "+6% spell hit - fewer resisted casts." },
-            -- kept: Improved Channeling is the Arcane row-1 filler for Arcane Concentration and Missile
-            -- Barrage; the other row-1 talents (Wand Specialization, Arcane Resilience) do even less
-            { "Improved Channeling",   2, 1, "Row filler; Missile Barrage's free Arcane Missiles aren't pushed back." },
+            { "Improved Channeling",   5, 1, "Row filler; Missile Barrage's free Arcane Missiles aren't pushed back." },
+            { "Arcane Concentration",  1, 1, "Chance for your next spell to cost no mana." },
             -- level 51-60
-            { "Improved Channeling",   3, 1, "Improved Channeling to 5/5 - opens Arcane Concentration." },
-            { "Missile Barrage",       2, 1, "WoW: Forever: free fast Arcane Missiles procs." },
-            { "Arcane Concentration",  5, 1, "Chance for your next spell to cost no mana." },
+            { "Arcane Concentration",  4, 1, "Arcane Concentration to 5/5 - more free casts." },
+            { "Missile Barrage",       2, 1, "WoW: Forever: Fireball can proc a fast, free Arcane Missiles." },
+            { "Arcane Subtlety",       2, 1, "Targets resist your spells less often." },
+            { "Arcane Blast",          1, 1, "Keep 1-2 stacks up: each gives 12% of your Intellect as spell damage to every spell." },
+            { "Arcane Meditation",     1, 1, "Keep some mana regeneration while casting." },
         },
         notes = {
             "Fire is mana hungry and threat heavy - watch the threat meter on early pulls.",
+            "Cast Arcane Blast once or twice before the pull and refresh it every 18 sec - its spell damage buff helps every spell.",
             "WoW: Forever change: Fire Blast shares an 8 second cooldown with Ice Lance.",
         },
         stats = { "Hit", "Spell Power", "Critical Strike", "Haste", "Intellect", "Mana per 5" },   -- from FLAG MAGE_2
@@ -143,7 +163,11 @@ ns.Plans.MAGE = {
     {
         key = "frost_dps_pvp", name = "Frost PvP", mode = "PvP",
         -- calculator preset gives only the final 51-point build; order is ours
-        source = "wowforever.gg · 3 Nov 2026 (talent calculator Frost PvP preset) · adjusted",
+        source = "wowforever.gg · 3 Nov 2026 (talent calculator Frost PvP preset) · adjusted · checked against talentsforever.com pick rates · simulated",
+        -- kept (cross-check): Wowhead's Frost PvP build (30 Nov 2026) has the same 17/0/34 split but skips
+        -- Precision, Improved Frost Nova and Frost Warding for Improved Cone of Cold 3, Winter's Chill 4,
+        -- Wand Specialization 2 and Arcane Geometry 2; its author calls it a beginning PvP spec. Hit against
+        -- players, more Frost Nova roots and a stronger Ice Barrier stay here (sim 29.6 vs 30.6)
         -- adjusted: the preset had Improved Channeling 5/5, but this build never
         -- casts Arcane Missiles; 2 points stay as row filler, the other 3 go to
         -- Magic Absorption (resistances) and Missile Barrage (Frostbolt procs)
@@ -191,9 +215,15 @@ ns.Plans.MAGE = {
     {
         key = "arcane_dps_pve", name = "Arcane damage", mode = "PvE",
         -- calculator preset gives only the final 51-point build; order is ours
-        source = "wowforever.gg · 13 Nov 2026 (Mage class guide, Arcane raid build) · simulated",
+        source = "wowforever.gg (Arcane talents) · Wowhead (18 Nov 2026) · Icy Veins (4 Nov 2026) · checked against talentsforever.com pick rates · simulated",
         -- adjusted: the preset's Magic Absorption 2 and Arcane Geometry 2 do nothing
         -- for raid damage; those 4 points go to Improved Fire Blast and Ignite
+        -- adjusted (cross-check): now the "Arcane Fire" raid build Wowhead (18 Nov 2026) and Icy Veins
+        -- (4 Nov 2026) both give, point for point: Improved Counterspell 2 and Accelerant 3 -> Ignite 3 (5/5),
+        -- Pyroblast and Heating Up. Fire Blast on cooldown builds Heating Up, then a 1.5 sec Pyroblast
+        -- (Arcane Blast's spell damage stacks boost it). Counterspell's silence adds no raid damage.
+        -- The sim scores 41.1 -> 39.9 only because its Arcane profile has no Pyroblast casts, so it
+        -- gives Heating Up and Pyroblast no value; both guides build the rotation around them
         points = {
             -- level 10-20
             { "Improved Channeling",   5, 1, "Arcane Missiles, Arcane Blast and Arcane Wrath get pushed back less by damage." },
@@ -213,24 +243,31 @@ ns.Plans.MAGE = {
             -- level 41-50
             { "Arcane Power",          1, 1, "Cooldown: +30% spell damage for 15 seconds." },
             { "Precision",             3, 3, "+6% spell hit - fewer resisted casts." },
-            { "Incineration",          5, 2, "WoW: Forever: also adds critical strike chance to Arcane Blast." },
-            { "Accelerant",            1, 2, "WoW: Forever: faster Arcane Wrath casts." },
+            { "Incineration",          5, 2, "WoW: Forever: also adds critical strike chance to Arcane Blast and Fire Blast." },
+            { "Ignite",                1, 2, "Fire crits leave a burn that deals extra damage." },
             -- level 51-60
-            { "Accelerant",            4, 2, "Accelerant to 5/5." },
-            { "Improved Counterspell", 2, 1, "Counterspell also silences the target." },
-            { "Improved Fire Blast",   2, 2, "Fire Blast more often - instant damage while moving." },
-            { "Ignite",                2, 2, "Fire Blast crits leave a burn that deals extra damage." },
+            { "Ignite",                4, 2, "Ignite to 5/5 - Fire Blast and Pyroblast crits burn hard." },
+            { "Accelerant",            2, 2, "WoW: Forever: faster Arcane Wrath casts." },
+            { "Pyroblast",             1, 2, "Big Fire nuke - cast it when Heating Up makes it fast." },
+            { "Improved Fire Blast",   2, 2, "Fire Blast every 6 sec - each one adds a Heating Up stack." },
+            { "Heating Up",            1, 2, "Fire Blast and Fire crits stack up to a 1.5 sec Pyroblast." },
         },
         notes = {
             "Build Arcane Blast stacks only on targets that live long enough - each stack raises its mana cost.",
             "Line up Arcane Power, Presence of Mind and Arcane Wrath inside the same Arcane Blast window.",
+            "Fire Blast on cooldown; at 3 Heating Up stacks cast the fast Pyroblast.",
         },
         stats = { "Hit", "Spell Power", "Critical Strike", "Haste", "Intellect", "Mana per 5" },   -- from FLAG MAGE_1
     },
     {
         key = "arcane_dps_pvp", name = "Arcane PvP", mode = "PvP",
         -- calculator preset gives only the final 51-point build; order is ours
-        source = "wowforever.gg · 13 Nov 2026 (Mage class guide, Arcane PvP build) · simulated",
+        source = "wowforever.gg · 13 Nov 2026 (Mage class guide, Arcane PvP build) · checked against talentsforever.com pick rates · simulated",
+        -- kept (cross-check): Wowhead's Arcane PvP build (18 Nov 2026) is a 32/19/0 Arcane/Fire "Pyro PoM
+        -- Pyro" burst build (Impact stuns, Heating Up, Pyroblast). This one stays the Arcane/Frost control
+        -- build (Frost Nova roots, Permafrost, Ice Lance) - the shape most Arcane PvP builds on
+        -- talentsforever.com take (31/0/20 is the top PvP-tagged Arcane build); the Pyroblast burst
+        -- style is covered by Fire PvP
         -- adjusted: Frostbite 3 -> Arcane Meditation 3 (an Arcane caster chills too
         -- rarely for Frostbite to proc; Ice Lance still shatters Frost Nova roots)
         points = {
@@ -270,29 +307,36 @@ ns.Plans.MAGE = {
     {
         key = "fire_dps_pvp", name = "Fire PvP", mode = "PvP",
         -- calculator preset gives only the final 51-point build; order is ours
-        source = "wowforever.gg · 13 Nov 2026 (Mage class guide, Fire PvP build) · simulated",
+        source = "wowforever.gg · close to Wowhead (4 Nov 2026) Fire PvP build · checked against talentsforever.com pick rates · simulated",
         -- adjusted: the preset's Arcane Impact 3 and 3 of Improved Channeling's 5 did
         -- nothing for Fire; the 21 Arcane points now take Arcane Resilience 3/3,
         -- Missile Barrage (Fireball procs), Arcane Meditation and Magic Absorption 1
         -- instead of Arcane Impact and Arcane Shielding
+        -- adjusted (cross-check): Burning Soul 3 -> Improved Scorch 3 and Incineration 2 -> Accelerant 2, as
+        -- in Wowhead's Fire PvP build (4 Nov 2026): shorter Fireballs leave less time to be interrupted
+        -- than pushback protection saves, and Improved Scorch stacks +15% Fire damage over a longer fight
+        -- (talentsforever: Accelerant 81%, Improved Scorch 79%, Burning Soul 58% of Fire builds; sim 20.8 -> 24.6)
+        -- kept: Blast Wave, Fire Power and Arcane Resilience where Wowhead takes Precision 2, Arcane Geometry 2
+        -- and Improved Channeling 5/5 - Blast Wave's slow peels melee, and Wowhead's own text calls its
+        -- build a starting point for PvP
         points = {
             -- level 10-20
-            { "Incineration",          5, 2, "More critical strikes on Scorch and Fire Blast." },
+            { "Incineration",          3, 2, "More critical strikes on Scorch and Fire Blast." },
+            { "Accelerant",            2, 2, "Faster Fireball casts - less time to get interrupted." },
             { "Ignite",                5, 2, "Fire crits leave a burn that deals extra damage." },
-            { "Impact",                1, 2, "Fire spells can stun the target." },
-            -- level 21-30
-            { "Impact",                2, 2, "Impact to 3/3 - more stuns." },
-            { "Burning Soul",          3, 2, "Fire casts get pushed back much less when you are hit." },
             { "Pyroblast",             1, 2, "A big hard-hitting nuke." },
-            { "Heating Up",            1, 2, "WoW: Forever talent: Fire crits speed up your next Pyroblast." },
+            -- level 21-30
+            { "Impact",                3, 2, "Fire spells can stun the target." },
             { "Improved Fire Blast",   2, 2, "Faster Fire Blast cooldown and longer range." },
+            { "Heating Up",            1, 2, "WoW: Forever talent: Fire crits speed up your next Pyroblast." },
+            { "Improved Scorch",       3, 2, "Scorch stacks up to +15% Fire damage taken - for longer fights." },
             { "Critical Mass",         1, 2, "More critical strikes with Fire spells." },
             -- level 31-40
             { "Critical Mass",         2, 2, "Critical Mass to 3/3." },
             { "Blast Wave",            1, 2, "Instant fire wave that slows everything around you." },
             { "Flame Throwing",        2, 2, "Longer range on Fire spells - outrange melee." },
             { "Fire Power",            3, 2, "More Fire damage for each of your burns on the target." },
-            { "Accelerant",            1, 2, "Faster Fireball casts." },
+            { "Accelerant",            1, 2, "Accelerant to 3/5." },
             { "Arcane Resilience",     1, 1, "Extra armor based on your Intellect." },
             -- level 41-50
             { "Arcane Resilience",     2, 1, "Arcane Resilience to 3/3 - armor equal to 75% of your Intellect." },

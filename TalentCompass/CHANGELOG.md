@@ -3,6 +3,11 @@
 Newest first. The release workflow uses the section of the version being released
 as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-02 - Title`).
 
+## 1.2.1 - 2026-12-02 - Builds checked against Wowhead
+
+**Changed**
+- Every build was compared talent by talent with the WoW: Forever guides on Wowhead and Icy Veins and with what players actually pick on talentsforever.com. 34 of the 64 builds changed where those sources (and the game's own talent text) showed a better pick - for example the Cat raid build now matches Wowhead's (Genesis, Nature's Majesty and Nature's Reach for crit and hit), and Feral leveling takes Feral Charge instead of Shredding Attacks. The other 30 already matched or stay different for a reason given in their tooltip. Each build's source line now names the guides it matches.
+
 ## 1.2.0 - 2026-12-02 - PvE and PvP builds for every spec
 
 **New**

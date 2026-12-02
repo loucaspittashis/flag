@@ -11,42 +11,48 @@ ns.Plans = ns.Plans or {}
 ns.Plans.ROGUE = {
         {
             key = "combat_leveling_pve", name = "Combat leveling", mode = "PvE",
-            -- exact level-by-level order from the site's leveling guide (data-curated-order)
-            source = "wowforever.gg · 3 Nov 2026 (leveling guide, exact per-level order; talent data 26 Nov 2026) · adjusted · simulated",
+            -- order: Icy Veins' leveling build (Riposte at 20), Dual Wield Specialization moved up
+            -- adjusted (cross-check): Wowhead's and Icy Veins' leveling builds (16/35/0) agree on the
+            -- whole Combat part - Composure, Flawless Execution, Hack and Slash 5/5 and Flash of Steel
+            -- 5/5 instead of Improved Sprint, Endurance 2/2 and Improved Poisons 5/5 (poison procs on
+            -- short questing fights), and Cold Blood instead of the 20th Assassination point; sim 36.0 -> 39.9.
+            -- Ruthlessness 3/3 as Icy Veins (Wowhead: Ruthlessness 1 + Vigor 2, sim 38.6)
+            source = "Wowhead (18 Nov 2026) · Icy Veins (30 Nov 2026) leveling builds (Combat part exact) · talentsforever.com leveling order · simulated",
             points = {
                 -- level 10-20
                 { "Efficient Strikes",             2, 2, "Cheaper Sinister Strike - more attacks per fight." },
                 { "Coup de Grace",                 3, 2, "Eviscerate (and Death Mark) deals 20% more damage." },
+                { "Precision",                     2, 2, "+2% chance to hit - fewer wasted attacks." },
                 { "Deflection",                    3, 2, "+6% parry - you take less melee damage. Needed for Riposte." },
-                { "Precision",                     3, 2, "+3% chance to hit - fewer wasted attacks." },
-                -- level 21-30
                 { "Riposte",                       1, 2, "After a parry, a strong strike that also disarms the enemy." },
-                { "Endurance",                     2, 2, "Sprint and Evasion come back much faster - safer questing." },
-                { "Improved Sprint",               1, 2, "Sprint also breaks slows and roots - a reliable escape." },
+                -- level 21-30
+                { "Precision",                     1, 2, "Precision to 3/3." },
+                { "Composure",                     2, 2, "WoW: Forever talent: Poised makes your next attack even cheaper." },
+                { "Endurance",                     1, 2, "Sprint and Evasion come back sooner - safer questing." },
+                { "Flawless Execution",            1, 2, "Eviscerate costs 15 less Energy." },
                 { "Weapon Expertise",              2, 2, "Fewer attacks dodged or parried by the enemy." },
                 { "Aggression",                    3, 2, "Sinister Strike and Eviscerate deal 15% more damage." },
-                { "Dual Wield Specialization",     1, 2, "Your off-hand weapon deals 50% more damage." },
                 -- level 31-40
-                { "Dual Wield Specialization",     1, 2, "Dual Wield Specialization to 2/2." },
+                { "Dual Wield Specialization",     2, 2, "Your off-hand weapon deals 50% more damage." },
                 { "Blade Flurry",                  1, 2, "Faster attacks that also hit a second nearby enemy." },
-                { "Hack and Slash",                4, 2, "WoW: Forever talent: bonus that depends on your weapon type." },
-                { "Flash of Steel",                3, 2, "WoW: Forever talent: Shank gives more Energy, shorter cooldown." },
-                { "Adrenaline Rush",               1, 2, "Capstone: doubles Energy regeneration for 15 sec." },
+                { "Hack and Slash",                5, 2, "WoW: Forever talent: bonus that depends on your weapon type." },
+                { "Flash of Steel",                2, 2, "WoW: Forever talent: Shank gives more Energy, shorter cooldown." },
                 -- level 41-50
-                -- adjusted: the guide took Improved Gouge 3 and Improved Expose Armor 2
-                -- (Expose Armor is a group/raid debuff, Gouge rarely used solo); those 5
-                -- points go to Malice 5/5, Improved Slice and Dice 3/3 and Lethality 2/2.
+                { "Flash of Steel",                3, 2, "Flash of Steel to 5/5." },
+                { "Adrenaline Rush",               1, 2, "Capstone: doubles Energy regeneration for 15 sec." },
                 { "Remorseless Attacks",           2, 1, "After a kill, your next strike is much more likely to crit." },
-                { "Malice",                        5, 1, "More critical strikes with attacks and poisons." },
-                { "Ruthlessness",                  3, 1, "Finishers can give you a free combo point for the next one." },
+                { "Malice",                        4, 1, "More critical strikes with attacks and poisons." },
                 -- level 51-60
+                { "Malice",                        1, 1, "Malice to 5/5." },
+                { "Ruthlessness",                  3, 1, "Finishers can give you a free combo point for the next one." },
                 { "Improved Slice and Dice",       3, 1, "Slice and Dice lasts much longer - less time refreshing it." },
                 { "Lethality",                     2, 1, "Bigger critical hits from Sinister Strike." },
-                { "Improved Poisons",                  5, 1, "Poisons proc much more often - more poison damage." },
+                { "Cold Blood",                    1, 1, "Cooldown: your next Sinister Strike or Eviscerate surely crits." },
             },
             notes = {
                 "WoW: Forever: Shank (level 24) builds Energy; Flash of Steel makes it better - use it on cooldown.",
                 "Hack and Slash changes with your weapon: swords/axes get extra attacks, daggers/fists more crits.",
+                "Riposte is off the global cooldown and cheap - press it after every parry.",
                 "Weapons matter most: keep main-hand and off-hand up to date and pick poisons for the enemy.",
             },
             optional = {
@@ -56,50 +62,60 @@ ns.Plans.ROGUE = {
         },
         {
             key = "combat_dps_pve", name = "Combat damage", mode = "PvE",
-            -- the site gives only the finished 51-point build; the order here is ours: the site's leveling order where it overlaps, then row by row
-            source = "wowforever.gg · 3 Nov 2026 (level 60 Raids build; point order ours, not the site's) · simulated",
+            -- the guides give only the finished 51-point build; the order here is ours, row by row
+            -- adjusted (cross-check): Wowhead's "Combat Sinister Strike" build (16/35/0; Icy Veins'
+            -- Sinister Strike build differs by 4 points) takes Hack and Slash 5/5, Flash of Steel 5/5
+            -- and Cold Blood where wowforever.gg had Improved Poisons 5/5 and Deflection 3/3 - Shank
+            -- Energy and the weapon bonus are worth more than poison procs: sim 54.0 -> 57.5
+            source = "Wowhead (24 Nov 2026, Sinister Strike build) · close to Icy Veins (30 Nov 2026) · checked against talentsforever.com pick rates · simulated",
             points = {
                 -- level 10-20
                 { "Efficient Strikes",             2, 2, "Cheaper Sinister Strike - more attacks per fight." },
                 { "Coup de Grace",                 3, 2, "Eviscerate (and Death Mark) deals 20% more damage." },
-                { "Deflection",                    3, 2, "Row filler: +6% parry - less damage if the boss turns on you." },
                 { "Precision",                     3, 2, "+3% chance to hit - fewer wasted attacks." },
+                { "Improved Sprint",               2, 2, "Row filler: Sprint also breaks slows and roots." },
+                { "Deflection",                    1, 2, "Row filler: +2% parry - the 15th point for row 4." },
                 -- level 21-30
                 { "Endurance",                     2, 2, "Row filler: Sprint and Evasion come back much faster." },
                 { "Composure",                     2, 2, "WoW: Forever talent: Poised makes your next attack even cheaper." },
                 { "Weapon Expertise",              2, 2, "Fewer attacks dodged or parried by the enemy." },
                 { "Aggression",                    3, 2, "Sinister Strike and Eviscerate deal 15% more damage." },
-                { "Dual Wield Specialization",     1, 2, "Your off-hand weapon deals 50% more damage." },
-                -- level 31-40
-                { "Dual Wield Specialization",     1, 2, "Dual Wield Specialization to 2/2." },
-                { "Blade Flurry",                  1, 2, "Faster attacks that also hit a second nearby enemy." },
-                { "Hack and Slash",                3, 2, "WoW: Forever talent: bonus that depends on your weapon type." },
-                { "Flash of Steel",                3, 2, "WoW: Forever talent: Shank gives more Energy, shorter cooldown." },
                 { "Flawless Execution",            1, 2, "Eviscerate costs 15 less Energy." },
-                { "Adrenaline Rush",               1, 2, "Capstone: doubles Energy regeneration for 15 sec." },
+                -- level 31-40
+                { "Dual Wield Specialization",     2, 2, "Your off-hand weapon deals 50% more damage." },
+                { "Blade Flurry",                  1, 2, "Faster attacks that also hit a second nearby enemy." },
+                { "Hack and Slash",                5, 2, "WoW: Forever talent: bonus that depends on your weapon type." },
+                { "Flash of Steel",                2, 2, "WoW: Forever talent: Shank gives more Energy, shorter cooldown." },
                 -- level 41-50
+                { "Flash of Steel",                3, 2, "Flash of Steel to 5/5." },
+                { "Adrenaline Rush",               1, 2, "Capstone: doubles Energy regeneration for 15 sec." },
                 { "Malice",                        5, 1, "More critical strikes with attacks and poisons." },
-                { "Ruthlessness",                  3, 1, "Finishers can give you a free combo point for the next one." },
-                { "Improved Slice and Dice",       2, 1, "Slice and Dice lasts much longer - less time refreshing it." },
+                { "Ruthlessness",                  1, 1, "Finishers can give you a free combo point for the next one." },
                 -- level 51-60
-                { "Improved Slice and Dice",       1, 1, "Improved Slice and Dice to 3/3." },
+                { "Ruthlessness",                  2, 1, "Ruthlessness to 3/3." },
+                { "Improved Slice and Dice",       3, 1, "Slice and Dice lasts much longer - less time refreshing it." },
                 { "Vigor",                         2, 1, "+10 maximum Energy - more attacks before you run dry." },
-                { "Lethality",                     2, 1, "Bigger critical hits from Sinister Strike, Backstab and Mutilate." },
-                { "Improved Poisons",                  5, 1, "Poisons proc much more often - more poison damage." },
+                { "Lethality",                     2, 1, "Bigger critical hits from Sinister Strike." },
+                { "Cold Blood",                    1, 1, "Cooldown: your next Sinister Strike or Eviscerate surely crits." },
             },
             notes = {
                 "Since the 20 Nov hotfix Blade Flurry also copies Shank's damage to a second target.",
                 "Don't waste Adrenaline Rush during forced downtime - save it for time on the boss.",
+                "Built for a slow main-hand and Sinister Strike; Wowhead also lists a dagger Backstab variant.",
             },
             stats = { "Hit", "Agility", "Critical Strike", "Haste", "Strength", "Attack Power" },   -- from FLAG ROGUE_2
         },
         {
             key = "assassination_dps_pve", name = "Assassination damage", mode = "PvE",
             -- the site gives only the finished 51-point build; the order here is ours: the site's leveling order where it overlaps, then row by row
-            source = "wowforever.gg · 3 Nov 2026 (level 60 Raids build; point order ours, not the site's) · simulated",
+            -- kept (cross-check): Wowhead's build (31/19/1, 24 Nov) shares 43 of 51 points; it takes Vile
+            -- Poisons 3, Aggression 3, Flawless Execution and Improved Slice and Dice 3/3 where this has
+            -- Improved Poisons 5/5, Weapon Expertise 2, Opportunity 3 and Vigor 2/2 - sim 59.0 vs 59.9, too
+            -- close to call, so the reviewed build stays. Icy Veins (33/18/0, 4 Nov) sims lower (56.7)
+            source = "wowforever.gg · 3 Nov 2026 (Raids build; point order ours) · checked against Wowhead (24 Nov 2026), Icy Veins (4 Nov 2026) and talentsforever.com pick rates · simulated",
             points = {
                 -- level 10-20
-                { "Malice",                        5, 1, "More critical strikes with attacks and poisons." },
+                { "Malice",                       5, 1, "More critical strikes with attacks and poisons." },
                 { "Ruthlessness",                  3, 1, "Finishers can give you a free combo point for the next one." },
                 { "Improved Slice and Dice",       2, 1, "Slice and Dice lasts much longer - less time refreshing it." },
                 { "Lethality",                     1, 1, "Bigger critical hits from Sinister Strike, Backstab and Mutilate." },
@@ -140,7 +156,10 @@ ns.Plans.ROGUE = {
         {
             key = "subtlety_dps_pvp", name = "Subtlety PvP", mode = "PvP",
             -- the site gives only the finished 51-point build; the order here is ours: the site's leveling order where it overlaps, then row by row
-            source = "wowforever.gg · 3 Nov 2026 (level 60 PvP build; point order ours, not the site's) · simulated",
+            -- kept (cross-check): Wowhead's one Rogue PvP build (16/14/21, Cold Blood + Preparation, no
+            -- capstone) sims 22.0 vs 29.7 here; talentsforever.com's PvP-tagged builds are mostly deep
+            -- Subtlety with Improved Gouge, Malice, Vigor, Lethality and Cold Blood, like this one
+            source = "wowforever.gg · 3 Nov 2026 (PvP build; point order ours) · checked against Wowhead (24 Nov 2026) and talentsforever.com PvP builds · simulated",
             points = {
                 -- level 10-20
                 { "Opportunity",                   2, 3, "Backstab, Ambush and Garrote deal 20% more damage." },
@@ -193,7 +212,10 @@ ns.Plans.ROGUE = {
             -- (Master of Deception, Camouflage, Dirty Tricks, Vile Poisons 4); here the Subtlety
             -- core stays and the rest goes to Opportunity 5, Improved Ambush and 8 Combat points
             -- (Coup de Grace, Efficient Strikes for cheaper Hemorrhage, Precision): sim 43.4 -> 53.5
-            source = "wowforever.gg · 13 Nov 2026 (level 60 Raids build) · adjusted · simulated",
+            -- kept (cross-check): Wowhead's Deep Sub build (24 Nov) and talentsforever.com's #2 Rogue build
+            -- (12/8/31) are this build with Camouflage 3/3 instead of Camouflage 1 + Heightened Senses 2;
+            -- Camouflage does nothing on a boss, Heightened Senses cuts spell hits taken - same sim (52.0)
+            source = "wowforever.gg · 13 Nov 2026 (Raids build) · adjusted · close to Wowhead (24 Nov 2026, Deep Sub) · checked against Icy Veins (4 Nov 2026) and talentsforever.com pick rates · simulated",
             points = {
                 -- level 10-20
                 { "Opportunity",                   5, 3, "Backstab, Ambush and Garrote deal 20% more damage." },
@@ -241,7 +263,9 @@ ns.Plans.ROGUE = {
             -- which the game's tree requires, and skips Aggression. Here: Aggression 3,
             -- Flash of Steel 5 and Improved Ambush instead of Lightning Reflexes, Hack and Slash,
             -- Camouflage and Quick Getaway: sim 31.4 (site build made legal) -> 36.0
-            source = "wowforever.gg · 13 Nov 2026 (level 60 PvP build) · adjusted · simulated",
+            -- kept (cross-check): Wowhead has no Combat PvP build, only one Rogue PvP build for every
+            -- spec (16/14/21, no capstone), which sims 21.0 vs 34.8 for this one
+            source = "wowforever.gg · 13 Nov 2026 (PvP build) · adjusted · checked against Wowhead (24 Nov 2026) and talentsforever.com pick rates · simulated",
             points = {
                 -- level 10-20
                 { "Coup de Grace",                 3, 2, "Eviscerate (and Death Mark) deals 20% more damage." },
@@ -288,7 +312,10 @@ ns.Plans.ROGUE = {
             -- adjusted: the site's Subtlety part takes Quick Getaway 2 without Dirty Tricks, which
             -- the game's tree requires; Opportunity 5 (stronger Mutilate) and Improved Ambush
             -- replace Camouflage, Quick Getaway and 1 Master of Deception: sim 32.8 -> 35.0
-            source = "wowforever.gg · 13 Nov 2026 (level 60 PvP build) · adjusted · simulated",
+            -- kept (cross-check): Wowhead's Mutilate PvP (31/8/12, 24 Nov) skips Relentless Strikes for
+            -- Improved Kidney Shot and Improved Poisons, and spends 8 Combat points (Efficient Strikes does
+            -- nothing for Mutilate) and Camouflage 3 instead of Initiative/Improved Ambush: sim 32.1 vs 35.0
+            source = "wowforever.gg · 13 Nov 2026 (PvP build) · adjusted · checked against Wowhead (24 Nov 2026) and talentsforever.com pick rates · simulated",
             points = {
                 -- level 10-20
                 { "Malice",                        5, 1, "More critical strikes with attacks and poisons." },

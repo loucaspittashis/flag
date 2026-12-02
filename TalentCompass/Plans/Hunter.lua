@@ -17,7 +17,12 @@ ns.Plans.HUNTER = {
             -- adjusted: Improved Aspect of the Monkey (melee dodge - you shoot in Hawk) and
             -- Improved Revive Pet -> Endurance Training 3 (pet tanks every mob); Pathfinding ->
             -- Spirit Bond (health regen for you and the pet - less downtime)
-            source = "wowforever.gg · 26 Nov 2026 (Beast Mastery leveling 1-60, Forever talent tree) · adjusted · simulated",
+            -- adjusted (cross-check): Spirit Bond 2 -> Bestial Discipline 2 (Wowhead BM leveling guide;
+            -- 86% of BM builds on talentsforever.com): mana regen keeps running while you shoot, and
+            -- mana, not health, is what makes a hunter stop between pulls; +20% pet focus = more pet damage.
+            -- Mortal Shots 5 -> Trueshot Aura 1 + Improved Tracking 4 (Wowhead BM leveling and raid
+            -- text: Improved Tracking beats Mortal Shots as a flat damage bonus). Sim 24.6 -> 27.3
+            source = "wowforever.gg · Wowhead (20 Nov 2026) · checked against talentsforever.com pick rates and leveling orders · simulated",
             points = {
                 -- level 10-20
                 { "Deadly Aspects",          5, 1, "WoW: Forever talent: Aspect of the Hawk can speed up your shots." },
@@ -32,7 +37,7 @@ ns.Plans.HUNTER = {
                 -- level 31-40
                 { "Ferocity",                1, 1, "Ferocity to 5/5; unlocks Frenzy." },
                 { "Intimidation",            1, 1, "Pet stuns the target - get a mob off you." },
-                { "Spirit Bond",             2, 1, "You and your pet regain health - less resting." },
+                { "Bestial Discipline",      2, 1, "WoW: Forever talent: half your mana regen keeps going while you shoot - less drinking; more pet focus." },
                 { "Frenzy",                  5, 1, "Pet attacks faster after a crit." },
                 { "Bestial Wrath",           1, 1, "Pet deals 50% more damage for 18 sec." },
                 -- level 41-50
@@ -40,16 +45,20 @@ ns.Plans.HUNTER = {
                 { "Improved Stings",                3, 2, "Serpent Sting does much more damage." },
                 { "Careful Aim",             2, 2, "Intellect adds attack power." },
                 -- level 51-60
-                { "Careful Aim",             3, 2, "Careful Aim to 5/5; unlocks Mortal Shots." },
+                { "Careful Aim",             3, 2, "Careful Aim to 5/5." },
                 { "Rapid Killing",           2, 2, "Rapid Fire comes back much sooner." },
-                { "Mortal Shots",            5, 2, "Your ranged crits hit much harder." },
+                { "Trueshot Aura",           1, 2, "More ranged attack power for you (and your group)." },
+                { "Improved Tracking",       4, 3, "WoW: Forever talent: +4% damage to the creature type you track - track what you are killing." },
             },
             notes = {
                 "Summon Hawk costs 11% of base mana at every rank and attacks the target it was summoned on.",
                 "Dismiss Pet also sends your summoned hawks away.",
+                "Improved Tracking only works on the type you track: Beasts or Humanoids for most quests.",
             },
             optional = {
-                { "Pathfinding",             2, 1, "Faster Aspect of the Cheetah if you travel a lot.", instead = "Spirit Bond" },
+                { "Spirit Bond",             2, 1, "You and your pet regain health - less eating if pulls hurt more than they cost mana.", instead = "Bestial Discipline" },
+                { "Pathfinding",             2, 1, "Faster Aspect of the Cheetah if you travel a lot.", instead = "Bestial Discipline" },
+                { "Mortal Shots",            4, 2, "Bigger ranged crits instead, if you don't want to switch tracking.", instead = "Improved Tracking" },
             },
             stats = { "Hit", "Agility", "Critical Strike", "Haste", "Stamina", "Intellect" },   -- from FLAG HUNTER_1
         },
@@ -61,7 +70,13 @@ ns.Plans.HUNTER = {
             -- adjusted again: Ferocity 1 -> Summon Hawk (row 4, same reach). One Ferocity rank is +2% pet
             -- crit; since the 10 Nov hotfix Summon Hawk is a real attack (two hawks fighting for 18 sec
             -- each) that costs only some Arcane Shots, which share its cooldown; sim +2.5
-            source = "wowforever.gg · 3 Nov 2026 (Marksmanship dungeon build, level 60) · adjusted · simulated",
+            -- adjusted (cross-check): Scatter Shot 1 + Efficiency 2 -> Improved Tracking 3 (Survival row 1).
+            -- Icy Veins' pet build and Wowhead's build both take Improved Tracking and skip Scatter Shot for
+            -- PvE: +3% to everything you hit vs a utility shot and a little mana; sim 33.4 -> 34.1
+            -- kept: the pet. Wowhead's only MM PvE build and Icy Veins' main one are Lone Wolf (5/41/5, no
+            -- pet); Icy Veins lists this pet build as the alternative. A pet tanks strays and adds damage in
+            -- dungeons; the Lone Wolf build is in the notes
+            source = "wowforever.gg · close to Icy Veins pet build (4 Nov 2026) · checked against Wowhead (4 Nov 2026) and talentsforever.com pick rates · simulated",
             points = {
                 { "Lethal Attacks",          5, 2, "+5% critical strike chance with all attacks." },
                 { "Careful Aim",             5, 2, "Intellect adds attack power." },
@@ -73,20 +88,21 @@ ns.Plans.HUNTER = {
                 { "Rapid Recuperation",      2, 2, "Stings and Rapid Killing help your mana." },
                 { "Ranged Weapon Specialization", 5, 2, "+5% ranged weapon damage." },
                 { "Sniper Shot",             1, 2, "WoW: Forever capstone: a long-range shot that hits hard." },
-                { "Scatter Shot",            1, 2, "Disorient a target - handy control." },
-                { "Efficiency",              2, 2, "Cheaper shots and stings." },
                 { "Deadly Aspects",          5, 1, "WoW: Forever talent: Aspect of the Hawk can speed up shots." },
                 { "Focused Fire",            2, 1, "+2% damage for you and your pet." },
                 { "Endurance Training",      3, 1, "Tougher pet." },
                 { "Unleashed Fury",          5, 1, "+15% pet damage." },
                 { "Summon Hawk",             1, 1, "WoW: Forever talent: hawks dive at your target - alternate it with Arcane Shot." },
+                { "Improved Tracking",       3, 3, "WoW: Forever talent: +3% damage to the creature type you track - track the boss's type." },
             },
             notes = {
-                "Raid version plays without a pet: Lone Wolf (+20% damage) and Survival points instead of BM.",
+                "Raid version plays without a pet (Wowhead and Icy Veins main build): Deadly Aspects 5, Marksmanship 41 with Lone Wolf (+20% damage), Improved Tracking 5.",
+                "Track the type of the mobs you fight so Improved Tracking works.",
             },
             optional = {
                 { "Ferocity", 1, 1, "Your pet crits a little more often, if you'd rather keep every Arcane Shot.", instead = "Summon Hawk" },
-                { "Improved Arcane Shot",    1, 2, "More Arcane Shots if the group needs no extra control.", instead = "Scatter Shot" },
+                { "Scatter Shot",            1, 2, "Disorient a target - control if your group needs it.", instead = "Improved Tracking" },
+                { "Efficiency",              2, 2, "Cheaper shots and stings for long fights without drinking.", instead = "Improved Tracking" },
             },
             stats = { "Hit", "Agility", "Critical Strike", "Haste", "Intellect", "Stamina" },   -- from FLAG HUNTER_2
         },
@@ -94,11 +110,20 @@ ns.Plans.HUNTER = {
             key = "survival_dps_pve", name = "Survival damage", mode = "PvE",
             -- level 60 raid build (BM 10 / MM 6 / SV 35) from wowforever.gg; the site gives no
             -- point order, so Survival is filled first in row order, then Beast Mastery, then MM
-            source = "wowforever.gg · 3 Nov 2026 (Survival raid build, level 60)",
+            -- adjusted (cross-check): now the weaving build of Wowhead (17 Nov) and Icy Veins (30 Nov), which
+            -- agree on it point for point except one filler (Wowhead: Improved Arcane Shot, Icy Veins:
+            -- Efficiency): Survival 31 / Marksmanship 20 with Lone Wolf, no pet. Out: Survival Tactics 2,
+            -- Survivalist's Discipline 2, Deadly Aspects 5, Focused Fire 2, Endurance Training 3; in:
+            -- Improved Stings 3, Careful Aim 5 (was 1), Lone Wolf, Trueshot Aura, Mortal Shots 4, Improved
+            -- Arcane Shot 1. Lone Wolf's +20% to all your damage outweighs a pet that does ~10% of it;
+            -- Survival Tactics (28% pick rate) was the old kept threat-drop point - with every point now
+            -- in a damage talent there is no free point for it. Sim 31.8 -> 34.5 (the sim does not even
+            -- count Lone Wolf, its profile assumes a pet)
+            source = "Wowhead weaving build (17 Nov 2026) · Icy Veins weaving build (30 Nov 2026) · checked against talentsforever.com pick rates · simulated",
             points = {
                 { "Improved Tracking",       5, 3, "+5% damage to the creature type you track." },
-                { "Survivalist",             3, 3, "More health." },
                 { "Savage Strikes",          2, 3, "Melee abilities crit more often." },
+                { "Survivalist",             3, 3, "More health; fills the row." },
                 { "Surefooted",              3, 3, "+3% hit and shorter slows on you." },
                 { "Clever Traps",            2, 3, "Longer freezing traps, stronger fire traps." },
                 { "Predator's Edge",         5, 3, "WoW: Forever talent: bigger melee crits, stronger off-hand." },
@@ -106,56 +131,66 @@ ns.Plans.HUNTER = {
                 { "Resourcefulness",         2, 3, "Cheaper traps and melee; crits help mana regen." },
                 { "Strider Kick",            1, 3, "WoW: Forever talent: a kick that also speeds you up." },
                 { "Lightning Reflexes",      5, 3, "+15% Agility." },
-                { "Lacerating Strikes",      1, 3, "WoW: Forever capstone: Mongoose Bite also makes them bleed." },
-                -- kept: the sim counts Survival Tactics only as trap control; in a raid a resisted Feign
-                -- Death leaves you holding threat on the boss, and the 2 points have no damage talent in reach
-                { "Survival Tactics",        2, 3, "Feign Death is resisted far less often - a safe threat drop on bosses." },
-                { "Survivalist's Discipline", 2, 3, "WoW: Forever talent: traps and Deterrence come back sooner." },
-                { "Deadly Aspects",          5, 1, "WoW: Forever talent: your Aspects add damage procs." },
-                { "Focused Fire",            2, 1, "+2% damage for you and your pet." },
-                { "Endurance Training",      3, 1, "Tougher pet." },
+                { "Lacerating Strikes",      1, 3, "WoW: Forever capstone: Mongoose Bite also makes them bleed - stronger with a two-hander." },
                 { "Lethal Attacks",          5, 2, "+5% critical strike chance with all attacks." },
-                { "Careful Aim",             1, 2, "Intellect adds a little attack power." },
+                { "Careful Aim",             5, 2, "Intellect adds attack power." },
+                { "Improved Stings",         3, 2, "Serpent Sting does 20% more damage." },
+                { "Improved Arcane Shot",    1, 2, "A little more Arcane Shot; fills the row for Lone Wolf." },
+                { "Lone Wolf",               1, 2, "+20% damage with all attacks while you have no pet out." },
+                { "Trueshot Aura",           1, 2, "Ranged attack power for you and your group." },
+                { "Mortal Shots",            4, 2, "Your ranged crits hit much harder." },
             },
             notes = {
+                "Weave: shoot, and step in for Raptor Strike, Mongoose Bite and Strider Kick between shots - with a two-handed weapon.",
+                "Keep your pet dismissed - Lone Wolf only works with no active pet.",
                 "Melee only when mechanics and your assignment allow it.",
                 "Resourcefulness is not triggered by trap critical strikes.",
+                "Full melee instead (Wowhead/Icy Veins melee build): no Lightning Reflexes or Lacerating Strikes; Beast Mastery to Summon Hawk instead.",
+            },
+            optional = {
+                { "Efficiency",              1, 2, "Icy Veins' filler: cheaper shots.", instead = "Improved Arcane Shot" },
             },
             stats = { "Hit", "Agility", "Critical Strike", "Strength", "Haste", "Attack Power" },   -- from FLAG HUNTER_3
         },
         {
             key = "beastmastery_dps_pvp", name = "Beast Mastery PvP", mode = "PvP",
-            -- level 60 PvP build (BM 33 / MM 5 / SV 13) from wowforever.gg; the site gives no
-            -- point order, so Beast Mastery is filled first in row order, then Survival, then MM
-            source = "wowforever.gg · 26 Nov 2026 (Beast Mastery PvP build, level 60)",
+            -- was: level 60 PvP build (BM 33 / MM 5 / SV 13) from wowforever.gg; the site gives no
+            -- point order, so Beast Mastery was filled first in row order, then Survival, then MM
+            -- adjusted (cross-check): now Wowhead's BM PvP build (1 Dec 2026): BM 31 / MM 16 / SV 4.
+            -- The old wowforever.gg build (BM 33 / MM 5 / SV 13) had no Summon Hawk, Lethal Attacks or
+            -- Careful Aim and only Deadly Aspects 3; Wowhead: Summon Hawk has no minimum range (it keeps
+            -- hitting while a melee player is on you) and the crit/attack power talents are worth too much
+            -- to skip. Pick rates agree (BM builds: Summon Hawk 88%, Lethal Attacks 82%, Careful Aim 69%).
+            -- Out: Deflection 5, Entrapment 5, Clever Traps 2, Deterrence, Endurance Training 4, Improved
+            -- Revive Pet 2, Frenzy 2; in: Lethal Attacks 5, Careful Aim 5, Summon Hawk, Trueshot Aura,
+            -- Improved Aspect of the Monkey 3, Improved Tracking 4, Deadly Aspects 5. Sim 16.3 -> 17.6.
+            -- Point order: Beast Mastery first (Bestial Wrath at 40), then MM, then Survival
+            source = "Wowhead (1 Dec 2026) · Beast Mastery tree close to Icy Veins PvP/world build (4 Nov 2026) · checked against talentsforever.com pick rates · simulated",
             points = {
-                { "Deadly Aspects",          3, 1, "WoW: Forever talent: your Aspects add damage procs." },
-                { "Endurance Training",      2, 1, "Tougher pet." },
+                { "Deadly Aspects",          5, 1, "WoW: Forever talent: Aspect of the Hawk can speed up your shots." },
                 { "Focused Fire",            2, 1, "+2% damage for you and your pet." },
-                { "Improved Revive Pet",     2, 1, "Faster, cheaper Revive Pet." },
-                { "Endurance Training",      1, 1, "Endurance Training to 3/5." },
+                { "Improved Aspect of the Monkey", 3, 1, "More dodge in Monkey - and your pet gets half - when a melee player reaches you." },
                 { "Bestial Swiftness",       1, 1, "Your pet runs faster - it keeps up with players." },
-                { "Unleashed Fury",          5, 1, "+15% pet damage." },
-                { "Ferocity",                5, 1, "Your pet crits more often." },
+                { "Unleashed Fury",          5, 1, "+15% pet and hawk damage." },
+                { "Ferocity",                5, 1, "Your pet and hawks crit more often." },
+                { "Summon Hawk",             1, 1, "WoW: Forever talent: hawks with no minimum range - damage even with a melee player on you." },
                 { "Intimidation",            1, 1, "Pet stuns the target on its next hit." },
+                { "Bestial Discipline",      2, 1, "WoW: Forever talent: pet focus and your mana regen while casting." },
                 { "Spirit Bond",             2, 1, "You and your pet slowly regain health." },
-                { "Bestial Discipline",      1, 1, "WoW: Forever talent: pet focus and your mana regen." },
-                { "Frenzy",                  5, 1, "Pet attacks faster after a crit." },
+                { "Frenzy",                  3, 1, "Pet attacks faster after a crit." },
                 { "Bestial Wrath",           1, 1, "Pet deals 50% more damage and cannot be stopped." },
-                { "Bestial Discipline",      1, 1, "Bestial Discipline to 2/2." },
-                { "Endurance Training",      1, 1, "Endurance Training to 4/5." },
-                { "Deflection",              5, 3, "More parries against melee players." },
-                { "Entrapment",              5, 3, "Your traps root everyone they catch." },
-                { "Clever Traps",            2, 3, "Longer freezing traps." },
-                { "Deterrence",              1, 3, "Dodge and parry much more for 10 sec." },
-                { "Improved Concussive Shot", 5, 2, "Concussive Shot can stun the target." },
+                { "Lethal Attacks",          5, 2, "+5% critical strike chance with all attacks." },
+                { "Careful Aim",             5, 2, "Intellect adds attack power - your pet gets a share too." },
+                { "Improved Concussive Shot", 5, 2, "Concussive Shot has a 20% chance to stun the target." },
+                { "Trueshot Aura",           1, 2, "More ranged attack power for you and your group." },
+                { "Improved Tracking",       4, 3, "WoW: Forever talent: +4% damage to the tracked type - track Humanoids." },
             },
             notes = {
                 "Do not send the pet through extra enemies or behind cover it cannot reach.",
+                "Track Humanoids in PvP so Improved Tracking works on players.",
             },
             optional = {
-                { "Lethal Attacks",          5, 2, "+5% crit instead of Concussive stuns - more burst.", instead = "Improved Concussive Shot" },
-                { "Survivalist",             5, 3, "+10% health instead of trap roots - harder to kill.", instead = "Entrapment" },
+                { "Hawk Eye",                3, 2, "+6 yards range (Icy Veins' pick) - start the fight from further away.", instead = "Improved Tracking" },
             },
             stats = { "Hit", "Agility", "Critical Strike", "Haste", "Intellect", "Stamina" },   -- from FLAG HUNTER_1
         },
@@ -164,7 +199,10 @@ ns.Plans.HUNTER = {
             -- level 60 raid build (BM 31 / MM 20) from the wowforever.gg Hunter class page;
             -- the site gives no point order, so Beast Mastery is filled first in row order, then MM
             -- adjusted: Hawk Eye 3 (range - rarely matters in a raid) -> Improved Stings 3 (+20% Serpent Sting)
-            source = "wowforever.gg · 26 Nov 2026 (Beast Mastery raid build, level 60) · adjusted · simulated",
+            -- cross-check: matches Wowhead's BM PvE build point for point; Icy Veins takes Mortal Shots 5
+            -- instead of Trueshot Aura + Mortal Shots 4 and Endurance Training 1 + Pathfinding 2 instead of
+            -- Endurance Training 3 - same damage core
+            source = "wowforever.gg · Wowhead (1 Dec 2026) · close to Icy Veins (4 Nov 2026) · checked against talentsforever.com pick rates · simulated",
             points = {
                 { "Deadly Aspects",          5, 1, "WoW: Forever talent: Aspect of the Hawk can speed up your shots." },
                 { "Focused Fire",            2, 1, "+2% damage for you and your pet." },
@@ -196,7 +234,13 @@ ns.Plans.HUNTER = {
             -- the site gives no point order, so Marksmanship is filled first, then Survival
             -- adjusted: Improved Wing Clip 3 (20% chance to root) -> Barrage 3 (+15% Aimed Shot/Multi-Shot),
             -- Surefooted 2 (+2% hit, shorter slows) -> Rapid Recuperation 2 (mana regen while casting)
-            source = "wowforever.gg · 26 Nov 2026 (Marksmanship PvP build, level 60) · adjusted · simulated",
+            -- kept (cross-check): Wowhead's MM PvP build (4 Nov) is a no-pet Lone Wolf "do-or-die" build
+            -- (MM 40 with Improved Arcane Shot 5 and Lethal Attacks 5, Survival 11 with Survivalist 5 and
+            -- Deterrence); Icy Veins' PvP/world build keeps a pet (BM 18 / MM 33 with Hawk Eye). This build
+            -- shares their core (Sniper Shot, Mortal Shots, Barrage, Scatter Shot, Concussive stuns,
+            -- Improved Tracking, Deterrence) and adds trap roots for kiting melee; the sim rates it above
+            -- Wowhead's (16.7 vs 15.4, Lone Wolf not counted) - no clear evidence to switch
+            source = "wowforever.gg · 26 Nov 2026 (Marksmanship PvP build, level 60) · checked against Wowhead and Icy Veins (4 Nov 2026) and talentsforever.com pick rates · adjusted · simulated",
             points = {
                 { "Hawk Eye",                3, 2, "+6 yards range - start the fight from further away." },
                 { "Lethal Attacks",          2, 2, "+2% critical strike chance with all attacks." },
@@ -232,7 +276,12 @@ ns.Plans.HUNTER = {
             -- the site gives no point order, so Survival is filled first in row order, then MM
             -- adjusted: Survival Tactics 2 (+10% trap hit) -> Resourcefulness 2 (mana for a long
             -- fight against Viper Sting and mana burn)
-            source = "wowforever.gg · 26 Nov 2026 (Survival PvP build, level 60) · adjusted · simulated",
+            -- kept (cross-check): Wowhead's SV PvP build (17 Nov) is BM 22 (Summon Hawk, Intimidation) / SV 29
+            -- and skips Lightning Reflexes and Lacerating Strikes; this one goes 35 deep with Deflection and
+            -- full Entrapment plus Concussive stuns. Both share Predator's Edge, Counterattack, Expose Prey,
+            -- Survivalist's Discipline, Strider Kick, Improved Wing Clip, Deterrence; sim 19.9 (ours) vs 18.5.
+            -- Icy Veins has no Survival PvP build
+            source = "wowforever.gg · 26 Nov 2026 (Survival PvP build, level 60) · checked against Wowhead (17 Nov 2026) and talentsforever.com pick rates · adjusted · simulated",
             points = {
                 { "Deflection",              5, 3, "+5% parry against melee players." },
                 { "Entrapment",              5, 3, "Your traps root everyone they catch." },
