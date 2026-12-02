@@ -4,6 +4,21 @@
 
 ![Talent Compass on the talent tree: green frame on the next talent, +N points to add on every talent of your build](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/talentcompass-screens/01-talent-tree-build-hints.png)
 
+## New in 1.1: plan your respec
+
+**See every talent point of your other build while you play this one.** Playing Feral? Pick Restoration in the Compass and the tree shows every Restoration talent, with the points each one needs, right on top of your Feral talents. You can plan your healing spec before you ever pay the trainer to respec.
+
+![Playing Feral with Restoration PvP picked: every Restoration talent and its points shown on the tree](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/talentcompass-screens/09-other-build-on-the-tree.png)
+
+**Respec planner** – your main spec is picked up automatically. Choose the spec to respec to from the dropdown and see its talents. With **FLAG** installed it also shows, for every gear slot:
+- the best piece you already own for that spec and where it is (worn, bags, bank or an alt),
+- the best upgrade on your auction house and how much better it is,
+- what it costs to fill the empty slots, and to buy every upgrade.
+
+FLAG also keeps the gear you own for your other spec, so it's never offered for sale. Open the planner with the respec button at the top of the Compass, or **/tc kit**.
+
+![Respec planner: Feral to Restoration PvP, your gear and the upgrades on your AH](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/talentcompass-screens/07-respec-planner-resto-pvp.png) ![Respec planner: Feral to Balance PvE](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/talentcompass-screens/08-respec-planner-balance.png)
+
 ## What it does
 
 - **Hints on the talent tree** – a green frame on the talent to pick now, and "+N" on every talent of your build showing how many points it still needs (green = due at your level, grey = later). Switch between **Off**, **Next** and **Build**.
@@ -38,7 +53,7 @@
 2. Open your talents (**N**). The Compass tab appears beside them.
 3. Pick a build at the top of the tab (it picks one for you from your talents if you haven't).
 
-Commands: **/tc** or **/compass** opens or closes the Compass tab.
+Commands: **/tc** or **/compass** opens or closes the Compass tab. **/tc kit** opens the respec planner.
 
 ![Share your talents as a code](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/talentcompass-screens/06-share-codes.png)
 
