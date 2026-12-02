@@ -273,19 +273,35 @@ local function GearHit()
     return total, incomplete
 end
 
+-- the last hit numbers the game let us read (in combat and dungeons they can
+-- be "secret": an addon may not even compare them, see ns.IsSecret)
+local lastGameHit = {}
 local function CurrentHit(caster, mainSchool)
     -- the game's own number (talents + gear) when this client has it
-    local api, got = 0, false
+    local api, got, hidden = 0, false, false
+    local function Add(ok, v)
+        if not ok then return end
+        if ns.IsSecret(v) then hidden = true; return end
+        if type(v) == "number" and v > 0 then api, got = api + v, true end
+    end
     local f = caster and GetSpellHitModifier or GetHitModifier
-    if f then local ok, v = pcall(f); if ok and type(v) == "number" and v > 0 then api, got = api + v, true end end
+    if f then Add(pcall(f)) end
     if GetCombatRatingBonus then
         local cr = caster and CR_HIT_SPELL or CR_HIT_MELEE
-        if cr then local ok, v = pcall(GetCombatRatingBonus, cr); if ok and type(v) == "number" and v > 0 then api, got = api + v, true end end
+        if cr then Add(pcall(GetCombatRatingBonus, cr)) end
     end
-    if got then return api, "game" end
-    -- otherwise: your talents + your gear
+    local side = caster and "spell" or "melee"
+    if hidden then
+        -- hidden right now: use the last number we could read, else talents + gear
+        if lastGameHit[side] then return lastGameHit[side], "game" end
+    elseif got then
+        lastGameHit[side] = api
+        return api, "game"
+    end
+    -- otherwise: your talents + your gear (not cached while the game's number is
+    -- only hidden: it's read again once it's visible)
     local gear, incomplete = GearHit()
-    return (TalentHit(caster, mainSchool) or 0) + gear, "talents", incomplete
+    return (TalentHit(caster, mainSchool) or 0) + gear, "talents", incomplete or hidden
 end
 
 function ns.HitInfo(weights, key)

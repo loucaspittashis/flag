@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.5.3", date = "2026-12-02", title = "Fixes",
+        fixed = {
+            "Fixed a Lua error (\"attempt to compare a secret number value\") when leveling up or looting in combat or a dungeon. The game hides your hit chance from addons there; FLAG now uses the last value it could read.",
+        },
+    },
+    {
         version = "1.5.2", date = "2026-12-02", title = "Auction history in items",
         fixed = {
             "My auctions > Each item didn't add up (e.g. \"posted 9, sold 4, expired 11\"): posts made in the game's own auction window weren't counted, and a stack that sold in parts counted once per sale mail. It now counts items: every post (FLAG's button or the game's window), every item sold and every item returned, and the price is per item (\"1g 30s each\"). Older records are shown greyed as \"older record\" until new results come in.",
