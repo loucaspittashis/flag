@@ -8,6 +8,18 @@ Made for **WoW: Forever**. Works for Horde and Alliance on every realm - FLAG fi
 
 ![FLAG Bags](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/09-bags.png)
 
+**New in 1.5**
+
+- **Short tooltips** - the advice, what it's worth and the upgrade verdict. Hold **Shift** for every detail (prices, trend, forecast, the stat-by-stat comparison). Handy when you inspect other players.
+- **Price of each item** - on a stack, every price also shows what one item sells for: *8s 29c (2s 7c each)*.
+- **"Chance on hit" counts** - weapon, ring and trinket procs are part of upgrade scores now (extra damage, or the average value of a stat boost). On WoW: Forever that includes Feral weapon procs in Cat and Bear form.
+- **Bags full while looting?** The three items worth tossing get a skull and glow in your bags, so you can make room for more than one thing.
+- **Quest rewards** - FLAG's pick sits on the reward's icon (+12% or 7g), clear of long item names.
+- **Keep / unkeep anything** - the FLAG Keep button in your bags keeps an item off every sell list, and unkeeps anything that's kept.
+- **My auctions** - your history counts items, not mails: posted, sold and expired, and the price you got per item.
+- **Price gaps** use the typical price of the last hours, so one sold-out moment on the auction house doesn't show a fake gap.
+- **Works with Talent Compass** - pick your build there and FLAG scores your gear for it. Its respec planner shows the gear you own for your other spec and the best upgrades on your auction house.
+
 **New in 1.4**
 
 - **FLAG Bags** - press B: one compact bag window in four groups - Upgrades, Quest, Sell (with its gold value) and Everything else - plus your class's supplies (Soul Shards, Ammo, Poisons, reagents). All empty slots fold into one. Search by name or kind ("vendor", "gear", "potion").
