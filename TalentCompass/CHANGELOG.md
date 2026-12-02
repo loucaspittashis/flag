@@ -5,6 +5,9 @@ as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-02 - Title`).
 
 ## 1.2.0 - 2026-12-02 - PvE and PvP builds for every spec
 
+**Changed**
+- Respec planner: keeping a spec's gear is now your choice. Picking a spec in the "Respec to" dropdown only shows it; tick "Keep gear for this spec" (bottom right) and FLAG keeps the gear you own for it, never selling or disenchanting it. Untick to stop. Because looking at a spec used to switch keeping on by itself, that automatic choice is cleared once when you update - tick the box again for the spec you collect gear for.
+
 **Fixed**
 - Respec planner: your main spec now comes from the talents you actually have. It used to show the build picked in the Compass dropdown, so browsing another build (for example Restoration PvP while you play Feral) changed your "main spec".
 

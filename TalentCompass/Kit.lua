@@ -175,11 +175,7 @@ local function OpenMenu()
             it.text:SetText(PlanLabel(p) .. "  |cff8c94a3" .. (trees[ns.MainTree(p)] or "") .. "|r")
             it:SetScript("OnClick", function()
                 TalentCompassDB = TalentCompassDB or {}
-                TalentCompassDB.secondPlan = p.key
-                if FLAG_SetSecondSpec then
-                    local class = select(2, UnitClass("player"))
-                    FLAG_SetSecondSpec((class == "DRUID" and p.key:find("_tank_")) and "DRUID_2_BEAR" or (class .. "_" .. ns.MainTree(p)))
-                end
+                TalentCompassDB.secondPlan = p.key   -- just shows it: keeping its gear is the switch below
                 menu:Hide()
                 ns.KitRefresh()
             end)
@@ -268,7 +264,17 @@ local function Stat(i, label)
     return s
 end
 local statReady, statFill, statAll = Stat(1, "READY"), Stat(2, "FILL THE EMPTY SLOTS"), Stat(3, "ALL UPGRADES ON YOUR AH")
-local status = Text(win, 10, C.muted); status:SetPoint("BOTTOMLEFT", PAD, 12); status:SetPoint("RIGHT", -PAD, 0)
+-- "Keep gear for this spec": you opt in. Only then does FLAG keep (never sell)
+-- the gear you own for this spec. Choosing a spec in the dropdown only shows it.
+local keepBox = CreateFrame("Button", nil, win)
+keepBox:SetSize(190, 20); keepBox:SetPoint("BOTTOMRIGHT", -PAD, 9)
+keepBox.box = CreateFrame("Frame", nil, keepBox, BT)
+keepBox.box:SetSize(14, 14); keepBox.box:SetPoint("LEFT", 0, 0); Skin(keepBox.box, C.panel, C.border)
+keepBox.check = keepBox.box:CreateTexture(nil, "OVERLAY")
+keepBox.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check"); keepBox.check:SetPoint("CENTER"); keepBox.check:SetSize(18, 18)
+keepBox.label = Text(keepBox, 11, C.text); keepBox.label:SetPoint("LEFT", keepBox.box, "RIGHT", 6, 0)
+keepBox.label:SetText("Keep gear for this spec")
+local status = Text(win, 10, C.muted); status:SetPoint("BOTTOMLEFT", PAD, 12); status:SetPoint("RIGHT", keepBox, "LEFT", -10, 0)
 status:SetWordWrap(true)
 
 -- no FLAG: one card explaining what it adds
@@ -330,9 +336,33 @@ local function SecondPlan()
     return plans[1]
 end
 
-local function UseForFlag(plan)
-    if plan and FLAG_SetSecondSpec then FLAG_SetSecondSpec(SpecKey(plan)) end
+-- Is FLAG keeping this build's gear? (FLAG keeps one spec's gear: its spec key)
+local function Keeping(plan)
+    return plan and FLAG_GetSecondSpec and FLAG_GetSecondSpec() == SpecKey(plan) or false
 end
+-- the spec FLAG keeps gear for now, as a name ("Balance", "Feral (bear)"), nil = none
+local function KeepingName()
+    local key = FLAG_GetSecondSpec and FLAG_GetSecondSpec()
+    if not key then return nil end
+    if key:find("_BEAR$") then return "Feral (bear)" end
+    local t = tonumber(key:match("_(%d)$"))
+    local trees = ns.TreeNames and ns.TreeNames() or {}
+    return t and trees[t] or key
+end
+keepBox:SetScript("OnClick", function()
+    local plan = SecondPlan()
+    if not (plan and FLAG_SetSecondSpec) then return end
+    if Keeping(plan) then FLAG_SetSecondSpec(nil) else FLAG_SetSecondSpec(SpecKey(plan)) end
+    ns.KitRefresh()
+end)
+keepBox:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText("Keep gear for this spec")
+    GameTooltip:AddLine("On: FLAG never offers the gear you own for this spec for sale or disenchanting, so you can collect it. One spec at a time.", 1, 1, 1, true)
+    GameTooltip:AddLine("Off: picking a spec above only shows it - nothing is kept.", 0.7, 0.7, 0.7, true)
+    GameTooltip:Show()
+end)
+keepBox:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
 function ns.KitStep(dir)
     local plans = Plans()
@@ -343,7 +373,6 @@ function ns.KitStep(dir)
     i = ((i - 1 + dir) % #plans) + 1
     TalentCompassDB = TalentCompassDB or {}
     TalentCompassDB.secondPlan = plans[i].key
-    UseForFlag(plans[i])
     ns.KitRefresh()
 end
 
@@ -357,7 +386,7 @@ function ns.KitRefresh()
     if not plan then
         buildName:SetText("No builds for your class")
         talents:SetText(""); status:SetText("")
-        foot:Hide(); win:SetHeight(TOP + 60)
+        foot:Hide(); keepBox:Hide(); win:SetHeight(TOP + 60)
         return
     end
     local trees = ns.TreeNames and ns.TreeNames() or {}
@@ -370,18 +399,18 @@ function ns.KitRefresh()
 
     if not FLAG_SecondSpecKit then
         noFlag:SetText("Install FLAG (free on CurseForge) to see the gear you own for this spec, what's missing, the best upgrades on your auction house and what they cost. FLAG also keeps your second spec's gear from being sold.")
-        foot:Hide(); status:SetText("")
+        foot:Hide(); keepBox:Hide(); status:SetText("")
         win:SetHeight(TOP + 80)
         return
     end
     local kit = FLAG_SecondSpecKit(SpecKey(plan))
     if not kit then
         noFlag:SetText("FLAG doesn't know this spec yet.")
-        foot:Hide(); status:SetText("")
+        foot:Hide(); keepBox:Hide(); status:SetText("")
         win:SetHeight(TOP + 60)
         return
     end
-    foot:Show()
+    foot:Show(); keepBox:Show()
 
     local shown = 0
     for i, s in ipairs(kit.slots) do
@@ -445,7 +474,15 @@ function ns.KitRefresh()
     local bits = {}
     if not kit.scanDone then bits[#bits + 1] = format("Checking your auction house: %d of %d...", kit.checked or 0, kit.toCheck or 0) end
     if kit.loading then bits[#bits + 1] = "Some items are still loading." end
-    bits[#bits + 1] = "FLAG keeps the gear you own for this spec - it's never offered for sale."
+    local keeping = Keeping(plan)
+    keepBox.check:SetShown(keeping)
+    if keeping then
+        bits[#bits + 1] = "FLAG keeps the gear you own for this spec - it's never offered for sale."
+    else
+        local other = KeepingName()
+        bits[#bits + 1] = other and ("FLAG keeps " .. other .. " gear now. Tick the box to keep this spec's gear instead.")
+            or "Tick the box to collect gear for this spec: FLAG then never sells it."
+    end
     status:SetText(table.concat(bits, "   "))
     win:SetHeight(TOP + shown * ROWH + 96)
 end
@@ -456,11 +493,21 @@ win:SetScript("OnUpdate", function(_, dt)
     tick = tick + dt
     if tick > 1 then tick = 0; ns.KitRefresh() end
 end)
-win:SetScript("OnShow", function()
-    UseForFlag(SecondPlan())
-    ns.KitRefresh()
-end)
+win:SetScript("OnShow", function() ns.KitRefresh() end)
 
 function ns.OpenKit()
     if win:IsShown() then win:Hide() else win:Show() end
 end
+
+-- 1.2.0: keeping a spec's gear is now opt-in (the box in the planner). Before,
+-- just looking at a spec in the dropdown made FLAG keep its gear, so that
+-- automatic choice is cleared once; tick the box to keep a spec's gear again.
+local optIn = CreateFrame("Frame")
+optIn:RegisterEvent("PLAYER_LOGIN")
+optIn:SetScript("OnEvent", function()
+    TalentCompassDB = TalentCompassDB or {}
+    if not TalentCompassDB.keepOptIn then
+        TalentCompassDB.keepOptIn = true
+        if FLAG_GetSecondSpec and FLAG_GetSecondSpec() and FLAG_SetSecondSpec then FLAG_SetSecondSpec(nil) end
+    end
+end)
