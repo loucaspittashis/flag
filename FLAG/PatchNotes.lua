@@ -13,6 +13,7 @@ ns.PatchNotes = {
         version = "1.5.5", date = "2026-12-02", title = "Bags full: what to toss",
         improved = {
             "Bags full while looting: all three items the card suggests tossing now get the skull (DROP) marker and a pulsing glow in your bags, so you can find them and toss more than one. The marks go away when the card closes.",
+            "Quest rewards: FLAG's pick (the upgrade \"+12%\" or the most gold \"7g\") is now a small chip on the item's icon with a coloured frame, so it no longer runs into long item names that wrap to two lines.",
         },
     },
     {

@@ -401,17 +401,46 @@ local function RewardButton(i)
     return _G["QuestInfoRewardsFrameQuestInfoItem" .. i]
         or (QuestInfoRewardsFrame and QuestInfoRewardsFrame.RewardButtons and QuestInfoRewardsFrame.RewardButtons[i])
 end
+-- Short gold for the chip on the icon: "7g", "88s", "40c"
+local function ShortGold(c)
+    if c >= 10000 then return floor(c / 10000) .. "g" end
+    if c >= 100 then return floor(c / 100) .. "s" end
+    return c .. "c"
+end
+
+-- The mark sits ON the reward's icon (a small chip across its top and a
+-- coloured frame), never over the item name: long names wrap to two lines
+-- and filled the corner where the old text was.
 local function Mark(i, text, color)
     local btn = RewardButton(i)
     if not btn then return end
+    local icon = rawget(btn, "Icon") or (btn.GetName and btn:GetName() and _G[btn:GetName() .. "IconTexture"]) or btn
     local m = marks[btn]
     if not m then
-        m = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        m:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -4, 2)
+        m = CreateFrame("Frame", nil, btn)
+        m:SetFrameLevel(btn:GetFrameLevel() + 5)
+        m:SetPoint("TOPLEFT", icon, "TOPLEFT", -1, 1)
+        m:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 1, -1)
+        m.edges = {}
+        local function Edge(p1, p2, w, h)
+            local t = m:CreateTexture(nil, "OVERLAY")
+            t:SetPoint(p1); t:SetPoint(p2)
+            if w then t:SetWidth(w) else t:SetHeight(h) end
+            m.edges[#m.edges + 1] = t
+        end
+        Edge("TOPLEFT", "TOPRIGHT", nil, 2); Edge("BOTTOMLEFT", "BOTTOMRIGHT", nil, 2)
+        Edge("TOPLEFT", "BOTTOMLEFT", 2, nil); Edge("TOPRIGHT", "BOTTOMRIGHT", 2, nil)
+        m.bg = m:CreateTexture(nil, "ARTWORK")
+        m.bg:SetColorTexture(0, 0, 0, 0.8)
+        m.bg:SetPoint("TOPLEFT", 2, -2); m.bg:SetPoint("TOPRIGHT", -2, -2); m.bg:SetHeight(12)
+        m.text = m:CreateFontString(nil, "OVERLAY")
+        m.text:SetFont(C.font, 9, "OUTLINE")
+        m.text:SetPoint("CENTER", m.bg, "CENTER", 0, 0)
         marks[btn] = m
     end
-    m:SetText(text)
-    m:SetTextColor(color[1], color[2], color[3])
+    m.text:SetText(text)
+    m.text:SetTextColor(color[1], color[2], color[3])
+    for _, e in ipairs(m.edges) do e:SetColorTexture(color[1], color[2], color[3], 0.95) end
     m:Show()
 end
 
@@ -446,10 +475,10 @@ function ns.PickQuestReward()
         if gold and (not bestGold or gold > bestGold.gold) then bestGold = { i = i, gold = gold, link = link } end
     end
     if bestUp then
-        Mark(bestUp.i, format("FLAG: +%d%%", floor(bestUp.pct + 0.5)), T.positive)
+        Mark(bestUp.i, format("+%d%%", floor(bestUp.pct + 0.5)), T.positive)
     end
     if bestGold and bestGold.gold > 0 and (not bestUp or bestGold.i ~= bestUp.i) then
-        Mark(bestGold.i, "FLAG: " .. G(bestGold.gold), T.accent)
+        Mark(bestGold.i, ShortGold(bestGold.gold), T.accent)
     end
     if bestUp then
         ns.Print(format("Quest reward: %s is an upgrade (+%d%% for your spec).%s", bestUp.link, floor(bestUp.pct + 0.5),
