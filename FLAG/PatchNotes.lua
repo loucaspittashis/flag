@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.5.5", date = "2026-12-02", title = "Bags full: what to toss",
+        improved = {
+            "Bags full while looting: all three items the card suggests tossing now get the skull (DROP) marker and a pulsing glow in your bags, so you can find them and toss more than one. The marks go away when the card closes.",
+        },
+    },
+    {
         version = "1.5.4", date = "2026-12-02", title = "Feral weapon procs",
         improved = {
             "Feral druids: \"Chance on hit\" effects on weapons now count in upgrade scores too. On WoW: Forever they fire in Cat and Bear form (Classic Era rules said they don't, so FLAG used to skip them).",

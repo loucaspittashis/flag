@@ -163,6 +163,23 @@ end
 
 local function Money(v) return v and ns.Money(v, true) or "unknown" end
 
+-- The items the card offers to toss are marked in your bags (skull + glow,
+-- Overlays.lua) while the card is open.
+local function RedrawBags()
+    if ns.Overlays and ns.Overlays.RefreshAll then ns.Overlays.RefreshAll() end
+    if ns.Bags and ns.Bags.RequestRefresh then ns.Bags.RequestRefresh() end
+end
+local function SetTossKeys(cheap)
+    local keys, changed = {}, false
+    for i, c in ipairs(cheap or {}) do keys[ns.Key(c.bag, c.slot)] = i end
+    local old = ns.tossKeys or {}
+    for k in pairs(keys) do if not old[k] then changed = true end end
+    for k in pairs(old) do if not keys[k] then changed = true end end
+    ns.tossKeys = next(keys) and keys or nil
+    if changed then RedrawBags() end
+end
+card:HookScript("OnHide", function() SetTossKeys(nil) end)
+
 function ns.UpdateLootCard()
     if not (ns.db and ns.db.bagsFullHelper ~= false and ns.Feature("lootCard")) then card:Hide(); return end
     if not (LootFrame and LootFrame:IsShown()) and not ns.lootOpen then card:Hide(); return end
@@ -170,6 +187,7 @@ function ns.UpdateLootCard()
     local loot = LootNeedingSlots()
     if #loot == 0 then card:Hide(); return end      -- everything fits on your stacks
     local cheap = ns.TossCandidates(3)
+    SetTossKeys(cheap)
     local best, worst = loot[1], cheap[1]
     -- loot we can't price yet: never say "Leave it" or "Toss" based on a guess
     local loading, unpriced

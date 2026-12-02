@@ -64,8 +64,32 @@ local function GetBadge(button)
     b.tag2Bg:SetPoint("TOPLEFT", b.tag2, "TOPLEFT", -2, 1)
     b.tag2Bg:SetPoint("BOTTOMRIGHT", b.tag2, "BOTTOMRIGHT", 2, -1)
 
+    -- pulsing glow: the items the bags-full card says to toss
+    b.glow = b:CreateTexture(nil, "OVERLAY", nil, 5)
+    b.glow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+    b.glow:SetBlendMode("ADD")
+    b.glow:SetVertexColor(1.0, 0.35, 0.25, 1)
+    b.glow:SetPoint("CENTER")
+    local w = button:GetWidth() or 37
+    b.glow:SetSize(w * 1.85, w * 1.85)
+    b.glowAnim = b.glow:CreateAnimationGroup()
+    b.glowAnim:SetLooping("BOUNCE")
+    local fade = b.glowAnim:CreateAnimation("Alpha")
+    fade:SetFromAlpha(1); fade:SetToAlpha(0.25); fade:SetDuration(0.6)
+    b.glow:Hide()
+
     button.fgrBadge = b
     return b
+end
+
+local function SetGlow(badge, on)
+    if not badge.glow then return end
+    if on then
+        badge.glow:Show()
+        if not badge.glowAnim:IsPlaying() then badge.glowAnim:Play() end
+    else
+        badge.glowAnim:Stop(); badge.glow:Hide()
+    end
 end
 
 local function HideBadge(button)
@@ -94,12 +118,15 @@ function Overlays.Apply(button, bag, slot)
     if not bucket and e and C.markers then
         bucket = (e.questNeed and C.markers.QUEST) or (e.kept and C.markers.KEEP) or (e.learn and C.markers.LEARN) or nil
     end
-    if key == ns.lowestKey then   -- bags almost full: this is the item to drop/sell
+    -- bags full: the items the loot card offers to toss get the skull and glow
+    local toss = ns.tossKeys and ns.tossKeys[key]
+    if toss or key == ns.lowestKey then   -- (lowestKey: bags almost full, the item to drop/sell)
         bucket = { color = { 0.60, 0.60, 0.60 }, icon = C.bagsFullIcon, tag = "DROP" }
     end
     if not bucket then HideBadge(button); return end
 
     local badge = GetBadge(button)
+    SetGlow(badge, toss and true or false)
     local r, g, b = bucket.color[1], bucket.color[2], bucket.color[3]
     local showBorder = C.badgeStyle == "border" or C.badgeStyle == "both"
     local showIcon   = C.badgeStyle == "icon" or C.badgeStyle == "both"
