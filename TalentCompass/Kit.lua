@@ -65,6 +65,16 @@ local function SpecKey(plan)
     if class == "DRUID" and plan.key and plan.key:find("_tank_") then return "DRUID_2_BEAR" end
     return class .. "_" .. ns.MainTree(plan)
 end
+-- "Bear tank PvE", "Restoration PvP": the mode after the name (unless the
+-- name already says it, or it's a leveling build)
+local function PlanLabel(p)
+    if not p then return "?" end
+    local name = p.name or p.key or "?"
+    if (p.mode == "PvE" or p.mode == "PvP") and not name:find(p.mode, 1, true) and not (p.key or ""):find("leveling") then
+        name = name .. " " .. p.mode
+    end
+    return name
+end
 local function PlanPoints(plan)
     local n = 0
     for _, p in ipairs(plan.points or {}) do n = n + (p[2] or 0) end
@@ -162,7 +172,7 @@ local function OpenMenu()
             it:ClearAllPoints()
             it:SetPoint("TOPLEFT", 1, -1 - (n - 1) * 22); it:SetPoint("TOPRIGHT", -1, -1 - (n - 1) * 22)
             local trees = ns.TreeNames and ns.TreeNames() or {}
-            it.text:SetText((p.name or p.key) .. "  |cff8c94a3" .. (trees[ns.MainTree(p)] or "") .. "|r")
+            it.text:SetText(PlanLabel(p) .. "  |cff8c94a3" .. (trees[ns.MainTree(p)] or "") .. "|r")
             it:SetScript("OnClick", function()
                 TalentCompassDB = TalentCompassDB or {}
                 TalentCompassDB.secondPlan = p.key
@@ -314,9 +324,9 @@ function ns.KitRefresh()
     end
     local trees = ns.TreeNames and ns.TreeNames() or {}
     local main = ns.CurrentPlan and ns.CurrentPlan()
-    mainName:SetText(main and (main.name or main.key) or "?")
+    mainName:SetText(main and PlanLabel(main) or "?")
     mainSub:SetText(main and format("%s%s", trees[ns.MainTree(main)] or "", main.mode and ("  -  " .. main.mode) or "") or "")
-    buildName:SetText(plan.name or plan.key)
+    buildName:SetText(PlanLabel(plan))
     talents:SetText(format("%d talent points, mostly %s%s", PlanPoints(plan), trees[ns.MainTree(plan)] or "?",
         plan.mode and ("  -  " .. plan.mode) or ""))
 
