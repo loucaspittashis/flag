@@ -3,6 +3,11 @@
 Newest first. The release workflow uses the section of the version being released
 as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-02 - Title`).
 
+## 1.2.0 - 2026-12-02 - PvE and PvP builds for every spec
+
+**Fixed**
+- Respec planner: your main spec now comes from the talents you actually have. It used to show the build picked in the Compass dropdown, so browsing another build (for example Restoration PvP while you play Feral) changed your "main spec".
+
 ## 1.1.0 - 2026-12-02 - Respec planner
 
 **New**

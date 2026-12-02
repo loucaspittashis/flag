@@ -153,7 +153,7 @@ menu:SetPoint("TOPLEFT", drop, "BOTTOMLEFT", 0, -2); menu:SetPoint("TOPRIGHT", d
 local menuItems = {}
 local function OpenMenu()
     if menu:IsShown() then menu:Hide(); return end
-    local main = ns.CurrentPlan and ns.CurrentPlan()
+    local main = ns.KitMainSpec and ns.KitMainSpec()
     local n = 0
     for _, p in ipairs(ns.AllPlans and ns.AllPlans() or {}) do
         if p ~= main then
@@ -280,11 +280,49 @@ noFlag:SetWordWrap(true)
 -- ---------------------------------------------------------------------
 local function Plans() return ns.AllPlans and ns.AllPlans() or {} end
 
+-- Your MAIN spec: read from the talents you actually have, not from the build
+-- picked in the Compass dropdown (you may be browsing another build there).
+-- The tree with most of your points decides the spec; among the builds in
+-- that tree, the Compass pick wins if it's one of them, else the build your
+-- talents fit best. No talents yet: the Compass pick.
+local function MainSpec()
+    local picked = ns.CurrentPlan and ns.CurrentPlan()
+    local tree = ns.ReadTree and ns.ReadTree()
+    if not (tree and tree.list) then return picked end
+    local mine, have = { 0, 0, 0 }, {}
+    for _, n in ipairs(tree.list) do
+        mine[n.col] = mine[n.col] + n.rank
+        if n.rank > 0 then have[n.name:lower()] = n.rank end
+    end
+    local spent = mine[1] + mine[2] + mine[3]
+    if spent == 0 then return picked end
+    local myMain = (mine[2] >= mine[1] and mine[2] >= mine[3]) and 2 or (mine[1] >= mine[3] and 1 or 3)
+    if picked and ns.MainTree(picked) == myMain then return picked end
+    local atCap = (UnitLevel("player") or 1) >= 60
+    local best, bestScore
+    for _, p in ipairs(Plans()) do
+        if ns.MainTree(p) == myMain then
+            local want = {}
+            for _, pt in ipairs(p.points or {}) do
+                local k = tostring(pt[1]):lower()
+                want[k] = (want[k] or 0) + pt[2]
+            end
+            local fit = 0
+            for name, r in pairs(have) do fit = fit + math.min(r, want[name] or 0) end
+            -- fit counts most; then leveling vs endgame for your level, then PvE
+            local score = fit * 10 + (((p.key or ""):find("leveling") ~= nil) ~= atCap and 5 or 0) + (p.mode == "PvE" and 1 or 0)
+            if not bestScore or score > bestScore then best, bestScore = p, score end
+        end
+    end
+    return best or picked
+end
+ns.KitMainSpec = MainSpec
+
 -- the chosen second spec build (default: the first build in another tree than your current one)
 local function SecondPlan()
     local plans = Plans()
     local want = TalentCompassDB and TalentCompassDB.secondPlan
-    local cur = ns.CurrentPlan and ns.CurrentPlan()
+    local cur = MainSpec()
     for _, p in ipairs(plans) do if p.key == want and p ~= cur then return p end end
     local curTree = cur and ns.MainTree(cur)
     for _, p in ipairs(plans) do if ns.MainTree(p) ~= curTree then return p end end
@@ -323,7 +361,7 @@ function ns.KitRefresh()
         return
     end
     local trees = ns.TreeNames and ns.TreeNames() or {}
-    local main = ns.CurrentPlan and ns.CurrentPlan()
+    local main = MainSpec()
     mainName:SetText(main and PlanLabel(main) or "?")
     mainSub:SetText(main and format("%s%s", trees[ns.MainTree(main)] or "", main.mode and ("  -  " .. main.mode) or "") or "")
     buildName:SetText(PlanLabel(plan))
