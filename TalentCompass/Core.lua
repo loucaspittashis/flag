@@ -387,6 +387,20 @@ local function TalentWindow()
     end
 end
 
+-- The game's spells window holds the spellbook AND the talents (tabs): the
+-- talents page is its own frame (TalentsFrame). The Compass follows that page,
+-- so it doesn't pop up when you open the spellbook.
+local function TalentsPage(f)
+    local t = f and f.TalentsFrame
+    if type(t) == "table" and t.HookScript and t.IsVisible then return t end
+    return f
+end
+local function TalentsShown()
+    local w = TalentWindow()
+    local page = TalentsPage(w)
+    return page and page:IsVisible() and true or false
+end
+
 -- talent buttons know their node: collect { [nodeID] = button }
 local function FindButtons(root)
     local found, depth = {}, 0
@@ -1098,7 +1112,7 @@ end
 local function Dock()
     local w = TalentWindow()
     tab:ClearAllPoints()
-    if w and w:IsShown() then
+    if w and w:IsShown() and TalentsShown() then
         tab:SetPoint("TOPLEFT", w, "TOPRIGHT", 2, 0)
         tab:SetHeight(math.max(360, w:GetHeight() or 480))
     else
@@ -1111,10 +1125,11 @@ local hooked = {}
 local function HookWindow()
     for _, name in ipairs(TALENT_FRAMES) do
         local f = _G[name]
-        if f and not hooked[f] and f.HookScript then
-            hooked[f] = true
-            f:HookScript("OnShow", function() Dock(); tab:Show(); ns.HideNudge(); C_Timer.After(0.2, ns.Refresh) end)
-            f:HookScript("OnHide", function() tab:Hide(); ClearMarks() end)
+        local page = TalentsPage(f)
+        if page and not hooked[page] and page.HookScript then
+            hooked[page] = true
+            page:HookScript("OnShow", function() Dock(); tab:Show(); ns.HideNudge(); C_Timer.After(0.2, ns.Refresh) end)
+            page:HookScript("OnHide", function() tab:Hide(); ClearMarks() end)
         end
     end
 end
@@ -1150,7 +1165,7 @@ toast:SetScript("OnLeave", function(self) self:SetBackdropColor(C.bg[1], C.bg[2]
 
 function ns.Nudge()
     local w = TalentWindow()
-    if (TalentCompassDB and TalentCompassDB.nudge == false) or (w and w:IsShown()) then toast:Hide(); return end
+    if (TalentCompassDB and TalentCompassDB.nudge == false) or (w and w:IsShown() and TalentsShown()) then toast:Hide(); return end
     local plan, tree = CurrentPlan(), ReadTree()
     local free = FreePoints(tree)
     if not plan or free <= 0 then toast:Hide(); return end

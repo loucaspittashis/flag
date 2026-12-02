@@ -11,6 +11,7 @@ as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-02 - Title`).
 
 **Fixed**
 - The X at the top of the Compass panel now closes the whole panel (it only hid the title bar). Reopen it with /tc or by opening your talents again.
+- The Compass panel no longer opens with your spellbook: it follows the talents page only.
 
 ## 1.0.1 - 2026-12-01 - Fixes
 
