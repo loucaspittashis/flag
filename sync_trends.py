@@ -955,7 +955,16 @@ def main():
         neutral_sales = track_house_sales(neutral, DATA_DIR / LAST_SNAPSHOT_FILE.format(**ntag),
                                           DATA_DIR / HISTORY_FILE.format(**ntag), now, neutral_commodities)
         neutral_market = {i: market_price(e) for i, e in neutral.items()}
-        extras["gaps"] = mi.find_gaps(listings, home_market, neutral, neutral_market,
+        # Sell side: never more than the TYPICAL price of the last 12 hours.
+        # One snapshot can catch a sold-out moment (the cheap units just bought,
+        # only expensive ones left) and that is not a price you can sell at:
+        # e.g. Large Radiant Shard ~2.5g all day, 5.55g in one snapshot.
+        gap_sell_market = {}
+        for i, (price, qty) in home_market.items():
+            recent = sorted(pt[1] for pt in history.get(str(i), []) if pt[0] >= now - 12 * 3600 and pt[1])
+            typical = recent[len(recent) // 2] if len(recent) >= 3 else price
+            gap_sell_market[i] = (min(price, typical), qty)
+        extras["gaps"] = mi.find_gaps(listings, gap_sell_market, neutral, neutral_market,
                                       FACTION_OF.get(args.house, "Horde") + " AH", cache,
                                       home_sales, neutral_sales)
     recipes = None

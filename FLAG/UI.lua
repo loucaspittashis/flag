@@ -1398,7 +1398,10 @@ do
                   local gone = L and not L.ok
                   local profitText = gone and ns.ColorText("gone", T.muted) or Gain(v.profit)
                   out[#out + 1] = { itemID = g.itemID, name = g.name, sortProfit = gone and -1 or v.profit,
-                      note = format("%s %s  BW %s%s", home:sub(1, 1), PerDay(hordeSold), PerDay(bwSold), L and "  - live" or ""),
+                      -- say WHICH side was checked live: a "live" row with an unchecked side still uses hourly data there
+                      note = format("%s %s  BW %s%s", home:sub(1, 1), PerDay(hordeSold), PerDay(bwSold),
+                          not L and "" or (L.buyChecked and L.sellChecked) and "  - both live"
+                          or "  - " .. ((L.buyChecked and buyName or sellName) == "Blackwater" and "BW" or home) .. " live"),
                       -- a gap that live prices killed says so plainly instead of showing a loss
                       detail = gone and ns.ColorText("No profit at live prices", T.negative)
                           or format("Buy %s  %s  x%d", buyName, M(v.buy), v.qty),
