@@ -1051,7 +1051,7 @@ do
     postBtn.tooltip = "Posts the highlighted item. One click = one auction (Blizzard rule).\nTip: bind a key in Options > Keybindings > AddOns > FLAG."
     local skipBtn = UI.Button(footer, "Skip", 80, 48, "ghost", function() ns.SkipNext() end)
     skipBtn:SetPoint("RIGHT", postBtn, "LEFT", -8, 0)
-    skipBtn.tooltip = "Hide this item from the queue for this session."
+    skipBtn.tooltip = "Hide this item from the queue until you leave the auction house."
 
     local nextLabel = UI.Text(footer, FS.small, T.muted)
     nextLabel:SetPoint("TOPLEFT", PAD, -12)

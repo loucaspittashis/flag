@@ -39,6 +39,8 @@ local AH = C_AuctionHouse
 local supported = AH and AH.SendSearchQuery and AH.MakeItemKey and true or false
 
 local queue, index, waitingFor = {}, 0, nil
+local postEnd = 0   -- the Post queue is queue[1..postEnd]: re-priced as soon as those are done
+local FRESH = 5 * 60   -- checked less than 5 minutes ago (this visit or the last): not searched again
 -- One check at a time: "running" is true from start to finish (also while it
 -- waits or pauses). Every new start bumps "gen", so timers left over from an
 -- older check do nothing.
@@ -223,6 +225,8 @@ function SendNext()
         return
     end
     index = index + 1
+    -- the Post queue is done: re-price it now, don't wait for the rest of the check
+    if index == postEnd + 1 and postEnd > 0 then ns.Scan(); ns.Fire("LIVE_POST_DONE") end
     local itemID = queue[index]
     if not itemID then Finish(); return end
     ns.liveStatus = format("Checking live AH prices %d/%d...", index, #queue)
@@ -252,33 +256,42 @@ end
 function ns.CheckLivePrices()
     if not supported or not ns.atAH or not (ns.db and ns.db.liveCheck) then return end
     gen, running = gen + 1, true
-    queue, index = {}, 0
+    queue, index, postEnd = {}, 0, 0
     local seen = {}
+    local side = ns.neutralAH and "Blackwater" or "home"
     local function Add(e, limit)
         if not seen[e.itemID] and #queue < limit then
             seen[e.itemID] = true
+            local p = ns.GetGapLive(e.itemID, side)
+            if p and GetTime() - p.time < FRESH then return end   -- fresh enough already
             queue[#queue + 1] = e.itemID
             slotOf[e.itemID] = { e.bag, e.slot }
         end
     end
-    -- 0) Not sure which auction house this is? Check that FIRST (a few seconds)
+    -- FIRST your Post queue: that's what you're waiting for. Everything else
+    -- (your auctions, which AH this is, flips, gaps) comes after it.
+    if not ns.neutralAH then
+        for _, e in ipairs(ns.lists.post) do Add(e, MAX_ITEMS) end
+    end
+    postEnd = #queue
+    -- 0) Not sure which auction house this is? Check that next (a few seconds)
     local detecting = ns.HouseNeedsCheck and ns.HouseNeedsCheck() and not (ns.HouseConfirmed and ns.HouseConfirmed())
     if detecting then
-        for _, id in ipairs(ns.FingerprintItems(8)) do Add({ itemID = id }, 8) end
+        local fpFirst = #queue + 8
+        for _, id in ipairs(ns.FingerprintItems(8)) do Add({ itemID = id }, fpFirst) end
         if #queue > 0 then ns.Print("checking which auction house this is...") end
     end
     -- 1) Your active auctions: are you still the cheapest? (own budget)
     wipe(keyOf)
+    local ownLimit = #queue + 15
     for _, a in ipairs(ns.ownedActive or {}) do
         keyOf[a.itemID] = a.itemKey
-        Add({ itemID = a.itemID }, 15)
+        Add({ itemID = a.itemID }, ownLimit)
     end
     local postLimit = #queue + MAX_ITEMS
     -- Your own items only matter on your faction AH (that's where you post)
     if not ns.neutralAH then
-        -- 1) your Post queue first
-        for _, e in ipairs(ns.lists.post) do Add(e, postLimit) end
-        -- 2) then Vendor / Disenchant items that DO have an AH price: if the synced
+        -- 2) Vendor / Disenchant items that DO have an AH price: if the synced
         --    price was old or too low, the live price can move them back to Post.
         for _, list in ipairs({ ns.lists.vendor, ns.lists.disenchant }) do
             for _, e in ipairs(list) do

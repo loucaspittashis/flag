@@ -10,6 +10,15 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.5.8", date = "2026-12-03", title = "Faster live prices",
+        improved = {
+            "Live AH prices: your Post to AH items are checked first and re-priced as soon as they're done, instead of waiting behind your other auctions and market checks (31 searches before). Items checked in the last 5 minutes aren't searched again.",
+        },
+        fixed = {
+            "Items you posted or skipped stayed hidden from Post to AH until /reload - also when they came back by mail (expired or cancelled) into the same bag slot, while your bags still marked them AH. Posted and skipped now only hold until you leave the auction house.",
+        },
+    },
+    {
         version = "1.5.7", date = "2026-12-03", title = "Profession routes: clearer",
         improved = {
             "Professions > cheapest route: the column that said \"vendor 40c\" is the price of the RECIPE, not the materials - it now says \"recipe: vendor 40c\" (or \"recipe: trainer\" / \"recipe known\"). Hover a step to see each material and where it comes from: a vendor, or the AH / gathering and fishing (e.g. Raw Brilliant Smallfish is fished or bought on the AH; only the recipe is sold by cooking vendors).",

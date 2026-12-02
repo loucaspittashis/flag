@@ -1314,7 +1314,7 @@ function ns.SkipNext()
     local e = ns.lists.post[1]
     if not e then return end
     ns.session.skipped[e.itemID] = true
-    ns.Print("Skipping " .. (e.link or e.name) .. " for this session.")
+    ns.Print("Skipping " .. (e.link or e.name) .. " until you leave the auction house.")
     ns.Scan()
 end
 
@@ -1526,6 +1526,9 @@ end
 
 function handlers.AUCTION_HOUSE_CLOSED()
     ns.session.neutralOk = nil   -- ask again next time at Blackwater
+    -- "posted" / "skipped" only hold for this visit: items that come back by
+    -- mail (expired, cancelled) or that you skipped show again next time
+    wipe(ns.session.posted); wipe(ns.session.skipped)
     ns.atAH, ns.neutralAH, ns.postBusy = false, false, false
     ns.Scan()
     ns.Fire("AH_CLOSED")
