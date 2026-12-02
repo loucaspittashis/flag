@@ -20,6 +20,12 @@ Made for **WoW: Forever**. Works for Horde and Alliance on every realm - FLAG fi
 
 FLAG Bags is optional: Settings > Display > FLAG Bags (or `/flag bags off`) brings the game's own bags back.
 
+![FLAG Bags](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/screens-1.4/01-flag-bags.png)
+
+![FLAG Bank next to FLAG Bags](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/screens-1.4/02-bank-and-bags.png)
+
+![FLAG in an item tooltip](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/screens-1.4/03-tooltip.png)
+
 ![Sell smarter](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/02-auctions.png)
 
 - **Post to AH** - every item worth more on the AH, with what you get after the AH cut, how much more than a vendor, and how many sell per day. One button posts the next item.
