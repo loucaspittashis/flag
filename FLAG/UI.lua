@@ -1040,7 +1040,7 @@ do
         end
     end, "Nothing worth posting right now.\nItems appear here when the AH beats the vendor by your minimum profit.", 100,
     function(e, button)   -- click: search it at the AH; right-click: keep it (never posted)
-        if button == "RightButton" and e.itemID then ns.ToggleKeep(e.itemID, e.name)
+        if button == "RightButton" and e.itemID then ns.ToggleKeep(e.itemID, e.name, e.link)
         else UI.SearchAH(e) end
     end)
 
@@ -1237,7 +1237,7 @@ do
         row.cols[4]:SetText(why)
     end, "Your bags are clean - nothing to vendor or disenchant.", nil,
     function(e, button)
-        if button == "RightButton" and e.itemID then ns.ToggleKeep(e.itemID, e.name)
+        if button == "RightButton" and e.itemID then ns.ToggleKeep(e.itemID, e.name, e.link)
         else UI.SearchAH(e) end
     end)
 

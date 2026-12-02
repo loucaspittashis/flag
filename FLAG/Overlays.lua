@@ -447,14 +447,14 @@ local function CatcherFor(button)
         local itemID = info and info.itemID
         if not itemID then return end
         local name = info.hyperlink or (ns.GetItemInfo(itemID)) or "item"
-        ns.ToggleKeep(itemID, name)
+        ns.ToggleKeep(itemID, name, info.hyperlink)
     end)
     c:SetScript("OnEnter", function(self)
         if not self.bag then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if GameTooltip.SetBagItem then pcall(GameTooltip.SetBagItem, GameTooltip, self.bag, self.slot) end
         local info = ns.GetSlotInfo(self.bag, self.slot)
-        local kept = info and info.itemID and ns.db.keep and ns.db.keep[info.itemID]
+        local kept = info and info.itemID and ns.IsKept(info.itemID, info.hyperlink)
         GameTooltip:AddLine(kept and "Keep mode: click to unkeep" or "Keep mode: click to keep", 0.3, 0.9, 0.4)
         GameTooltip:Show()
     end)

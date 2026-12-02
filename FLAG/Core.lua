@@ -807,9 +807,12 @@ function ns.EvaluateItem(itemID, opts)
         e.bucket, e.reason, e.kept = nil, "You chose to keep this (FLAG Keep button on your bags to undo)", true
     end
     -- gear your second spec wears (picked in Talent Compass > Second spec): kept
-    if not e.kept and e.isGear and ns.SecondSpecKeep then
+    -- (unless you released it with the FLAG Keep button: db.unkeep)
+    if not e.kept and e.isGear and ns.SecondSpecKeep and not (db.unkeep and db.unkeep[itemID]) then
         local spec = ns.SecondSpecKeep(e.link)
-        if spec then e.bucket, e.reason, e.kept = nil, "Gear for your second spec (" .. spec .. ") - kept", true end
+        if spec then
+            e.bucket, e.reason, e.kept = nil, "Gear for your second spec (" .. spec .. ") - kept (FLAG Keep button on your bags to release it)", true
+        end
     end
 
     -- An active quest still needs it ("2/10"): kept until the quest is done,
@@ -1315,12 +1318,33 @@ function ns.SkipNext()
     ns.Scan()
 end
 
--- Keep an item: never vendor or disenchant it (right-click it in Vendor & DE)
-function ns.ToggleKeep(itemID, name)
-    ns.db.keep = ns.db.keep or {}
-    ns.db.keep[itemID] = not ns.db.keep[itemID] or nil
-    ns.Print(ns.db.keep[itemID] and ("Keeping " .. (name or "item") .. " - it won't be posted, sold or disenchanted.")
-        or ((name or "Item") .. " can be listed again."))
+-- Is this item kept right now? By you (db.keep) or as gear for your second
+-- spec (unless you released it: db.unkeep).
+function ns.IsKept(itemID, link)
+    local db = ns.db
+    if not (db and itemID) then return false end
+    if db.keep and db.keep[itemID] then return true, "you" end
+    if not (db.unkeep and db.unkeep[itemID]) and link and ns.SecondSpecKeep and ns.SecondSpecKeep(link) then
+        return true, "spec"
+    end
+    return false
+end
+
+-- Keep / unkeep an item (FLAG Keep button, or right-click it in Post to AH or Vendor & DE).
+-- link: the item's link, so gear kept for your second spec can be released too.
+function ns.ToggleKeep(itemID, name, link)
+    local db = ns.db
+    db.keep, db.unkeep = db.keep or {}, db.unkeep or {}
+    local kept, by = ns.IsKept(itemID, link)
+    if kept then
+        db.keep[itemID] = nil
+        -- second-spec gear: remember you released it, or it's kept again on the next scan
+        if by == "spec" or (link and ns.SecondSpecKeep and ns.SecondSpecKeep(link)) then db.unkeep[itemID] = true end
+        ns.Print((name or "Item") .. " is no longer kept - it can be listed again.")
+    else
+        db.keep[itemID], db.unkeep[itemID] = true, nil
+        ns.Print("Keeping " .. (name or "item") .. " - it won't be posted, sold or disenchanted.")
+    end
     ns.Scan()
 end
 
