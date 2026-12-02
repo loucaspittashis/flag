@@ -10,6 +10,13 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.4.9", date = "2026-12-02", title = "Fix: faded game bags",
+        fixed = {
+            "With FLAG Bags turned off, the game's own bag windows (like a Herb Pouch in the reagent bag slot) could look faded. FLAG now puts each bag window back exactly where the game keeps it, and leaves them alone while FLAG Bags is off.",
+            "Bag 5 (the reagent bag slot) is always recognised as your own bag, so it never goes missing from FLAG Bags after a slow login.",
+        },
+    },
+    {
         version = "1.4.8", date = "2026-12-02", title = "Deposits and gold per hour",
         fixed = {
             "Gold per hour waits until you've played 10 minutes (\"after 10 min\"). Before, one vendor trip in the first minutes could show silly numbers like 157g per hour.",

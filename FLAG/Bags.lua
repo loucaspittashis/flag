@@ -824,11 +824,25 @@ local function IsPlayerBag(id) return ns.IsPlayerBag(id) end
 
 -- The game puts each bag it opens into the first free ContainerFrameN. Only
 -- frames showing one of YOUR bags are hidden; bank bags still open normally.
+-- Each game bag window's own home (on newer clients they live inside a
+-- container frame that sets their layer and look). FLAG only ever puts a
+-- window back where it came from, and only touches windows it hid itself.
+local homeParent = {}
+local function Park(f)
+    if f:GetParent() == hiddenParent then return end
+    homeParent[f] = f:GetParent()
+    f:SetParent(hiddenParent)
+end
+local function Unpark(f)
+    if f:GetParent() ~= hiddenParent then return end
+    f:SetParent(homeParent[f] or UIParent)
+end
+
+-- The game puts each bag it opens into the first free ContainerFrameN. Only
+-- frames showing one of YOUR bags are hidden; bank bags still open normally.
 local function PlaceNumberedFrame(f)
     if InCombatLockdown and InCombatLockdown() then return end
-    local mine = active and IsPlayerBag(f:GetID())
-    local want = mine and hiddenParent or UIParent
-    if f:GetParent() ~= want then f:SetParent(want) end
+    if active and IsPlayerBag(f:GetID()) then Park(f) else Unpark(f) end
 end
 local numberedHooked = false
 local function HookNumberedFrames()
@@ -840,12 +854,13 @@ local function HookNumberedFrames()
     end
 end
 local function PlaceGameFrames()
-    if ContainerFrameCombinedBags then ContainerFrameCombinedBags:SetParent(active and hiddenParent or UIParent) end
+    if ContainerFrameCombinedBags then
+        if active then Park(ContainerFrameCombinedBags) else Unpark(ContainerFrameCombinedBags) end
+    end
     for i = 1, (NUM_CONTAINER_FRAMES or 13) do
         local f = _G["ContainerFrame" .. i]
         if f then
-            if active and IsPlayerBag(f:GetID()) and f:IsShown() then f:SetParent(hiddenParent)
-            elseif f:GetParent() == hiddenParent then f:SetParent(UIParent) end
+            if active and IsPlayerBag(f:GetID()) and f:IsShown() then Park(f) else Unpark(f) end
         end
     end
     PlaceGameBank()
