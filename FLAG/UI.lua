@@ -1126,7 +1126,10 @@ do
         local top = data[1]
         if top then
             nextLabel:SetText("NEXT UP  -  " .. C.durationLabels[ns.db.duration] .. " auction")
-            nextText:SetText(format("%s x%d  @ %s each", UI.ItemName(top), top.count, ns.Money(top.ahUnit)))
+            -- the deposit for this auction (you get it back when it sells)
+            local dep = type(top.deposit) == "number" and top.deposit > 0
+                and ns.ColorText("   deposit " .. ns.Money(top.deposit), T.muted) or ""
+            nextText:SetText(format("%s x%d  @ %s each%s", UI.ItemName(top), top.count, ns.Money(top.ahUnit), dep))
             local parts = { (top.live and ns.ColorText("Live AH ", T.positive) or "Synced ") .. ns.Money(top.marketUnit) }
             parts[#parts + 1] = AdjText(top.smartAdj, "(" .. string.lower(top.velocity or "?") .. " seller)")
             parts[#parts + 1] = AdjText(top.manualAdj, "(you)")
@@ -1135,6 +1138,14 @@ do
             elseif top.priceMode == "sure" then parts[#parts + 1] = ns.ColorText("sure sell: " .. (top.sureNote or ""), T.accent) end
             local cheaper = ns.CheaperText(top.itemID, top.ahUnit)
             if cheaper then parts[#parts + 1] = ns.ColorText(cheaper, T.accent) end
+            -- all deposits in the queue (refunded when each auction sells)
+            local allDep, unknownDep = 0, false
+            for _, e in ipairs(data) do
+                if type(e.deposit) == "number" then allDep = allDep + e.deposit else unknownDep = true end
+            end
+            if allDep > 0 then
+                parts[#parts + 1] = ns.ColorText("all deposits " .. ns.Money(allDep) .. (unknownDep and "+" or "") .. " (back when they sell)", T.muted)
+            end
             priceInfo:SetText(table.concat(parts, "   "))
         else
             nextLabel:SetText("QUEUE")

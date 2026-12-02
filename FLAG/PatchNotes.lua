@@ -10,9 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
-        version = "1.4.8", date = "2026-12-02", title = "Honest gold per hour",
+        version = "1.4.8", date = "2026-12-02", title = "Deposits and gold per hour",
         fixed = {
             "Gold per hour waits until you've played 10 minutes (\"after 10 min\"). Before, one vendor trip in the first minutes could show silly numbers like 157g per hour.",
+        },
+        improved = {
+            "Post to AH shows the deposit: for the next auction next to its price, and the total for everything in the queue (you get deposits back when the auction sells).",
         },
     },
     {
