@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.4.8", date = "2026-12-02", title = "Honest gold per hour",
+        fixed = {
+            "Gold per hour waits until you've played 10 minutes (\"after 10 min\"). Before, one vendor trip in the first minutes could show silly numbers like 157g per hour.",
+        },
+    },
+    {
         version = "1.4.7", date = "2026-12-02", title = "Fix: FLAG Bank shows your whole bank",
         fixed = {
             "FLAG Bank showed only the main bank: hiding the game's bank window made the game end your bank visit, so your bank tabs looked empty. FLAG Bank now keeps the visit open and shows every tab.",

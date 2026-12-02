@@ -22,7 +22,7 @@ local function Color(text, c) return ns.ColorText(text, c) end
 -- ---------------------------------------------------------------------
 local function GoldPerHour()
     local s = ns.SessionSummary and ns.SessionSummary()
-    if s and s.minutes >= 15 and s.perHour > 0 then
+    if s and s.minutes >= 15 and (s.perHour or 0) > 0 then   -- zero-ok: unknown rate is skipped
         return s.perHour, "this session"
     end
     if ns.db.goldRate then return ns.db.goldRate, "your usual" end
@@ -663,7 +663,9 @@ function ANSWERS.gold()
     if w and (w.total or 0) > 0 then out[#out + 1] = format("  %s is waiting in your mailbox.", G(w.total)) end
     if w and (w.active or 0) > 0 then out[#out + 1] = format("  %s more if your %d auction(s) sell.", G(w.active), w.activeUnits or 0) end
     local s = ns.SessionSummary and ns.SessionSummary()
-    if s and s.minutes > 0 then out[#out + 1] = format("  This session: %s earned, %s/hour.", G(s.earned + s.lootValue), G(s.perHour)) end
+    if s and s.minutes > 0 then
+        out[#out + 1] = format("  This session: %s earned%s.", G(s.earned + s.lootValue), s.perHour and (", " .. G(s.perHour) .. "/hour") or "")
+    end
     return out
 end
 
@@ -781,7 +783,7 @@ local rateFrame = CreateFrame("Frame")
 rateFrame:RegisterEvent("PLAYER_LOGOUT")
 rateFrame:SetScript("OnEvent", function()
     local s = ns.db and ns.SessionSummary and ns.SessionSummary()
-    if s and s.minutes >= 15 and s.perHour > 0 then
+    if s and s.minutes >= 15 and (s.perHour or 0) > 0 then   -- zero-ok: unknown rate is skipped
         ns.db.goldRate = max(floor((ns.db.goldRate or s.perHour) * 0.7 + s.perHour * 0.3), 1)
     end
 end)

@@ -69,7 +69,7 @@ btn:SetScript("OnEnter", function(self)
     GameTooltip:AddDoubleLine("Vendor payout", ns.Money(t.vendorTotal or 0, true), 0.8, 0.8, 0.8, 1, 1, 1)
     if ns.SessionSummary then
         local s = ns.SessionSummary()
-        GameTooltip:AddDoubleLine("Gold per hour", ns.Money(s.perHour, true), 0.8, 0.8, 0.8, 0.3, 0.85, 0.45)
+        GameTooltip:AddDoubleLine("Gold per hour", s.perHour and ns.Money(s.perHour, true) or format("after %d min", ns.GPH_MIN_MINUTES or 10), 0.8, 0.8, 0.8, 0.3, 0.85, 0.45)
     end
     if ns.XPInfo then
         local x = ns.XPInfo()

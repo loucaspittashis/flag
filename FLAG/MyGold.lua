@@ -79,15 +79,18 @@ local function LootValue()
 end
 
 -- Gold per hour = coins gained (all sources) + value of items looted
+ns.GPH_MIN_MINUTES = 10   -- shorter sessions give wild numbers
 function ns.SessionSummary()
     local hours = max(1 / 60, (time() - (S.start or time())) / 3600)
+    local minutes = floor((time() - (S.start or time())) / 60)
     local earned = S.looted + S.vendor + S.mail + S.other
     local lootValue, unpriced = LootValue()
     S.lootValue = lootValue
     return {
-        minutes = floor((time() - (S.start or time())) / 60),
+        minutes = minutes,
         earned = earned, lootValue = lootValue, unpriced = unpriced, spent = S.spent,
-        perHour = floor((earned + lootValue) / hours),
+        -- nil (unknown) for the first 10 minutes: one vendor trip in minute 2 is not "157g per hour"
+        perHour = minutes >= ns.GPH_MIN_MINUTES and floor((earned + lootValue) / hours) or nil,
     }
 end
 
@@ -406,7 +409,8 @@ function page:Refresh()
     stats[1]:Set("Session time", format("%dh %02dm", floor(s.minutes / 60), s.minutes % 60))
     stats[2]:Set("Gold earned", ns.Money(s.earned, true), T.accent)
     stats[3]:Set("Loot value", ns.Money(s.lootValue, true), T.positive)
-    stats[4]:Set("Gold per hour", ns.Money(s.perHour, true), T.positive)
+    if s.perHour then stats[4]:Set("Gold per hour", ns.Money(s.perHour, true), T.positive)
+    else stats[4]:Set("Gold per hour", format("after %d min", ns.GPH_MIN_MINUTES), T.muted) end
 
     local rows = {}
     if filter == "session" then
