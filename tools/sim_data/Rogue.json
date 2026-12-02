@@ -197,26 +197,24 @@
       {
         "kind": "cost",
         "values": [
-          7.2,
-          12
+          11.9,
+          19.8
         ],
         "abilities": [
-          "Sinister Strike",
-          "Eviscerate"
+          "Sinister Strike"
         ],
-        "note": "-3/-5 Energy on a 45-Energy Sinister Strike (5 per 260-Energy cycle = 5.8/9.6% more cycles: more strikes and finishers)"
+        "note": "-3/-5 Energy on a 45-Energy Sinister Strike: 5.8/9.6% more builder-finisher cycles, valued on Sinister Strike's share only (x1.65 for the extra finishers) so Mutilate builds that never press Sinister Strike get nothing"
       },
       {
         "kind": "cost",
         "values": [
-          8.9,
-          15
+          14.8,
+          24.8
         ],
         "abilities": [
-          "Hemorrhage",
-          "Eviscerate"
+          "Hemorrhage"
         ],
-        "note": "-3/-5 Energy on a 35-Energy Hemorrhage (7.1/11.9% more cycles)"
+        "note": "-3/-5 Energy on a 35-Energy Hemorrhage: 7.1/11.9% more cycles, valued on Hemorrhage's share only (x1.67 for the extra finishers)"
       }
     ],
     "Lightning Reflexes": [
@@ -849,6 +847,209 @@
       "spellShare": 0.08,
       "periodic": 0.07,
       "crit": 0.28,
+      "critMult": 2.0,
+      "apBase": 1100,
+      "apShare": 0.6,
+      "hitValue": 0.9,
+      "stats": {
+        "agility": {
+          "damage": 0.4,
+          "survival": 0.05
+        },
+        "strength": {
+          "damage": 0.25
+        },
+        "stamina": {
+          "survival": 0.6
+        }
+      }
+    },
+    "subtlety_dps_pve": {
+      "goal": "damage",
+      "form": "",
+      "resource": "energy",
+      "abilities": {
+        "Hemorrhage": 0.27,
+        "Eviscerate": 0.18,
+        "Rupture": 0.08,
+        "Death Mark": 0.08,
+        "Instant Poison": 0.07,
+        "Shank": 0.04,
+        "Garrote": 0.03,
+        "Ambush": 0.02
+      },
+      "costs": {
+        "Hemorrhage": 35,
+        "Eviscerate": 35,
+        "Rupture": 25,
+        "Death Mark": 25,
+        "Shank": 5,
+        "Garrote": 50,
+        "Ambush": 60,
+        "Slice and Dice": 25
+      },
+      "uses": [
+        "Slice and Dice",
+        "Kick",
+        "Preparation",
+        "Evasion",
+        "Sprint",
+        "Vanish",
+        "Premeditation",
+        "Ghostly Strike"
+      ],
+      "meleeShare": 0.93,
+      "spellShare": 0.07,
+      "periodic": 0.12,
+      "crit": 0.28,
+      "critMult": 2.0,
+      "apBase": 1200,
+      "apShare": 0.6,
+      "hitValue": 1.0,
+      "stats": {
+        "agility": {
+          "damage": 0.4
+        },
+        "strength": {
+          "damage": 0.25
+        },
+        "stamina": {
+          "survival": 0.5
+        }
+      },
+      "manual": {
+        "Remorseless Attacks": {
+          "damage": 0.2
+        },
+        "Setup": {
+          "damage": 0.0
+        },
+        "Composure": {
+          "damage": 0.1
+        },
+        "Improved Kidney Shot": {
+          "damage": 0.0
+        },
+        "Riposte": {
+          "damage": 0.2
+        }
+      }
+    },
+    "combat_dps_pvp": {
+      "goal": "pvp",
+      "form": "",
+      "alsoForms": [
+        "Stealth"
+      ],
+      "resource": "energy",
+      "abilities": {
+        "Sinister Strike": 0.26,
+        "Eviscerate": 0.2,
+        "Instant Poison": 0.06,
+        "Ambush": 0.06,
+        "Shank": 0.04,
+        "Riposte": 0.03,
+        "Garrote": 0.03,
+        "Ghostly Strike": 0.03,
+        "Rupture": 0.02
+      },
+      "costs": {
+        "Sinister Strike": 45,
+        "Eviscerate": 35,
+        "Ambush": 60,
+        "Shank": 5,
+        "Riposte": 10,
+        "Garrote": 50,
+        "Ghostly Strike": 40,
+        "Rupture": 25,
+        "Cheap Shot": 60,
+        "Kidney Shot": 25
+      },
+      "uses": [
+        "Cheap Shot",
+        "Kidney Shot",
+        "Gouge",
+        "Blind",
+        "Sap",
+        "Vanish",
+        "Sprint",
+        "Evasion",
+        "Kick",
+        "Premeditation",
+        "Preparation",
+        "Cold Blood",
+        "Crippling Poison",
+        "Blade Flurry",
+        "Adrenaline Rush"
+      ],
+      "meleeShare": 0.94,
+      "spellShare": 0.06,
+      "periodic": 0.04,
+      "crit": 0.26,
+      "critMult": 2.0,
+      "apBase": 1100,
+      "apShare": 0.6,
+      "hitValue": 0.9,
+      "stats": {
+        "agility": {
+          "damage": 0.4,
+          "survival": 0.05
+        },
+        "strength": {
+          "damage": 0.25
+        },
+        "stamina": {
+          "survival": 0.6
+        }
+      }
+    },
+    "assassination_dps_pvp": {
+      "goal": "pvp",
+      "form": "",
+      "alsoForms": [
+        "Stealth"
+      ],
+      "resource": "energy",
+      "abilities": {
+        "Mutilate": 0.26,
+        "Eviscerate": 0.2,
+        "Instant Poison": 0.08,
+        "Deadly Poison": 0.06,
+        "Ambush": 0.06,
+        "Garrote": 0.04,
+        "Rupture": 0.04,
+        "Shank": 0.03,
+        "Ghostly Strike": 0.02
+      },
+      "costs": {
+        "Mutilate": 60,
+        "Eviscerate": 35,
+        "Ambush": 60,
+        "Garrote": 50,
+        "Rupture": 25,
+        "Shank": 5,
+        "Ghostly Strike": 40,
+        "Cheap Shot": 60,
+        "Kidney Shot": 25
+      },
+      "uses": [
+        "Cheap Shot",
+        "Kidney Shot",
+        "Gouge",
+        "Blind",
+        "Sap",
+        "Vanish",
+        "Sprint",
+        "Evasion",
+        "Kick",
+        "Premeditation",
+        "Cold Blood",
+        "Crippling Poison"
+      ],
+      "meleeShare": 0.85,
+      "spellShare": 0.15,
+      "periodic": 0.14,
+      "crit": 0.3,
       "critMult": 2.0,
       "apBase": 1100,
       "apShare": 0.6,

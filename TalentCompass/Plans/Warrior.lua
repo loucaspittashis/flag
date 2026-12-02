@@ -14,7 +14,10 @@ ns.Plans.WARRIOR = {
             -- wowforever.gg gives snapshots at 10/20/30/40/50/60 plus core-talent levels
             -- (Spearing Strike 25, Anger Management 26, Sweeping Strikes 30, Mortal Strike 40,
             -- Piercing Howl 54); spread here one point per level in the page's order
-            source = "wowforever.gg · 3 Nov 2026 (Arms leveling 1-60, after the Forever talent update) · simulated",
+            -- adjusted: Blood Craze 3 -> Weaponmaster 3 (Blood Craze only heals 3% over 6 sec after a
+            -- crit or a 20% hit, which questing mobs rarely land; Weaponmaster is +3% crit with an axe,
+            -- armor ignore with a mace, extra attacks with a sword on every pull; sim +1.2)
+            source = "wowforever.gg · 3 Nov 2026 (Arms leveling 1-60, after the Forever talent update) · adjusted · simulated",
             points = {
                 -- level 10-20
                 { "Improved Rend",           3, 1, "Rend bleeds harder - great on every questing mob." },
@@ -39,7 +42,7 @@ ns.Plans.WARRIOR = {
                 { "Cruelty",                 5, 2, "+5% melee critical strike chance." },
                 { "Unbridled Wrath",         5, 2, "Melee hits often give extra Rage." },
                 -- level 51-60
-                { "Blood Craze",             3, 2, "Heal a little after big hits - less downtime." },
+                { "Weaponmaster",            3, 1, "WoW: Forever talent: a bonus for your weapon type - +3% crit with an axe." },
                 { "Piercing Howl",           1, 2, "Slow everything around you - stop runners." },
                 { "Enrage",                  5, 2, "Getting hit can boost your damage by 10%." },
                 { "Reckless Swings",          1, 2, "WoW: Forever talent: burst of extra Rage on demand." },
@@ -76,7 +79,9 @@ ns.Plans.WARRIOR = {
                 { "Improved Heroic Strike",  3, 1, "Cheaper Heroic Strike to dump spare Rage." },
                 { "Improved Tactical Mastery", 3, 1, "Keep Rage when you swap stances." },
                 { "Improved Berserker Rage",         1, 2, "Berserker Rage gives Rage every time you use it." },
-                { "Improved Overpower",      2, 1, "Overpower crits far more often." },
+                -- kept: Improved Overpower is a row filler - Impale (row 4) needs 15 Arms points and
+                -- Fury never uses Tactical Mastery's or Charge's other ranks; no Arms talent in rows 1-2 helps more
+                { "Improved Overpower",      2, 1, "Row filler to reach Impale; Overpower crits more if you stance-dance after a dodge." },
                 { "Anger Management",        1, 1, "Free Rage over time while in combat." },
                 { "Deep Wounds",             3, 1, "Your crits make the target bleed." },
                 { "Impale",                  2, 1, "Your ability crits hit much harder." },
@@ -128,7 +133,10 @@ ns.Plans.WARRIOR = {
             key = "arms_dps_pvp", name = "Arms PvP", mode = "PvP",
             -- level 60 PvP build (Arms 33 / Fury 18) from wowforever.gg; the site gives no
             -- point order, so Arms is filled first in row order, then Fury
-            source = "wowforever.gg · 3 Nov 2026 (Arms PvP build, level 60)",
+            -- adjusted: Blood Craze 2 -> Bloodthrill 2 (Rend is up on every target you fight, so main-hand
+            -- hits open free Overpowers - an unblockable hit you can't be dodged out of; Blood Craze 2/3 only
+            -- heals 2% over 6 sec; sim +1.6)
+            source = "wowforever.gg · 3 Nov 2026 (Arms PvP build, level 60) · adjusted · simulated",
             points = {
                 { "Improved Rend",           3, 1, "Rend bleeds harder; needed for Deep Wounds." },
                 { "Deflection",              2, 1, "More parries against melee players." },
@@ -145,15 +153,138 @@ ns.Plans.WARRIOR = {
                 { "Impale",                  2, 1, "Your ability crits hit much harder." },
                 { "Mortal Strike",           1, 1, "Big hit that cuts the target's healing in half." },
                 { "Deflection",              1, 1, "Deflection to 3/5." },
+                { "Bloodthrill",             2, 1, "WoW: Forever talent: hits on a Rended target can open a free Overpower." },
                 { "Cruelty",                 5, 2, "+5% melee critical strike chance." },
                 { "Unbridled Wrath",         5, 2, "Melee hits often give extra Rage." },
                 { "Piercing Howl",           1, 2, "Slow everyone around you." },
-                { "Blood Craze",             2, 2, "Heal a little after big hits." },
                 { "Enrage",                  5, 2, "Getting hit can boost your damage by 10%." },
             },
             notes = {
                 "Weaponmaster gives a different bonus per weapon type - read the tooltip for yours.",
             },
             stats = { "Hit", "Strength", "Critical Strike", "Attack Power", "Haste", "Agility" },   -- from FLAG WARRIOR_1
+        },
+        {
+            key = "arms_dps_pve", name = "Arms damage", mode = "PvE",
+            -- level 60 raid build (Arms 31 / Fury 20 on the site, 31/18/2 here) from wowforever.gg; the site gives no
+            -- point order, so Arms is filled first in row order, then Fury
+            -- adjusted: Raging Blows -> Reckless Swings (Raging Blows is missing from the
+            -- game's data since the Fury rework, per talentsforever.com); Lingering Rage 2
+            -- -> Improved Bloodrage 2 (Rage decay out of combat barely matters in a raid;
+            -- the sim gives Improved Bloodrage +0.8)
+            source = "wowforever.gg · 13 Nov 2026 (Arms raid build, level 60) · adjusted · simulated",
+            points = {
+                -- Arms
+                { "Improved Rend",           3, 1, "Rend bleeds harder; needed for Deep Wounds." },
+                { "Improved Heroic Strike",  2, 1, "Cheaper Heroic Strike to dump spare Rage." },
+                { "Improved Tactical Mastery", 3, 1, "Keep Rage when you swap to Berserker for Whirlwind." },
+                { "Improved Overpower",      2, 1, "Overpower crits far more often." },
+                { "Anger Management",        1, 1, "Free Rage over time while in combat." },
+                { "Deep Wounds",             3, 1, "Your crits make the target bleed." },
+                { "Improved Heroic Strike",  1, 1, "Improved Heroic Strike to 3/3." },
+                { "Two-Handed Weapon Specialization", 3, 1, "More damage with two-handed weapons." },
+                { "Impale",                  2, 1, "Your ability crits hit much harder." },
+                { "Sweeping Strikes",        1, 1, "Hit a second enemy; needed for Mortal Strike." },
+                { "Bloodthrill",             2, 1, "WoW: Forever talent: Rend can open up free Overpowers." },
+                { "Weaponmaster",            2, 1, "WoW: Forever talent: a bonus based on your weapon type." },
+                { "Improved Slam",           2, 1, "Faster Slam that no longer resets your swing." },
+                { "Weaponmaster",            3, 1, "Weaponmaster to 5/5." },
+                { "Mortal Strike",           1, 1, "Your big hitting strike - press it on cooldown." },
+                -- Fury
+                { "Cruelty",                 5, 2, "+5% melee critical strike chance." },
+                { "Unbridled Wrath",         5, 2, "Melee hits often give extra Rage." },
+                { "Enrage",                  5, 2, "Getting hit can boost your damage by 10%." },
+                { "Reckless Swings",         1, 2, "WoW: Forever talent: burst of extra Rage on demand." },
+                { "Improved Execute",        2, 2, "Cheaper Execute for the end of the fight." },
+                -- Protection
+                { "Improved Bloodrage",      2, 3, "More Rage from Bloodrage all fight long." },
+            },
+            notes = {
+                "Weaponmaster gives a different bonus per weapon type - an axe or polearm gives +5% crit.",
+                "Weave Slam between swings; Improved Slam stops it from resetting your swing timer.",
+            },
+            stats = { "Hit", "Strength", "Critical Strike", "Attack Power", "Haste", "Agility" },   -- from FLAG WARRIOR_1
+        },
+        {
+            key = "fury_dps_pvp", name = "Fury PvP", mode = "PvP",
+            -- level 60 PvP build (Arms 17 / Fury 34) from wowforever.gg; the site gives no
+            -- point order, so Fury is filled first in row order, then Arms
+            -- adjusted (15/36 here): Improved Overpower 2 -> Improved Whirlwind 2 (Whirlwind is
+            -- a main Fury button, sim +1.8); Improved Intercept 2 -> Improved Berserker Rage 2
+            -- (Rage plus a sure snare/root break, sim +0.9)
+            source = "wowforever.gg · 13 Nov 2026 (Fury PvP build, level 60) · adjusted · simulated",
+            points = {
+                -- Fury
+                { "Cruelty",                 5, 2, "+5% melee critical strike chance." },
+                { "Unbridled Wrath",         5, 2, "Melee hits often give extra Rage." },
+                { "Piercing Howl",           1, 2, "Slow everyone around you." },
+                { "Blood Craze",             3, 2, "Heal a little after big hits; needed for Gore Drinker." },
+                { "Enrage",                  1, 2, "Getting hit can boost your damage." },
+                { "Dual Wield Specialization", 4, 2, "Off-hand hits harder and gives more Rage." },
+                { "Improved Execute",        1, 2, "Cheaper Execute to finish players off." },
+                { "Death Wish",              1, 2, "Big damage cooldown - also makes you immune to Fear." },
+                { "Gore Drinker",            2, 2, "WoW: Forever talent: Bloodthirst and your rage buttons heal you." },
+                { "Improved Berserker Rage", 2, 2, "Berserker Rage gives Rage and breaks snares and roots." },
+                { "Enrage",                  4, 2, "Enrage to 5/5 - you get hit a lot in PvP." },
+                { "Improved Execute",        1, 2, "Improved Execute to 2/2." },
+                { "Flurry",                  3, 2, "Attack much faster after a crit." },
+                { "Improved Whirlwind",      2, 2, "WoW: Forever talent: Whirlwind comes back sooner, hits harder." },
+                { "Bloodthirst",             1, 2, "Your main attack - press it on cooldown." },
+                -- Arms
+                { "Improved Rend",           3, 1, "Rend bleeds harder; needed for Deep Wounds." },
+                { "Deflection",              2, 1, "More parries against melee players." },
+                { "Improved Charge",         2, 1, "Charge gives more Rage to open the fight." },
+                { "Improved Tactical Mastery", 3, 1, "Keep Rage when you swap stances." },
+                { "Anger Management",        1, 1, "Free Rage over time while in combat." },
+                { "Deep Wounds",             3, 1, "Your crits make the target bleed." },
+                { "Deflection",              1, 1, "Deflection to 3/5." },
+            },
+            notes = {
+                "No Mortal Strike: pair up with someone who can cut healing, or focus the healer.",
+                "Gore Drinker is a WoW: Forever talent - Bloodthirst every 6 sec keeps you topped up.",
+            },
+            optional = {
+                { "Improved Intercept", 2, 2, "More Intercept stuns if snares are rarely your problem.", instead = "Improved Berserker Rage" },
+            },
+            stats = { "Hit", "Strength", "Critical Strike", "Attack Power", "Haste", "Agility" },   -- from FLAG WARRIOR_2
+        },
+        {
+            key = "protection_tank_pvp", name = "Protection PvP", mode = "PvP",
+            -- level 60 PvP build (Arms 11 / Fury 6 / Prot 34) from wowforever.gg; the site
+            -- gives no point order, so Protection is filled first in row order, then Arms, then Fury
+            source = "wowforever.gg · 13 Nov 2026 (Protection PvP build, level 60) · simulated",
+            points = {
+                -- Protection
+                { "Shield Specialization",   5, 3, "Block more often and gain Rage when you block." },
+                { "Improved Revenge",        3, 3, "Revenge hits much harder." },
+                { "Iron Will",               2, 3, "Shorter stuns and fears on you." },
+                { "Last Stand",              1, 3, "Emergency button: a big burst of extra health." },
+                { "Master of Defense",       2, 3, "WoW: Forever talent: dodges and parries give Rage." },
+                { "Improved Disarm",         2, 3, "Disarm melee players far more often." },
+                { "Vanguard",                1, 3, "WoW: Forever talent: Charge from Defensive Stance." },
+                { "Improved Shield Bash",    2, 3, "Shield Bash also silences casters for 3 sec." },
+                { "Improved Disarm",         1, 3, "Improved Disarm to 3/3." },
+                { "Iron Will",               1, 3, "Iron Will to 3/5." },
+                { "Concussion Blow",         1, 3, "Stun a target for 5 sec." },
+                { "Focused Rage",            3, 3, "WoW: Forever talent: all your attacks cost less Rage." },
+                { "Improved Shield Wall",    1, 3, "Shield Wall far more often." },
+                { "Bastion",                 5, 3, "WoW: Forever talent: +10% damage with a shield." },
+                { "Shield Slam",             1, 3, "Your big hit - can also strip a magic buff." },
+                { "Improved Shield Wall",    1, 3, "Improved Shield Wall to 2/2." },
+                { "Iron Will",               2, 3, "Iron Will to 5/5." },
+                -- Arms
+                { "Deflection",              5, 1, "More parries against melee players." },
+                { "Improved Tactical Mastery", 3, 1, "Keep Rage when you swap stances." },
+                { "Improved Charge",         2, 1, "Charge gives more Rage to open the fight." },
+                { "Anger Management",        1, 1, "Free Rage over time while in combat." },
+                -- Fury
+                { "Cruelty",                 5, 2, "+5% critical strike chance." },
+                { "Booming Voice",           1, 2, "Cheaper shouts - Demoralizing and Intimidating Shout." },
+            },
+            notes = {
+                "Built to survive: great for carrying the flag or guarding a base.",
+                "Shield Slam can strip a magic buff - use it on shields and heal-over-time effects.",
+            },
+            stats = { "Stamina", "Defense", "Block Value", "Dodge", "Parry", "Block" },   -- from FLAG WARRIOR_3
         },
 }

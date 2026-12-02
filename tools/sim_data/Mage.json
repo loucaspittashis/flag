@@ -204,6 +204,33 @@
       "meleeShare": 0.0, "spellShare": 1.0, "periodic": 0.02, "crit": 0.25, "critMult": 1.8, "castTime": 2.5,
       "spBase": 400, "hitValue": 0.9,
       "stats": { "intellect": { "damage": 0.05, "downtime": 0.3 }, "stamina": { "survival": 0.6 }, "spirit": { "downtime": 0.1 } }
+    },
+    "arcane_dps_pve": {
+      "goal": "damage", "form": "", "resource": "mana",
+      "abilities": { "Arcane Blast": 0.45, "Arcane Missiles": 0.25, "Arcane Wrath": 0.20, "Arcane Explosion": 0.05, "Fire Blast": 0.05 },
+      "schools": { "Arcane": 0.95, "Fire": 0.05 },
+      "uses": ["Counterspell", "Presence of Mind", "Arcane Power", "Evocation", "Mage Armor", "Mana Shield", "Blink", "Frost Nova", "Polymorph"],
+      "meleeShare": 0.0, "spellShare": 1.0, "periodic": 0.0, "crit": 0.22, "critMult": 1.5, "castTime": 2.0,
+      "spBase": 500, "hitValue": 1.0,
+      "stats": { "intellect": { "damage": 0.08, "downtime": 0.3 }, "stamina": { "survival": 0.5 }, "spirit": { "downtime": 0.15 } }
+    },
+    "arcane_dps_pvp": {
+      "goal": "pvp", "form": "", "resource": "mana",
+      "abilities": { "Arcane Blast": 0.32, "Arcane Wrath": 0.20, "Arcane Missiles": 0.18, "Ice Lance": 0.10, "Arcane Explosion": 0.08, "Frostbolt": 0.04, "Cone of Cold": 0.04, "Frost Nova": 0.02, "Fire Blast": 0.02 },
+      "schools": { "Arcane": 0.78, "Frost": 0.20, "Fire": 0.02 },
+      "uses": ["Polymorph", "Counterspell", "Presence of Mind", "Arcane Power", "Blink", "Frost Nova", "Frost Armor", "Mage Armor", "Mana Shield", "Evocation", "Cone of Cold"],
+      "meleeShare": 0.0, "spellShare": 1.0, "periodic": 0.0, "crit": 0.22, "critMult": 1.5, "castTime": 1.8,
+      "spBase": 400, "hitValue": 0.9,
+      "stats": { "intellect": { "damage": 0.06, "downtime": 0.3 }, "stamina": { "survival": 0.6 }, "spirit": { "downtime": 0.1 } }
+    },
+    "fire_dps_pvp": {
+      "goal": "pvp", "form": "", "resource": "mana",
+      "abilities": { "Fireball": 0.38, "Pyroblast": 0.20, "Fire Blast": 0.15, "Blast Wave": 0.10, "Scorch": 0.08, "Arcane Explosion": 0.04, "Frost Nova": 0.03, "Flamestrike": 0.02 },
+      "schools": { "Fire": 0.93, "Arcane": 0.04, "Frost": 0.03 },
+      "uses": ["Polymorph", "Counterspell", "Presence of Mind", "Blink", "Frost Nova", "Ice Block", "Mage Armor", "Frost Armor", "Mana Shield", "Evocation", "Fire Ward"],
+      "meleeShare": 0.0, "spellShare": 1.0, "periodic": 0.12, "crit": 0.25, "critMult": 1.5, "castTime": 2.5,
+      "spBase": 400, "hitValue": 0.9,
+      "stats": { "intellect": { "damage": 0.06, "downtime": 0.3 }, "stamina": { "survival": 0.6 }, "spirit": { "downtime": 0.1 } }
     }
   }
 }

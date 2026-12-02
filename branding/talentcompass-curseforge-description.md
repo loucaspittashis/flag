@@ -23,7 +23,7 @@ FLAG also keeps the gear you own for your other spec, so it's never offered for 
 
 - **Hints on the talent tree** – a green frame on the talent to pick now, and "+N" on every talent of your build showing how many points it still needs (green = due at your level, grey = later). Switch between **Off**, **Next** and **Build**.
 - **The Compass tab** – next point with the reason why, the talents coming up with their levels, optional talents, the stats to look for on gear, and notes for your build.
-- **40 builds for all 9 classes** – leveling, dungeons and raids, and PvP. Every build is checked against WoW: Forever's own talent data: every talent, row and prerequisite, so it always fits the real tree.
+- **64 builds: PvE and PvP for every spec of all 9 classes**, plus a leveling build for each class. Every build is checked against WoW: Forever's own talent data: every talent, row and prerequisite, so it always fits the real tree.
 - **Optional talents** (blue) – good alternatives you can swap in. Take one and the Compass adapts, instead of telling you you're off-plan.
 - **Talent tooltips** – hover a talent to see when to take it and why.
 - **Level-up reminder** – a small card when you have a talent point to spend; click it to open your talents.

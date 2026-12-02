@@ -939,6 +939,230 @@
     "spirit": {}
    },
    "_note": "2H Arms PvP, stance dances to Berserker for Intercept / Pummel / Berserker Rage"
+  },
+  "arms_dps_pve": {
+   "goal": "damage",
+   "form": "Battle Stance",
+   "alsoForms": [
+    "Berserker Stance"
+   ],
+   "resource": "rage",
+   "abilities": {
+    "Mortal Strike": 0.22,
+    "Slam": 0.12,
+    "Heroic Strike": 0.12,
+    "Execute": 0.08,
+    "Whirlwind": 0.06,
+    "Overpower": 0.05,
+    "Rend": 0.02,
+    "Cleave": 0.02
+   },
+   "costs": {
+    "Mortal Strike": 30,
+    "Slam": 15,
+    "Heroic Strike": 15,
+    "Execute": 15,
+    "Whirlwind": 25,
+    "Overpower": 5,
+    "Rend": 10,
+    "Cleave": 20
+   },
+   "uses": [
+    "Battle Shout",
+    "Bloodrage",
+    "Berserker Rage",
+    "Death Wish",
+    "Recklessness",
+    "Reckless Swings",
+    "Sweeping Strikes",
+    "Tactical Mastery",
+    "Pummel"
+   ],
+   "schools": {
+    "Two-Handed": 1.0,
+    "White": 0.4
+   },
+   "meleeShare": 1.0,
+   "spellShare": 0.0,
+   "periodic": 0.06,
+   "crit": 0.3,
+   "critMult": 2.0,
+   "castTime": 1.5,
+   "apBase": 1700,
+   "apShare": 0.7,
+   "hitValue": 0.9,
+   "stats": {
+    "strength": {
+     "damage": 0.45
+    },
+    "agility": {
+     "damage": 0.15,
+     "survival": 0.05
+    },
+    "stamina": {
+     "survival": 0.5
+    },
+    "intellect": {},
+    "spirit": {
+     "downtime": 0.05
+    }
+   },
+   "manual": {
+    "Enrage": {
+     "damage": 2.5
+    }
+   },
+   "_note": "level-60 raid 2H Arms, Slam weaving in Battle Stance, Whirlwind via Berserker swaps; Enrage hand value: a raid dps is rarely hit"
+  },
+  "fury_dps_pvp": {
+   "goal": "pvp",
+   "form": "Berserker Stance",
+   "alsoForms": [
+    "Battle Stance"
+   ],
+   "resource": "rage",
+   "abilities": {
+    "Bloodthirst": 0.25,
+    "Whirlwind": 0.1,
+    "Heroic Strike": 0.08,
+    "Execute": 0.08,
+    "Hamstring": 0.03,
+    "Overpower": 0.03,
+    "Intercept": 0.02,
+    "Rend": 0.01
+   },
+   "costs": {
+    "Bloodthirst": 30,
+    "Whirlwind": 25,
+    "Heroic Strike": 15,
+    "Execute": 15,
+    "Hamstring": 10,
+    "Overpower": 5,
+    "Intercept": 10,
+    "Rend": 10
+   },
+   "uses": [
+    "Charge",
+    "Intercept",
+    "Hamstring",
+    "Pummel",
+    "Berserker Rage",
+    "Bloodrage",
+    "Battle Shout",
+    "Piercing Howl",
+    "Intimidating Shout",
+    "Death Wish",
+    "Recklessness",
+    "Reckless Swings",
+    "Tactical Mastery",
+    "Disarm"
+   ],
+   "schools": {
+    "Dual Wield": 1.0,
+    "Off-hand": 0.15,
+    "White": 0.45
+   },
+   "meleeShare": 1.0,
+   "spellShare": 0.0,
+   "periodic": 0.06,
+   "crit": 0.28,
+   "critMult": 2.0,
+   "castTime": 1.5,
+   "apBase": 1400,
+   "apShare": 0.7,
+   "hitValue": 0.9,
+   "stats": {
+    "strength": {
+     "damage": 0.45
+    },
+    "agility": {
+     "damage": 0.15,
+     "survival": 0.05
+    },
+    "stamina": {
+     "survival": 0.6
+    },
+    "intellect": {},
+    "spirit": {}
+   },
+   "_note": "dual-wield Fury PvP in Berserker Stance, swaps to Battle for Charge / Overpower"
+  },
+  "protection_tank_pvp": {
+   "goal": "pvp",
+   "form": "Defensive Stance",
+   "alsoForms": [
+    "Battle Stance",
+    "Berserker Stance"
+   ],
+   "resource": "rage",
+   "abilities": {
+    "Shield Slam": 0.28,
+    "Revenge": 0.2,
+    "Heroic Strike": 0.1,
+    "Execute": 0.06,
+    "Hamstring": 0.05,
+    "Overpower": 0.03,
+    "Rend": 0.02,
+    "Concussion Blow": 0.02,
+    "Shield Bash": 0.01
+   },
+   "costs": {
+    "Shield Slam": 20,
+    "Revenge": 5,
+    "Heroic Strike": 15,
+    "Execute": 15,
+    "Hamstring": 10,
+    "Overpower": 5,
+    "Rend": 10,
+    "Concussion Blow": 10,
+    "Shield Bash": 10
+   },
+   "uses": [
+    "Charge",
+    "Intercept",
+    "Shield Block",
+    "Shield Bash",
+    "Shield Wall",
+    "Last Stand",
+    "Disarm",
+    "Hamstring",
+    "Bloodrage",
+    "Battle Shout",
+    "Demoralizing Shout",
+    "Piercing Howl",
+    "Intimidating Shout",
+    "Tactical Mastery",
+    "Berserker Rage",
+    "Pummel"
+   ],
+   "schools": {
+    "Shield": 1.0,
+    "White": 0.3
+   },
+   "meleeShare": 1.0,
+   "spellShare": 0.0,
+   "periodic": 0.02,
+   "crit": 0.18,
+   "critMult": 2.0,
+   "castTime": 1.5,
+   "apBase": 1100,
+   "apShare": 0.6,
+   "hitValue": 0.9,
+   "stats": {
+    "strength": {
+     "damage": 0.35
+    },
+    "agility": {
+     "damage": 0.1,
+     "survival": 0.15
+    },
+    "stamina": {
+     "survival": 0.8
+    },
+    "intellect": {},
+    "spirit": {}
+   },
+   "_note": "sword-and-board PvP (battlegrounds flag carrier / bruiser): survival and control first, Shield Slam damage; no threat"
   }
  }
 }

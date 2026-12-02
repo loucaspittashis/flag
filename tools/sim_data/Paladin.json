@@ -930,6 +930,187 @@
     }
    },
    "_note": "raid 2H Seal of Command; white hits ~50%; Eye for an Eye hand value: bosses rarely crit a raid dps"
+  },
+  "holy_heal_pvp": {
+   "goal": "heal",
+   "form": "",
+   "resource": "mana",
+   "abilities": {
+    "Flash of Light": 0.4,
+    "Holy Light": 0.25,
+    "Holy Shock": 0.2,
+    "Light's Vigil": 0.05,
+    "Lay on Hands": 0.05
+   },
+   "uses": [
+    "Cleanse",
+    "Purify",
+    "Divine Favor",
+    "Oath of Light",
+    "Divine Shield",
+    "Divine Protection",
+    "Blessing of Protection",
+    "Blessing of Freedom",
+    "Hammer of Justice",
+    "Templar's Bulwark",
+    "Blessing of Kings",
+    "Blessing of Wisdom",
+    "Judgement",
+    "Seal of Justice"
+   ],
+   "schools": {
+    "Holy": 1.0,
+    "Shield": 1.0
+   },
+   "meleeShare": 0.0,
+   "spellShare": 1.0,
+   "periodic": 0.0,
+   "crit": 0.25,
+   "critMult": 1.5,
+   "castTime": 1.5,
+   "spBase": 500,
+   "hitValue": 0.3,
+   "stats": {
+    "strength": {},
+    "agility": {},
+    "stamina": {
+     "survival": 0.7
+    },
+    "intellect": {
+     "healing": 0.1,
+     "downtime": 0.45
+    },
+    "spirit": {
+     "downtime": 0.2
+    }
+   },
+   "_note": "PvP healer with 1H + shield: Flash of Light / Holy Shock on the move, gets trained by melee (Shield = blocks)"
+  },
+  "protection_tank_pvp": {
+   "goal": "pvp",
+   "form": "",
+   "resource": "mana",
+   "abilities": {
+    "Holy Strike": 0.2,
+    "Holy Shield": 0.18,
+    "Seal of Righteousness": 0.15,
+    "Judgement": 0.12,
+    "Consecration": 0.08,
+    "Swift Judgement": 0.06,
+    "Exorcism": 0.05,
+    "Retribution Aura": 0.02
+   },
+   "uses": [
+    "Righteous Fury",
+    "Devotion Aura",
+    "Divine Shield",
+    "Divine Protection",
+    "Lay on Hands",
+    "Hammer of Justice",
+    "Templar's Bulwark",
+    "Blessing of Freedom",
+    "Blessing of Protection",
+    "Cleanse",
+    "Holy Light",
+    "Flash of Light",
+    "Blessing of Kings",
+    "Seal of Justice"
+   ],
+   "schools": {
+    "Holy": 0.6,
+    "Shield": 1.0
+   },
+   "meleeShare": 0.55,
+   "spellShare": 0.45,
+   "periodic": 0.08,
+   "crit": 0.15,
+   "critMult": 1.8,
+   "castTime": 1.5,
+   "apBase": 1000,
+   "apShare": 0.4,
+   "spBase": 400,
+   "hitValue": 0.9,
+   "stats": {
+    "strength": {
+     "damage": 0.15
+    },
+    "agility": {
+     "survival": 0.15
+    },
+    "stamina": {
+     "survival": 1.0
+    },
+    "intellect": {
+     "downtime": 0.3,
+     "damage": 0.05
+    },
+    "spirit": {}
+   },
+   "_note": "sword-and-board PvP (flag carrier / node defender): survival first, threat counts for nothing; Righteous Fury kept on for its damage reduction"
+  },
+  "retribution_dps_pvp": {
+   "goal": "pvp",
+   "form": "",
+   "resource": "mana",
+   "abilities": {
+    "Seal of Command": 0.22,
+    "Holy Strike": 0.12,
+    "Judgement": 0.1,
+    "Hammer of Wrath": 0.05,
+    "Exorcism": 0.04,
+    "Consecration": 0.02
+   },
+   "uses": [
+    "Seal of Righteousness",
+    "Seal of Justice",
+    "Seal of the Crusader",
+    "Blessing of Might",
+    "Blessing of Freedom",
+    "Blessing of Protection",
+    "Divine Shield",
+    "Divine Protection",
+    "Hammer of Justice",
+    "Repentance",
+    "Cleanse",
+    "Lay on Hands",
+    "Flash of Light",
+    "Holy Light",
+    "Templar's Bulwark"
+   ],
+   "schools": {
+    "Holy": 0.45,
+    "Two-Handed": 1.0
+   },
+   "meleeShare": 0.9,
+   "spellShare": 0.1,
+   "periodic": 0.02,
+   "crit": 0.25,
+   "critMult": 1.9,
+   "castTime": 1.5,
+   "apBase": 1400,
+   "apShare": 0.6,
+   "spBase": 500,
+   "hitValue": 0.9,
+   "stats": {
+    "strength": {
+     "damage": 0.35
+    },
+    "agility": {
+     "damage": 0.1,
+     "survival": 0.03
+    },
+    "stamina": {
+     "survival": 0.6
+    },
+    "intellect": {
+     "damage": 0.1,
+     "downtime": 0.25
+    },
+    "spirit": {
+     "downtime": 0.05
+    }
+   },
+   "_note": "2H Seal of Command burst + Hammer of Wrath finish; players crit you often (Eye for an Eye has real value here)"
   }
  }
 }

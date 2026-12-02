@@ -208,6 +208,13 @@
           "Penance"
         ],
         "note": "+2% crit per rank on heals on Weakened Soul targets (~40% of casts)"
+      },
+      {
+        "kind": "custom",
+        "parts": {
+          "healing": 0.3
+        },
+        "note": "Weakened Soul on the healed target -1 sec per rank: Power Word: Shield can go out again sooner"
       }
     ],
     "Divine Aegis": [
@@ -808,6 +815,176 @@
         },
         "stamina": {
           "survival": 0.7
+        }
+      },
+      "manual": {
+        "Spirit Tap": {
+          "downtime": 1.5
+        }
+      }
+    },
+    "discipline_heal_pve": {
+      "goal": "heal",
+      "form": "",
+      "resource": "mana",
+      "abilities": {
+        "Power Word: Shield": 0.24,
+        "Flash Heal": 0.2,
+        "Greater Heal": 0.18,
+        "Penance": 0.14,
+        "Renew": 0.1,
+        "Prayer of Healing": 0.08,
+        "Heal": 0.04,
+        "Prayer of Mending": 0.02
+      },
+      "uses": [
+        "Inner Focus",
+        "Power Infusion",
+        "Dispel Magic",
+        "Abolish Disease",
+        "Inner Fire",
+        "Fear Ward",
+        "Divine Spirit",
+        "Power Word: Fortitude",
+        "Smite"
+      ],
+      "schools": {
+        "Holy": 1.0
+      },
+      "spellShare": 1.0,
+      "meleeShare": 0.0,
+      "periodic": 0.12,
+      "crit": 0.12,
+      "critMult": 1.5,
+      "castTime": 2.0,
+      "spBase": 600,
+      "stats": {
+        "intellect": {
+          "downtime": 0.4,
+          "healing": 0.1
+        },
+        "spirit": {
+          "downtime": 0.3,
+          "healing": 0.05
+        },
+        "stamina": {
+          "survival": 0.5
+        }
+      },
+      "manual": {
+        "Spirit Tap": {
+          "downtime": 1.0
+        }
+      }
+    },
+    "discipline_heal_pvp": {
+      "goal": "heal",
+      "form": "",
+      "resource": "mana",
+      "abilities": {
+        "Power Word: Shield": 0.3,
+        "Flash Heal": 0.25,
+        "Penance": 0.18,
+        "Renew": 0.15,
+        "Prayer of Mending": 0.05,
+        "Holy Nova": 0.04,
+        "Greater Heal": 0.03
+      },
+      "uses": [
+        "Psychic Scream",
+        "Dispel Magic",
+        "Mana Burn",
+        "Fear Ward",
+        "Inner Focus",
+        "Power Infusion",
+        "Desperate Prayer",
+        "Fade",
+        "Inner Fire",
+        "Abolish Disease",
+        "Shadow Word: Pain",
+        "Smite"
+      ],
+      "schools": {
+        "Holy": 1.0
+      },
+      "spellShare": 1.0,
+      "meleeShare": 0.0,
+      "periodic": 0.15,
+      "crit": 0.1,
+      "critMult": 1.5,
+      "castTime": 1.5,
+      "spBase": 450,
+      "stats": {
+        "intellect": {
+          "downtime": 0.3,
+          "healing": 0.1
+        },
+        "spirit": {
+          "downtime": 0.2,
+          "healing": 0.05
+        },
+        "stamina": {
+          "survival": 0.7
+        }
+      },
+      "manual": {
+        "Spirit Tap": {
+          "downtime": 0.5
+        }
+      }
+    },
+    "holy_heal_pvp": {
+      "goal": "heal",
+      "form": "",
+      "resource": "mana",
+      "abilities": {
+        "Flash Heal": 0.3,
+        "Renew": 0.22,
+        "Power Word: Shield": 0.18,
+        "Prayer of Mending": 0.12,
+        "Greater Heal": 0.08,
+        "Holy Nova": 0.05,
+        "Prayer of Healing": 0.05
+      },
+      "uses": [
+        "Psychic Scream",
+        "Dispel Magic",
+        "Mana Burn",
+        "Fear Ward",
+        "Inner Focus",
+        "Desperate Prayer",
+        "Fade",
+        "Inner Fire",
+        "Abolish Disease",
+        "Shadow Word: Pain",
+        "Smite"
+      ],
+      "schools": {
+        "Holy": 1.0
+      },
+      "spellShare": 1.0,
+      "meleeShare": 0.0,
+      "periodic": 0.22,
+      "crit": 0.1,
+      "critMult": 1.5,
+      "castTime": 1.5,
+      "spBase": 450,
+      "stats": {
+        "intellect": {
+          "downtime": 0.3,
+          "healing": 0.1
+        },
+        "spirit": {
+          "downtime": 0.2,
+          "healing": 0.05
+        },
+        "stamina": {
+          "survival": 0.7
+        }
+      },
+      "manual": {
+        "Spirit Tap": {
+          "downtime": 0.5
         }
       }
     }

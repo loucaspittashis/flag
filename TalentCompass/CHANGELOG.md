@@ -6,6 +6,8 @@ as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-02 - Title`).
 ## 1.2.0 - 2026-12-02 - PvE and PvP builds for every spec
 
 **New**
+- 24 new builds: every class now has PvE and PvP builds for all three specs, plus a leveling build - 64 builds in all. New: Beast Mastery damage, Marksmanship PvP, Survival PvP (Hunter); Arcane damage, Arcane PvP, Fire PvP (Mage); Holy PvP, Protection PvP, Retribution PvP (Paladin); Discipline healing, Discipline PvP, Holy PvP (Priest); Subtlety damage, Combat PvP, Assassination PvP (Rogue); Elemental PvP, Enhancement PvP, Restoration PvP (Shaman); Demonology damage, Demonology PvP, Destruction PvP (Warlock); Arms damage, Fury PvP, Protection PvP (Warrior). Each starts from the current WoW: Forever guides on wowforever.gg, is checked against the game's own talent data and tuned with the talent simulator.
+- Every build was re-simulated: 14 points across the older builds were swapped for better picks (for example Weaponmaster in Arms leveling, Frostbite in Frost raid, Moonglow and Starlight Wrath in Balance PvP), and the talents that stay for a reason the simulator can't see (PvP control, a row you need to unlock) now say why in their tooltip.
 - An "i" button at the top of the Compass panel shows what Talent Compass does together with FLAG (gear scores for your build, the respec planner's gear and auction house prices, keeping your other spec's gear) and whether FLAG is installed.
 
 **Changed**

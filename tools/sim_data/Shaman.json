@@ -193,6 +193,31 @@
       "schools": { "Nature": 1.0 }, "meleeShare": 0.0, "spellShare": 1.0, "periodic": 0.10,
       "crit": 0.12, "critMult": 1.5, "castTime": 2.5, "spBase": 600,
       "stats": { "intellect": { "downtime": 0.40, "healing": 0.10 }, "spirit": { "downtime": 0.10 }, "stamina": { "survival": 0.50 } }
+    },
+    "elemental_dps_pvp": {
+      "goal": "pvp", "form": "", "alsoForms": ["Ghost Wolf"], "resource": "mana",
+      "abilities": { "Lightning Bolt": 0.42, "Earth Shock": 0.18, "Flame Shock": 0.14, "Chain Lightning": 0.12, "Frost Shock": 0.10, "Searing Totem": 0.02 },
+      "uses": ["Ghost Wolf", "Earthbind Totem", "Grounding Totem", "Tremor Totem", "Stoneclaw Totem", "Stoneskin Totem", "Lesser Healing Wave", "Purge", "Lightning Shield"],
+      "schools": { "Nature": 0.72, "Fire": 0.16, "Frost": 0.10 }, "meleeShare": 0.0, "spellShare": 1.0, "periodic": 0.06,
+      "crit": 0.20, "critMult": 1.5, "castTime": 2.2, "spBase": 450, "hitValue": 0.9,
+      "stats": { "intellect": { "downtime": 0.30, "damage": 0.12 }, "spirit": { "downtime": 0.10 }, "stamina": { "survival": 0.60 } }
+    },
+    "enhancement_dps_pvp": {
+      "goal": "pvp", "form": "", "alsoForms": ["Ghost Wolf"], "resource": "mana",
+      "abilities": { "Windfury Weapon": 0.18, "Stormstrike": 0.10, "Earth Shock": 0.12, "Frost Shock": 0.06, "Flame Shock": 0.05, "Lightning Bolt": 0.08 },
+      "uses": ["Ghost Wolf", "Earthbind Totem", "Grounding Totem", "Tremor Totem", "Windfury Totem", "Strength of Earth Totem", "Stoneskin Totem", "Lesser Healing Wave", "Purge", "Lightning Shield"],
+      "schools": { "Nature": 0.20, "Fire": 0.05, "Frost": 0.06 }, "meleeShare": 0.70, "spellShare": 0.30, "periodic": 0.03,
+      "crit": 0.27, "critMult": 2.0, "castTime": 2.0, "apBase": 1300, "apShare": 0.6, "spBase": 350, "hitValue": 0.9,
+      "stats": { "strength": { "damage": 0.40 }, "agility": { "damage": 0.25, "survival": 0.05 }, "intellect": { "damage": 0.20, "downtime": 0.15 },
+                 "stamina": { "survival": 0.60 }, "spirit": { "downtime": 0.05 } }
+    },
+    "restoration_heal_pvp": {
+      "goal": "heal", "form": "", "alsoForms": ["Ghost Wolf"], "resource": "mana",
+      "abilities": { "Healing Wave": 0.30, "Lesser Healing Wave": 0.30, "Chain Heal": 0.20, "Riptide": 0.12, "Healing Stream Totem": 0.03 },
+      "uses": ["Ghost Wolf", "Grounding Totem", "Tremor Totem", "Earthbind Totem", "Stoneclaw Totem", "Stoneskin Totem", "Mana Tide Totem", "Water Shield", "Purge", "Frost Shock", "Earth Shock", "Cure Poison", "Cure Disease"],
+      "schools": { "Nature": 1.0 }, "meleeShare": 0.0, "spellShare": 1.0, "periodic": 0.12,
+      "crit": 0.12, "critMult": 1.5, "castTime": 2.0, "spBase": 550,
+      "stats": { "intellect": { "downtime": 0.35, "healing": 0.10 }, "spirit": { "downtime": 0.10 }, "stamina": { "survival": 0.70 } }
     }
   }
 }

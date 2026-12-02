@@ -176,7 +176,9 @@ ns.Plans.DRUID = {
             -- level 51-60
             { "Naturalist",          5, 3, "+10% damage dealt." },
             { "Reflection",          3, 3, "Keep some mana regeneration while casting." },
-            { "Subtlety",            2, 3, "Less threat from your Nature and Arcane spells." },
+            -- kept: Subtlety (the sim gives threat no value for a damage build): a raid Moonkin's Starfire
+            -- crits pull threat, and no other Restoration talent in rows 1-3 adds damage
+            { "Subtlety",            2, 3, "20% less threat from Starfire and Wrath - keep casting without pulling aggro." },
         },
         notes = {
             "WoW: Forever change: Improved Starfire now has 2 ranks; Moonkin Form is the 31-point capstone.",
@@ -214,6 +216,8 @@ ns.Plans.DRUID = {
             { "Genesis",             1, 1, "Stronger heals over time." },
             -- level 51-60
             { "Genesis",             4, 1, "Genesis to 5/5 (+10% periodic healing)." },
+            -- kept: Moonglow is the Balance row filler for Nature's Splendor (row 3 needs 10 points);
+            -- the other rows 1-2 talents (Starlight Wrath, Moon and Stars, Nature's Reach) don't heal either
             { "Moonglow",            3, 1, "Row filler to reach Nature's Splendor; cheaper solo damage." },
             { "Nature's Majesty",    2, 1, "More critical strikes with spells." },
             { "Nature's Splendor",   1, 1, "Rejuvenation and Regrowth last longer." },
@@ -267,7 +271,13 @@ ns.Plans.DRUID = {
     {
         key = "balance_dps_pvp", name = "Balance PvP", mode = "PvP",
         -- calculator preset gives only the final 51-point build; order is ours
-        source = "wowforever.gg · 26 Nov 2026 (talent calculator Balance PvP preset) · simulated",
+        -- adjusted: Heart of the Wild 3 -> Moonglow 3 at levels 51-53: damage spells 25% cheaper is far
+        -- more mana than +6% Intellect, and mana is what ends a Moonkin's PvP fight (sim +2.0)
+        -- kept: Overgrowth and Improved Starfire (the sim prefers Starlight Wrath 5/5): rooting 3 players
+        -- and a 15% Starfire stun are the build's control
+        -- adjusted: Gift of Nature 1 -> Starlight Wrath 1 (4/5) at level 60: +2% healing only counts when
+        -- you leave Moonkin Form to heal; 0.1 sec off every Wrath and Starfire counts all fight (sim +0.9)
+        source = "wowforever.gg · 26 Nov 2026 (talent calculator Balance PvP preset) · adjusted · simulated",
         points = {
             -- level 10-20
             { "Starlight Wrath",     3, 1, "Faster Wrath and Starfire casts." },
@@ -291,16 +301,16 @@ ns.Plans.DRUID = {
             { "Genesis",             3, 1, "Genesis to 5/5." },
             { "Nature's Focus",      5, 3, "Fewer cast pushbacks when you are hit." },
             -- level 51-60
-            { "Heart of the Wild",   3, 3, "More Intellect, and more Stamina in Bear form." },
+            { "Moonglow",            3, 1, "Damage spells cost 25% less mana - last the whole fight." },
             { "Reflection",          3, 3, "Keep some mana regeneration while casting." },
-            { "Naturalist", 3, 3, "+10% damage on everything you cast." },
-            { "Gift of Nature",      1, 3, "Stronger self-heals." },
+            { "Naturalist", 3, 3, "+6% damage on everything you cast." },
+            { "Starlight Wrath",     1, 1, "Starlight Wrath to 4/5 - Wrath and Starfire cast a little faster." },
         },
         notes = {
             "No healing in Moonkin Form - shifting out to heal costs mana, so plan it.",
         },
         optional = {
-            { "Starlight Wrath", 2, 1, "Faster Wrath and Starfire if you rarely Innervate others.", instead = "Dreamstate" },
+            { "Starlight Wrath", 1, 1, "Starlight Wrath to 5/5 if you rarely Innervate others.", instead = "Dreamstate" },
         },
         stats = { "Hit", "Spell Power", "Critical Strike", "Haste", "Intellect", "Mana per 5" },   -- from FLAG DRUID_1
     },

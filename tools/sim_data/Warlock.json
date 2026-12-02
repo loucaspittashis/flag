@@ -177,7 +177,9 @@
       "uses": ["Life Tap", "Fear", "Curse of Weakness", "Demon Skin", "Demon Armor", "Health Funnel", "Sacrifice", "Torment", "Create Healthstone", "Immolate"],
       "meleeShare": 0.0, "spellShare": 0.78, "periodic": 0.55, "crit": 0.10, "critMult": 1.5, "castTime": 2.5,
       "spBase": 250, "hitValue": 0.6,
-      "stats": { "intellect": { "damage": 0.04, "downtime": 0.25 }, "stamina": { "survival": 0.5, "downtime": 0.15 }, "spirit": { "downtime": 0.3, "survival": 0.05 } }
+      "stats": { "intellect": { "damage": 0.04, "downtime": 0.25 }, "stamina": { "survival": 0.5, "downtime": 0.15 }, "spirit": { "downtime": 0.3, "survival": 0.05 } },
+      "_note": "manual Improved Shadow Bolt: a DoT leveler casts few Shadow Bolts (mostly Nightfall procs) at ~10% crit, so the 20% Shadow debuff is up ~10% of the time: 20% x 10% x 78% Shadow = ~1.5% damage at 5/5, not the raid-uptime value the talent effect assumes",
+      "manual": { "Improved Shadow Bolt": { "damage": 1.5 } }
     },
     "affliction_dps_pve": {
       "goal": "damage", "form": "", "resource": "mana",
@@ -205,6 +207,51 @@
       "meleeShare": 0.0, "spellShare": 0.90, "periodic": 0.60, "crit": 0.12, "critMult": 1.5, "castTime": 2.0,
       "spBase": 400, "hitValue": 0.9,
       "stats": { "intellect": { "damage": 0.04, "downtime": 0.25 }, "stamina": { "survival": 0.7, "downtime": 0.1 }, "spirit": { "downtime": 0.15 } }
+    },
+    "demonology_dps_pve": {
+      "goal": "damage", "form": "", "resource": "mana",
+      "abilities": { "Shadow Bolt": 0.52, "Corruption": 0.07, "Bane of Agony": 0.05, "Soul Fire": 0.07, "Immolate": 0.03,
+                     "Searing Pain": 0.02, "Drain Soul": 0.02, "Summon Succubus": 0.20 },
+      "schools": { "Shadow": 0.86, "Fire": 0.12 },
+      "uses": [ "Life Tap", "Curse of the Elements", "Demonic Sacrifice", "Soul Link", "Summon Imp", "Demon Armor",
+                "Create Healthstone", "Create Soulstone", "Fear", "Fel Domination" ],
+      "meleeShare": 0.0, "spellShare": 1.0, "periodic": 0.15, "crit": 0.15, "critMult": 1.5, "castTime": 2.5,
+      "spBase": 500, "hitValue": 1.0,
+      "stats": { "intellect": { "damage": 0.06, "downtime": 0.25 }, "stamina": { "survival": 0.5, "downtime": 0.1 }, "spirit": { "downtime": 0.15 } },
+      "manual": {
+        "Demonic Sacrifice": { "damage": 1.0 },
+        "Demonic Pact": { "damage": 10.0 },
+        "Master Demonologist": { "damage": 8.6 }
+      }
+    },
+    "demonology_dps_pvp": {
+      "goal": "pvp", "form": "", "resource": "mana",
+      "abilities": { "Shadow Bolt": 0.28, "Corruption": 0.16, "Bane of Agony": 0.12, "Drain Life": 0.12, "Death Coil": 0.05,
+                     "Immolate": 0.04, "Searing Pain": 0.03, "Summon Felhunter": 0.12, "Summon Succubus": 0.06 },
+      "schools": { "Shadow": 0.90, "Fire": 0.07 },
+      "uses": [ "Fear", "Howl of Terror", "Spell Lock", "Devour Magic", "Seduction", "Curse of Exhaustion", "Curse of Tongues",
+                "Life Tap", "Demon Armor", "Health Funnel", "Create Healthstone", "Shadow Ward", "Demonic Sacrifice", "Soul Link",
+                "Fel Domination", "Summon Imp" ],
+      "meleeShare": 0.0, "spellShare": 0.85, "periodic": 0.40, "crit": 0.12, "critMult": 1.5, "castTime": 2.5,
+      "spBase": 400, "hitValue": 0.9,
+      "stats": { "intellect": { "damage": 0.04, "downtime": 0.25 }, "stamina": { "survival": 0.7, "downtime": 0.1 }, "spirit": { "downtime": 0.15 } },
+      "manual": {
+        "Demonic Sacrifice": { "damage": 1.0, "survival": 1.0 },
+        "Demonic Pact": { "damage": 10.0, "survival": 1.0 },
+        "Master Demonologist": { "damage": 3.0, "survival": 4.0 }
+      }
+    },
+    "destruction_dps_pvp": {
+      "goal": "pvp", "form": "", "resource": "mana",
+      "abilities": { "Incinerate": 0.22, "Conflagrate": 0.18, "Immolate": 0.15, "Shadowburn": 0.12, "Shadow Bolt": 0.08,
+                     "Searing Pain": 0.04, "Corruption": 0.05, "Death Coil": 0.05, "Summon Felhunter": 0.08 },
+      "schools": { "Fire": 0.59, "Shadow": 0.38 },
+      "uses": [ "Fear", "Howl of Terror", "Spell Lock", "Devour Magic", "Curse of Exhaustion", "Curse of Tongues", "Life Tap",
+                "Demon Armor", "Health Funnel", "Create Healthstone", "Shadow Ward", "Soul Fire", "Rain of Fire", "Hellfire",
+                "Bane of Havoc" ],
+      "meleeShare": 0.0, "spellShare": 0.92, "periodic": 0.12, "crit": 0.18, "critMult": 2.0, "castTime": 2.0,
+      "spBase": 400, "hitValue": 0.9,
+      "stats": { "intellect": { "damage": 0.06, "downtime": 0.25 }, "stamina": { "survival": 0.7, "downtime": 0.1 }, "spirit": { "downtime": 0.15 } }
     }
   }
 }

@@ -959,6 +959,239 @@
     "spirit": {}
    },
    "_note": "BM PvP: pet pressure, traps and kiting; pet ~38%"
+  },
+  "beastmastery_dps_pve": {
+   "goal": "damage",
+   "form": "",
+   "resource": "mana",
+   "abilities": {
+    "Auto Shot": 0.3,
+    "Aimed Shot": 0.09,
+    "Multi-Shot": 0.07,
+    "Serpent Sting": 0.06,
+    "Summon Hawk": 0.06,
+    "Arcane Shot": 0.04
+   },
+   "costs": {
+    "Aimed Shot": 310,
+    "Arcane Shot": 154,
+    "Multi-Shot": 194,
+    "Serpent Sting": 250,
+    "Raptor Strike": 100,
+    "Mongoose Bite": 65,
+    "Sniper Shot": 365,
+    "Volley": 490,
+    "Immolation Trap": 245,
+    "Explosive Trap": 520,
+    "Strider Kick": 81
+   },
+   "uses": [
+    "Hunter's Mark",
+    "Aspect of the Hawk",
+    "Rapid Fire",
+    "Trueshot Aura",
+    "Bestial Wrath",
+    "Intimidation",
+    "Feign Death",
+    "Freezing Trap",
+    "Mend Pet",
+    "Revive Pet",
+    "Viper Sting"
+   ],
+   "schools": {
+    "Pet": 0.38,
+    "Self": 0.6,
+    "Nature": 0.06,
+    "Arcane": 0.04
+   },
+   "meleeShare": 0.0,
+   "spellShare": 0.0,
+   "periodic": 0.06,
+   "crit": 0.28,
+   "critMult": 2.0,
+   "castTime": 2.0,
+   "apBase": 1300,
+   "apShare": 0.5,
+   "hitValue": 0.9,
+   "stats": {
+    "agility": {
+     "damage": 0.32,
+     "survival": 0.03
+    },
+    "intellect": {
+     "downtime": 0.3
+    },
+    "stamina": {
+     "survival": 0.5
+    },
+    "strength": {},
+    "spirit": {
+     "downtime": 0.1
+    }
+   },
+   "_note": "raid/dungeon BM: pet + hawks ~38% of damage, Auto Shot and Aimed/Multi from you"
+  },
+  "marksmanship_dps_pvp": {
+   "goal": "pvp",
+   "form": "",
+   "resource": "mana",
+   "abilities": {
+    "Auto Shot": 0.26,
+    "Aimed Shot": 0.15,
+    "Arcane Shot": 0.12,
+    "Serpent Sting": 0.08,
+    "Multi-Shot": 0.08,
+    "Sniper Shot": 0.05,
+    "Raptor Strike": 0.02,
+    "Scatter Shot": 0.01,
+    "Wing Clip": 0.01
+   },
+   "costs": {
+    "Aimed Shot": 310,
+    "Arcane Shot": 154,
+    "Multi-Shot": 194,
+    "Serpent Sting": 250,
+    "Raptor Strike": 100,
+    "Mongoose Bite": 65,
+    "Sniper Shot": 365,
+    "Volley": 490,
+    "Immolation Trap": 245,
+    "Explosive Trap": 520,
+    "Strider Kick": 81
+   },
+   "uses": [
+    "Hunter's Mark",
+    "Aspect of the Hawk",
+    "Aspect of the Monkey",
+    "Aspect of the Cheetah",
+    "Concussive Shot",
+    "Wing Clip",
+    "Viper Sting",
+    "Scorpid Sting",
+    "Freezing Trap",
+    "Frost Trap",
+    "Immolation Trap",
+    "Feign Death",
+    "Mend Pet",
+    "Rapid Fire",
+    "Disengage",
+    "Deterrence",
+    "Trueshot Aura"
+   ],
+   "schools": {
+    "Pet": 0.18,
+    "Self": 0.8,
+    "Nature": 0.08,
+    "Arcane": 0.12
+   },
+   "meleeShare": 0.03,
+   "spellShare": 0.0,
+   "periodic": 0.08,
+   "crit": 0.25,
+   "critMult": 2.0,
+   "castTime": 2.0,
+   "apBase": 1300,
+   "apShare": 0.5,
+   "hitValue": 0.9,
+   "stats": {
+    "agility": {
+     "damage": 0.32,
+     "survival": 0.05
+    },
+    "intellect": {
+     "downtime": 0.25
+    },
+    "stamina": {
+     "survival": 0.6
+    },
+    "strength": {},
+    "spirit": {}
+   },
+   "_note": "MM PvP: burst from range (Aimed/Arcane/Sniper), traps, Scatter Shot and stun procs for kiting; pet ~18%"
+  },
+  "survival_dps_pvp": {
+   "goal": "pvp",
+   "form": "",
+   "resource": "mana",
+   "abilities": {
+    "Auto Shot": 0.2,
+    "Aimed Shot": 0.1,
+    "Arcane Shot": 0.1,
+    "Serpent Sting": 0.07,
+    "Multi-Shot": 0.05,
+    "Raptor Strike": 0.07,
+    "Mongoose Bite": 0.07,
+    "Strider Kick": 0.04,
+    "Counterattack": 0.02,
+    "Wing Clip": 0.02,
+    "Immolation Trap": 0.01
+   },
+   "costs": {
+    "Aimed Shot": 310,
+    "Arcane Shot": 154,
+    "Multi-Shot": 194,
+    "Serpent Sting": 250,
+    "Raptor Strike": 100,
+    "Mongoose Bite": 65,
+    "Sniper Shot": 365,
+    "Volley": 490,
+    "Immolation Trap": 245,
+    "Explosive Trap": 520,
+    "Strider Kick": 81
+   },
+   "uses": [
+    "Hunter's Mark",
+    "Aspect of the Hawk",
+    "Aspect of the Monkey",
+    "Aspect of the Cheetah",
+    "Concussive Shot",
+    "Wing Clip",
+    "Viper Sting",
+    "Scorpid Sting",
+    "Freezing Trap",
+    "Frost Trap",
+    "Explosive Trap",
+    "Feign Death",
+    "Mend Pet",
+    "Rapid Fire",
+    "Disengage",
+    "Deterrence",
+    "Trueshot Aura"
+   ],
+   "schools": {
+    "Pet": 0.12,
+    "Self": 0.86,
+    "Off-hand": 0.03,
+    "Nature": 0.07,
+    "Arcane": 0.1,
+    "Fire": 0.01
+   },
+   "meleeShare": 0.25,
+   "spellShare": 0.0,
+   "periodic": 0.08,
+   "crit": 0.25,
+   "critMult": 2.0,
+   "castTime": 2.0,
+   "apBase": 1300,
+   "apShare": 0.5,
+   "hitValue": 0.9,
+   "stats": {
+    "agility": {
+     "damage": 0.32,
+     "survival": 0.08
+    },
+    "intellect": {
+     "downtime": 0.2
+    },
+    "stamina": {
+     "survival": 0.6
+    },
+    "strength": {
+     "damage": 0.05
+    },
+    "spirit": {}
+   },
+   "_note": "SV PvP: ranged plus melee weaving (Mongoose Bite, Strider Kick, Counterattack), traps and roots; pet ~12%"
   }
  }
 }
