@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.7.0", date = "2026-12-04", title = "Dungeon quests nearby",
+        new = {
+            "Dungeon quests nearby: when you walk past someone who gives a dungeon quest - or a quest earlier in a dungeon's chain, like the first Defias Brotherhood quest in Sentinel Hill - and you can take it right now, FLAG shows a card with the quest, which dungeon it leads to and a Map pin button, plus a chat line. Only quests you haven't done, meet the level, race and class for, and have done the earlier steps of; grey quests are left out. Once per quest per session, never in combat. Turn it off in Settings > Helpers. Quest data from QuestieDB.",
+        },
+    },
+    {
         version = "1.6.4", date = "2026-12-03", title = "Posts the AH dropped",
         fixed = {
             "Post to AH could empty out while items marked AH were still in your bags. When the auction house is busy (for example while FLAG checks live prices) it can silently drop a post, and FLAG had already taken the item off the list until you left the AH. Now an item that's still in your bags a few seconds after you clicked Post goes back on the list, with a chat line saying it wasn't posted.",

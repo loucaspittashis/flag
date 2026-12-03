@@ -13,6 +13,7 @@ MarketTrends.lua
 Houses.lua
 GearInfo.lua
 DungeonLoot.lua
+DungeonQuests.lua
 Core.lua
 House.lua
 LivePrices.lua
@@ -32,3 +33,4 @@ Professions.lua
 Extras.lua
 LootHelper.lua
 Restock.lua
+DungeonQuestAlert.lua

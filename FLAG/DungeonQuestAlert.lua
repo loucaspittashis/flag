@@ -1,0 +1,215 @@
+-- =====================================================================
+--  FLAG - DungeonQuestAlert.lua
+--  "Dungeon quest here": when you walk near someone (or something) that
+--  gives a dungeon quest - or a quest earlier in a dungeon's chain - that
+--  you can take right now, FLAG tells you, so you don't ride past it and
+--  have to come back later.
+--
+--  Data: DungeonQuests.lua (from QuestieDB). A quest counts when you
+--  haven't done it, don't have it, meet its level / race / class, and have
+--  done the quests before it. Grey quests (far below you) are left out.
+--  Shown once per quest per session; never in combat, instances or taxis.
+-- =====================================================================
+local ADDON, ns = ...
+local format, floor, sqrt = string.format, math.floor, math.sqrt
+
+local RANGE = 70          -- yards: about the distance you'd see the quest "!" over a head
+local CHECK_EVERY = 2     -- seconds
+local GREY_GAP = 8        -- a quest this many levels below you is grey: skipped
+
+local told = {}           -- [questID] = true: already shown this session
+local candidates          -- quests you could take now (rebuilt when quests / level change)
+local worldCache = {}     -- [spot] = { continent, x, y }
+
+local function Done(qid)
+    return C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted and C_QuestLog.IsQuestFlaggedCompleted(qid) or false
+end
+local function InLog(qid)
+    if C_QuestLog and C_QuestLog.GetLogIndexForQuestID then
+        local i = C_QuestLog.GetLogIndexForQuestID(qid)
+        return i ~= nil and i ~= 0
+    end
+    return false
+end
+
+local function MaskOK(mask, id)
+    if not mask or mask == 0 or not id then return true end
+    if bit and bit.band then return bit.band(mask, 2 ^ (id - 1)) ~= 0 end
+    return floor(mask / 2 ^ (id - 1)) % 2 == 1
+end
+
+-- can you take this quest right now?
+local function Available(qid, q, level, race, class)
+    if Done(qid) or InLog(qid) then return false end
+    if level < (q.req or 0) then return false end
+    if q.max and q.max > 0 and level > q.max then return false end
+    if q.lvl and q.lvl > 0 and level - q.lvl >= GREY_GAP then return false end
+    if not MaskOK(q.r, race) or not MaskOK(q.c, class) then return false end
+    for _, p in ipairs(q.preAll or {}) do if not Done(p) then return false end end
+    if q.pre and #q.pre > 0 then
+        local any = false
+        for _, p in ipairs(q.pre) do if Done(p) then any = true; break end end
+        if not any then return false end
+    end
+    return true
+end
+
+local function Rebuild()
+    candidates = {}
+    local data = ns.DungeonQuests
+    if not data then return end
+    local level = UnitLevel("player") or 1
+    local race = select(3, UnitRace("player"))
+    local class = select(3, UnitClass("player"))
+    for qid, q in pairs(data) do
+        if not told[qid] and Available(qid, q, level, race, class) then
+            candidates[#candidates + 1] = qid
+        end
+    end
+end
+ns.DungeonQuestCandidates = function() if not candidates then Rebuild() end return candidates end   -- (tests)
+
+local function WorldPos(map, x, y)
+    if not (C_Map and C_Map.GetWorldPosFromMapPos and CreateVector2D) then return nil end
+    local ok, cont, pos = pcall(C_Map.GetWorldPosFromMapPos, map, CreateVector2D(x, y))
+    if not ok or not cont or not pos or ns.IsSecret(cont) or ns.IsSecret(pos) then return nil end
+    local px, py
+    if pos.GetXY then px, py = pos:GetXY() else px, py = pos.x, pos.y end
+    if not px or ns.IsSecret(px) then return nil end
+    return cont, px, py
+end
+
+local function SpotPos(s)
+    local c = worldCache[s]
+    if c == nil then
+        local cont, x, y = WorldPos(s[1], s[2] / 100, s[3] / 100)
+        c = cont and { cont, x, y } or false
+        worldCache[s] = c
+    end
+    return c or nil
+end
+
+local function PlayerPos()
+    local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+    if not map or ns.IsSecret(map) then return nil end
+    local ok, p = pcall(C_Map.GetPlayerMapPosition, map, "player")
+    if not ok or not p or ns.IsSecret(p) then return nil end
+    local x, y = p:GetXY()
+    if not x or ns.IsSecret(x) or (x == 0 and y == 0) then return nil end
+    return WorldPos(map, x, y)
+end
+
+-- ---------------------------------------------------------------------
+--  The card
+-- ---------------------------------------------------------------------
+local card, lastSpot
+local function Card()
+    if card then return card end
+    local T = ns.Config.colors
+    card = CreateFrame("Frame", "FLAGDungeonQuestCard", UIParent, "BackdropTemplate")
+    card:SetSize(360, 86)
+    card:SetPoint("TOP", UIParent, "TOP", 0, -190)
+    card:SetFrameStrata("HIGH")
+    card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 2 })
+    card:SetBackdropColor(0.05, 0.06, 0.08, 0.94)
+    card:SetBackdropBorderColor(1, 0.82, 0.1, 1)
+    card.icon = card:CreateTexture(nil, "ARTWORK")
+    card.icon:SetSize(34, 34); card.icon:SetPoint("TOPLEFT", 12, -12)
+    card.icon:SetTexture("Interface\\GossipFrame\\AvailableQuestIcon")
+    card.title = card:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    card.title:SetPoint("TOPLEFT", card.icon, "TOPRIGHT", 10, 0); card.title:SetPoint("RIGHT", -30, 0)
+    card.title:SetJustifyH("LEFT")
+    card.text = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    card.text:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -4); card.text:SetPoint("RIGHT", -14, 0)
+    card.text:SetJustifyH("LEFT"); card.text:SetJustifyV("TOP")
+    local close = CreateFrame("Button", nil, card, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", 2, 2)
+    close:SetScript("OnClick", function() card:Hide() end)
+    local pin = CreateFrame("Button", nil, card, "UIPanelButtonTemplate")
+    pin:SetSize(90, 20); pin:SetPoint("BOTTOMRIGHT", -10, 8); pin:SetText("Map pin")
+    pin:SetScript("OnClick", function()
+        local s = lastSpot
+        if s and ns.SetWaypoint then ns.SetWaypoint(s[4], s[1], s[2], s[3], C_Map.GetMapInfo and (C_Map.GetMapInfo(s[1]) or {}).name) end
+    end)
+    card:Hide()
+    return card
+end
+
+local function Show(hits, spot)
+    local c = Card()
+    lastSpot = spot
+    c.title:SetText(format("|cffffd100Dungeon quest here:|r %s", spot[4]))
+    local lines = {}
+    for i, qid in ipairs(hits) do
+        local q = ns.DungeonQuests[qid]
+        if i <= 3 then
+            lines[#lines + 1] = format("%s |cff8c94a3(%s%s)|r", q.n, q.step and "leads to " or "", q.d)
+        end
+    end
+    if #hits > 3 then lines[#lines + 1] = format("|cff8c94a3and %d more|r", #hits - 3) end
+    c.text:SetText(table.concat(lines, "\n"))
+    c:SetHeight(math.max(86, 52 + #lines * 13))
+    c:Show()
+    if PlaySound and SOUNDKIT and SOUNDKIT.IG_QUEST_LIST_OPEN then PlaySound(SOUNDKIT.IG_QUEST_LIST_OPEN) end
+    for _, qid in ipairs(hits) do
+        local q = ns.DungeonQuests[qid]
+        ns.Print(format("|cffffd100Dungeon quest nearby:|r %s from %s |cff8c94a3(%s%s)|r", q.n, spot[4], q.step and "leads to " or "", q.d))
+    end
+    C_Timer.After(20, function() if lastSpot == spot then c:Hide() end end)
+end
+
+-- ---------------------------------------------------------------------
+--  The check
+-- ---------------------------------------------------------------------
+local function Check()
+    if not (ns.db and ns.db.dungeonQuestAlert) or not ns.DungeonQuests then return end
+    if InCombatLockdown() or (UnitOnTaxi and UnitOnTaxi("player")) or UnitIsDeadOrGhost("player") then return end
+    if IsInInstance and IsInInstance() then return end
+    if not candidates then Rebuild() end
+    if #candidates == 0 then return end
+    local cont, px, py = PlayerPos()
+    if not cont then return end
+    local hits, bestSpot, bestD = {}, nil, nil
+    for _, qid in ipairs(candidates) do
+        if not told[qid] then
+            for _, s in ipairs(ns.DungeonQuests[qid].at) do
+                local w = SpotPos(s)
+                if w and w[1] == cont then
+                    local dx, dy = w[2] - px, w[3] - py
+                    local d = sqrt(dx * dx + dy * dy)
+                    if d <= RANGE then
+                        if not bestD or d < bestD then bestSpot, bestD = s, d end
+                        hits[#hits + 1] = qid
+                        break
+                    end
+                end
+            end
+        end
+    end
+    if #hits == 0 then return end
+    -- only the quests from the nearest giver (others pop up when you get closer)
+    local here = {}
+    for _, qid in ipairs(hits) do
+        for _, s in ipairs(ns.DungeonQuests[qid].at) do
+            if s[4] == bestSpot[4] then here[#here + 1] = qid; break end
+        end
+    end
+    for _, qid in ipairs(here) do told[qid] = true end
+    Show(here, bestSpot)
+end
+ns.CheckDungeonQuests = Check   -- (tests)
+
+local ev = CreateFrame("Frame")
+ev:RegisterEvent("QUEST_ACCEPTED")
+ev:RegisterEvent("QUEST_TURNED_IN")
+ev:RegisterEvent("QUEST_REMOVED")
+ev:RegisterEvent("PLAYER_LEVEL_UP")
+ev:SetScript("OnEvent", function() candidates = nil end)   -- rebuilt on the next check
+
+ns.On("READY", function()
+    if ns.db.dungeonQuestAlert == nil then ns.db.dungeonQuestAlert = true end
+    C_Timer.NewTicker(CHECK_EVERY, function()
+        local ok, err = pcall(Check)
+        if not ok and ns.ReportError then ns.ReportError("dungeon quest alert", err) end
+    end)
+end)

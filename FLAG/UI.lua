@@ -1801,17 +1801,18 @@ do
         { "checkUpgrades",    "Upgrade check",          "Green arrow on gear better for your spec - never sold.",
           function() if ns.ResetUpgradeCache then ns.ResetUpgradeCache() end end },
         { "buffReminder",     "Missing buff reminder",  "Icons for your missing self-buffs. Click to cast." },
+        { "dungeonQuestAlert", "Dungeon quests nearby", "Tells you when you walk past a dungeon quest - or a quest earlier in its chain - that you can take now." },
         { "restockReminder",  "Restock reminder",       "At a vendor: offer to buy the class reagents and ammo you're low on. Nothing is bought until you click Buy." },
     })
 
     -- Hourly prices + your auction house
     local hourlyBtn = UI.Button(page, "Hourly prices & auction house", colW, 28, "primary", function() UI.ShowHourlyWindow() end)
-    hourlyBtn:SetPoint("TOPLEFT", PAD, -PAD - 490)
+    hourlyBtn:SetPoint("TOPLEFT", PAD, -PAD - 526)
     hourlyBtn:SetPoint("RIGHT", mid, "LEFT", -PAD / 2, 0)
     hourlyBtn.tooltip = "Which auction house FLAG uses for you, and how to get new prices every hour."
 
     local reset = UI.Button(page, "Reset Session Skips", colW, 28, "ghost", function() ns.ResetSkips() end)
-    reset:SetPoint("TOPLEFT", mid, "TOPRIGHT", PAD / 2, -PAD - 490)
+    reset:SetPoint("TOPLEFT", mid, "TOPRIGHT", PAD / 2, -PAD - 526)
     reset:SetPoint("RIGHT", page, "RIGHT", -PAD, 0)
     reset.tooltip = "Brings back items you skipped or already posted this session."
 
