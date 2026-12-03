@@ -261,9 +261,26 @@ end
 -- (nil otherwise, or when the game can't tell).
 local announcedStart = {}
 function ns.QuestStartOf(bag, slot)
-    if not (bag and slot and C_Container and C_Container.GetContainerItemQuestInfo) then return nil end
-    local ok, qi = pcall(C_Container.GetContainerItemQuestInfo, bag, slot)
-    if not ok or type(qi) ~= "table" or not qi.questID or qi.isActive then return nil end
+    if not (bag and slot) then return nil end
+    local qi
+    if C_Container and C_Container.GetContainerItemQuestInfo then
+        -- a table on newer clients, three values (isQuestItem, questID, isActive) on older ones
+        local ok, a, b, c = pcall(C_Container.GetContainerItemQuestInfo, bag, slot)
+        if ok then qi = type(a) == "table" and a or { isQuestItem = a, questID = b, isActive = c } end
+    end
+    if qi and qi.isActive then return nil end            -- you already have the quest
+    if not (qi and qi.questID) then
+        -- no quest ID from the game: the tooltip's own "This Item Begins a Quest"
+        -- line (the game's text, so any language) still tells us
+        local marker = _G.ITEM_STARTS_QUEST
+        if marker and C_TooltipInfo and C_TooltipInfo.GetBagItem then
+            local okT, data = pcall(C_TooltipInfo.GetBagItem, bag, slot)
+            for _, line in ipairs(okT and type(data) == "table" and data.lines or {}) do
+                if line.leftText == marker then return true end
+            end
+        end
+        return nil
+    end
     local done = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
     if done then
         local okD, isDone = pcall(done, qi.questID)
@@ -642,6 +659,19 @@ function ns.EvaluateItem(itemID, opts)
 
     local name, link, q, _, _, _, _, maxStack, _, icon, sellPrice = GetItemInfo(opts.link or itemID)
     if not name then ns.needsItemInfo = true; return nil end
+
+    -- An item that BEGINS a quest you haven't started: checked before anything
+    -- else, because such items usually can't be sold or auctioned at all (and
+    -- would be skipped below). Kept, marked START, never sold or tossed.
+    local qs = ns.QuestStartOf(opts.bag, opts.slot)
+    if qs then
+        return {
+            itemID = itemID, name = name, link = opts.link or link, icon = icon, quality = opts.quality or q or 1,
+            count = opts.count or 1, bag = opts.bag, slot = opts.slot, inBank = opts.inBank, bound = opts.isBound,
+            vendorUnit = sellPrice or 0, vendorTotal = (sellPrice or 0) * (opts.count or 1),
+            startsQuest = qs, reason = "Begins a quest - right-click it to start the quest",
+        }
+    end
     -- No vendor price (e.g. enchanting dusts/essences): still worth checking
     -- the AH. Only skip it if the AH has no price either (quest items etc.).
     -- Items bound to a quest can't be sold anywhere: ignore them.
@@ -846,14 +876,6 @@ function ns.EvaluateItem(itemID, opts)
         e.bucket, e.questNeed = nil, q
         e.reason = q.done and format("For %s (%d/%d) - kept until you hand the quest in", q.quest, q.have, q.need)
             or format("Needed for %s (%d/%d) - kept until the quest is done", q.quest, q.have, q.need)
-    end
-
-    -- An item that BEGINS a quest you haven't started (and haven't done): kept,
-    -- marked START, never sold or tossed. A finished quest's starter is junk.
-    local qs = ns.QuestStartOf(opts.bag, opts.slot)
-    if qs then
-        e.bucket, e.startsQuest = nil, qs
-        e.reason = "Begins a quest - right-click it to start the quest"
     end
 
     -- An upgrade for you is never put on the vendor/AH/disenchant lists

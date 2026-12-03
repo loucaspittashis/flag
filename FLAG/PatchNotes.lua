@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.6.2", date = "2026-12-03", title = "Quest starters fixed",
+        fixed = {
+            "Items that begin a quest didn't get their START marker when they can't be sold (soulbound, no vendor price - most quest starters, e.g. Crystal Infused Scale): FLAG skipped such items before checking. They're now checked first, and the tooltip's \"This Item Begins a Quest\" line is used too when the game gives no quest ID.",
+        },
+    },
+    {
         version = "1.6.1", date = "2026-12-03", title = "Items that begin a quest",
         new = {
             "Items that begin a quest (\"This Item Begins a Quest\") now stand out: a START marker with the yellow \"!\" in your bags, first in FLAG Bags' Quest group, a tooltip line \"Begins a quest - right-click it to start the quest\", and a chat message when you get one. They're never offered for sale, vendoring or tossing. Once you've done the quest, the item gets normal advice again.",
