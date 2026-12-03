@@ -257,6 +257,29 @@ local function ReadQuestNeeds()
     end
     return out
 end
+-- The quest an item in your bags begins, if you haven't started or finished it
+-- (nil otherwise, or when the game can't tell).
+local announcedStart = {}
+function ns.QuestStartOf(bag, slot)
+    if not (bag and slot and C_Container and C_Container.GetContainerItemQuestInfo) then return nil end
+    local ok, qi = pcall(C_Container.GetContainerItemQuestInfo, bag, slot)
+    if not ok or type(qi) ~= "table" or not qi.questID or qi.isActive then return nil end
+    local done = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
+    if done then
+        local okD, isDone = pcall(done, qi.questID)
+        if okD and isDone then return nil end
+    end
+    -- say it once per item per session, so a new quest starter isn't missed
+    if not announcedStart[qi.questID] and ns.Print then
+        announcedStart[qi.questID] = true
+        local link = C_Container.GetContainerItemLink and C_Container.GetContainerItemLink(bag, slot)
+        C_Timer.After(0, function()
+            ns.Print((link or "An item") .. " begins a quest - right-click it in your bags to start it.")
+        end)
+    end
+    return qi.questID
+end
+
 function ns.QuestNeed(name)
     if not name then return nil end
     if questNeedsAt ~= ns.questLogStamp then
@@ -825,6 +848,14 @@ function ns.EvaluateItem(itemID, opts)
             or format("Needed for %s (%d/%d) - kept until the quest is done", q.quest, q.have, q.need)
     end
 
+    -- An item that BEGINS a quest you haven't started (and haven't done): kept,
+    -- marked START, never sold or tossed. A finished quest's starter is junk.
+    local qs = ns.QuestStartOf(opts.bag, opts.slot)
+    if qs then
+        e.bucket, e.startsQuest = nil, qs
+        e.reason = "Begins a quest - right-click it to start the quest"
+    end
+
     -- An upgrade for you is never put on the vendor/AH/disenchant lists
     if not opts.inBank and (classID == 2 or classID == 4) and ns.IsUpgrade then
         local ok, up, u, pending = pcall(ns.IsUpgrade, opts.link or link)
@@ -1116,7 +1147,7 @@ function ns.UpdateBagsFull()
     for key, e in pairs(ns.results) do
         -- only items we can price; never soulbound gear (unless it is gray junk)
         local protected = e.upgrade or e.kept or e.reagent or e.tool   -- never suggest tossing these
-            or e.questNeed or e.learn or e.upgradePending
+            or e.questNeed or e.learn or e.upgradePending or e.startsQuest
         if not e.inBank and not protected and (e.quality == 0 or not e.bound) then
             -- same value as the loot card (LootHelper.lua): nil = unknown, never "the cheapest"
             local value = ns.ItemWorth and ns.ItemWorth(e)

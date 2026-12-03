@@ -116,7 +116,8 @@ function Overlays.Apply(button, bag, slot)
     local e = ns.results[key]
     local bucket = e and e.bucket and C.buckets[e.bucket]
     if not bucket and e and C.markers then
-        bucket = (e.questNeed and C.markers.QUEST) or (e.kept and C.markers.KEEP) or (e.learn and C.markers.LEARN) or nil
+        bucket = (e.startsQuest and C.markers.START) or (e.questNeed and C.markers.QUEST) or (e.kept and C.markers.KEEP)
+            or (e.learn and C.markers.LEARN) or nil
     end
     -- bags full: the items the loot card offers to toss get the skull and glow
     local toss = ns.tossKeys and ns.tossKeys[key]
@@ -639,6 +640,8 @@ local function AddTooltipLines(tooltip, itemID)
         if e.bucket then
             local b = C.buckets[e.bucket]
             Line(tooltip, "Advice", b.label, b.color)
+        elseif e.startsQuest then
+            tooltip:AddLine(e.reason, 1, 0.82, 0.1, true)
         elseif e.questNeed then
             local q = e.questNeed
             tooltip:AddLine(format(q.done and "For %s (%d/%d) - kept until you hand it in" or "Needed for %s (%d/%d) - kept",
@@ -806,6 +809,7 @@ local function AddTooltipLines(tooltip, itemID)
     if e.learn and e.reason then
         tooltip:AddLine(e.reason, 1.00, 0.45, 0.78, true)
     end
+    if e.startsQuest then tooltip:AddLine(e.reason, 1, 0.82, 0.1, true) end
     if e.questNeed then
         local q = e.questNeed
         tooltip:AddLine(format(q.done and "For %s (%d/%d) - kept until you hand the quest in"
@@ -828,7 +832,7 @@ local function AddTooltipLines(tooltip, itemID)
     end
 
     -- no marker: say why ("AH value under 2s - not worth posting"), so an empty slot isn't a mystery
-    if not e.bucket and e.reason and not (e.questNeed or e.kept or e.learn or e.tool or e.reagent) then
+    if not e.bucket and e.reason and not (e.questNeed or e.startsQuest or e.kept or e.learn or e.tool or e.reagent) then
         tooltip:AddLine("No advice: " .. e.reason .. ((e.reason:find("not worth posting", 1, true)) and " (/flag minpost to change)" or ""), 0.6, 0.62, 0.68, true)
     end
 

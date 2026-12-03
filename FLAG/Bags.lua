@@ -185,7 +185,7 @@ end
 local function SectionOf(e, info)
     if not info then return "EMPTY" end
     if e and e.bucket and C.buckets[e.bucket] then return e.bucket end
-    if e and e.questNeed then return "QUEST" end
+    if e and (e.questNeed or e.startsQuest) then return "QUEST" end
     if e and e.learn then return "LEARN" end
     if e and e.kept then return "KEEP" end
     local classID = GetItemClass(info.itemID)
@@ -517,7 +517,9 @@ function View:Refresh()
                         list[#list + 1] = shardSlot
                     end
                 else
-                    list[#list + 1] = { bag = bag, slot = slot, worth = w, name = e and e.name, info = info, rank = k[2] }
+                    -- items that begin a quest come first: they need a right-click from you
+                    list[#list + 1] = { bag = bag, slot = slot, worth = w, name = e and e.name, info = info,
+                                        rank = (e and e.startsQuest) and 0 or k[2] }
                 end
             end
         end

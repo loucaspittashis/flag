@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.6.1", date = "2026-12-03", title = "Items that begin a quest",
+        new = {
+            "Items that begin a quest (\"This Item Begins a Quest\") now stand out: a START marker with the yellow \"!\" in your bags, first in FLAG Bags' Quest group, a tooltip line \"Begins a quest - right-click it to start the quest\", and a chat message when you get one. They're never offered for sale, vendoring or tossing. Once you've done the quest, the item gets normal advice again.",
+        },
+    },
+    {
         version = "1.6.0", date = "2026-12-03", title = "Faster live prices",
         improved = {
             "The live AH price check is several times faster: no fixed pause between searches any more (the auction house's own limit still applies), a search with no answer is skipped after 2 seconds instead of 3, and fewer background market checks per visit (price gaps and flips). Your Post to AH items are checked first and priced as soon as their answers are in - even while you're on the auction house's Sell tab (only the background market checks wait while you post). The status line says which part it's on: \"Checking your items to post 2/3\", then \"Your items are priced. Checking the market...\".",
