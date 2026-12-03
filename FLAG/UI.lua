@@ -722,6 +722,11 @@ subtitleHit:SetPoint("BOTTOMRIGHT", subtitle, "BOTTOMRIGHT", 0, -2)
 UI.AddHelp(subtitleHit, "Where the prices come from",
     "Blizzard publishes the whole Auction House about once an hour; your PC downloads it every 10 minutes when it changes (type /reload to load it). "
     .. "At the AH, FLAG also checks live prices of your items, price gaps, flips and your own auctions.")
+-- the game only loads the newest price file on /reload: one click does it
+subtitleHit:EnableMouse(true)
+subtitleHit:SetScript("OnMouseUp", function()
+    if ns.NewerPricesWaiting and ns.NewerPricesWaiting() and not InCombatLockdown() then ReloadUI() end
+end)
 
 local closeBtn = UI.Button(frame, "x", 26, 26, "ghost", function() frame:Hide() end)
 closeBtn:SetPoint("TOPRIGHT", -PAD, -16)
@@ -773,6 +778,13 @@ local function DataAgeText()
         house or (d.faction or ""))
     if d.source == "bundle" then text = text .. "  -  daily prices (get hourly: Settings)" end
     local hs = ns.Feature("hourlyStatus") and ns.HourlyStatus and ns.HourlyStatus()
+    local waiting = ns.NewerPricesWaiting and ns.NewerPricesWaiting()
+    if waiting then
+        -- the file only loads on /reload: say so instead of just looking old
+        local live = ns.atAH and ns.ColorText("  -  live checks on", T.positive) or ""
+        return ns.ColorText(format("AH prices from %s  -  newer prices ready: click here to reload", age), T.accent) .. live
+            .. ns.ColorText("  (?)", T.info)
+    end
     if hs == "on" then text = text .. ns.ColorText("  -  hourly prices on", T.positive)
     elseif hs == "late" then text = text .. ns.ColorText("  -  hourly helper: no new prices yet", T.accent) end
     local mine = UnitFactionGroup and UnitFactionGroup("player")

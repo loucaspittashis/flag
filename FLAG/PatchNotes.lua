@@ -10,7 +10,10 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
-        version = "1.6.3", date = "2026-12-03", title = "Missing buffs fix",
+        version = "1.6.3", date = "2026-12-03", title = "Missing buffs and newer prices",
+        improved = {
+            "The game only loads FLAG's price file when you log in or /reload, so after a few hours of play the window showed \"AH prices from 3h ago\" - or even \"hourly helper: no new prices yet\" - although your PC had newer prices waiting. With hourly prices on, the price line now says \"newer prices ready: click here to reload\", one click reloads, and the first AH visit tells you once in chat.",
+        },
         fixed = {
             "The Missing buffs row could pop up when a fight started even though you had all your buffs (the game hides buff details from addons in combat, and FLAG read that as missing). It now never adds icons during a fight; it checks again shortly after the fight ends.",
             "A buff you get during a fight (cast by you or given by someone else) now fades its Missing buffs icon right away, instead of the icon staying until combat ends.",

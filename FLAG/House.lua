@@ -264,12 +264,37 @@ end
 --   "late" = the helper's file is loaded but old (PC was off, or the helper stopped)
 --   "off"  = no helper file: prices come with each FLAG update
 -- second value = hours since Blizzard's snapshot
+-- The price file is read only at login / reload (the game never re-reads an
+-- addon's files while you play). Its age keeps growing while you play, so
+-- "late" is judged by how old it was when it was LOADED, not by play time.
+local loadedAt = time()
 function ns.HourlyStatus()
     local h = ns.CurrentHouse()
     if not (fullData and h and fullData.house == h.id and fullData.source == "sync") then return "off" end
-    local hours = (time() - (fullData.dataTime or fullData.lastSync or 0)) / 3600
-    return hours < 3 and "on" or "late", hours
+    local at = fullData.dataTime or fullData.lastSync or 0
+    local hours = (time() - at) / 3600
+    local atLoad = (loadedAt - at) / 3600
+    return atLoad < 3 and "on" or "late", hours
 end
+
+-- With the hourly helper on, Blizzard publishes new prices about once an hour
+-- and your PC downloads them within 10 minutes - but they only load on /reload.
+-- True when you've played long enough since loading that newer prices are
+-- almost certainly waiting.
+function ns.NewerPricesWaiting()
+    if ns.HourlyStatus() ~= "on" then return false end
+    local at = fullData.dataTime or fullData.lastSync or 0
+    return time() - loadedAt >= 20 * 60 and time() - at >= 75 * 60
+end
+
+-- one-time hint per session when you open the AH with old prices loaded
+ns.On("AH_SHOW", function()
+    if ns.toldNewerPrices or not ns.NewerPricesWaiting() then return end
+    ns.toldNewerPrices = true
+    local hours = (time() - (fullData.dataTime or fullData.lastSync or 0)) / 3600
+    ns.Print(format("Your loaded AH prices are %dh old - newer ones are waiting. Type |cffffc840/reload|r (or click the price line in the FLAG window) to load them. Live checks at the AH work either way.",
+        math.max(1, math.floor(hours))))
+end)
 function ns.HourlyPricesOn() return ns.HourlyStatus() ~= "off" end   -- installed (fresh or late)
 -- direct download of the newest helper (no page, no choosing between files)
 ns.HourlyPricesURL = "https://github.com/loucaspittashis/flag/releases/latest/download/FLAG-HourlyPrices.zip"
