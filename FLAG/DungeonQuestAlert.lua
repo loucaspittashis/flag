@@ -232,7 +232,12 @@ end
 
 -- hits = quest IDs; spot = the giver to pin / target; zoneName = set for the
 -- "quests in this town / zone" card (givers further away: no Target button)
+local zoneTold = {}   -- [questID] = true: already on a town / zone card this session
 local function Show(hits, spot, zoneName, spots)
+    -- walking up to a giver the town card already named: the card just gets its
+    -- Target button, without the sound and chat lines a second time
+    local again = not zoneName
+    for _, qid in ipairs(hits) do if not zoneTold[qid] then again = false end end
     local c = Card()
     lastSpot, lastQuest = spot, hits[1]
     c.journal:SetShown(JournalTarget(hits[1]) ~= nil)
@@ -261,6 +266,10 @@ local function Show(hits, spot, zoneName, spots)
     c.text:SetText(table.concat(lines, "\n"))
     c:SetHeight(math.max(86, 52 + #lines * 13))
     c:Show()
+    if again then
+        C_Timer.After(20, function() if lastSpot == spot then c.Close() end end)
+        return
+    end
     -- a sound you notice while riding (Master channel: heard even with effects turned down)
     if PlaySound then
         local id = (SOUNDKIT and SOUNDKIT.RAID_WARNING) or 8959
@@ -283,7 +292,7 @@ end
 -- map - e.g. someone deep in Undercity's Apothecarium you'd never pass within
 -- 70 yards of. Once per quest per session; the 70-yard card still comes (with
 -- its Target button) if you do walk up to them.
-local zoneTold, lastMap = {}, nil
+local lastMap = nil
 local function CheckZone()
     local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
     if not map or ns.IsSecret(map) or map == lastMap then return false end
