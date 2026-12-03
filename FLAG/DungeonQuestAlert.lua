@@ -194,14 +194,19 @@ local function Card()
         GameTooltip:Show()
     end)
     card.target:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    -- after the secure click has targeted them: a star over their head, so they
-    -- stand out in a crowd (solo, or when your group lets you set marks)
-    card.target:SetScript("PostClick", function(self)
-        if not (self.who and UnitExists and UnitExists("target") and SetRaidTarget) then return end
-        local name = UnitName("target")
-        if ns.IsSecret(name) or name ~= self.who then return end
-        if GetRaidTargetIndex and GetRaidTargetIndex("target") == 1 then return end   -- already starred (setting it again removes it)
-        pcall(SetRaidTarget, "target", 1)
+    -- The star over their head is part of the same secure macro ("/tm 1"):
+    -- calling SetRaidTarget from addon code is blocked on Forever (the
+    -- "FLAG has been blocked" popup). "/tm 1" toggles, so it's left out when
+    -- you already have them targeted with the star on.
+    card.target:SetScript("PreClick", function(self)
+        if InCombatLockdown() or not self.who then return end
+        local starred = false
+        if UnitExists and UnitExists("target") then
+            local name = UnitName("target")
+            local mark = GetRaidTargetIndex and GetRaidTargetIndex("target")
+            starred = not ns.IsSecret(name) and not ns.IsSecret(mark) and name == self.who and mark == 1
+        end
+        self:SetAttribute("macrotext", "/targetexact " .. self.who .. (starred and "" or "\n/tm 1"))
     end)
     -- the card holds a secure button: hiding it in combat is blocked, so wait
     local waitHide = CreateFrame("Frame")
@@ -234,7 +239,7 @@ local function Show(hits, spot, zoneName, spots)
     -- an object (chest, sign...) can't be targeted; neither can someone across town
     local npc = not spot[5] and not zoneName
     c.target.who = spot[4]
-    c.target:SetAttribute("macrotext", npc and ("/targetexact " .. spot[4]) or nil)
+    c.target:SetAttribute("macrotext", npc and ("/targetexact " .. spot[4] .. "\n/tm 1") or nil)
     c.target:SetShown(npc)
     c:SetAlpha(1)
     local MAXL = zoneName and 5 or 3
