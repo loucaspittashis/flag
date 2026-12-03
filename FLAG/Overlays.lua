@@ -174,8 +174,21 @@ function Overlays.Apply(button, bag, slot)
     local r, g, b = bucket.color[1], bucket.color[2], bucket.color[3]
     local showBorder = C.badgeStyle == "border" or C.badgeStyle == "both"
     local showIcon   = C.badgeStyle == "icon" or C.badgeStyle == "both"
+    -- the frame shows the item's QUALITY (green / blue / purple / orange), as
+    -- the game's own border would - it sits on top of it. The marker colour
+    -- stays on the tag (UP, AH, VEND...). Grey and white items: marker colour.
+    local br, bg, bb = r, g, b
+    local q = e and e.quality
+    if q and not ns.IsSecret(q) and q >= 2 then
+        local qc = (ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q])
+        if qc and qc.r then br, bg, bb = qc.r, qc.g, qc.b
+        elseif C_Item and C_Item.GetItemQualityColor then
+            local ok, qr, qg, qb = pcall(C_Item.GetItemQualityColor, q)
+            if ok and qr then br, bg, bb = qr, qg, qb end
+        end
+    end
     for _, edge in ipairs(badge.edges) do
-        edge:SetVertexColor(r, g, b, 0.9)
+        edge:SetVertexColor(br, bg, bb, 0.9)
         edge:SetShown(showBorder)
     end
     badge.icon:SetTexture(bucket.icon)
