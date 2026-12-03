@@ -4,7 +4,8 @@
 --     value of items looted, and gold per hour.
 --  2) Auction history: what you posted, what sold (and for how much),
 --     what expired. Learns from your AH mail.
---  3) "Open all AH mail" button on the mailbox.
+--  3) Records AH mail (sales, expiries) however you open it; /fgr mail
+--     opens only AH mail. (The old mailbox button is off: the game's Open All does it.)
 --  4) The "My Gold" tab (tab 6).
 -- =====================================================================
 local ADDON, ns = ...
@@ -366,9 +367,13 @@ end
 
 ns.OpenAllAHMail = OpenAllAHMail   -- also used by /fgr mail
 
+-- The mailbox button is gone: the game's own "Open All" does the same, and
+-- FLAG still records every sale and expiry it opens (TakeInboxMoney /
+-- AutoLootMailItem hooks above). /fgr mail still opens only AH mail.
 local mailButton
+local SHOW_MAIL_BUTTON = false
 local function CreateMailButton()
-    if mailButton or not InboxFrame then return end
+    if not SHOW_MAIL_BUTTON or mailButton or not InboxFrame then return end
     mailButton = ns.UI.Button(InboxFrame, "Open all AH mail", 150, 24, "primary", function(self) OpenAllAHMail(self) end)
     mailButton:SetPoint("TOP", InboxFrame, "TOP", 10, -42)
     mailButton:SetFrameStrata("HIGH")
@@ -542,7 +547,7 @@ function page:Refresh()
             end
             rows[#rows + 1] = { itemID = h.itemID, name = a.name, detail = detail .. verdict, value = value, color = T.accent }
         end
-        info:SetText("Your own AH results. Sales and expiries are learned from your mail - use the \"Open all AH mail\" button at the mailbox.")
+        info:SetText("Your own AH results. Sales and expiries are learned from your mail - open them at the mailbox (the game's Open All works).")
     else
         for _, ev in ipairs(ns.db.auctionLog) do
             local color = ev.kind == "sold" and T.positive or (ev.kind == "expired" and T.negative or T.text)

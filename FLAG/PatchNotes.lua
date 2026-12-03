@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.5.9", date = "2026-12-03", title = "Mailbox tidy-up",
+        improved = {
+            "The \"Open all AH mail\" button on the mailbox is gone - the game's own Open All does the same, and FLAG still records every sale and expiry for My auctions however you open your mail. /flag mail still opens only auction house mail.",
+        },
+    },
+    {
         version = "1.5.8", date = "2026-12-03", title = "Faster live prices, recipe vendors",
         improved = {
             "Profession routes now use WoW: Forever's real vendors (QuestieDB Forever data) instead of classic ones, for your faction only: no more recipes that only the other faction's vendors sell, or that Forever vendors don't sell at all. Hover a step to see WHO sells its recipe and where (e.g. Recipe: Brilliant Smallfish - Lizbeth Cromwell, Undercity 81, 31; Orgrimmar's fishing supplier doesn't have it), and click the step for a map pin on the nearest one.",
