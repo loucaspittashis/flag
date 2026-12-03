@@ -187,10 +187,19 @@ local function Card()
     card.target:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText("Target " .. (self.who or "the quest giver"), 1, 1, 1)
-        GameTooltip:AddLine("Works when they're close enough to see.", 0.7, 0.7, 0.7, true)
+        GameTooltip:AddLine("Puts a star over their head. Works when they're close enough to see.", 0.7, 0.7, 0.7, true)
         GameTooltip:Show()
     end)
     card.target:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    -- after the secure click has targeted them: a star over their head, so they
+    -- stand out in a crowd (solo, or when your group lets you set marks)
+    card.target:SetScript("PostClick", function(self)
+        if not (self.who and UnitExists and UnitExists("target") and SetRaidTarget) then return end
+        local name = UnitName("target")
+        if ns.IsSecret(name) or name ~= self.who then return end
+        if GetRaidTargetIndex and GetRaidTargetIndex("target") == 1 then return end   -- already starred (setting it again removes it)
+        pcall(SetRaidTarget, "target", 1)
+    end)
     -- the card holds a secure button: hiding it in combat is blocked, so wait
     local waitHide = CreateFrame("Frame")
     waitHide:SetScript("OnEvent", function(self)
