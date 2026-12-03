@@ -17,6 +17,9 @@ ns.Overlays = Overlays
 -- ---------------------------------------------------------------------
 --  Badge drawing
 -- ---------------------------------------------------------------------
+-- items that begin a quest: cyan, a colour no other marker uses
+local START_COLOR = (C.markers and C.markers.START and C.markers.START.color) or { 0.20, 0.90, 1.00 }
+
 local function GetBadge(button)
     if rawget(button, "fgrBadge") then return button.fgrBadge end
     local b = CreateFrame("Frame", nil, button)
@@ -78,7 +81,7 @@ local function GetBadge(button)
     fade:SetFromAlpha(1); fade:SetToAlpha(0.25); fade:SetDuration(0.6)
     b.glow:Hide()
 
-    -- items that begin a quest: a thick gold BORDER that pulses (the icon
+    -- items that begin a quest: a thick cyan BORDER that pulses (the icon
     -- itself stays clear). Inner 3px frame + a softer 2px rim just outside.
     b.rim = CreateFrame("Frame", nil, b)
     b.rim:SetPoint("TOPLEFT", -2, 2); b.rim:SetPoint("BOTTOMRIGHT", 2, -2)
@@ -87,7 +90,7 @@ local function GetBadge(button)
         for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT", nil, size }, { "BOTTOMLEFT", "BOTTOMRIGHT", nil, size },
                                 { "TOPLEFT", "BOTTOMLEFT", size, nil }, { "TOPRIGHT", "BOTTOMRIGHT", size, nil } }) do
             local t = b.rim:CreateTexture(nil, "OVERLAY")
-            t:SetColorTexture(1.0, 0.82, 0.12, alpha)
+            t:SetColorTexture(START_COLOR[1], START_COLOR[2], START_COLOR[3], alpha)
             t:SetPoint(side[1], inset * (side[1]:find("LEFT") and 1 or -1), inset * (side[1]:find("TOP") and -1 or 1))
             t:SetPoint(side[2], inset * (side[2]:find("LEFT") and 1 or -1), inset * (side[2]:find("TOP") and -1 or 1))
             if side[3] then t:SetWidth(side[3]) else t:SetHeight(side[4]) end
@@ -681,7 +684,7 @@ local function AddTooltipLines(tooltip, itemID)
             local b = C.buckets[e.bucket]
             Line(tooltip, "Advice", b.label, b.color)
         elseif e.startsQuest then
-            tooltip:AddLine(e.reason, 1, 0.82, 0.1, true)
+            tooltip:AddLine(e.reason, 0.20, 0.90, 1.00, true)
         elseif e.questNeed then
             local q = e.questNeed
             tooltip:AddLine(format(q.done and "For %s (%d/%d) - kept until you hand it in" or "Needed for %s (%d/%d) - kept",
@@ -849,7 +852,7 @@ local function AddTooltipLines(tooltip, itemID)
     if e.learn and e.reason then
         tooltip:AddLine(e.reason, 1.00, 0.45, 0.78, true)
     end
-    if e.startsQuest then tooltip:AddLine(e.reason, 1, 0.82, 0.1, true) end
+    if e.startsQuest then tooltip:AddLine(e.reason, 0.20, 0.90, 1.00, true) end
     if e.questNeed then
         local q = e.questNeed
         tooltip:AddLine(format(q.done and "For %s (%d/%d) - kept until you hand the quest in"

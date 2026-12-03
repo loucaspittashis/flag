@@ -343,7 +343,7 @@ ns.Config = {
     -- markers only (these items are on no list): needed for a quest / you chose to keep it
     markers = {
         QUEST = { tag = "QUEST", color = { 1.00, 0.82, 0.10 }, icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1" }, -- yellow star
-        START = { tag = "START", color = { 1.00, 0.82, 0.10 }, icon = "Interface\\GossipFrame\\AvailableQuestIcon" },    -- yellow "!": begins a quest
+        START = { tag = "START", color = { 0.20, 0.90, 1.00 }, icon = "Interface\\GossipFrame\\AvailableQuestIcon" },    -- cyan, with the quest "!": begins a quest
         KEEP  = { tag = "KEEP",  color = { 0.55, 0.85, 0.55 }, icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_4" }, -- green triangle
         LEARN = { tag = "LEARN", color = { 1.00, 0.45, 0.78 }, icon = "Interface\\GossipFrame\\TrainerGossipIcon" },          -- book: a recipe for you
     },
