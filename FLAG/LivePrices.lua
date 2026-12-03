@@ -40,6 +40,7 @@ local supported = AH and AH.SendSearchQuery and AH.MakeItemKey and true or false
 
 local queue, index, waitingFor = {}, 0, nil
 local postEnd = 0   -- the Post queue is queue[1..postEnd]: re-priced as soon as those are done
+local postPriced = false
 local FRESH = 5 * 60   -- checked less than 5 minutes ago (this visit or the last): not searched again
 -- One check at a time: "running" is true from start to finish (also while it
 -- waits or pauses). Every new start bumps "gen", so timers left over from an
@@ -216,8 +217,15 @@ end
 
 function SendNext()
     if not ns.atAH then waitingFor = nil; running = false; ns.liveStatus = nil; return end
-    if UserPosting() then
-        local msg = "Live price check paused while you post..."
+    -- every Post item has its answer: re-price them NOW (before any pause below)
+    if not postPriced and postEnd > 0 and index >= postEnd then
+        postPriced = true
+        ns.Scan(); ns.Fire("LIVE_POST_DONE")
+    end
+    -- your own Post items are searched even while you post (that's when you need
+    -- them); only the background market checks wait for you
+    if UserPosting() and index >= postEnd then
+        local msg = "Your items are priced - market check paused while you post..."
         if ns.liveStatus ~= msg then ns.liveStatus = msg; ns.Fire("LIVE_STATUS") end
         Later(1)
         return
@@ -227,11 +235,14 @@ function SendNext()
         return
     end
     index = index + 1
-    -- the Post queue is done: re-price it now, don't wait for the rest of the check
-    if index == postEnd + 1 and postEnd > 0 then ns.Scan(); ns.Fire("LIVE_POST_DONE") end
     local itemID = queue[index]
     if not itemID then Finish(); return end
-    ns.liveStatus = format("Checking live AH prices %d/%d...", index, #queue)
+    if index <= postEnd then
+        ns.liveStatus = format("Checking your items to post %d/%d...", index, postEnd)
+    else
+        ns.liveStatus = format("%sChecking the market %d/%d in the background...",
+            postEnd > 0 and "Your items are priced. " or "", index - postEnd, #queue - postEnd)
+    end
     ns.Fire("LIVE_STATUS")
     waitingFor = itemID
     local sorts = { { sortOrder = Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price or 0, reverseSort = false } }
@@ -258,7 +269,7 @@ end
 function ns.CheckLivePrices()
     if not supported or not ns.atAH or not (ns.db and ns.db.liveCheck) then return end
     gen, running = gen + 1, true
-    queue, index, postEnd = {}, 0, 0
+    queue, index, postEnd, postPriced = {}, 0, 0, false
     local seen = {}
     local side = ns.neutralAH and "Blackwater" or "home"
     local function Add(e, limit)
@@ -381,7 +392,7 @@ f:SetScript("OnEvent", function(_, event, arg)
     else pcall(OnItemResults, arg) end
 end)
 
-ns.On("AH_SHOW", function() C_Timer.After(0.5, ns.CheckLivePrices) end)
+ns.On("AH_SHOW", function() C_Timer.After(0.1, ns.CheckLivePrices) end)
 
 -- Standing at the AH for a while? Check again every 10 minutes so prices
 -- never go back to the hourly data while you're still there.
