@@ -82,9 +82,13 @@ local function GetBadge(button)
     return b
 end
 
-local function SetGlow(badge, on)
+-- glow colours: red = toss this (bags full), gold = this item begins a quest
+local GLOW = { toss = { 1.0, 0.35, 0.25 }, quest = { 1.0, 0.82, 0.15 } }
+local function SetGlow(badge, on, kind)
     if not badge.glow then return end
     if on then
+        local c = GLOW[kind or "toss"] or GLOW.toss
+        badge.glow:SetVertexColor(c[1], c[2], c[3], 1)
         badge.glow:Show()
         if not badge.glowAnim:IsPlaying() then badge.glowAnim:Play() end
     else
@@ -127,7 +131,9 @@ function Overlays.Apply(button, bag, slot)
     if not bucket then HideBadge(button); return end
 
     local badge = GetBadge(button)
-    SetGlow(badge, toss and true or false)
+    -- toss (bags full) wins over the quest glow; quest starters pulse gold
+    local startsQuest = e and e.startsQuest
+    SetGlow(badge, (toss or startsQuest) and true or false, toss and "toss" or "quest")
     local r, g, b = bucket.color[1], bucket.color[2], bucket.color[3]
     local showBorder = C.badgeStyle == "border" or C.badgeStyle == "both"
     local showIcon   = C.badgeStyle == "icon" or C.badgeStyle == "both"
