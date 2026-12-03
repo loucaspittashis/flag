@@ -100,9 +100,53 @@ local function PlayerPos()
 end
 
 -- ---------------------------------------------------------------------
+--  DungeonJournal (another addon): open the quest there, if it's installed
+-- ---------------------------------------------------------------------
+-- The journal page and quest number for a quest; a quest earlier in a chain
+-- opens the dungeon quest the chain leads to.
+local function JournalTarget(qid)
+    local FDJ = _G.ForeverDungeonJournal_NS
+    if not (FDJ and type(FDJ.DB) == "table") then return nil end
+    local function Find(id)
+        for name, page in pairs(FDJ.DB) do
+            if type(page) == "table" and type(page.quests) == "table" then
+                for i, q in ipairs(page.quests) do
+                    if type(q) == "table" and q.id == id then return name, i end
+                end
+            end
+        end
+    end
+    local name, i = Find(qid)
+    if name then return name, i end
+    for final, steps in pairs(FDJ.QUEST_PREREQ_CHAINS or {}) do
+        if type(steps) == "table" then
+            for _, st in ipairs(steps) do
+                if type(st) == "table" and st.id == qid then
+                    name, i = Find(final)
+                    if name then return name, i end
+                end
+            end
+        end
+    end
+end
+ns.DungeonJournalTarget = JournalTarget   -- (tests)
+
+local function OpenInJournal(qid)
+    local FDJ = _G.ForeverDungeonJournal_NS
+    local name, i = JournalTarget(qid)
+    if not (name and FDJ) then return false end
+    local f = _G.ForeverDungeonJournalFrame
+    if f then f:Show() elseif FDJ.ToggleJournal then pcall(FDJ.ToggleJournal) end
+    if FDJ.OpenSearchResult then
+        pcall(FDJ.OpenSearchResult, { kind = "quest", mode = "quests", dungeonName = name, questIndex = i })
+    end
+    return true
+end
+
+-- ---------------------------------------------------------------------
 --  The card
 -- ---------------------------------------------------------------------
-local card, lastSpot
+local card, lastSpot, lastQuest
 local function Card()
     if card then return card end
     local T = ns.Config.colors
@@ -127,6 +171,11 @@ local function Card()
     close:SetScript("OnClick", function() card:Hide() end)
     local pin = CreateFrame("Button", nil, card, "UIPanelButtonTemplate")
     pin:SetSize(90, 20); pin:SetPoint("BOTTOMRIGHT", -10, 8); pin:SetText("Map pin")
+    -- open the quest in DungeonJournal (only shown when that addon knows the quest)
+    card.journal = CreateFrame("Button", nil, card, "UIPanelButtonTemplate")
+    card.journal:SetSize(130, 20); card.journal:SetPoint("RIGHT", pin, "LEFT", -6, 0)
+    card.journal:SetText("Dungeon Journal")
+    card.journal:SetScript("OnClick", function() if lastQuest then OpenInJournal(lastQuest) end end)
     pin:SetScript("OnClick", function()
         local s = lastSpot
         if s and ns.SetWaypoint then ns.SetWaypoint(s[4], s[1], s[2], s[3], C_Map.GetMapInfo and (C_Map.GetMapInfo(s[1]) or {}).name) end
@@ -137,7 +186,8 @@ end
 
 local function Show(hits, spot)
     local c = Card()
-    lastSpot = spot
+    lastSpot, lastQuest = spot, hits[1]
+    c.journal:SetShown(JournalTarget(hits[1]) ~= nil)
     c.title:SetText(format("|cffffd100Dungeon quest here:|r %s", spot[4]))
     local lines = {}
     for i, qid in ipairs(hits) do
@@ -150,7 +200,11 @@ local function Show(hits, spot)
     c.text:SetText(table.concat(lines, "\n"))
     c:SetHeight(math.max(86, 52 + #lines * 13))
     c:Show()
-    if PlaySound and SOUNDKIT and SOUNDKIT.IG_QUEST_LIST_OPEN then PlaySound(SOUNDKIT.IG_QUEST_LIST_OPEN) end
+    -- a sound you notice while riding (Master channel: heard even with effects turned down)
+    if PlaySound then
+        local id = (SOUNDKIT and SOUNDKIT.RAID_WARNING) or 8959
+        pcall(PlaySound, id, "Master")
+    end
     for _, qid in ipairs(hits) do
         local q = ns.DungeonQuests[qid]
         ns.Print(format("|cffffd100Dungeon quest nearby:|r %s from %s |cff8c94a3(%s%s)|r", q.n, spot[4], q.step and "leads to " or "", q.d))

@@ -12,7 +12,7 @@ ns.PatchNotes = {
     {
         version = "1.7.0", date = "2026-12-04", title = "Dungeon quests nearby",
         new = {
-            "Dungeon quests nearby: when you walk past someone who gives a dungeon quest - or a quest earlier in a dungeon's chain, like the first Defias Brotherhood quest in Sentinel Hill - and you can take it right now, FLAG shows a card with the quest, which dungeon it leads to and a Map pin button, plus a chat line. Only quests you haven't done, meet the level, race and class for, and have done the earlier steps of; grey quests are left out. Once per quest per session, never in combat. Turn it off in Settings > Helpers. Quest data from QuestieDB.",
+            "Dungeon quests nearby: when you walk past someone who gives a dungeon quest - or a quest earlier in a dungeon's chain, like the first Defias Brotherhood quest in Sentinel Hill - and you can take it right now, FLAG shows a card with the quest, which dungeon it leads to and a Map pin button, plays a warning sound and adds a chat line. With the DungeonJournal addon installed, a \"Dungeon Journal\" button opens that quest there (a step earlier in a chain opens the dungeon quest it leads to). Only quests you haven't done, meet the level, race and class for, and have done the earlier steps of; grey quests are left out. Once per quest per session, never in combat. Turn it off in Settings > Helpers. Quest data from QuestieDB.",
         },
     },
     {
