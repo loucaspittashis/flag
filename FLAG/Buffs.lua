@@ -21,12 +21,13 @@ local MAX_ICONS = 4
 -- Each entry is one reminder. "any" = any one of these spells counts
 -- (e.g. any Aspect). Spell IDs are rank 1; the game gives us the name
 -- in your client's language. weapon = a weapon enchant (poison/imbue).
+-- also = group versions that count as having it (never suggested: reagents).
 local CLASS_BUFFS = {
-    MAGE    = { { any = { 1459 } },                                  -- Arcane Intellect
+    MAGE    = { { any = { 1459 }, also = { 23028 } },                -- Arcane Intellect (or Arcane Brilliance)
                 { any = { 6117, 7302, 168 } } },                     -- Mage / Ice / Frost Armor
-    PRIEST  = { { any = { 1243 } },                                  -- Power Word: Fortitude
+    PRIEST  = { { any = { 1243 }, also = { 21562 } },                -- Power Word: Fortitude (or Prayer of Fortitude)
                 { any = { 588 } } },                                 -- Inner Fire
-    DRUID   = { { any = { 1126 } },                                  -- Mark of the Wild
+    DRUID   = { { any = { 1126 }, also = { 21849 } },                -- Mark of the Wild (or Gift of the Wild)
                 { any = { 467 } } },                                 -- Thorns
     WARLOCK = { { any = { 706, 687 } } },                            -- Demon Armor / Demon Skin
     PALADIN = { { any = { 19740, 19742, 20217, 1038, 19977, 20911,       -- any Blessing
@@ -116,13 +117,23 @@ function ns.MissingBuffs()
                     if t and (not left or t > left) then active, left = name, t end
                 end
             end
+            -- a group version on you (e.g. Arcane Brilliance from another mage) counts too
+            for _, id in ipairs(b.also or {}) do
+                local name = SpellName(id)
+                local t = name and BuffLeft(name)
+                if t and t > EXPIRE_SOON and (not left or left <= EXPIRE_SOON) then
+                    active, left = nil, t
+                end
+            end
             if #knownNames > 0 then
-                if active and left > EXPIRE_SOON then
-                    -- remember which one you use (e.g. Aspect of the Hawk) for the click,
-                    -- but not travel aspects
-                    local travel = false
-                    for _, id in ipairs(b.travel or {}) do if SpellName(id) == active then travel = true end end
-                    if ns.db and not travel then ns.db.buffChoice = ns.db.buffChoice or {}; ns.db.buffChoice[i] = active end
+                if left and left > EXPIRE_SOON then
+                    if active then
+                        -- remember which one you use (e.g. Aspect of the Hawk) for the click,
+                        -- but not travel aspects
+                        local travel = false
+                        for _, id in ipairs(b.travel or {}) do if SpellName(id) == active then travel = true end end
+                        if ns.db and not travel then ns.db.buffChoice = ns.db.buffChoice or {}; ns.db.buffChoice[i] = active end
+                    end
                 else
                     local pick = active or remember[i]
                     local ok = false
@@ -192,10 +203,37 @@ for i = 1, MAX_ICONS do
     buttons[i] = b
 end
 
+-- In combat the secure buttons can't be shown, hidden or changed, but they
+-- CAN be faded: an icon whose buff you got (cast or given to you mid-fight)
+-- fades out at once, and the full update follows when combat ends.
+local function FadeInCombat()
+    local ok, res = pcall(ns.MissingBuffs)
+    if not ok then return end
+    local still = {}
+    for _, m in ipairs(res) do still[m.name] = true end
+    local any = false
+    for _, b in ipairs(buttons) do
+        if b:IsShown() and b.info then
+            local on = still[b.info.name] and true or false
+            b:SetAlpha(on and 1 or 0)
+            any = any or on
+        end
+    end
+    holder:SetAlpha(any and 0.35 or 0)
+end
+
+-- In combat the game hides buff data from addons, so a buff you HAVE can read
+-- as missing. Never add icons while you're in combat (also the moment before
+-- the combat lock starts, when UnitAffectingCombat is already true); only
+-- fade ones that were already shown before the fight.
+local function InFight()
+    return InCombatLockdown() or (UnitAffectingCombat and UnitAffectingCombat("player")) and true or false
+end
+
 local pending = false
 local function Update()
-    -- Secure buttons can't be changed in combat: try again when it ends.
-    if InCombatLockdown() then pending = true; return end
+    -- Secure buttons can't be changed in combat: fade what's done, finish after.
+    if InFight() then pending = true; FadeInCombat(); return end
     pending = false
     local enabled = ns.db and ns.db.buffReminder
     local dead = UnitIsDeadOrGhost("player") or UnitOnTaxi("player")
@@ -207,6 +245,7 @@ local function Update()
     for i, b in ipairs(buttons) do
         local info = missing[i]
         b.info = info
+        b:SetAlpha(1)
         if info then
             b.tex:SetTexture(info.icon or 134400)
             b:SetAttribute("type", info.cast and "spell" or nil)
@@ -250,14 +289,20 @@ ev:SetScript("OnEvent", function(_, event, unit)
     end
     if event == "PLAYER_REGEN_DISABLED" then
         holder:SetAlpha(0.35)          -- just fade in combat (alpha is always allowed)
+        Request()                      -- a buff that lands during the fight fades its icon
         return
     end
-    if event == "PLAYER_REGEN_ENABLED" then holder:SetAlpha(1) end
+    if event == "PLAYER_REGEN_ENABLED" then
+        holder:SetAlpha(1)
+        -- buff data can stay hidden for a moment after the fight: look again shortly after
+        C_Timer.After(1.5, Request)
+        return
+    end
     Request()
 end)
 
 -- Buffs with timers can run low without any event: look again every 15 s.
-C_Timer.NewTicker(15, function() if not InCombatLockdown() then Request() end end)
+C_Timer.NewTicker(15, function() if not InFight() then Request() end end)
 
 ns.On("READY", function()
     if ns.db.buffReminder == nil then ns.db.buffReminder = true end

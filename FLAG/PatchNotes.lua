@@ -10,6 +10,14 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.6.3", date = "2026-12-03", title = "Missing buffs fix",
+        fixed = {
+            "The Missing buffs row could pop up when a fight started even though you had all your buffs (the game hides buff details from addons in combat, and FLAG read that as missing). It now never adds icons during a fight; it checks again shortly after the fight ends.",
+            "A buff you get during a fight (cast by you or given by someone else) now fades its Missing buffs icon right away, instead of the icon staying until combat ends.",
+            "Arcane Brilliance, Prayer of Fortitude and Gift of the Wild from another player now count as having Arcane Intellect, Power Word: Fortitude and Mark of the Wild.",
+        },
+    },
+    {
         version = "1.6.2", date = "2026-12-03", title = "Quest starters fixed",
         fixed = {
             "Items that begin a quest didn't get their START marker when they can't be sold (soulbound, no vendor price - most quest starters, e.g. Crystal Infused Scale): FLAG skipped such items before checking. They're now checked first, and the tooltip's \"This Item Begins a Quest\" line is used too when the game gives no quest ID.",
