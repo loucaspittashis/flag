@@ -1074,11 +1074,19 @@ function ns.Scan()
     -- Forget "already posted" for slots that now hold something else (or
     -- nothing): new loot in a reused bag slot must show up again.
     -- ...or more of the same item: a slot that got more after posting is new stock
+    -- ...or the SAME item still sitting there, unlocked, a few seconds after the
+    -- click: the AH dropped the post (it does that silently when busy, e.g.
+    -- during live price checks), so it goes back on the list.
     for key, posted in pairs(ns.session.posted) do
         local r = ns.results[key]
-        local id, count = posted, nil
-        if type(posted) == "table" then id, count = posted.id, posted.count end
-        if not r or r.itemID ~= id or (count and (r.count or 0) > count) then ns.session.posted[key] = nil end   -- zero-ok: an empty count
+        local id, count, at = posted, nil, nil
+        if type(posted) == "table" then id, count, at = posted.id, posted.count, posted.time end
+        if not r or r.itemID ~= id or (count and (r.count or 0) > count) then   -- zero-ok: an empty count
+            ns.session.posted[key] = nil
+        elseif at and not r.locked and GetTime() - at > 4 then
+            ns.session.posted[key] = nil
+            ns.Print(format("%s wasn't posted (the auction house didn't take it) - it's back in Post to AH.", r.link or r.name or "An item"))
+        end
     end
 
     -- Build the lists the UI shows ------------------------------------
@@ -1355,7 +1363,9 @@ function ns.PostNext()
     ns.lastPost = { itemID = e.itemID, name = e.link or e.name, key = e.key, time = GetTime() }
     ns.Fire("POSTED", e, count, isCommodity and RoundPrice(e.ahUnit) * count or RoundPrice((e.ahUnit - ns.db.undercutCopper) * count))
     -- this slot's item was posted; remember what was left, so a bigger stack later shows again
-    ns.session.posted[e.key] = { id = e.itemID, count = e.count or count }
+    ns.session.posted[e.key] = { id = e.itemID, count = e.count or count, time = GetTime() }
+    -- look again shortly: if the item is still there, the post didn't happen
+    C_Timer.After(4.5, function() if ns.atAH then ns.RequestScan() end end)
     ns.postBusy = true
     table.remove(ns.lists.post, 1)
     ns.Fire("SCAN_DONE")

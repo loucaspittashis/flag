@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.6.4", date = "2026-12-03", title = "Posts the AH dropped",
+        fixed = {
+            "Post to AH could empty out while items marked AH were still in your bags. When the auction house is busy (for example while FLAG checks live prices) it can silently drop a post, and FLAG had already taken the item off the list until you left the AH. Now an item that's still in your bags a few seconds after you clicked Post goes back on the list, with a chat line saying it wasn't posted.",
+        },
+    },
+    {
         version = "1.6.3", date = "2026-12-03", title = "Missing buffs and newer prices",
         improved = {
             "The game only loads FLAG's price file when you log in or /reload, so after a few hours of play the window showed \"AH prices from 3h ago\" - or even \"hourly helper: no new prices yet\" - although your PC had newer prices waiting. With hourly prices on, the price line now says \"newer prices ready: click here to reload\", one click reloads, and the first AH visit tells you once in chat.",
