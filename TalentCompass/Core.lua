@@ -123,10 +123,32 @@ local function AllPlans()
 end
 ns.AllPlans = AllPlans
 
+-- Build choices are per character (they used to be one account-wide key, so
+-- picking a build on one character changed every other one). The old
+-- account-wide pick is adopted once by a character whose class has that build.
+function ns.Char()
+    TalentCompassDB = TalentCompassDB or {}
+    TalentCompassDB.chars = TalentCompassDB.chars or {}
+    local key = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
+    local c = TalentCompassDB.chars[key]
+    if not c then
+        c = {}
+        local class = MyClass()
+        local function Mine(k)
+            if not k then return nil end
+            for _, p in ipairs(ns.Plans[class] or {}) do if p.key == k then return k end end
+            if k == "custom_shared" and TalentCompassDB.custom and TalentCompassDB.custom[class] then return k end
+        end
+        c.plan, c.secondPlan = Mine(TalentCompassDB.plan), Mine(TalentCompassDB.secondPlan)
+        TalentCompassDB.chars[key] = c
+    end
+    return c
+end
+
 local function CurrentPlan()
     local plans = AllPlans()
     if #plans == 0 then return nil end
-    local want = TalentCompassDB and TalentCompassDB.plan
+    local want = ns.Char().plan
     for _, p in ipairs(plans) do if p.key == want then return p end end
     -- no choice yet: a leveling build below 60, an endgame build at 60,
     -- in the tree you've put the most points in
@@ -168,8 +190,13 @@ local function PointsFor(plan, tree)
     local swaps = {}
     for _, o in ipairs(plan.optional) do
         local node = tree.byName[o[1]:lower()]
-        if node and node.rank > 0 and o.instead then
-            swaps[o.instead] = (swaps[o.instead] or 0) + math.min(node.rank, o[2])
+        -- a talent can be in the build AND be an optional extra ("Anticipation 2,
+        -- optionally 5"): only ranks beyond the build's own count as "you chose the swap"
+        local base = 0
+        for _, pt in ipairs(points) do if pt[1] == o[1] then base = base + pt[2] end end
+        local extra = node and (node.rank - base) or 0
+        if extra > 0 and o.instead then
+            swaps[o.instead] = (swaps[o.instead] or 0) + math.min(extra, o[2])
             swaps[o.instead .. "#opt"] = o
         end
     end
@@ -209,7 +236,19 @@ local function Analyse(tree, plan)
     local steps = Steps(plan, tree)
     local nextStep, firstLevel, planned, dueNow, entryEnd = nil, {}, {}, {}, {}
     local myLevel = UnitLevel("player") or 60
+    -- Planned talents the game's tree doesn't have (removed or renamed by a game
+    -- update, or a non-English client) or has fewer ranks of: skipped, so the
+    -- guide never freezes on a point you can't take. Listed in "outdated".
+    local outdated, outSeen, usable = {}, {}, {}
     for _, s in ipairs(steps) do
+        local node = tree and tree.byName[s.name:lower()]
+        if tree and (not node or s.want > node.max) then
+            if not outSeen[s.name] then outSeen[s.name] = true; outdated[#outdated + 1] = s.name end
+        else
+            usable[#usable + 1] = s
+        end
+    end
+    for _, s in ipairs(usable) do
         local key = s.name:lower()
         planned[key] = math.max(planned[key] or 0, s.want)
         entryEnd[s.entry] = s.want
@@ -239,9 +278,11 @@ local function Analyse(tree, plan)
                               taken = node and node.rank or 0 }
         end
     end
-    return { steps = steps, nextStep = nextStep, firstLevel = firstLevel, offPlan = offPlan, split = split,
-             planned = planned, dueNow = dueNow, entryEnd = entryEnd, optional = optional }
+    return { steps = usable, nextStep = nextStep, firstLevel = firstLevel, offPlan = offPlan, split = split,
+             planned = planned, dueNow = dueNow, entryEnd = entryEnd, optional = optional, outdated = outdated }
 end
+
+ns.PointsFor, ns.Analyse = PointsFor, Analyse   -- (tests)
 
 -- Does the plan fit the real tree? names, ranks, columns, row unlocks
 function ns.CheckPlan(silent)
@@ -364,7 +405,7 @@ function ns.ImportCode(code)
     TalentCompassDB = TalentCompassDB or {}
     TalentCompassDB.custom = TalentCompassDB.custom or {}
     TalentCompassDB.custom[class] = plan
-    TalentCompassDB.plan = plan.key
+    ns.Char().plan = plan.key
     return plan
 end
 
@@ -788,7 +829,7 @@ local function MenuRow(i)
     r:SetScript("OnLeave", function(self) self.hl:Hide() end)
     r:SetScript("OnClick", function(self)
         TalentCompassDB = TalentCompassDB or {}
-        TalentCompassDB.plan = self.key
+        ns.Char().plan = self.key
         menu:Hide(); ns.Refresh()
     end)
     menuRows[i] = r
@@ -1008,6 +1049,16 @@ function ns.Refresh()
         Note("Can't read your talents: " .. tostring(err), C.red)
     end
 
+    -- the build names talents your tree doesn't have: say so instead of guiding wrongly
+    if a.outdated and #a.outdated > 0 then
+        Heading("Build out of date")
+        local all = #a.outdated >= 10
+        Note(all and "Most of this build's talents aren't in your talent tree. Talent Compass matches talents by their English names: on a non-English game client it can't guide you yet."
+            or format("%d talent%s of this build %s changed in the game: %s. Those points are skipped - update Talent Compass for the fixed build.",
+                #a.outdated, #a.outdated == 1 and "" or "s", #a.outdated == 1 and "has" or "have", table.concat(a.outdated, ", ")), C.red)
+        y = y + 4
+    end
+
     -- NEXT POINT
     Heading("Next point")
     if a.nextStep then
@@ -1027,7 +1078,8 @@ function ns.Refresh()
         b:SetHeight(h)
         y = y + h + 14
     else
-        Note("Build complete - every point is spent.", C.green)
+        Note((a.outdated and #a.outdated > 0) and "No further point to suggest from this build."
+            or "Build complete - every point is spent.", (a.outdated and #a.outdated > 0) and C.muted or C.green)
         y = y + 6
     end
 
@@ -1241,7 +1293,7 @@ function TalentCompass_GetBuild()
     if not p then return nil end
     -- picked = you chose it in the Compass tab (not just our default guess)
     return { key = p.key, name = p.name, mode = p.mode, stats = p.stats, tree = ns.MainTree(p),
-             tank = p.key:find("_tank_") ~= nil, picked = TalentCompassDB and TalentCompassDB.plan == p.key }
+             tank = p.key:find("_tank_") ~= nil, picked = ns.Char().plan == p.key }
 end
 TalentCoach_GetBuild = TalentCompass_GetBuild   -- older FLAG versions look for this name
 

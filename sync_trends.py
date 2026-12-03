@@ -630,9 +630,15 @@ def write_lua(path, region, ruleset, house, now, items, flips, cache, extras=Non
     out += _lua_list("snipes", extras.get("snipes", []), [("itemID", "n"), ("name", "s"), ("price", "n"),
                      ("usual", "n"), ("saving", "n")])
     # Profession leveling routes: professions = { Tailoring = { cost, train, gaps, steps = {...} } }
+    # "professions" = this house's faction; "professionsOther" = the other faction's
+    # route at the same prices (for players of the other faction who use this file
+    # without their own sync), named by "professionsOtherFaction".
     profs = extras.get("professions") or {}
-    out.append("    professions = {")
-    for prof, route in sorted(profs.items()):
+    other = extras.get("professionsOther") or {}
+    out.append(f"    professionsFaction = {lua_string(extras.get('professionsFaction') or '')},")
+    for block, block_routes in (("professions", profs), ("professionsOther", other)):
+      out.append(f"    {block} = {{")
+      for prof, route in sorted(block_routes.items()):
         out.append(f"        [{lua_string(prof)}] = {{ cost = {int(route['cost'])}, train = {int(route['train'])}, "
                    f"recipes = {int(route.get('recipes') or 0)}, "
                    f"gaps = {lua_string(route['gaps'])}, steps = {{")
@@ -643,13 +649,13 @@ def write_lua(path, region, ruleset, house, now, items, flips, cache, extras=Non
                        f"recipeItem = {int(st.get('recipeItem') or 0)}, recipeCost = {int(st.get('recipeCost') or 0)}, "
                        f"mats = {lua_string(st['matsText'])}, vendors = {lua_string(vendor_text(st.get('vendors')))} }},")
         out.append("        } },")
-    out.append("    },")
+      out.append("    },")
     # names + prices of every material the routes use
     pitems = extras.get("profItems") or {}
     price_of = {i: d["price"] for i, d in items.items()}
     out.append("    profItems = {")
     used = set()
-    for route in profs.values():
+    for route in list(profs.values()) + list(other.values()):
         for st in route["steps"]:
             for m, _ in st["mats"]:
                 used.add(m)
@@ -1009,8 +1015,12 @@ def main():
     try:
         prof_db = pr.load_db()
         if prof_db:
-            extras["professions"] = pr.build_routes({i: d["price"] for i, d in items.items()}, prof_db,
-                                                    FACTION_OF.get(args.house, "Horde"))
+            mine = FACTION_OF.get(args.house, "Horde")
+            theirs = "Alliance" if mine == "Horde" else "Horde"
+            prices = {i: d["price"] for i, d in items.items()}
+            extras["professions"] = pr.build_routes(prices, prof_db, mine)
+            extras["professionsOther"] = pr.build_routes(prices, prof_db, theirs)
+            extras["professionsFaction"] = mine
             extras["profItems"] = prof_db["items"]
         else:
             print("  profession guides skipped: run build_profession_db.py once")

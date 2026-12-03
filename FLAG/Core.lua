@@ -222,14 +222,15 @@ local questNeeds, questNeedsAt = {}, -1
 local function ReadQuestNeeds()
     local out = {}
     local function Add(text, have, need, done, title)
-        if done or type(text) ~= "string" then return end
+        -- a finished objective (10/10) still needs its items until you hand the quest in
+        if type(text) ~= "string" then return end
         local item = text:match("^(.-):%s*%d+%s*/%s*%d+") or text:match("^%d+%s*/%s*%d+%s+(.+)$")
         if not item or item == "" then return end
         need = tonumber(need) or tonumber(text:match("/%s*(%d+)")) or 1
         have = tonumber(have) or tonumber(text:match("(%d+)%s*/")) or 0
         local cur = out[item]
         if not cur or need - have > cur.need - cur.have then
-            out[item] = { quest = title or "a quest", have = have, need = need }
+            out[item] = { quest = title or "a quest", have = have, need = need, done = done and true or nil }
         end
     end
     if C_QuestLog and C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetInfo and C_QuestLog.GetQuestObjectives then
@@ -820,7 +821,8 @@ function ns.EvaluateItem(itemID, opts)
     local q = ns.QuestNeed(name)
     if q then
         e.bucket, e.questNeed = nil, q
-        e.reason = format("Needed for %s (%d/%d) - kept until the quest is done", q.quest, q.have, q.need)
+        e.reason = q.done and format("For %s (%d/%d) - kept until you hand the quest in", q.quest, q.have, q.need)
+            or format("Needed for %s (%d/%d) - kept until the quest is done", q.quest, q.have, q.need)
     end
 
     -- An upgrade for you is never put on the vendor/AH/disenchant lists
@@ -1114,6 +1116,7 @@ function ns.UpdateBagsFull()
     for key, e in pairs(ns.results) do
         -- only items we can price; never soulbound gear (unless it is gray junk)
         local protected = e.upgrade or e.kept or e.reagent or e.tool   -- never suggest tossing these
+            or e.questNeed or e.learn or e.upgradePending
         if not e.inBank and not protected and (e.quality == 0 or not e.bound) then
             -- same value as the loot card (LootHelper.lua): nil = unknown, never "the cheapest"
             local value = ns.ItemWorth and ns.ItemWorth(e)

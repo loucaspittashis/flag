@@ -650,6 +650,7 @@ local TOOLTIP_STATS = {
     ["block"] = "ITEM_MOD_BLOCK_RATING_SHORT", ["block rating"] = "ITEM_MOD_BLOCK_RATING_SHORT",
     ["mana per 5 sec"] = "ITEM_MOD_MANA_REGENERATION_SHORT",
 }
+local RatingKinds   -- defined below (needs Clean and TooltipLines)
 local function Clean(line)
     return (line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("^%s+", ""):gsub("[%s%.]+$", ""))
 end
@@ -683,6 +684,37 @@ local function StatsOf(link)
     return out, true
 end
 
+-- Per stat, what the tooltip shows: "percent" ("...by 2%") or "rating" ("+28 Critical Strike").
+local PCT_PATTERNS = {
+    CRIT = { "critical strike.-%d+%%", "to crit.-%d+%%" }, HIT = { "to hit.-%d+%%" },
+    DODGE = { "dodge.-%d+%%" }, PARRY = { "parry.-%d+%%" }, BLOCK = { "block.-%d+%%" },
+    HASTE = { "haste.-%d+%%", "speed by %d+%%" },
+}
+local RATING_NAMES = {
+    CRIT = "critical strike", HIT = "hit", DODGE = "dodge", PARRY = "parry", BLOCK = "block", HASTE = "haste",
+}
+function RatingKinds(link)
+    local kind = {}
+    local ok, lines = pcall(TooltipLines, link)
+    if not ok or type(lines) ~= "table" then return kind end
+    for _, raw in ipairs(lines) do
+        local l = Clean(raw):lower()
+        for stat, pats in pairs(PCT_PATTERNS) do
+            for _, pat in ipairs(pats) do
+                if l:find(pat) then kind[stat] = "percent" end
+            end
+            if not kind[stat] then
+                local name = RATING_NAMES[stat]
+                if l:find("^%+%d+ " .. name .. "$") or l:find("^%+%d+ " .. name .. " rating$")
+                    or l:find(name .. " rating by %d+") then
+                    kind[stat] = "rating"
+                end
+            end
+        end
+    end
+    return kind
+end
+
 -- An item's stats as { STR = 10, SP = 12, ... } (only stats we know).
 -- Second value: complete (true) or not (item/tooltip not loaded yet). Only
 -- complete results are remembered, so "no stats yet" is never cached.
@@ -698,10 +730,16 @@ local function ShortStats(link)
         if short and type(value) == "number" then out[short] = (out[short] or 0) + value end
     end
     EquipEffects(link, out)
-    -- Forever tooltips may give ratings (e.g. 28 crit rating) instead of % (2%):
-    -- small numbers are already %, bigger ones are converted
+    -- The game's lookup uses the same key for "2% crit" (classic items) and
+    -- "28 Critical Strike rating" (Forever items). The tooltip says which it
+    -- is: a "by N%" line = percent, a "+N Critical Strike" / "rating" line =
+    -- rating (converted, however small: +4 Hit rating is 0.4%, not 4%).
+    -- Only when the tooltip says neither: small numbers are taken as %.
+    local kind = RatingKinds(link)
     for k, perPct in pairs(C.ratingPerPercent or {}) do
-        if out[k] and out[k] > 4 then out[k] = out[k] / perPct end
+        if out[k] then
+            if kind[k] == "rating" or (kind[k] == nil and out[k] > 4) then out[k] = out[k] / perPct end
+        end
     end
     -- Weapon DPS: ranged weapons and wands are their own stats
     if out.DPS then

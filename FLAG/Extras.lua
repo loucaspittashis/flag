@@ -56,7 +56,7 @@ end
 
 -- Remaining cost to level a crafting profession to 300 (same as the Professions tab)
 local function ProfessionCost(name, skill)
-    local route = (ns.MarketData().professions or {})[name]
+    local route = (ns.ProfRoutes and ns.ProfRoutes() or ns.MarketData().professions or {})[name]
     if not route then return nil end
     local total = 0
     for _, st in ipairs(route.steps or {}) do

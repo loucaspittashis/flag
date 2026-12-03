@@ -179,6 +179,18 @@ local function NearestVendor(vendors)
 end
 ns.NearestVendor, ns.ParseVendors = NearestVendor, ParseVendors   -- (tests)
 
+-- The routes for YOUR faction: the price file is built for one faction's
+-- auction house and also carries the other faction's route (its own vendors).
+function ns.ProfRoutes()
+    local d = ns.MarketData()
+    local mine = UnitFactionGroup and UnitFactionGroup("player")
+    if d.professionsOther and d.professionsFaction and d.professionsFaction ~= ""
+        and mine and mine ~= d.professionsFaction and next(d.professionsOther) then
+        return d.professionsOther
+    end
+    return d.professions or {}
+end
+
 local function ParseMats(text)
     local out = {}
     for id, n in (text or ""):gmatch("(%d+):(%d+)") do out[#out + 1] = { tonumber(id), tonumber(n) } end
@@ -186,7 +198,7 @@ local function ParseMats(text)
 end
 
 function page:Refresh()
-    local data = ns.MarketData().professions or {}
+    local data = ns.ProfRoutes()
     local items = ns.MarketData().profItems or {}
     local mine = ns.GetMyProfessions()
     -- default: your first crafting profession that has a route
@@ -281,7 +293,10 @@ function page:Refresh()
         if route.gaps and route.gaps ~= "" then
             rows[#rows + 1] = Header("  Skill " .. route.gaps .. ": no trainer recipe - you need a recipe from a vendor or a drop.", T.negative)
         end
-        info:SetText("Highlighted = your current step. Uses trainer, vendor and AH recipes (drops only if someone sells them). WoW: Forever-only recipes aren't included.")
+        -- without your own hourly sync the route was planned at another auction house's prices
+        local ref = ns.MarketData().source == "bundle"
+            and "  Planned at a reference auction house's prices - yours can differ; the hourly prices (Settings) plan it for your AH." or ""
+        info:SetText("Highlighted = your current step. Uses trainer, vendor and AH recipes (drops only if someone sells them). WoW: Forever-only recipes aren't included." .. ref)
     else
         rows[#rows + 1] = Header(format("SHOPPING LIST  %d -> 300", skill))
         local total = 0

@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: |cff4cd964Talent Compass|r
 ## Notes: Shows the next talent to pick for your build, right on the talent tree. 64 builds: PvE and PvP for every spec of all 9 classes, plus leveling, optional talents, stats to look for, share codes. Made for WoW: Forever.
-## Version: 1.2.1
+## Version: 1.2.2
 ## SavedVariables: TalentCompassDB
 ## IconTexture: Interface\AddOns\TalentCompass\Media\icon
 ## X-Curse-Project-ID: 1844433

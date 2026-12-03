@@ -65,7 +65,7 @@ def forever_vendor_lookup():
     return vendors_of
 
 
-def apply_forever_vendors(recipes, item_info, items):
+def apply_forever_vendors(recipes, item_info, items, limited_items=()):
     try:
         vendors_of = forever_vendor_lookup()
     except Exception as err:        # no QuestieDB installed: keep the classic data
@@ -91,7 +91,8 @@ def apply_forever_vendors(recipes, item_info, items):
     for item_id, info in item_info.items():
         v = vendors_of(int(item_id))
         if v is not None:
-            info["vendor"] = bool(v)
+            # QuestieDB has no stock numbers: classic limited-stock items stay "not a vendor material"
+            info["vendor"] = bool(v) and int(item_id) not in limited_items
             info["vendorFactions"] = "".join(sorted(set("".join(x[2] for x in v))))
             info["vendors"] = v[:MAX_VENDORS * 2]
     farm.log(f"  Forever vendors (QuestieDB): {changed['toVendor']} recipes now vendor-sold, "
@@ -124,6 +125,10 @@ def build():
 
     # Items any vendor sells (thread, vials, flux, ...): their buy price is fixed
     vendor_items = {r["item"] for r in t["npc_vendor"]}
+    # ...but a MATERIAL only counts as vendor-bought when some vendor has it in
+    # unlimited stock: herb vendors hold 1-3 Peacebloom / Silverleaf, not the
+    # 76 a route needs. (Recipes are different: you need one, limited is fine.)
+    unlimited_items = {r["item"] for r in t["npc_vendor"] if not (r.get("maxcount") or 0)}
 
     # Recipe items ("Pattern: ...", "Recipe: ..."): the item's spell teaches the recipe
     recipe_item = {}   # recipe spell -> (item id, learn skill, vendor sells it?, vendor price)
@@ -190,13 +195,14 @@ def build():
         r = items.get(item_id)
         if r:
             item_info[str(item_id)] = {"name": r.get("name"), "buy": r.get("buy_price") or 0,
-                                       "sell": r.get("sell_price") or 0, "vendor": item_id in vendor_items}
+                                       "sell": r.get("sell_price") or 0, "vendor": item_id in unlimited_items,
+                                       "limited": item_id in vendor_items and item_id not in unlimited_items}
 
     # WoW: Forever vendors (QuestieDB Forever): who REALLY sells each recipe and
     # material on Forever, for which faction, and where. VMaNGOS is classic data -
     # Forever moved and removed vendors (e.g. Orgrimmar's fishing supplier doesn't
     # sell Recipe: Brilliant Smallfish; Undercity's does).
-    apply_forever_vendors(recipes, item_info, items)
+    apply_forever_vendors(recipes, item_info, items, vendor_items - unlimited_items)
 
     OUTPUT_FILE.parent.mkdir(exist_ok=True)
     OUTPUT_FILE.write_text(json.dumps({"recipes": recipes, "items": item_info}, separators=(",", ":")), encoding="utf-8")

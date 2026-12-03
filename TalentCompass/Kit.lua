@@ -175,7 +175,7 @@ local function OpenMenu()
             it.text:SetText(PlanLabel(p) .. "  |cff8c94a3" .. (trees[ns.MainTree(p)] or "") .. "|r")
             it:SetScript("OnClick", function()
                 TalentCompassDB = TalentCompassDB or {}
-                TalentCompassDB.secondPlan = p.key   -- just shows it: keeping its gear is the switch below
+                ns.Char().secondPlan = p.key   -- just shows it: keeping its gear is the switch below
                 menu:Hide()
                 ns.KitRefresh()
             end)
@@ -327,7 +327,7 @@ ns.KitMainSpec = MainSpec
 -- the chosen second spec build (default: the first build in another tree than your current one)
 local function SecondPlan()
     local plans = Plans()
-    local want = TalentCompassDB and TalentCompassDB.secondPlan
+    local want = ns.Char().secondPlan
     local cur = MainSpec()
     for _, p in ipairs(plans) do if p.key == want and p ~= cur then return p end end
     local curTree = cur and ns.MainTree(cur)
@@ -372,7 +372,7 @@ function ns.KitStep(dir)
     for n, p in ipairs(plans) do if p == cur then i = n end end
     i = ((i - 1 + dir) % #plans) + 1
     TalentCompassDB = TalentCompassDB or {}
-    TalentCompassDB.secondPlan = plans[i].key
+    ns.Char().secondPlan = plans[i].key
     ns.KitRefresh()
 end
 

@@ -10,7 +10,14 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
-        version = "1.5.9", date = "2026-12-03", title = "Mailbox tidy-up",
+        version = "1.5.9", date = "2026-12-03", title = "Audit fixes",
+        fixed = {
+            "Quest items stay protected until you hand the quest in. Once an objective was complete (10/10) FLAG stopped keeping its items, so Vendor All or Post could sell them on the way back.",
+            "Bags full: the items FLAG suggests tossing never include quest items, recipes you can learn or gear still being checked.",
+            "Gear scores: small rating numbers were counted ten times too high (\"+4 Hit\" as 4% hit). FLAG now reads from the tooltip whether a stat is a rating or a percent.",
+            "Profession routes: Alliance players got the Horde route (Horde recipe vendors) unless they ran their own hourly prices - there is now a route per faction. Herbs that vendors only stock a few of (Peacebloom, Silverleaf, Mageroyal...) no longer count as cheap vendor materials.",
+            "The second spec whose gear FLAG keeps is now per character (it was shared by all your characters).",
+        },
         improved = {
             "The \"Open all AH mail\" button on the mailbox is gone - the game's own Open All does the same, and FLAG still records every sale and expiry for My auctions however you open your mail. /flag mail still opens only auction house mail.",
         },

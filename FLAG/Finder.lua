@@ -550,11 +550,28 @@ function ns.SecondSpecKit(specKey)
     return kit
 end
 
+-- The spec whose gear this CHARACTER keeps (it was one account-wide setting:
+-- a druid's "DRUID_1" then applied to every alt). The old value is adopted
+-- once by characters of that class.
+function ns.SecondSpec()
+    local db = ns.db
+    if not db then return nil end
+    db.secondSpecBy = db.secondSpecBy or {}
+    local who = ns.CharKey()
+    local v = db.secondSpecBy[who]
+    if v == nil then
+        local old, class = db.secondSpec, select(2, UnitClass("player"))
+        v = (type(old) == "string" and class and old:find("^" .. class .. "_")) and old or false
+        db.secondSpecBy[who] = v
+    end
+    return v or nil
+end
+
 -- The pieces you own that your second spec wears: kept, never sold.
 -- Cached for a few seconds (asked for every item of every bag scan).
 local keepCache = { t = -99 }
 function ns.SecondSpecKeep(link)
-    local key = ns.db and ns.db.secondSpec
+    local key = ns.SecondSpec()
     if not key or not link then return nil end
     local t = GetTime()
     if keepCache.key ~= key or t - keepCache.t > 10 then
@@ -573,8 +590,9 @@ end
 function FLAG_SecondSpecKit(specKey) return ns.SecondSpecKit(specKey) end
 function FLAG_SetSecondSpec(specKey)
     if not ns.db then return end
-    ns.db.secondSpec = specKey
+    ns.SecondSpec()   -- (adopts the old setting first, so it isn't re-adopted later)
+    ns.db.secondSpecBy[ns.CharKey()] = specKey or false
     keepCache.t = -99
     if ns.RequestScan then ns.RequestScan() end
 end
-function FLAG_GetSecondSpec() return ns.db and ns.db.secondSpec end
+function FLAG_GetSecondSpec() return ns.SecondSpec() end

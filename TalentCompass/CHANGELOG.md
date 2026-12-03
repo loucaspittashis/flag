@@ -3,6 +3,13 @@
 Newest first. The release workflow uses the section of the version being released
 as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-02 - Title`).
 
+## 1.2.2 - 2026-12-03 - Audit fixes
+
+**Fixed**
+- Six builds changed themselves as you followed them: when a talent was both part of the build and an optional extra (for example Anticipation in Protection warrior, Rend and Tear in Cat damage), taking the planned points switched the build to the optional version. Only points beyond the build's own now count as choosing the swap.
+- A talent that a game update removed, renamed or gave fewer ranks froze the guide on that point forever. Such talents are now skipped and listed under "Build out of date"; on a non-English game client (talents are matched by English name) the panel says so instead of guiding wrongly.
+- Your build choice is now per character. It was shared by all your characters, so picking a build on one changed the others, and builds with the same name on two classes (Protection, Holy) carried over.
+
 ## 1.2.1 - 2026-12-02 - Builds checked against Wowhead
 
 **Changed**
