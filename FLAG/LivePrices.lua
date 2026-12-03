@@ -14,9 +14,9 @@ local format = string.format
 
 local LIVE_MAX_AGE = 30 * 60   -- a live price is trusted for 30 minutes
 local MAX_ITEMS = 20           -- never check more than this many items per visit
-local TIMEOUT = 3              -- seconds to wait for an answer before moving on
+local TIMEOUT = 2              -- seconds to wait for an answer before moving on
 
-local GAP_MAX = 12             -- price-gap items checked per visit (on top of MAX_ITEMS)
+local GAP_MAX = 6              -- price-gap items checked per visit (on top of MAX_ITEMS)
 
 -- Live prices are kept apart per auction house: your faction AH and Blackwater.
 -- [itemID] = { price = cheapest copper, time = GetTime(), listed = units, ladder = {{price, qty}, ...} }
@@ -196,7 +196,9 @@ end
 
 local function NextSoon()
     waitingFor = nil
-    Later(0.6)   -- gentle pace so the AH stays responsive for you
+    -- short pause: the AH's own throttle check (IsThrottledMessageSystemReady,
+    -- below) already holds us back when it needs to
+    Later(0.1)
 end
 
 -- Are you posting right now? Every search makes the AH briefly grey out its
@@ -306,7 +308,7 @@ function ns.CheckLivePrices()
     end
     -- 4) Flip deals (stackable items) on your own AH
     if not ns.neutralAH then
-        local flipLimit = #queue + 8
+        local flipLimit = #queue + 4
         for _, f in ipairs((ns.MarketData and ns.MarketData().ahFlips) or {}) do
             if f.gear ~= 1 then Add({ itemID = f.itemID }, flipLimit) end
         end
