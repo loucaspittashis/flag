@@ -13,11 +13,20 @@ import build_farm_db as farm
 HERE = Path(__file__).parent
 OUT = HERE / "FLAG" / "DungeonQuests.lua"
 
+Q_END = 3
 Q_NAME, Q_START, Q_REQLVL, Q_LVL, Q_RACES, Q_CLASSES = 1, 2, 4, 5, 6, 7
 Q_PREGROUP, Q_PRESINGLE, Q_ZONE, Q_SKILL, Q_MAXLVL = 12, 13, 17, 18, 32
+Q_BREADCRUMB_FOR, Q_BREADCRUMBS = 27, 28
 OBJ_NAME, OBJ_SPAWNS = 1, 4
 MAX_SPAWNS = 4          # per quest giver (some NPCs have many spawn points)
-SKIP_INSTANCES = {"Alterac Valley", "Warsong Gulch", "Arathi Basin", "Deeprun Tram"}
+SKIP_INSTANCES = {"Alterac Valley", "Warsong Gulch", "Arathi Basin", "Deeprun Tram",
+                  # raids (dungeons only) and places that aren't dungeons
+                  "Naxxramas", "Zul'Gurub", "Temple of Ahn'Qiraj", "Ruins of Ahn'Qiraj", "Molten Core",
+                  "Blackwing Lair", "Onyxia's Lair", "Ruins of Lordaeron", "City of Dalaran"}
+# WoW: Forever's new dungeons aren't in QuestieDB's dungeon list (yet): their area IDs
+FOREVER_DUNGEONS = {16620: "Alcaz Prison", 16554: "Blackmaw Hold", 16550: "The Drowned City",
+                    16842: "Krol'dok Stronghold", 17780: "Krol'dok Stronghold",
+                    16667: "The Shaper's Terrace", 16985: "The Shaper's Terrace"}
 
 
 def lua_str(s):
@@ -50,6 +59,9 @@ def spots(spawns, ui_maps, instances, name):
 def build():
     store = farm.QuestieStore(farm.QUESTIE_TOC)
     names, ui_maps, instances = farm.load_zone_info()
+    for area, name in FOREVER_DUNGEONS.items():
+        instances.add(area)
+        names[area] = name
     quests = {}
     for qid in store.ids("Quest"):
         r = store.row("Quest", qid)
@@ -61,6 +73,9 @@ def build():
             "start": store.table("Quest", qid, Q_START),
             "preS": [int(x) for x in as_list(store.table("Quest", qid, Q_PRESINGLE))],
             "preG": [int(x) for x in as_list(store.table("Quest", qid, Q_PREGROUP))],
+            "crumbFor": r.get(Q_BREADCRUMB_FOR) or 0,
+            "end": store.table("Quest", qid, Q_END),
+            "crumbs": [int(x) for x in as_list(store.table("Quest", qid, Q_BREADCRUMBS))],
         }
 
     # dungeon quests, then every quest before them in their chains
@@ -69,13 +84,48 @@ def build():
         z = q["zone"]
         if z in instances and names.get(z) not in SKIP_INSTANCES and q["name"]:
             wanted[qid] = names.get(z, "a dungeon")
+    # breadcrumbs ("go and see X", e.g. The Missing Kor'kron sending you to
+    # Dustwallow) lead up to a quest too
+    crumbs_of = {}
+    for qid, q in quests.items():
+        if q["crumbFor"]:
+            crumbs_of.setdefault(int(q["crumbFor"]), []).append(qid)
+    # "go and speak with X" quests that aren't marked as breadcrumbs: a quest
+    # that ends at the NPC who starts the FIRST quest of a chain, at about the
+    # same level (The Missing Kor'kron: Eitrigg in Orgrimmar -> Nazeer Bloodspike)
+    def npcs(field):
+        f = as_list(field)
+        return {int(x) for x in as_list(f[0] if f else None)}
+    ends_at = {}
+    for qid, q in quests.items():
+        for n in npcs(q["end"]):
+            ends_at.setdefault(n, []).append(qid)
+
+    def talk_to(qid):
+        q = quests[qid]
+        if q["preS"] or q["preG"]:
+            return []
+        out = []
+        for n in npcs(q["start"]):
+            for other in ends_at.get(n, []):
+                o = quests[other]
+                if other != qid and abs((o["lvl"] or 0) - (q["lvl"] or 0)) <= 3 and not o["skill"]:
+                    out.append(other)
+        return out
+
     todo = list(wanted)
     while todo:
         qid = todo.pop()
-        for pre in quests[qid]["preS"] + quests[qid]["preG"]:
+        for pre in (quests[qid]["preS"] + quests[qid]["preG"] + quests[qid]["crumbs"]
+                    + crumbs_of.get(qid, [])):
             if pre in quests and pre not in wanted:
                 wanted[pre] = wanted[qid]      # leads up to that dungeon
                 todo.append(pre)
+        # one "go and speak with" step only: not followed further back, or
+        # every quest that ends at a quest giver would be pulled in
+        for pre in talk_to(qid):
+            if pre in quests and pre not in wanted:
+                wanted[pre] = wanted[qid]
 
     npc_cache, obj_cache = {}, {}
 
