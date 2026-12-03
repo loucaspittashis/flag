@@ -8,6 +8,17 @@ Made for **WoW: Forever**. Works for Horde and Alliance on every realm - FLAG fi
 
 ![FLAG Bags](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/09-bags.png)
 
+**New in 1.7 - Dungeon quests nearby**
+
+Never ride past a dungeon quest again - and never travel back for the first step of a chain you missed.
+
+- **Arrive in a town or zone** and a card lists the dungeon quests you can pick up there: the quest, who gives it, where (coordinates) and which dungeon it leads to. Also for givers you'd never walk past, like Apothecary Zinge deep in Undercity's Apothecarium.
+- **Walk up to the quest giver** (within about 70 yards) and a second card appears with a **Target** button: it targets them and puts a star over their head, so you spot them in a crowd.
+- **Whole chains** - not just the dungeon quest itself, but every quest before it, including "go and speak with" quests (e.g. The Missing Kor'kron, which starts the Alcaz Prison chain).
+- **Only what you can take now** - quests for your level (5 below to 4 above), your race and class, with the earlier steps done. Each one is shown once per session, never in combat.
+- **Sound, chat line, Map pin** - and with the DungeonJournal addon installed, a button that opens the quest there.
+- Covers the classic dungeons and WoW: Forever's new ones: Alcaz Prison, Blackmaw Hold, The Drowned City, Krol'dok Stronghold and The Shaper's Terrace. Turn it off in Settings > Helpers.
+
 **New in 1.5**
 
 - **Short tooltips** - the advice, what it's worth and the upgrade verdict. Hold **Shift** for every detail (prices, trend, forecast, the stat-by-stat comparison). Handy when you inspect other players.
@@ -63,6 +74,7 @@ FLAG Bags is optional: Settings > Display > FLAG Bags (or `/flag bags off`) brin
 - **Farming** - mobs near your level ranked by gold per kill at your AH's prices, with their best drops. Click for a map pin. Dungeons, rare spawns, mining and herbs too.
 - **XP bar** - quest XP ready to turn in, rested XP and time to level.
 - **Buff reminders** - your class's missing self-buffs, one click to cast.
+- **Dungeon quests nearby** - a card when you reach a town or quest giver with a dungeon quest (or an earlier step of its chain) you can take, with Target and Map pin buttons.
 
 ![Professions](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/05-professions.png)
 
@@ -112,4 +124,4 @@ Type `/flag help` in game.
 
 ---
 
-Bugs, ideas or questions: open an issue on [GitHub](https://github.com/loucaspittashis/flag/issues). FLAG is free and open source (GPL-3.0): [source code](https://github.com/loucaspittashis/flag).
+Bugs, ideas or questions: open an issue on [GitHub](https://github.com/loucaspittashis/flag/issues). FLAG is free and open source (GPL-3.0): [source code](https://github.com/loucaspittashis/flag). Quest and NPC data comes from QuestieDB (GPL).
