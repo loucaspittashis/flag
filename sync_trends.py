@@ -666,8 +666,12 @@ def write_lua(path, region, ruleset, house, now, items, flips, cache, extras=Non
         ah = price_of.get(iid)
         vendor = info.get("buy") if info.get("vendor") else None
         best = min(x for x in (ah, vendor) if x) if (ah or vendor) else 0
+        # ah / buy / vf let the addon decide for the PLAYER's faction: vf = which
+        # factions' vendors sell it ("A", "H", "AH"; "" = not known per faction)
+        vf = info.get("vendorFactions") if info.get("vendor") else ""
         out.append(f"        [{iid}] = {{ name = {lua_string(info.get('name') or '')}, price = {int(best)}, "
-                   f"vendor = {'true' if vendor and best == vendor else 'false'} }},")
+                   f"vendor = {'true' if vendor and best == vendor else 'false'}, "
+                   f"ah = {int(ah or 0)}, buy = {int(vendor or 0)}, vf = {lua_string(vf or '')} }},")
     out.append("    },")
     # Upgrade finder: cheapest versions of every wearable item on this AH
     #   gearMarket[itemID] = "price:qty:bonus.bonus|..."  (slot/type/level: GearInfo.lua in the addon)

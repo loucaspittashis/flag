@@ -688,7 +688,7 @@ end
 local PCT_PATTERNS = {
     CRIT = { "critical strike.-%d+%%", "to crit.-%d+%%" }, HIT = { "to hit.-%d+%%" },
     DODGE = { "dodge.-%d+%%" }, PARRY = { "parry.-%d+%%" }, BLOCK = { "block.-%d+%%" },
-    HASTE = { "haste.-%d+%%", "speed by %d+%%" },
+    HASTE = { "haste.-%d+%%", "attack speed by %d+%%", "casting speed by %d+%%" },
 }
 local RATING_NAMES = {
     CRIT = "critical strike", HIT = "hit", DODGE = "dodge", PARRY = "parry", BLOCK = "block", HASTE = "haste",
@@ -699,16 +699,20 @@ function RatingKinds(link)
     if not ok or type(lines) ~= "table" then return kind end
     for _, raw in ipairs(lines) do
         local l = Clean(raw):lower()
+        -- percent: only the item's own "Equip:" lines (not set bonuses, Use
+        -- effects or procs, which aren't part of the looked-up number)
+        local equip = l:find("^equip:") ~= nil
         for stat, pats in pairs(PCT_PATTERNS) do
-            for _, pat in ipairs(pats) do
-                if l:find(pat) then kind[stat] = "percent" end
-            end
-            if not kind[stat] then
-                local name = RATING_NAMES[stat]
-                if l:find("^%+%d+ " .. name .. "$") or l:find("^%+%d+ " .. name .. " rating$")
-                    or l:find(name .. " rating by %d+") then
-                    kind[stat] = "rating"
+            if equip and kind[stat] ~= "rating" then
+                for _, pat in ipairs(pats) do
+                    if l:find(pat) then kind[stat] = "percent" end
                 end
+            end
+            -- an explicit rating line always wins: the looked-up number is that rating
+            local name = RATING_NAMES[stat]
+            if l:find("^%+%d+ " .. name .. "$") or l:find("^%+%d+ " .. name .. " rating$")
+                or l:find(name .. " rating by %d+") then
+                kind[stat] = "rating"
             end
         end
     end

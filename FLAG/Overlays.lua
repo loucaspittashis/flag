@@ -641,7 +641,8 @@ local function AddTooltipLines(tooltip, itemID)
             Line(tooltip, "Advice", b.label, b.color)
         elseif e.questNeed then
             local q = e.questNeed
-            tooltip:AddLine(format("Needed for %s (%d/%d) - kept", q.quest, q.have, q.need), 1, 0.82, 0.1, true)
+            tooltip:AddLine(format(q.done and "For %s (%d/%d) - kept until you hand it in" or "Needed for %s (%d/%d) - kept",
+                q.quest, q.have, q.need), 1, 0.82, 0.1, true)
         elseif e.learn and e.reason then
             tooltip:AddLine(e.reason, 1.00, 0.45, 0.78, true)
         elseif e.kept or e.tool or e.reagent then
@@ -807,7 +808,8 @@ local function AddTooltipLines(tooltip, itemID)
     end
     if e.questNeed then
         local q = e.questNeed
-        tooltip:AddLine(format("Needed for %s (%d/%d) - kept until the quest is done", q.quest, q.have, q.need), 1, 0.82, 0.1, true)
+        tooltip:AddLine(format(q.done and "For %s (%d/%d) - kept until you hand the quest in"
+            or "Needed for %s (%d/%d) - kept until the quest is done", q.quest, q.have, q.need), 1, 0.82, 0.1, true)
         local market = e.marketBucket and C.buckets[e.marketBucket]
         if market then
             tooltip:AddLine(format("Market says %s - sell any extras after the quest", market.label), market.color[1], market.color[2], market.color[3], true)

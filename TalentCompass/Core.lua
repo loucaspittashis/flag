@@ -246,6 +246,7 @@ local function Analyse(tree, plan)
             if not outSeen[s.name] then outSeen[s.name] = true; outdated[#outdated + 1] = s.name end
         else
             usable[#usable + 1] = s
+            s.level = 9 + #usable   -- skipped points don't push the later ones back
         end
     end
     for _, s in ipairs(usable) do
@@ -1280,7 +1281,8 @@ function ns.Nudge()
         toast.line:SetText(format("Next: %s  %s(rank %d)|r", a.nextStep.name, Hex(C.muted), a.nextStep.want))
     else
         toast.icon:SetTexture(134400)
-        toast.line:SetText("Your build is complete.")
+        toast.line:SetText((a.outdated and #a.outdated > 0) and "This build is out of date - open your talents."
+            or "Your build is complete.")
     end
     toast:Show()
 end

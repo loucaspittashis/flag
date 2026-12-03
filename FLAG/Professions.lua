@@ -191,6 +191,20 @@ function ns.ProfRoutes()
     return d.professions or {}
 end
 
+-- A material for YOUR faction: its price and whether a vendor of yours sells it.
+-- (One material table serves both factions' routes: "vf" says whose vendors
+-- sell it, "ah" / "buy" are the two prices. 0 = not known.)
+local function MatFor(it)
+    if not it then return nil, false end
+    if it.vf == nil or it.vf == "" then return (it.price and it.price > 0) and it.price or nil, it.vendor and true or false end
+    local mine = UnitFactionGroup and UnitFactionGroup("player")
+    local letter = mine == "Alliance" and "A" or (mine == "Horde" and "H" or nil)
+    local sold = (it.buy or 0) > 0 and (letter == nil or it.vf:find(letter, 1, true) ~= nil)
+    local ah = (it.ah or 0) > 0 and it.ah or nil
+    if sold and (not ah or it.buy <= ah) then return it.buy, true end
+    return ah, false
+end
+
 local function ParseMats(text)
     local out = {}
     for id, n in (text or ""):gmatch("(%d+):(%d+)") do out[#out + 1] = { tonumber(id), tonumber(n) } end
@@ -260,9 +274,10 @@ function page:Refresh()
                         local n = math.ceil(m[2] * part)
                         -- where to get it: vendors sell some materials; the rest come from the AH
                         -- or from gathering, fishing and drops (the price is the AH's)
-                        local where = it.vendor and "  |cff8c94a3(vendor)|r" or "  |cff8c94a3(AH, or gather / fish it)|r"
+                        local price, fromVendor = MatFor(it)
+                        local where = fromVendor and "  |cff8c94a3(vendor)|r" or "  |cff8c94a3(AH, or gather / fish it)|r"
                         GameTooltip:AddDoubleLine(format("%dx %s", n, (it.name and it.name ~= "" and it.name) or ("Item #" .. m[1])) .. where,
-                            it.price and M(it.price * n) or "price unknown", 0.8, 0.8, 0.8, 1, 1, 1)
+                            price and M(price * n) or "price unknown", 0.8, 0.8, 0.8, 1, 1, 1)
                     end
                     if (st.train or 0) > 0 then GameTooltip:AddDoubleLine("Learn at trainer", M(st.train), 0.6, 0.6, 0.6, 1, 1, 1) end
                     if st.src and st.src ~= "trainer" then
@@ -314,13 +329,14 @@ function page:Refresh()
             local it = items[m.id] or {}
             local missing = math.max(0, m.n - have)
             -- no price known: "price unknown" (not "have all", and not added as 0)
-            local buy = (it.price and it.price > 0) and missing * it.price or nil
+            local price, fromVendor = MatFor(it)
+            local buy = price and missing * price or nil
             local value
             if missing == 0 then value = ns.ColorText("have all", T.positive)
             elseif buy then value = ns.ColorText(M(buy), T.accent); total = total + buy
             else value = ns.ColorText("price unknown", T.muted); unpriced = unpriced + 1 end
             rows[#rows + 1] = { itemID = m.id, name = it.name ~= "" and it.name or nil,
-                note = it.vendor and "vendor" or nil,
+                note = fromVendor and "vendor" or nil,
                 a = "x" .. m.n,
                 b = have > 0 and ns.ColorText(tostring(have), have >= m.n and T.positive or T.accent) or "0",
                 value = value }

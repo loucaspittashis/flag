@@ -65,6 +65,18 @@ def forever_vendor_lookup():
     return vendors_of
 
 
+def both_factions(vendors):
+    """Up to MAX_VENDORS per faction, so neither side loses all its vendors."""
+    out, n = [], {"A": 0, "H": 0}
+    for v in vendors:
+        sides = [f for f in ("A", "H") if f in (v[2] or "")]
+        if any(n[f] < MAX_VENDORS for f in sides):
+            out.append(v)
+            for f in sides:
+                n[f] += 1
+    return out
+
+
 def apply_forever_vendors(recipes, item_info, items, limited_items=()):
     try:
         vendors_of = forever_vendor_lookup()
@@ -87,14 +99,14 @@ def apply_forever_vendors(recipes, item_info, items, limited_items=()):
         elif r["src"] == "vendor":
             changed["toDrop"] += 1
             r["src"], r["recipeBuy"] = "drop", 0
-        r["vendors"] = v[:MAX_VENDORS * 2]
+        r["vendors"] = both_factions(v)
     for item_id, info in item_info.items():
         v = vendors_of(int(item_id))
         if v is not None:
             # QuestieDB has no stock numbers: classic limited-stock items stay "not a vendor material"
             info["vendor"] = bool(v) and int(item_id) not in limited_items
             info["vendorFactions"] = "".join(sorted(set("".join(x[2] for x in v))))
-            info["vendors"] = v[:MAX_VENDORS * 2]
+            info["vendors"] = both_factions(v)
     farm.log(f"  Forever vendors (QuestieDB): {changed['toVendor']} recipes now vendor-sold, "
              f"{changed['toDrop']} no longer sold, {changed['unknown']} not in QuestieDB (kept)")
 
