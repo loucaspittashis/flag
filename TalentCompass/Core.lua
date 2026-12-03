@@ -527,7 +527,13 @@ local function DrawOverlay(tree, a, window)
                 local m = Mark(b)
                 m.glow:SetShown(isNext)
                 m.tag:SetText(isNext and "|cff4cd964NEXT|r" or "")
-                if showBadge then
+                if isNext and showBadge then
+                    -- one label above the frame ("NEXT +2"): the corner badge would
+                    -- sit on the green frame and the NEXT text
+                    local c = needNow > 0 and "|cff4cd964" or "|cffaaaaaa"
+                    m.tag:SetText("|cff4cd964NEXT|r " .. c .. "+" .. (needNow > 0 and needNow or needAll) .. "|r")
+                    m.badge:Hide(); m.badgeBg:Hide()
+                elseif showBadge then
                     local c = needNow > 0 and "|cff4cd964" or "|cffaaaaaa"
                     m.badge:SetText(c .. "+" .. (needNow > 0 and needNow or needAll) .. "|r")
                     m.badge:Show(); m.badgeBg:Show()

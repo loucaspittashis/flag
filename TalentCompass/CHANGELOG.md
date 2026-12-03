@@ -3,6 +3,11 @@
 Newest first. The release workflow uses the section of the version being released
 as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-02 - Title`).
 
+## 1.2.3 - 2026-12-04 - Talent tree labels
+
+**Fixed**
+- On the next talent to take, the "+N" points badge sat on the green frame and over the NEXT label. They're now one label above the frame, e.g. "NEXT +2".
+
 ## 1.2.2 - 2026-12-03 - Audit fixes
 
 **Fixed**
