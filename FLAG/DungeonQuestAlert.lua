@@ -168,14 +168,43 @@ local function Card()
     card.text:SetJustifyH("LEFT"); card.text:SetJustifyV("TOP")
     local close = CreateFrame("Button", nil, card, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", 2, 2)
-    close:SetScript("OnClick", function() card:Hide() end)
+    close:SetScript("OnClick", function() card.Close() end)
     local pin = CreateFrame("Button", nil, card, "UIPanelButtonTemplate")
     pin:SetSize(90, 20); pin:SetPoint("BOTTOMRIGHT", -10, 8); pin:SetText("Map pin")
     -- open the quest in DungeonJournal (only shown when that addon knows the quest)
     card.journal = CreateFrame("Button", nil, card, "UIPanelButtonTemplate")
-    card.journal:SetSize(130, 20); card.journal:SetPoint("RIGHT", pin, "LEFT", -6, 0)
+    card.journal:SetSize(120, 20); card.journal:SetPoint("RIGHT", pin, "LEFT", -6, 0)
     card.journal:SetText("Dungeon Journal")
     card.journal:SetScript("OnClick", function() if lastQuest then OpenInJournal(lastQuest) end end)
+    -- Target the quest giver: a secure "/targetexact Name" button (the only way an
+    -- addon may target on click). Secure buttons can't change in combat, so
+    -- the card is only filled out of combat and hidden after it.
+    card.target = CreateFrame("Button", "FLAGDungeonQuestTarget", card, "SecureActionButtonTemplate,UIPanelButtonTemplate")
+    card.target:SetSize(80, 20); card.target:SetPoint("BOTTOMLEFT", 10, 8)
+    card.target:SetText("Target")
+    card.target:RegisterForClicks("AnyUp", "AnyDown")
+    card.target:SetAttribute("type", "macro")
+    card.target:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText("Target " .. (self.who or "the quest giver"), 1, 1, 1)
+        GameTooltip:AddLine("Works when they're close enough to see.", 0.7, 0.7, 0.7, true)
+        GameTooltip:Show()
+    end)
+    card.target:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    -- the card holds a secure button: hiding it in combat is blocked, so wait
+    local waitHide = CreateFrame("Frame")
+    waitHide:SetScript("OnEvent", function(self)
+        self:UnregisterAllEvents()
+        card:SetAlpha(1); card:Hide()
+    end)
+    function card.Close()
+        if InCombatLockdown() then
+            card:SetAlpha(0)
+            waitHide:RegisterEvent("PLAYER_REGEN_ENABLED")
+        else
+            card:Hide()
+        end
+    end
     pin:SetScript("OnClick", function()
         local s = lastSpot
         if s and ns.SetWaypoint then ns.SetWaypoint(s[4], s[1], s[2], s[3], C_Map.GetMapInfo and (C_Map.GetMapInfo(s[1]) or {}).name) end
@@ -188,6 +217,12 @@ local function Show(hits, spot)
     local c = Card()
     lastSpot, lastQuest = spot, hits[1]
     c.journal:SetShown(JournalTarget(hits[1]) ~= nil)
+    -- an object (chest, sign...) can't be targeted
+    local npc = not spot[5]
+    c.target.who = spot[4]
+    c.target:SetAttribute("macrotext", npc and ("/targetexact " .. spot[4]) or nil)
+    c.target:SetShown(npc)
+    c:SetAlpha(1)
     c.title:SetText(format("|cffffd100Dungeon quest here:|r %s", spot[4]))
     local lines = {}
     for i, qid in ipairs(hits) do
@@ -209,7 +244,7 @@ local function Show(hits, spot)
         local q = ns.DungeonQuests[qid]
         ns.Print(format("|cffffd100Dungeon quest nearby:|r %s from %s |cff8c94a3(%s%s)|r", q.n, spot[4], q.step and "leads to " or "", q.d))
     end
-    C_Timer.After(20, function() if lastSpot == spot then c:Hide() end end)
+    C_Timer.After(20, function() if lastSpot == spot then c.Close() end end)
 end
 
 -- ---------------------------------------------------------------------
