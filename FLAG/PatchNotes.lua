@@ -15,7 +15,7 @@ ns.PatchNotes = {
             "Items that begin a quest didn't get their START marker when they can't be sold (soulbound, no vendor price - most quest starters, e.g. Crystal Infused Scale): FLAG skipped such items before checking. They're now checked first, and the tooltip's \"This Item Begins a Quest\" line is used too when the game gives no quest ID.",
         },
         improved = {
-            "Items that begin a quest now pulse with a gold glow in your bags, so they stand out from ordinary quest items.",
+            "Items that begin a quest now have a thick gold border that pulses in your bags, so they stand out from ordinary quest items.",
         },
     },
     {

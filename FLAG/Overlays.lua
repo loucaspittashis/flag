@@ -78,27 +78,28 @@ local function GetBadge(button)
     fade:SetFromAlpha(1); fade:SetToAlpha(0.25); fade:SetDuration(0.6)
     b.glow:Hide()
 
-    -- strong pulse for items that begin a quest: a gold flash over the whole
-    -- icon and a thick gold frame (the soft glow alone was too hard to see)
-    b.flash = b:CreateTexture(nil, "OVERLAY", nil, 4)
-    b.flash:SetAllPoints()
-    b.flash:SetColorTexture(1.0, 0.80, 0.10, 1)
-    b.flash:SetBlendMode("ADD")
-    b.flash:Hide()
-    b.frame3 = {}
-    for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT", nil, 3 }, { "BOTTOMLEFT", "BOTTOMRIGHT", nil, 3 },
-                            { "TOPLEFT", "BOTTOMLEFT", 3, nil }, { "TOPRIGHT", "BOTTOMRIGHT", 3, nil } }) do
-        local t = b:CreateTexture(nil, "OVERLAY", nil, 6)
-        t:SetColorTexture(1.0, 0.85, 0.15, 1)
-        t:SetPoint(side[1]); t:SetPoint(side[2])
-        if side[3] then t:SetWidth(side[3]) else t:SetHeight(side[4]) end
-        t:Hide()
-        b.frame3[#b.frame3 + 1] = t
+    -- items that begin a quest: a thick gold BORDER that pulses (the icon
+    -- itself stays clear). Inner 3px frame + a softer 2px rim just outside.
+    b.rim = CreateFrame("Frame", nil, b)
+    b.rim:SetPoint("TOPLEFT", -2, 2); b.rim:SetPoint("BOTTOMRIGHT", 2, -2)
+    b.rim:SetFrameLevel(b:GetFrameLevel() + 1)
+    local function Frame(inset, size, alpha)
+        for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT", nil, size }, { "BOTTOMLEFT", "BOTTOMRIGHT", nil, size },
+                                { "TOPLEFT", "BOTTOMLEFT", size, nil }, { "TOPRIGHT", "BOTTOMRIGHT", size, nil } }) do
+            local t = b.rim:CreateTexture(nil, "OVERLAY")
+            t:SetColorTexture(1.0, 0.82, 0.12, alpha)
+            t:SetPoint(side[1], inset * (side[1]:find("LEFT") and 1 or -1), inset * (side[1]:find("TOP") and -1 or 1))
+            t:SetPoint(side[2], inset * (side[2]:find("LEFT") and 1 or -1), inset * (side[2]:find("TOP") and -1 or 1))
+            if side[3] then t:SetWidth(side[3]) else t:SetHeight(side[4]) end
+        end
     end
-    b.flashAnim = b:CreateAnimationGroup()
-    b.flashAnim:SetLooping("BOUNCE")
-    local pulse = b.flashAnim:CreateAnimation("Alpha")
-    pulse:SetTarget(b.flash); pulse:SetFromAlpha(0.05); pulse:SetToAlpha(0.45); pulse:SetDuration(0.7)
+    Frame(0, 2, 0.55)   -- soft outer rim (outside the slot)
+    Frame(2, 3, 1.0)    -- bright 3px border on the slot edge
+    b.rim:Hide()
+    b.rimAnim = b.rim:CreateAnimationGroup()
+    b.rimAnim:SetLooping("BOUNCE")
+    local pulse = b.rimAnim:CreateAnimation("Alpha")
+    pulse:SetFromAlpha(1); pulse:SetToAlpha(0.3); pulse:SetDuration(0.7)
 
     button.fgrBadge = b
     return b
@@ -108,16 +109,16 @@ end
 local GLOW = { toss = { 1.0, 0.35, 0.25 }, quest = { 1.0, 0.82, 0.15 } }
 local function SetGlow(badge, on, kind)
     if not badge.glow then return end
-    -- quest starters: the strong gold flash + thick frame
+    -- quest starters: the pulsing gold border
     local quest = on and kind == "quest"
-    if badge.flash then
-        badge.flash:SetShown(quest)
-        for _, t in ipairs(badge.frame3) do t:SetShown(quest) end
+    if badge.rim then
+        badge.rim:SetShown(quest)
         if quest then
-            if not badge.flashAnim:IsPlaying() then badge.flashAnim:Play() end
+            if not badge.rimAnim:IsPlaying() then badge.rimAnim:Play() end
         else
-            badge.flashAnim:Stop()
+            badge.rimAnim:Stop()
         end
+        if quest then badge.glowAnim:Stop(); badge.glow:Hide(); return end   -- border only, no soft glow
     end
     if on then
         local c = GLOW[kind or "toss"] or GLOW.toss
