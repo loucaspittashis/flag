@@ -42,7 +42,7 @@ FLAG also keeps the gear you own for your other spec, so it's never offered for 
 
 ## How the builds are made
 
-- Built from the WoW: Forever guides on **wowforever.gg**, then compared talent by talent with the WoW: Forever guides on **Wowhead** and **Icy Veins** and with what players actually pick on **talentsforever.com** (tens of thousands of planned builds). Where they show a better pick, the build uses it; each build names the guides it matches.
+- Built from the WoW: Forever guides on **wowforever.gg**, then compared talent by talent with the WoW: Forever guides on **Wowhead** and **Icy Veins** and with what players actually pick on **talentsforever.com** (tens of thousands of planned builds). Where they show a better pick, the build uses it, and every build is then simulated with a talent value model to check each point. Each build names the guides it matches.
 - Every talent is checked against the game's talent data from **talentsforever.com**, which reads it from the WoW: Forever client and Blizzard's hotfixes.
 - Each build was reviewed for talents that don't fit its role (for example, Bear-only talents in a Cat build) and scored with a talent value model. Where a clearly better talent existed, the build uses it.
 - A weekly check compares the builds with the latest talent data from both sources, so changes from Blizzard are caught quickly.
@@ -70,4 +70,4 @@ Yes. Use Tree hints: Off in the Compass tab, and the Options section for the rem
 
 ---
 
-Builds based on wowforever.gg guides. Talent data: talentsforever.com (CC BY 4.0). Talent Compass is free and open source (GPL-3.0). Bugs and ideas: comment here.
+Builds based on wowforever.gg guides, cross-checked with Wowhead, Icy Veins and talentsforever.com pick rates, then simulated. Talent data: talentsforever.com (CC BY 4.0). Talent Compass is free and open source (GPL-3.0). Bugs and ideas: comment here.
