@@ -233,56 +233,86 @@ end
 -- hits = quest IDs; spot = the giver to pin / target; zoneName = set for the
 -- "quests in this town / zone" card (givers further away: no Target button)
 local zoneTold = {}   -- [questID] = true: already on a town / zone card this session
-local function Show(hits, spot, zoneName, spots)
-    -- walking up to a giver the town card already named: the card just gets its
-    -- Target button, without the sound and chat lines a second time
-    local again = not zoneName
-    for _, qid in ipairs(hits) do if not zoneTold[qid] then again = false end end
-    local c = Card()
-    lastSpot, lastQuest = spot, hits[1]
-    c.journal:SetShown(JournalTarget(hits[1]) ~= nil)
-    -- an object (chest, sign...) can't be targeted; neither can someone across town
-    local npc = not spot[5] and not zoneName
-    c.target.who = spot[4]
-    c.target:SetAttribute("macrotext", npc and ("/targetexact " .. spot[4] .. "\n/tm 1") or nil)
-    c.target:SetShown(npc)
-    c:SetAlpha(1)
-    local MAXL = zoneName and 5 or 3
-    local lines = {}
-    if zoneName then
-        c.title:SetText(format("|cffffd100Dungeon quests in %s|r", zoneName))
-    else
-        c.title:SetText(format("|cffffd100Dungeon quest here:|r %s", spot[4]))
-    end
-    for i, qid in ipairs(hits) do
-        local q = ns.DungeonQuests[qid]
-        if i <= MAXL then
-            lines[#lines + 1] = zoneName
-                and format("%s |cff8c94a3- %s (%s%s)|r", q.n, spots[i][4], q.step and "leads to " or "", q.d)
-                or format("%s |cff8c94a3(%s%s)|r", q.n, q.step and "leads to " or "", q.d)
-        end
-    end
-    if #hits > MAXL then lines[#lines + 1] = format("|cff8c94a3and %d more|r", #hits - MAXL) end
-    c.text:SetText(table.concat(lines, "\n"))
-    c:SetHeight(math.max(86, 52 + #lines * 13))
-    c:Show()
-    if again then
-        C_Timer.After(20, function() if lastSpot == spot then c.Close() end end)
-        return
-    end
+
+local function Sound()
     -- a sound you notice while riding (Master channel: heard even with effects turned down)
     if PlaySound then
         local id = (SOUNDKIT and SOUNDKIT.RAID_WARNING) or 8959
         pcall(PlaySound, id, "Master")
     end
-    for i, qid in ipairs(hits) do
-        local q = ns.DungeonQuests[qid]
-        local who = spots and spots[i] or spot
-        local where = zoneName and format("%s (%.0f, %.0f)", who[4], who[2], who[3]) or who[4]
-        ns.Print(format("|cffffd100Dungeon quest %s:|r %s from %s |cff8c94a3(%s%s)|r",
-            zoneName and ("in " .. zoneName) or "nearby", q.n, where, q.step and "leads to " or "", q.d))
+end
+
+local function Lead(q)
+    return format("|cff8c94a3(%s%s)|r", q.step and "leads to " or "", q.d)
+end
+
+-- Point the card's buttons at one giver: Target (people only, not chests or
+-- signs), Map pin and Dungeon Journal. Only called out of combat (secure button).
+local function Aim(c, spot, qid, canTarget)
+    lastSpot, lastQuest = spot, qid
+    c.journal:SetShown(JournalTarget(qid) ~= nil)
+    local npc = canTarget and not spot[5]
+    c.target.who = spot[4]
+    c.target:SetAttribute("macrotext", npc and ("/targetexact " .. spot[4] .. "\n/tm 1") or nil)
+    c.target:SetShown(npc)
+end
+
+-- The card's lines. Town / zone card: one line per quest with its giver; the
+-- giver you're standing next to (c.here) is lit up green.
+local function Render(c)
+    local lines, MAXL = {}, c.mode == "zone" and 6 or 3
+    for i, e in ipairs(c.entries) do
+        if i <= MAXL then
+            local q = ns.DungeonQuests[e.qid]
+            if c.mode == "zone" then
+                local here = c.here and e.spot[4] == c.here
+                lines[#lines + 1] = here
+                    and format("|cff4cd964> %s - %s (here)|r %s", q.n, e.spot[4], Lead(q))
+                    or format("%s |cff8c94a3- %s|r %s", q.n, e.spot[4], Lead(q))
+            else
+                lines[#lines + 1] = format("%s %s", q.n, Lead(q))
+            end
+        end
     end
-    C_Timer.After(20, function() if lastSpot == spot then c.Close() end end)
+    if #c.entries > MAXL then lines[#lines + 1] = format("|cff8c94a3and %d more|r", #c.entries - MAXL) end
+    c.text:SetText(table.concat(lines, "\n"))
+    c:SetHeight(math.max(86, 52 + #lines * 13))
+end
+
+-- Town / zone card: shown when you arrive, closes after 20 seconds (or when you leave).
+local function ShowZone(hits, spots, zoneName, map)
+    local c = Card()
+    c.mode, c.map, c.here, c.entries = "zone", map, nil, {}
+    for i, qid in ipairs(hits) do c.entries[i] = { qid = qid, spot = spots[i] } end
+    c.title:SetText(format("|cffffd100Dungeon quests in %s|r", zoneName))
+    Aim(c, spots[1], hits[1], false)   -- too far to target yet
+    Render(c)
+    c:SetAlpha(1); c:Show()
+    local shown = c.entries
+    C_Timer.After(20, function() if c.entries == shown then c.Close() end end)
+    Sound()
+    for i, qid in ipairs(hits) do
+        local q, who = ns.DungeonQuests[qid], spots[i]
+        ns.Print(format("|cffffd100Dungeon quest in %s:|r %s from %s (%.0f, %.0f) %s", zoneName, q.n, who[4], who[2], who[3], Lead(q)))
+    end
+end
+
+-- You're within 70 yards of a giver: the close-up card, with Target. Its own
+-- card and sound, also when the town card named the quest (or you closed it).
+local function ShowNear(hits, spot)
+    local c = Card()
+    c.mode, c.map, c.here, c.entries = "near", nil, nil, {}
+    for i, qid in ipairs(hits) do c.entries[i] = { qid = qid, spot = spot } end
+    c.title:SetText(format("|cffffd100Dungeon quest here:|r %s", spot[4]))
+    Aim(c, spot, hits[1], true)
+    Render(c)
+    c:SetAlpha(1); c:Show()
+    C_Timer.After(20, function() if lastSpot == spot and c.mode == "near" then c.Close() end end)
+    Sound()
+    for _, qid in ipairs(hits) do
+        local q = ns.DungeonQuests[qid]
+        ns.Print(format("|cffffd100Dungeon quest nearby:|r %s from %s %s", q.n, spot[4], Lead(q)))
+    end
 end
 
 -- ---------------------------------------------------------------------
@@ -290,13 +320,14 @@ end
 -- ---------------------------------------------------------------------
 -- Arriving in a town or zone (a new map): the quests whose givers are on this
 -- map - e.g. someone deep in Undercity's Apothecarium you'd never pass within
--- 70 yards of. Once per quest per session; the 70-yard card still comes (with
--- its Target button) if you do walk up to them.
+-- 70 yards of. Once per quest per session.
 local lastMap = nil
 local function CheckZone()
     local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
     if not map or ns.IsSecret(map) or map == lastMap then return false end
     lastMap = map
+    -- left the town / zone of the open card: it closes
+    if card and card:IsShown() and card.mode == "zone" and card.map ~= map then card.Close() end
     local hits, at = {}, {}
     for _, qid in ipairs(candidates) do
         if not told[qid] and not zoneTold[qid] then
@@ -308,7 +339,7 @@ local function CheckZone()
     if #hits == 0 then return false end
     for _, qid in ipairs(hits) do zoneTold[qid] = true end
     local info = C_Map.GetMapInfo and C_Map.GetMapInfo(map)
-    Show(hits, at[1], info and info.name or "this zone", at)
+    ShowZone(hits, at, info and info.name or "this zone", map)
     return true
 end
 
@@ -347,7 +378,7 @@ local function Check()
         end
     end
     for _, qid in ipairs(here) do told[qid] = true end
-    Show(here, bestSpot)
+    ShowNear(here, bestSpot)
 end
 ns.CheckDungeonQuests = Check   -- (tests)
 
