@@ -78,6 +78,28 @@ local function GetBadge(button)
     fade:SetFromAlpha(1); fade:SetToAlpha(0.25); fade:SetDuration(0.6)
     b.glow:Hide()
 
+    -- strong pulse for items that begin a quest: a gold flash over the whole
+    -- icon and a thick gold frame (the soft glow alone was too hard to see)
+    b.flash = b:CreateTexture(nil, "OVERLAY", nil, 4)
+    b.flash:SetAllPoints()
+    b.flash:SetColorTexture(1.0, 0.80, 0.10, 1)
+    b.flash:SetBlendMode("ADD")
+    b.flash:Hide()
+    b.frame3 = {}
+    for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT", nil, 3 }, { "BOTTOMLEFT", "BOTTOMRIGHT", nil, 3 },
+                            { "TOPLEFT", "BOTTOMLEFT", 3, nil }, { "TOPRIGHT", "BOTTOMRIGHT", 3, nil } }) do
+        local t = b:CreateTexture(nil, "OVERLAY", nil, 6)
+        t:SetColorTexture(1.0, 0.85, 0.15, 1)
+        t:SetPoint(side[1]); t:SetPoint(side[2])
+        if side[3] then t:SetWidth(side[3]) else t:SetHeight(side[4]) end
+        t:Hide()
+        b.frame3[#b.frame3 + 1] = t
+    end
+    b.flashAnim = b:CreateAnimationGroup()
+    b.flashAnim:SetLooping("BOUNCE")
+    local pulse = b.flashAnim:CreateAnimation("Alpha")
+    pulse:SetTarget(b.flash); pulse:SetFromAlpha(0.05); pulse:SetToAlpha(0.45); pulse:SetDuration(0.7)
+
     button.fgrBadge = b
     return b
 end
@@ -86,6 +108,17 @@ end
 local GLOW = { toss = { 1.0, 0.35, 0.25 }, quest = { 1.0, 0.82, 0.15 } }
 local function SetGlow(badge, on, kind)
     if not badge.glow then return end
+    -- quest starters: the strong gold flash + thick frame
+    local quest = on and kind == "quest"
+    if badge.flash then
+        badge.flash:SetShown(quest)
+        for _, t in ipairs(badge.frame3) do t:SetShown(quest) end
+        if quest then
+            if not badge.flashAnim:IsPlaying() then badge.flashAnim:Play() end
+        else
+            badge.flashAnim:Stop()
+        end
+    end
     if on then
         local c = GLOW[kind or "toss"] or GLOW.toss
         badge.glow:SetVertexColor(c[1], c[2], c[3], 1)
