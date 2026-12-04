@@ -10,8 +10,13 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
-        version = "1.7.7", date = "2026-12-04", title = "Right quest giver names",
+        version = "1.7.7", date = "2026-12-04", title = "Gear you can wear now, budget for the respec planner",
+        new = {
+            "Respec planner (Talent Compass 1.2.4): a gold budget. Type how much you want to spend and the planner picks the set of auction house upgrades that helps your other spec most for that money - cheaper pieces in more slots rather than one expensive one. Slots it skips show their best piece greyed, \"over your budget\".",
+        },
         fixed = {
+            "AH finder and Respec planner: gear up to 3 levels above you was listed (a level 54 cape at level 52). They now only show gear you can wear now, going by the level requirement the game itself shows. Upgrades already in your bags are still kept for a few levels ahead.",
+            "AH finder and Respec planner: an item could show in the wrong slot when FLAG's item list disagreed with the game. The slot the game gives the item now wins.",
             "Dungeon quests nearby: the Blackrock Depths chain in Searing Gorge (Divine Retribution, The Flawless Flame...) named the giver \"Kalaran Windblade\", his old name, so the Target button found no one. He's Velarok Windblade on WoW: Forever, and both the card and the Target button now use that name.",
             "With DungeonJournal installed, chain steps now use the quest giver's name and place from the journal (which has WoW: Forever's names) wherever it has them.",
         },

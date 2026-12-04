@@ -195,6 +195,43 @@ local function Head(text, x)
     local h = Text(win, 10, C.muted); h:SetPoint("TOPLEFT", PAD + x, -118); h:SetText(text)
 end
 Head("SLOT", 8); Head("YOU HAVE", 82); Head("UPGRADE ON YOUR AH", 352)
+
+-- gold budget (saved per character): the planner then picks the best set of
+-- upgrades you can afford, cheaper pieces included. Empty = no limit.
+local budgetBox = CreateFrame("EditBox", nil, win, BT)
+budgetBox:SetSize(64, 18); budgetBox:SetPoint("TOPRIGHT", -PAD - 16, -113)
+Skin(budgetBox, C.bg, C.border)
+budgetBox:SetAutoFocus(false); budgetBox:SetNumeric(true); budgetBox:SetMaxLetters(7)
+budgetBox:SetFont(STANDARD_TEXT_FONT, 11, ""); budgetBox:SetTextColor(C.text[1], C.text[2], C.text[3])
+budgetBox:SetJustifyH("RIGHT"); budgetBox:SetTextInsets(4, 4, 0, 0)
+local budgetG = Text(win, 11, C.accent); budgetG:SetPoint("LEFT", budgetBox, "RIGHT", 4, 0); budgetG:SetText("g")
+local budgetLabel = Text(win, 10, C.muted); budgetLabel:SetPoint("RIGHT", budgetBox, "LEFT", -6, 0); budgetLabel:SetText("BUDGET")
+local function BudgetGold()
+    local v = ns.Char and tonumber(ns.Char().kitBudget)
+    return (v and v > 0) and v or nil
+end
+local function SaveBudget(self)
+    local v = tonumber(self:GetText())
+    ns.Char().kitBudget = (v and v > 0) and v or nil
+    self:SetText(BudgetGold() and tostring(BudgetGold()) or "")
+    self:ClearFocus()
+    if ns.KitRefresh then ns.KitRefresh() end
+end
+budgetBox:SetScript("OnEnterPressed", SaveBudget)
+budgetBox:SetScript("OnEditFocusLost", function(self)
+    local v = tonumber(self:GetText())
+    if (v and v > 0 and v or nil) ~= BudgetGold() then SaveBudget(self) end
+end)
+budgetBox:SetScript("OnEscapePressed", function(self) self:SetText(BudgetGold() and tostring(BudgetGold()) or ""); self:ClearFocus() end)
+budgetBox:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText("Budget")
+    GameTooltip:AddLine("How much gold you want to spend. The planner picks the set of upgrades that helps this spec most for that money - cheaper pieces in more slots rather than one expensive one.", 1, 1, 1, true)
+    GameTooltip:AddLine("Leave it empty for the best piece in every slot, whatever it costs.", 0.7, 0.7, 0.7, true)
+    GameTooltip:Show()
+end)
+budgetBox:SetScript("OnLeave", function() GameTooltip:Hide() end)
+ns.KitBudgetBox = budgetBox   -- (tests)
 local line = win:CreateTexture(nil, "ARTWORK"); line:SetColorTexture(C.border[1], C.border[2], C.border[3], 1)
 line:SetPoint("TOPLEFT", PAD, -132); line:SetPoint("TOPRIGHT", -PAD, -132); line:SetHeight(1)
 
@@ -383,6 +420,7 @@ function ns.KitRefresh()
     local plan = SecondPlan()
     for _, r in ipairs(rows) do r:Hide(); r.haveLink, r.buyLink = nil, nil end
     noFlag:SetText("")
+    budgetBox:Hide(); budgetG:Hide(); budgetLabel:Hide()
     if not plan then
         buildName:SetText("No builds for your class")
         talents:SetText(""); status:SetText("")
@@ -403,7 +441,8 @@ function ns.KitRefresh()
         win:SetHeight(TOP + 80)
         return
     end
-    local kit = FLAG_SecondSpecKit(SpecKey(plan))
+    local budget = BudgetGold()
+    local kit = FLAG_SecondSpecKit(SpecKey(plan), budget and budget * 10000 or nil)
     if not kit then
         noFlag:SetText("FLAG doesn't know this spec yet.")
         foot:Hide(); keepBox:Hide(); status:SetText("")
@@ -411,6 +450,12 @@ function ns.KitRefresh()
         return
     end
     foot:Show(); keepBox:Show()
+    -- an older FLAG doesn't know budgets: no box
+    local useBudget = kit.budgetSupported and kit.budget ~= nil
+    if kit.budgetSupported then
+        budgetBox:Show(); budgetG:Show(); budgetLabel:Show()
+        if not budgetBox:HasFocus() then budgetBox:SetText(budget and tostring(budget) or "") end
+    end
 
     local shown = 0
     for i, s in ipairs(kit.slots) do
@@ -436,13 +481,23 @@ function ns.KitRefresh()
             r.buyLink = s.buy.link
             local name, icon, qr, qg, qb = ItemLook(s.buy.link)
             r.bBox:Set(icon, qr, qg, qb)
+            r.bBox.icon:SetDesaturated(false)
             r.bName:SetText(name or s.buy.name or "?"); r.bName:SetTextColor(qr, qg, qb)
             if not s.owned then r.bWhy:SetText("fills the empty slot")
             elseif s.buy.pct then r.bWhy:SetText(format("+%d%% for this spec", floor(s.buy.pct + 0.5)))
             else r.bWhy:SetText("upgrade for this spec") end
             r.bWhy:SetTextColor(C.green[1], C.green[2], C.green[3])
-            r.price:SetText(Money(s.buy.price))
+            r.price:SetText(Money(s.buy.price)); r.price:SetTextColor(C.text[1], C.text[2], C.text[3])
             r.arrow:SetText(">"); r.arrow:Show()
+        elseif useBudget and s.best then
+            -- there is an upgrade, but the set you can afford skips this slot
+            r.buyLink = s.best.link
+            local name, icon = ItemLook(s.best.link)
+            r.bBox:Set(icon); r.bBox.icon:SetDesaturated(true)
+            r.bName:SetText(name or s.best.name or "?"); r.bName:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+            r.bWhy:SetText("over your budget"); r.bWhy:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+            r.price:SetText(Money(s.best.price)); r.price:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+            r.arrow:Hide()
         else
             r.bBox:Hide(); r.price:SetText("")
             if s.owned then
@@ -469,7 +524,13 @@ function ns.KitRefresh()
     statReady.value:SetText(format("%d / %d", kit.ready, kit.total))
     statReady.value:SetTextColor(unpack(kit.ready == kit.total and C.green or C.text))
     statFill.value:SetText(empty > 0 and Money(fill) or "|cff4cd964none empty|r")
-    statAll.value:SetText(Money(kit.cost))
+    if useBudget then
+        statAll.label:SetText("YOUR BUDGET")
+        statAll.value:SetText(format("%s  |cff8c94a3of %s|r", Money(kit.spent or 0), Money(kit.budget)))
+    else
+        statAll.label:SetText("ALL UPGRADES ON YOUR AH")
+        statAll.value:SetText(Money(kit.cost))
+    end
 
     local bits = {}
     if not kit.scanDone then bits[#bits + 1] = format("Checking your auction house: %d of %d...", kit.checked or 0, kit.toCheck or 0) end

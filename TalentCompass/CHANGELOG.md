@@ -3,6 +3,14 @@
 Newest first. The release workflow uses the section of the version being released
 as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-02 - Title`).
 
+## 1.2.4 - 2026-12-04 - Budget for the respec planner
+
+**New**
+- Respec planner: a gold budget box. Type how much you want to spend and the planner picks the set of auction house upgrades that helps your other spec most for that money - cheaper pieces in more slots rather than one expensive one. Slots it skips show their best piece greyed, "over your budget", and the footer shows what the set costs out of your budget. Leave it empty for the best piece in every slot. Needs FLAG 1.7.7 or newer; saved per character.
+
+**Fixed**
+- The planner now only lists gear you can wear at your level (with FLAG 1.7.7).
+
 ## 1.2.3 - 2026-12-04 - Talent tree labels
 
 **Fixed**

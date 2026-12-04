@@ -13,7 +13,9 @@ local ADDON, ns = ...
 local C = ns.Config
 local format, floor = string.format, math.floor
 
-local LEVELS_AHEAD = C.upgradeLevelsAhead or 3   -- also items you can wear within this many levels
+-- AH gear you can wear NOW only: buying a level 54 cape at 52 is gold you
+-- can't use yet (bag upgrades still look a few levels ahead: upgradeLevelsAhead)
+local LEVELS_AHEAD = C.finderLevelsAhead or 0
 
 -- inventory type number (GearInfo.lua) -> equip location name
 local INVTYPE = {
@@ -211,10 +213,23 @@ end
 -- Check one version: true = done with it (scored or given up)
 local function Check(j, c)
     c.tries = c.tries + 1
-    local name, _, quality = ItemInfo(c.link)
+    local name, _, quality, _, gameReq = ItemInfo(c.link)
     if name then
+        -- the game's "Requires Level" wins over FLAG's item list
+        if tonumber(gameReq) then
+            c.req = tonumber(gameReq)
+            if c.req > UnitLevel("player") + LEVELS_AHEAD then return true end   -- can't wear it yet: leave it out
+        end
         local stats = ns.ShortStats(c.link)
         if next(stats) or c.tries >= MAX_TRIES then
+            -- the slot the game itself gives the item wins over FLAG's item
+            -- list (a ring once came up as a Head upgrade)
+            local loc = InstantInfo(c.link)
+            if loc and loc ~= "" then
+                local g = GROUP[loc]
+                if not g then return true end   -- not a slot the finder shows: leave it out
+                c.group = g
+            end
             c.name, c.quality, c.score = name, quality, Score(c.link, j.weights)
             -- still unknown after every try: leave it out (never ranked as 0)
             if c.score then j.scored[#j.scored + 1] = c end
@@ -525,26 +540,38 @@ local function BestOwned(specKey)
     return best, loading
 end
 
-function ns.SecondSpecKit(specKey)
+-- budget (copper, optional): the buys become the best SET you can afford
+-- (most gain for the money, one per slot); slot.best is still the best piece
+-- per slot, whatever it costs. kit.budget / kit.spent tell what was used.
+function ns.SecondSpecKit(specKey, budget)
     local weights, specName = ns.WeightsForSpec(specKey)
     if not weights then return nil end
     local owned, loading = BestOwned(specKey)
     local scan = ns.FinderScan(specKey)
-    local buy = {}
-    for _, r in ipairs(ns.FinderBestPerSlot(scan, false, 1)) do buy[r.group] = r end
+    local best, buy = {}, {}
+    for _, r in ipairs(ns.FinderBestPerSlot(scan, false, 1)) do best[r.group] = r end
+    budget = tonumber(budget)
+    if budget and budget > 0 then
+        for _, r in ipairs((ns.FinderBuildSet(scan, budget))) do buy[r.group] = r end
+    else
+        budget, buy = nil, best
+    end
     local kit = { specName = specName, slots = {}, ready = 0, total = 0, cost = 0, loading = loading,
-                  scanDone = scan.done, checked = scan.checked, toCheck = scan.total }
+                  scanDone = scan.done, checked = scan.checked, toCheck = scan.total,
+                  budgetSupported = true, budget = budget, spent = 0 }
+    local function Piece(r) return r and { link = r.link, name = r.name, price = r.price, gain = r.gain, pct = r.pct } or nil end
     for _, g in ipairs(ns.FinderGroupOrder) do
-        local o, b = owned[g], buy[g]
-        if o or b then
+        local o, b, top = owned[g], buy[g], best[g]
+        if o or top then
             kit.slots[#kit.slots + 1] = {
                 group = g,
                 owned = o and { link = o.link, where = o.where, alt = o.alt } or nil,
-                buy = b and { link = b.link, name = b.name, price = b.price, gain = b.gain, pct = b.pct } or nil,
+                buy = Piece(b), best = Piece(top),
             }
             kit.total = kit.total + 1
             if o then kit.ready = kit.ready + 1 end
-            if b and b.price then kit.cost = kit.cost + b.price end
+            if top and top.price then kit.cost = kit.cost + top.price end
+            if b and b.price then kit.spent = kit.spent + b.price end
         end
     end
     return kit
@@ -587,7 +614,7 @@ function ns.SecondSpecKeep(link)
 end
 
 -- For Talent Compass
-function FLAG_SecondSpecKit(specKey) return ns.SecondSpecKit(specKey) end
+function FLAG_SecondSpecKit(specKey, budget) return ns.SecondSpecKit(specKey, budget) end
 function FLAG_SetSecondSpec(specKey)
     if not ns.db then return end
     ns.SecondSpec()   -- (adopts the old setting first, so it isn't re-adopted later)
