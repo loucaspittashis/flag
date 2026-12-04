@@ -236,7 +236,7 @@ local function TalentHit(caster, mainSchool)
                 if not (okT and type(text) == "string") and spellID and GetSpellDescription then okT, text = pcall(GetSpellDescription, spellID) end
                 if okT and type(text) == "string" then
                     local low = text:lower()
-                    local pct = tonumber(low:match("chance to hit[^%.]-by (%d+)%%") or low:match("hit chance increased by (%d+)%%"))
+                    local pct = tonumber(low:match("chance to hit[^%.]-by (%d+%.?%d*)%%") or low:match("hit chance increased by (%d+%.?%d*)%%"))
                     local bad = low:find("off%-hand") or low:find("trap") or low:find("to be hit")
                         or low:find("their chance to hit") or low:find("decreas")
                     if pct and not bad then
@@ -564,10 +564,10 @@ local EQUIP_PATTERNS = {
     { "damage done by (%a+) spells and effects by up to (%d+)", "SCHOOL" },
     { "damage and healing done by magical spells and effects by up to (%d+)", "SP" },
     { "healing done by spells and effects by up to (%d+)", "HEAL" },
-    { "chance to hit with spells by (%d+)%%", "HIT" },
-    { "chance to get a critical strike with spells by (%d+)%%", "CRIT" },
-    { "chance to hit by (%d+)%%", "HIT" },
-    { "chance to get a critical strike by (%d+)%%", "CRIT" },
+    { "chance to hit with spells by (%d+%.?%d*)%%", "HIT" },
+    { "chance to get a critical strike with spells by (%d+%.?%d*)%%", "CRIT" },
+    { "chance to hit by (%d+%.?%d*)%%", "HIT" },
+    { "chance to get a critical strike by (%d+%.?%d*)%%", "CRIT" },
     { "(%d+) mana per 5 sec", "MP5" },
     { "^Equip: %+(%d+) [Rr]anged [Aa]ttack [Pp]ower", "RAP" },
     { "^Equip: %+(%d+) Attack Power", "AP" },
@@ -575,9 +575,9 @@ local EQUIP_PATTERNS = {
     { "[Ii]ncreased [Dd]efense %+(%d+)", "DEF" },
     { "[Ii]ncreases defense rating by (%d+)", "DEF" },
     { "block value of your shield by (%d+)", "BLOCKVALUE" },
-    { "chance to dodge an attack by (%d+)%%", "DODGE" },
-    { "chance to parry an attack by (%d+)%%", "PARRY" },
-    { "chance to block attacks with a shield by (%d+)%%", "BLOCK" },
+    { "chance to dodge an attack by (%d+%.?%d*)%%", "DODGE" },
+    { "chance to parry an attack by (%d+%.?%d*)%%", "PARRY" },
+    { "chance to block attacks with a shield by (%d+%.?%d*)%%", "BLOCK" },
 }
 -- "Chance on hit:" effects, as an estimate. Most melee procs of this era fire
 -- about once a minute (1 per minute, whatever the weapon speed):
@@ -706,9 +706,9 @@ end
 
 -- Per stat, what the tooltip shows: "percent" ("...by 2%") or "rating" ("+28 Critical Strike").
 local PCT_PATTERNS = {
-    CRIT = { "critical strike.-%d+%%", "to crit.-%d+%%" }, HIT = { "to hit.-%d+%%" },
-    DODGE = { "dodge.-%d+%%" }, PARRY = { "parry.-%d+%%" }, BLOCK = { "block.-%d+%%" },
-    HASTE = { "haste.-%d+%%", "attack speed by %d+%%", "casting speed by %d+%%" },
+    CRIT = { "critical strike.-%d+%.?%d*%%", "to crit.-%d+%.?%d*%%" }, HIT = { "to hit.-%d+%.?%d*%%" },
+    DODGE = { "dodge.-%d+%.?%d*%%" }, PARRY = { "parry.-%d+%.?%d*%%" }, BLOCK = { "block.-%d+%.?%d*%%" },
+    HASTE = { "haste.-%d+%.?%d*%%", "attack speed by %d+%.?%d*%%", "casting speed by %d+%.?%d*%%" },
 }
 local RATING_NAMES = {
     CRIT = "critical strike", HIT = "hit", DODGE = "dodge", PARRY = "parry", BLOCK = "block", HASTE = "haste",
@@ -729,7 +729,9 @@ function RatingKinds(link)
                         kind[stat] = "percent"
                         -- the % the line itself states ("by 1%"): on Forever the stat
                         -- lookup can give the RATING for it (14), not the 1
-                        local n = tonumber(l:match((pat:gsub("%%d%+%%%%$", "(%%d+)%%%%"))))
+                        -- (decimals too: "by 0.5%" is 0.5, not 5)
+                        local NUM = "%d+%.?%d*%%"
+                        local n = tonumber(l:match(pat:sub(1, #pat - #NUM) .. "(%d+%.?%d*)%%"))
                         if n then pct[stat] = (pct[stat] or 0) + n end
                         break
                     end

@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.7.6", date = "2026-12-04", title = "Half-percent stats read right",
+        fixed = {
+            "Gear with \"Improves your chance to get a critical strike by 0.5%\" (or hit, dodge, parry, block by a half percent) was read as 5%, ten times too much. Such items were shown as big upgrades (e.g. Raincaster Drape: \"Upgrade +158%\" for a Warlock over a better cloak). Decimal percents are now read as written.",
+        },
+    },
+    {
         version = "1.7.5", date = "2026-12-04", title = "Healer gear and two-handers compared fairly",
         fixed = {
             "Healers (Holy / Discipline Priest, Restoration Shaman and Druid, Holy Paladin): gear with \"Increases damage and healing done by magical spells and effects\" or \"+N Spell Power\" was valued as damage only, about a third of its worth for healing. It now counts for healing too.",
