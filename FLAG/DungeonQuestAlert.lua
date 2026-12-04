@@ -95,8 +95,104 @@ local function MaskOK(mask, id)
 end
 
 -- can you take this quest right now?
+-- ---------------------------------------------------------------------
+--  Which quest list: DungeonJournal's (if installed) or FLAG's own
+-- ---------------------------------------------------------------------
+-- DungeonJournal (another addon) keeps a hand-checked list of WoW: Forever's
+-- dungeon quests, their chains and "go and speak with" lead-ins. When it's
+-- installed FLAG reads that list in game (it's not copied into FLAG); where
+-- the journal has no map position for a quest giver, FLAG's own data (from
+-- QuestieDB) fills it in. Without DungeonJournal: FLAG's own list.
+local RAIDS = { ["Molten Core"] = true, ["Blackwing Lair"] = true, ["Naxxramas"] = true, ["Zul'Gurub"] = true,
+    ["Onyxia's Lair"] = true, ["Temple of Ahn'Qiraj"] = true, ["Ruins of Ahn'Qiraj"] = true }
+
+local function FromJournal()
+    local FDJ = _G.ForeverDungeonJournal_NS
+    if not (FDJ and type(FDJ.DB) == "table") then return nil end
+    local own = ns.DungeonQuests or {}
+    local maps = type(FDJ.QUEST_START_MAPS) == "table" and FDJ.QUEST_START_MAPS or {}
+    local chains = type(FDJ.QUEST_PREREQ_CHAINS) == "table" and FDJ.QUEST_PREREQ_CHAINS or {}
+    local crumbs = type(FDJ.QUEST_BREADCRUMBS) == "table" and FDJ.QUEST_BREADCRUMBS or {}
+    local out, n = {}, 0
+
+    local function Where(id)
+        local m = maps[id]
+        if type(m) == "table" and type(m.mapID) == "number" and type(m.x) == "number" and type(m.y) == "number" then
+            local who = m.targetName or (type(m.label) == "string" and m.label:gsub("%s+[—%-]+%s.*$", "")) or "Quest giver"
+            return { { m.mapID, m.x * 100, m.y * 100, who } }
+        end
+        return own[id] and own[id].at or nil
+    end
+
+    -- step: a quest earlier in the chain; lvl/req fall back to the dungeon quest's
+    local function Add(id, name, dungeon, step, lvl, req, factionMask, pre)
+        if out[id] or type(id) ~= "number" then return end
+        local at = Where(id)
+        if not at then return end
+        local base = own[id]
+        out[id] = {
+            n = name or (base and base.n) or ("Quest " .. id), d = dungeon, step = step,
+            req = (base and base.req) or req or 0, lvl = (base and base.lvl) or lvl or 0, max = base and base.max or 0,
+            r = (base and base.r ~= 0 and base.r) or factionMask or 0, c = base and base.c or 0,
+            pre = (base and base.pre and #base.pre > 0 and base.pre) or pre or {}, preAll = base and base.preAll or {},
+            at = at,
+        }
+        n = n + 1
+    end
+
+    for dname, page in pairs(FDJ.DB) do
+        if type(dname) == "string" and not RAIDS[dname] and type(page) == "table" and type(page.quests) == "table" then
+            for _, q in ipairs(page.quests) do
+                if type(q) == "table" and type(q.id) == "number" then
+                    local counts = true
+                    if type(FDJ.QuestCountsForCharacter) == "function" then
+                        local ok, v = pcall(FDJ.QuestCountsForCharacter, q)
+                        counts = not ok or v ~= false
+                    end
+                    if counts then
+                        local fm = (q.faction == "Alliance" and 77) or (q.faction == "Horde" and 178) or 0
+                        local lvl = tonumber(q.level) or 0
+                        local req = tonumber(q.requires) or 0
+                        local prev
+                        for _, st in ipairs(type(chains[q.id]) == "table" and chains[q.id] or {}) do
+                            if type(st) == "table" and type(st.id) == "number" then
+                                Add(st.id, st.name, dname, true, req, 0, fm, prev and { prev } or nil)
+                                prev = st.id
+                            end
+                        end
+                        Add(q.id, q.name, dname, false, lvl, req, fm, prev and { prev } or nil)
+                        -- "go and speak with" lead-ins: pointless once you have or did the quest
+                        for _, c in ipairs(type(crumbs[q.id]) == "table" and crumbs[q.id] or {}) do
+                            if type(c) == "table" and type(c.id) == "number" then
+                                Add(c.id, c.name, dname, true, req, 0, fm, nil)
+                                if out[c.id] then out[c.id].crumbFor = q.id end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return n > 0 and out or nil
+end
+
+local active, source
+local function Data()
+    if active == nil then
+        local ok, fromJ = pcall(FromJournal)
+        if ok and fromJ then active, source = fromJ, "DungeonJournal"
+        else active, source = ns.DungeonQuests or false, "FLAG" end
+    end
+    return active or nil
+end
+ns.DungeonQuestSource = function() Data(); return source end   -- (tests, /flag)
+ns.ResetDungeonQuestSource = function() active, source = nil, nil end   -- (tests)
+ns.DungeonQuestData = function() return Data() end   -- (tests)
+
 local function Available(qid, q, level, race, class)
     if Done(qid) or InLog(qid, q.n) then return false end
+    -- a lead-in to a quest you already have or did
+    if q.crumbFor and (Done(q.crumbFor) or InLog(q.crumbFor)) then return false end
     if level < (q.req or 0) then return false end
     if q.max and q.max > 0 and level > q.max then return false end
     if q.lvl and q.lvl > 0 and (level - q.lvl > BELOW or q.lvl - level > ABOVE) then return false end
@@ -113,7 +209,7 @@ end
 local function Rebuild()
     candidates = {}
     ReadLog()
-    local data = ns.DungeonQuests
+    local data = Data()
     if not data then return end
     local level = UnitLevel("player") or 1
     local race = select(3, UnitRace("player"))
@@ -317,7 +413,7 @@ local function Render(c)
     local lines, MAXL = {}, c.mode == "zone" and 6 or 3
     for i, e in ipairs(c.entries) do
         if i <= MAXL then
-            local q = ns.DungeonQuests[e.qid]
+            local q = Data()[e.qid]
             if c.mode == "zone" then
                 local here = c.here and e.spot[4] == c.here
                 lines[#lines + 1] = here
@@ -350,7 +446,7 @@ local function ShowZone(hits, spots, zoneName, map)
     C_Timer.After(20, function() if c.entries == shown then c.Close() end end)
     Sound()
     for i, qid in ipairs(hits) do
-        local q, who = ns.DungeonQuests[qid], spots[i]
+        local q, who = Data()[qid], spots[i]
         ns.Print(format("|cffffd100Dungeon quest in %s:|r %s from %s (%.0f, %.0f) %s", zoneName, q.n, who[4], who[2], who[3], Lead(q)))
     end
 end
@@ -368,7 +464,7 @@ local function ShowNear(hits, spot)
     C_Timer.After(20, function() if lastSpot == spot and c.mode == "near" then c.Close() end end)
     Sound()
     for _, qid in ipairs(hits) do
-        local q = ns.DungeonQuests[qid]
+        local q = Data()[qid]
         ns.Print(format("|cffffd100Dungeon quest nearby:|r %s from %s %s", q.n, spot[4], Lead(q)))
     end
 end
@@ -389,7 +485,7 @@ local function CheckZone()
     local hits, at = {}, {}
     for _, qid in ipairs(candidates) do
         if not told[qid] and not zoneTold[qid] then
-            for _, s in ipairs(ns.DungeonQuests[qid].at) do
+            for _, s in ipairs(Data()[qid].at) do
                 if s[1] == map then hits[#hits + 1] = qid; at[#at + 1] = s; break end
             end
         end
@@ -402,7 +498,7 @@ local function CheckZone()
 end
 
 local function Check()
-    if not (ns.db and ns.db.dungeonQuestAlert) or not ns.DungeonQuests then return end
+    if not (ns.db and ns.db.dungeonQuestAlert) or not Data() then return end
     if InCombatLockdown() or (UnitOnTaxi and UnitOnTaxi("player")) or UnitIsDeadOrGhost("player") then return end
     if IsInInstance and IsInInstance() then return end
     if not candidates then Rebuild() end
@@ -413,7 +509,7 @@ local function Check()
     local hits, bestSpot, bestD = {}, nil, nil
     for _, qid in ipairs(candidates) do
         if not told[qid] then
-            for _, s in ipairs(ns.DungeonQuests[qid].at) do
+            for _, s in ipairs(Data()[qid].at) do
                 local w = SpotPos(s)
                 if w and w[1] == cont then
                     local dx, dy = w[2] - px, w[3] - py
@@ -431,7 +527,7 @@ local function Check()
     -- only the quests from the nearest giver (others pop up when you get closer)
     local here = {}
     for _, qid in ipairs(hits) do
-        for _, s in ipairs(ns.DungeonQuests[qid].at) do
+        for _, s in ipairs(Data()[qid].at) do
             if s[4] == bestSpot[4] then here[#here + 1] = qid; break end
         end
     end

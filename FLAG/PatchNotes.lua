@@ -11,6 +11,9 @@ local ADDON, ns = ...
 ns.PatchNotes = {
     {
         version = "1.7.2", date = "2026-12-04", title = "Dungeon quest fixes",
+        improved = {
+            "With the DungeonJournal addon installed, Dungeon quests nearby uses its hand-checked list of WoW: Forever's dungeon quests, their chains and lead-in quests (read in game, not copied into FLAG). FLAG's own quest data only fills in quest giver positions the journal doesn't have, and is used on its own when DungeonJournal isn't installed.",
+        },
         fixed = {
             "Dungeon quests nearby showed quests you already had in your quest log: right after login the game hadn't loaded your quest log yet, and a quest can be in your log under a different ID than in the quest data. FLAG now re-reads your quest log whenever it changes and also matches quests by name.",
             "Some ordinary quests were shown as leading to a dungeon (e.g. Another Power Source? as leading to Zul'Farrak) only because they're handed in to someone who also gives a dungeon quest. Only real \"go and speak with\" quests that send you to a dungeon chain count now; about 50 wrong links are gone.",
