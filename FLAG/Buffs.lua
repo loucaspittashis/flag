@@ -235,6 +235,9 @@ local function Update()
     -- Secure buttons can't be changed in combat: fade what's done, finish after.
     if InFight() then pending = true; FadeInCombat(); return end
     pending = false
+    -- out of the fight: fully visible again (a fade that landed just after the
+    -- fight ended used to leave the row invisible until the next fight)
+    holder:SetAlpha(1)
     local enabled = ns.db and ns.db.buffReminder
     local dead = UnitIsDeadOrGhost("player") or UnitOnTaxi("player")
     local missing = {}

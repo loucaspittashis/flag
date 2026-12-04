@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.7.3", date = "2026-12-04", title = "Missing buffs visible again",
+        fixed = {
+            "The Missing buffs row could stay invisible after a fight, even with buffs missing: it fades during combat, and when that fade happened just as the fight ended, the row was never made visible again until the next fight. It's now always fully visible out of combat.",
+        },
+    },
+    {
         version = "1.7.2", date = "2026-12-04", title = "Dungeon quest fixes",
         improved = {
             "With the DungeonJournal addon installed, Dungeon quests nearby uses its hand-checked list of WoW: Forever's dungeon quests, their chains and lead-in quests (read in game, not copied into FLAG). FLAG's own quest data only fills in quest giver positions the journal doesn't have, and is used on its own when DungeonJournal isn't installed.",
