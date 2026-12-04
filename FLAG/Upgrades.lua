@@ -694,9 +694,9 @@ local RATING_NAMES = {
     CRIT = "critical strike", HIT = "hit", DODGE = "dodge", PARRY = "parry", BLOCK = "block", HASTE = "haste",
 }
 function RatingKinds(link)
-    local kind = {}
+    local kind, pct = {}, {}
     local ok, lines = pcall(TooltipLines, link)
-    if not ok or type(lines) ~= "table" then return kind end
+    if not ok or type(lines) ~= "table" then return kind, pct end
     for _, raw in ipairs(lines) do
         local l = Clean(raw):lower()
         -- percent: only the item's own "Equip:" lines (not set bonuses, Use
@@ -705,7 +705,14 @@ function RatingKinds(link)
         for stat, pats in pairs(PCT_PATTERNS) do
             if equip and kind[stat] ~= "rating" then
                 for _, pat in ipairs(pats) do
-                    if l:find(pat) then kind[stat] = "percent" end
+                    if l:find(pat) then
+                        kind[stat] = "percent"
+                        -- the % the line itself states ("by 1%"): on Forever the stat
+                        -- lookup can give the RATING for it (14), not the 1
+                        local n = tonumber(l:match((pat:gsub("%%d%+%%%%$", "(%%d+)%%%%"))))
+                        if n then pct[stat] = (pct[stat] or 0) + n end
+                        break
+                    end
                 end
             end
             -- an explicit rating line always wins: the looked-up number is that rating
@@ -716,7 +723,7 @@ function RatingKinds(link)
             end
         end
     end
-    return kind
+    return kind, pct
 end
 
 -- An item's stats as { STR = 10, SP = 12, ... } (only stats we know).
@@ -739,10 +746,21 @@ local function ShortStats(link)
     -- is: a "by N%" line = percent, a "+N Critical Strike" / "rating" line =
     -- rating (converted, however small: +4 Hit rating is 0.4%, not 4%).
     -- Only when the tooltip says neither: small numbers are taken as %.
-    local kind = RatingKinds(link)
+    local kind, pct = RatingKinds(link)
     for k, perPct in pairs(C.ratingPerPercent or {}) do
         if out[k] then
-            if kind[k] == "rating" or (kind[k] == nil and out[k] > 4) then out[k] = out[k] / perPct end
+            if kind[k] == "rating" or (kind[k] == nil and out[k] > 4) then out[k] = out[k] / perPct
+            elseif kind[k] == "percent" and pct[k] then
+                -- the tooltip says "by N%": that N is the truth. Replace only the
+                -- lookup's part (it can be the rating, e.g. 14 for 1% crit);
+                -- procs and other effects counted in out[k] stay.
+                local looked = 0
+                for key, value in pairs(raw) do
+                    if STAT_KEYS[key] == k and type(value) == "number" then looked = looked + value end
+                end
+                out[k] = out[k] - looked + (looked > 0 and pct[k] or 0)
+                if out[k] < pct[k] then out[k] = pct[k] end
+            end
         end
     end
     -- Weapon DPS: ranged weapons and wands are their own stats

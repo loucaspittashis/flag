@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.7.4", date = "2026-12-04", title = "Crit on gear read correctly",
+        fixed = {
+            "Gear with \"Equip: Improves your chance to get a critical strike by 1%\" could be scored as 14% crit and shown as a huge upgrade (e.g. Bloodsplattered Bandana: \"Upgrade +700%\" over a cap with more Strength and Agility). On WoW: Forever the game's stat lookup gives such items a rating (14) instead of the 1%. FLAG now takes the percent the item's own text states.",
+        },
+    },
+    {
         version = "1.7.3", date = "2026-12-04", title = "Missing buffs visible again",
         fixed = {
             "The Missing buffs row could stay invisible after a fight, even with buffs missing: it fades during combat, and when that fade happened just as the fight ended, the row was never made visible again until the next fight. It's now always fully visible out of combat.",
