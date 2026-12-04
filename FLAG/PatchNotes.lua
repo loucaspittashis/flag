@@ -13,6 +13,7 @@ ns.PatchNotes = {
         version = "1.7.2", date = "2026-12-04", title = "Dungeon quest fixes",
         fixed = {
             "Dungeon quests nearby showed quests you already had in your quest log: right after login the game hadn't loaded your quest log yet, and a quest can be in your log under a different ID than in the quest data. FLAG now re-reads your quest log whenever it changes and also matches quests by name.",
+            "Some ordinary quests were shown as leading to a dungeon (e.g. Another Power Source? as leading to Zul'Farrak) only because they're handed in to someone who also gives a dungeon quest. Only real \"go and speak with\" quests that send you to a dungeon chain count now; about 50 wrong links are gone.",
             "The dungeon quest card's text could run under its buttons when a quest line was long. The card is wider and grows with its text.",
         },
     },

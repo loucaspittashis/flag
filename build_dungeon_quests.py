@@ -13,7 +13,7 @@ import build_farm_db as farm
 HERE = Path(__file__).parent
 OUT = HERE / "FLAG" / "DungeonQuests.lua"
 
-Q_END = 3
+Q_END, Q_OBJECTIVES = 3, 10
 Q_NAME, Q_START, Q_REQLVL, Q_LVL, Q_RACES, Q_CLASSES = 1, 2, 4, 5, 6, 7
 Q_PREGROUP, Q_PRESINGLE, Q_ZONE, Q_SKILL, Q_MAXLVL = 12, 13, 17, 18, 32
 Q_BREADCRUMB_FOR, Q_BREADCRUMBS = 27, 28
@@ -75,6 +75,7 @@ def build():
             "preG": [int(x) for x in as_list(store.table("Quest", qid, Q_PREGROUP))],
             "crumbFor": r.get(Q_BREADCRUMB_FOR) or 0,
             "end": store.table("Quest", qid, Q_END),
+            "objectives": store.table("Quest", qid, Q_OBJECTIVES),
             "crumbs": [int(x) for x in as_list(store.table("Quest", qid, Q_BREADCRUMBS))],
         }
 
@@ -101,6 +102,12 @@ def build():
         for n in npcs(q["end"]):
             ends_at.setdefault(n, []).append(qid)
 
+    def has_objectives(q):
+        obj = q["objectives"]
+        if not obj:
+            return False
+        return any(as_list(part) for part in as_list(obj))
+
     def talk_to(qid):
         q = quests[qid]
         if q["preS"] or q["preG"]:
@@ -109,7 +116,10 @@ def build():
         for n in npcs(q["start"]):
             for other in ends_at.get(n, []):
                 o = quests[other]
-                if other != qid and abs((o["lvl"] or 0) - (q["lvl"] or 0)) <= 3 and not o["skill"]:
+                # a real "go and speak with X": started by SOMEONE ELSE (you travel)
+                # and nothing to kill or collect - not just any quest handed in to X
+                if (other != qid and abs((o["lvl"] or 0) - (q["lvl"] or 0)) <= 3 and not o["skill"]
+                        and not (npcs(o["start"]) & {n}) and not has_objectives(o)):
                     out.append(other)
         return out
 
