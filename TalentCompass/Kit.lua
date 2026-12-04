@@ -270,7 +270,7 @@ for i = 1, ROWS do
     -- the upgrade
     r.bBox = IconBox(r, 352)
     r.bName = Text(r, 12, C.text); r.bName:SetPoint("TOPLEFT", r.bBox, "TOPRIGHT", 8, 0); r.bName:SetWidth(180)
-    r.bWhy = Text(r, 10, C.green); r.bWhy:SetPoint("TOPLEFT", r.bName, "BOTTOMLEFT", 0, -2)
+    r.bWhy = Text(r, 10, C.green); r.bWhy:SetPoint("TOPLEFT", r.bName, "BOTTOMLEFT", 0, -2); r.bWhy:SetWidth(190)
     r.price = Text(r, 12, C.text); r.price:SetPoint("RIGHT", -8, 0); r.price:SetJustifyH("RIGHT")
     -- hover: the item's tooltip (the upgrade on the right half, yours on the left)
     r:SetScript("OnEnter", function(self)
@@ -489,7 +489,14 @@ function ns.KitRefresh()
             r.bBox:Set(icon, qr, qg, qb)
             r.bBox.icon:SetDesaturated(false)
             r.bName:SetText(name or s.buy.name or "?"); r.bName:SetTextColor(qr, qg, qb)
+            -- two ring slots: FLAG compares with your WEAKER ring (the one it
+            -- replaces), not the best one shown on the left
+            local ring = s.group == "Ring" and s.owned
             if not s.owned then r.bWhy:SetText("fills the empty slot")
+            elseif ring and s.buy.vs == nil and s.buy.pct then r.bWhy:SetText("fills your 2nd ring slot")
+            elseif ring and s.buy.vs ~= s.owned.link and s.buy.pct then
+                local vsName = ItemLook(s.buy.vs)
+                r.bWhy:SetText(format("+%d%% over %s", floor(s.buy.pct + 0.5), vsName or "your other ring"))
             elseif s.buy.pct then r.bWhy:SetText(format("+%d%% for this spec", floor(s.buy.pct + 0.5)))
             else r.bWhy:SetText("upgrade for this spec") end
             r.bWhy:SetTextColor(C.green[1], C.green[2], C.green[3])

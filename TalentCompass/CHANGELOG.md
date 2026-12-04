@@ -10,6 +10,7 @@ as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-02 - Title`).
 
 **Fixed**
 - The planner now only lists gear you can wear at your level (with FLAG 1.7.7).
+- Ring upgrades: with two ring slots the % is measured against your weaker ring (the one it replaces), but the row showed your best ring next to it, so a ring could look far better than your best one. The row now says which ring it beats ("+134% over ..."), or "fills your 2nd ring slot".
 
 ## 1.2.3 - 2026-12-04 - Talent tree labels
 

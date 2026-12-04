@@ -559,7 +559,8 @@ function ns.SecondSpecKit(specKey, budget)
     local kit = { specName = specName, slots = {}, ready = 0, total = 0, cost = 0, loading = loading,
                   scanDone = scan.done, checked = scan.checked, toCheck = scan.total,
                   budgetSupported = true, budget = budget, spent = 0 }
-    local function Piece(r) return r and { link = r.link, name = r.name, price = r.price, gain = r.gain, pct = r.pct } or nil end
+    -- vs: the owned piece it replaces (rings: your weaker ring, not the best one shown)
+    local function Piece(r) return r and { link = r.link, name = r.name, price = r.price, gain = r.gain, pct = r.pct, vs = r.vs } or nil end
     for _, g in ipairs(ns.FinderGroupOrder) do
         local o, b, top = owned[g], buy[g], best[g]
         if o or top then
