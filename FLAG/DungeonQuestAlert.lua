@@ -24,9 +24,31 @@ local told = {}           -- [questID] = true: already shown this session
 local candidates          -- quests you could take now (rebuilt when quests / level change)
 local worldCache = {}     -- [spot] = { continent, x, y }
 
-local function Done(qid)
-    return C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted and C_QuestLog.IsQuestFlaggedCompleted(qid) or false
+-- Done = the game says so, OR FLAG saw you hand it in, OR DungeonJournal (if
+-- installed) knows it's done: on Forever the game's "completed" flag isn't
+-- always set (e.g. a Tiara of the Deep done before still popped up).
+local function MyDone()
+    if not (ns.db and ns.CharKey) then return nil end
+    ns.db.questsDone = ns.db.questsDone or {}
+    local k = ns.CharKey()
+    ns.db.questsDone[k] = ns.db.questsDone[k] or {}
+    return ns.db.questsDone[k]
 end
+local function Done(qid)
+    if C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then
+        local ok, v = pcall(C_QuestLog.IsQuestFlaggedCompleted, qid)
+        if ok and v == true then return true end
+    end
+    local mine = MyDone()
+    if mine and mine[qid] then return true end
+    local FDJ = _G.ForeverDungeonJournal_NS
+    if FDJ and type(FDJ.IsQuestFinished) == "function" then
+        local ok, v = pcall(FDJ.IsQuestFinished, qid)
+        if ok and v == true then return true end
+    end
+    return false
+end
+ns.DungeonQuestDone = Done   -- (tests)
 local function InLog(qid)
     if C_QuestLog and C_QuestLog.GetLogIndexForQuestID then
         local i = C_QuestLog.GetLogIndexForQuestID(qid)
@@ -387,7 +409,14 @@ ev:RegisterEvent("QUEST_ACCEPTED")
 ev:RegisterEvent("QUEST_TURNED_IN")
 ev:RegisterEvent("QUEST_REMOVED")
 ev:RegisterEvent("PLAYER_LEVEL_UP")
-ev:SetScript("OnEvent", function() candidates = nil; lastMap = nil end)   -- rebuilt on the next check
+ev:SetScript("OnEvent", function(_, event, qid)
+    -- remember every quest you hand in (the game's own flag can be missing)
+    if event == "QUEST_TURNED_IN" and type(qid) == "number" and not ns.IsSecret(qid) then
+        local mine = MyDone()
+        if mine then mine[qid] = true end
+    end
+    candidates = nil; lastMap = nil   -- rebuilt on the next check
+end)
 
 ns.On("READY", function()
     if ns.db.dungeonQuestAlert == nil then ns.db.dungeonQuestAlert = true end

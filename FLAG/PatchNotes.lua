@@ -11,6 +11,9 @@ local ADDON, ns = ...
 ns.PatchNotes = {
     {
         version = "1.7.1", date = "2026-12-04", title = "Item quality on markers",
+        fixed = {
+            "Dungeon quests nearby could show a quest you had already done (e.g. Tiara of the Deep): on WoW: Forever the game doesn't always mark a finished quest as completed. FLAG now also remembers every quest you hand in, and asks the DungeonJournal addon (if installed), which keeps its own record.",
+        },
         improved = {
             "The coloured frame FLAG draws around marked items (UP, AH, VEND...) covered the game's quality border, so you couldn't tell an epic upgrade from a green one. The frame now shows the item's quality - green, blue, purple or orange - and the marker colour stays on the tag in the corner. Grey and white items keep the marker colour.",
         },
