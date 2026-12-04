@@ -10,6 +10,13 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.7.5", date = "2026-12-04", title = "Healer gear and two-handers compared fairly",
+        fixed = {
+            "Healers (Holy / Discipline Priest, Restoration Shaman and Druid, Holy Paladin): gear with \"Increases damage and healing done by magical spells and effects\" or \"+N Spell Power\" was valued as damage only, about a third of its worth for healing. It now counts for healing too.",
+            "Two-handers vs two one-handers: an off-hand weapon's damage was counted in full, but off-hand hits only do half damage. Two swords always looked better than a stronger two-hander, so real two-hander upgrades weren't shown. The off hand's weapon damage now counts half.",
+        },
+    },
+    {
         version = "1.7.4", date = "2026-12-04", title = "Gear stats read correctly",
         fixed = {
             "\"+120 Attack Power in Cat, Bear, Dire Bear and Moonkin forms\" (Feral staves and maces) was counted as normal Attack Power, so Warriors, Rogues and Hunters were shown these weapons as upgrades, and Druids could get it counted twice. It now only counts for Druids in those forms.",

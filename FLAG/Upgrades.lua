@@ -761,6 +761,21 @@ local function ShortStats(link)
         if short and type(value) == "number" then out[short] = (out[short] or 0) + value end
     end
     EquipEffects(link, out)
+    -- "+N damage and healing" / "+N Spell Power" heals for N too. The stat
+    -- weights (from Pawn) keep damage (SP) and healing (HEAL) apart, so such
+    -- an item counts as both; healers otherwise valued it as damage only.
+    -- Not for damage-only wordings (one school, "damage done by up to").
+    if out.SP and not out.HEAL then
+        local heals = raw.ITEM_MOD_SPELL_POWER_SHORT ~= nil
+        if not heals then
+            local okL, lines = pcall(TooltipLines, link)
+            for _, l in ipairs(okL and type(lines) == "table" and lines or {}) do
+                local low = Clean(l):lower()
+                if low:find("damage and healing") or low:find("^%+%d+ spell power$") then heals = true; break end
+            end
+        end
+        if heals then out.HEAL = out.SP end
+    end
     -- The game's lookup uses the same key for "2% crit" (classic items) and
     -- "28 Critical Strike rating" (Forever items). The tooltip says which it
     -- is: a "by N%" line = percent, a "+N Critical Strike" / "rating" line =
@@ -858,6 +873,17 @@ local function EquipLocOf(link)
     return (select(9, ns.GetItemInfo(link)))
 end
 
+-- A weapon's score in one slot: in the off hand its damage counts half
+-- (off-hand hits do 50% in vanilla, more with Dual Wield Specialization).
+-- Without this two 1-handers always beat a 2-hander of the same level.
+local function SlotScore(link, slot, base)
+    if slot ~= 17 or not base or not link then return base end
+    local w = ns.UpgradeSpec()
+    local dps = ShortStats(link).DPS
+    if not (w and w.DPS and dps) then return base end
+    return base - dps * w.DPS * (1 - (C.offHandDamage or 0.5))
+end
+
 -- Is this item an upgrade? Returns a table or nil (second value true = nil
 -- only because item data isn't loaded yet: ask again, don't decide):
 --   { pct = +12, score, vs = equipped link or nil, levelReq, later = true if you need more levels }
@@ -897,7 +923,7 @@ function ns.UpgradeInfo(link)
                 local offHand = GetInventoryItemLink("player", 17)
                 local mScore, oScore = 0, 0
                 if mainHand then mScore = ns.ItemScore(mainHand) end
-                if offHand then oScore = ns.ItemScore(offHand) end
+                if offHand then oScore = SlotScore(offHand, 17, ns.ItemScore(offHand)) end
                 if mScore == nil or oScore == nil then return nil, true end   -- a worn weapon isn't loaded yet: ask again
                 eqScore = mScore + oScore
                 vs = mainHand
@@ -905,16 +931,20 @@ function ns.UpgradeInfo(link)
             elseif candidates[1] == 17 and mainLoc == "INVTYPE_2HWEAPON" then
                 eqScore = nil   -- off-hand vs a two-hander: can't compare fairly
             else
-                -- the weakest of the slots it can go in (rings, dual wield)
+                -- the slot where it gains the most (rings: the weakest one; dual
+                -- wield: an off-hand weapon's damage only counts half there)
+                local best, newScore
                 for _, slot in ipairs(candidates) do
                     local eq = GetInventoryItemLink("player", slot)
                     local s = 0
                     if eq then
-                        s = ns.ItemScore(eq)
+                        s = SlotScore(eq, slot, ns.ItemScore(eq))
                         if s == nil then return nil, true end   -- worn item not loaded yet: don't cache, ask again
                     end
-                    if not eqScore or s < eqScore then eqScore, vs = s, eq end
+                    local n = SlotScore(link, slot, score)
+                    if not best or n - s > best then best, eqScore, vs, newScore = n - s, s, eq, n end
                 end
+                score = newScore or score
                 replaced = { vs }
             end
             if eqScore then
