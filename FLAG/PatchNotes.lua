@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.7.8", date = "2026-12-04", title = "Gear group in FLAG Bags and Bank",
+        new = {
+            "FLAG Bags and FLAG Bank: armour and weapons now have their own Gear group instead of sitting in Everything else, sorted by slot like your character sheet - head, neck, shoulders down to weapons and ranged. Gear kept for your second spec is in it too. Gear to sell stays in Sell and upgrades stay in Upgrades.",
+        },
+    },
+    {
         version = "1.7.7", date = "2026-12-04", title = "Gear you can wear now, budget for the respec planner",
         new = {
             "Respec planner (Talent Compass 1.2.4): a gold budget. Type how much you want to spend and the planner picks the set of auction house upgrades that helps your other spec most for that money - cheaper pieces in more slots rather than one expensive one. Slots it skips show their best piece greyed, \"over your budget\".",

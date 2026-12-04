@@ -5,7 +5,7 @@
 --
 --  Groups: Upgrades, Quest, your class's supplies (Soul Shards, Ammo,
 --  Poisons, reagents), Sell (AH, disenchant, vendor - with their gold value)
---  and Everything else. All empty slots fold into one free slot. Click a
+--  Gear (by slot, head to weapons) and Everything else. All empty slots fold into one free slot. Click a
 --  group's name to fold it. At the banker, FLAG Bank opens next to your bags.
 --
 --  Optional: Settings > Display > "FLAG Bags", or /flag bags. When off, the
@@ -40,7 +40,8 @@ local SECTIONS = {
     { key = "QUEST",   label = "Quest",           hint = "Quest items - and items your active quests still need" },
     { key = "CLASS",   label = "Class reagents",  hint = "What your class's spells use - always kept" },   -- renamed per class below
     { key = "SELL",    label = "Sell",            hint = "Post on the AH, disenchant or vendor - each item's marker says which (AH, HOT, SELL, DE, VEND)" },
-    { key = "OTHER",   label = "Everything else", hint = "Gear, consumables, trade goods, tools, keys and kept items. The last slot is a free slot: drop an item on it." },
+    { key = "GEAR",    label = "Gear",            hint = "Armour and weapons you keep, by slot: head first, then down to weapons. Gear kept for your second spec is here too." },
+    { key = "OTHER",   label = "Everything else", hint = "Consumables, trade goods, tools, keys and kept items. The last slot is a free slot: drop an item on it." },
 }
 -- the detailed kind of an item: which group it joins, its order inside the
 -- group, and words the search box finds it by
@@ -54,7 +55,7 @@ local KINDS = {
     DISENCHANT = { "SELL",    6,  "disenchant de sell" },
     VENDOR     = { "SELL",    7,  "vendor junk sell" },
     LEARN      = { "OTHER",   7,  "learn recipe plans pattern formula" },
-    GEAR       = { "OTHER",   8,  "gear armor armour weapon" },
+    GEAR       = { "GEAR",    8,  "gear armor armour weapon" },
     CONSUMABLE = { "OTHER",   9,  "consumables food drink potion" },
     TRADE      = { "OTHER",   10, "trade goods materials" },
     TOOLS      = { "OTHER",   11, "tools reagents" },
@@ -63,6 +64,7 @@ local KINDS = {
     OTHER      = { "OTHER",   14, "misc" },
 }
 local OTHER_COLOR = { 0.62, 0.66, 0.74 }
+local GEAR_COLOR = { 0.55, 0.75, 1.00 }
 local EMPTY_COLOR = { 0.40, 0.43, 0.50 }
 
 local function SectionStyle(key)
@@ -70,6 +72,7 @@ local function SectionStyle(key)
     local b = C.buckets[key] or (C.markers and C.markers[key])
     if b then return b.color, nil end
     if key == "EMPTY" then return EMPTY_COLOR, nil end
+    if key == "GEAR" then return GEAR_COLOR, nil end
     return OTHER_COLOR, nil
 end
 
@@ -187,8 +190,8 @@ local function SectionOf(e, info)
     if e and e.bucket and C.buckets[e.bucket] then return e.bucket end
     if e and (e.questNeed or e.startsQuest) then return "QUEST" end
     if e and e.learn then return "LEARN" end
-    if e and e.kept then return "KEEP" end
     local classID = GetItemClass(info.itemID)
+    if e and e.kept then return (classID == 2 or classID == 4) and "GEAR" or "KEEP" end
     if IsClassItem(e, info, classID) then return "CLASS" end
     if e and e.tool then return "TOOLS" end
     if classID == 12 then return "QUEST" end                    -- any quest item, even for a finished quest
@@ -197,6 +200,21 @@ local function SectionOf(e, info)
     if classID == 0 then return "CONSUMABLE" end
     if classID == 7 or classID == 5 then return "TRADE" end
     return "OTHER"
+end
+
+-- Gear group order: the character sheet's slots, head down to weapons
+local GEAR_ORDER = {
+    INVTYPE_HEAD = 1, INVTYPE_NECK = 2, INVTYPE_SHOULDER = 3, INVTYPE_CLOAK = 4, INVTYPE_CHEST = 5, INVTYPE_ROBE = 5,
+    INVTYPE_BODY = 6, INVTYPE_TABARD = 7, INVTYPE_WRIST = 8, INVTYPE_HAND = 9, INVTYPE_WAIST = 10, INVTYPE_LEGS = 11,
+    INVTYPE_FEET = 12, INVTYPE_FINGER = 13, INVTYPE_TRINKET = 14, INVTYPE_2HWEAPON = 15, INVTYPE_WEAPON = 16,
+    INVTYPE_WEAPONMAINHAND = 17, INVTYPE_WEAPONOFFHAND = 18, INVTYPE_SHIELD = 19, INVTYPE_HOLDABLE = 20,
+    INVTYPE_RANGED = 21, INVTYPE_RANGEDRIGHT = 21, INVTYPE_THROWN = 22, INVTYPE_RELIC = 23,
+}
+local function GearOrder(itemID)
+    local f = (C_Item and C_Item.GetItemInfoInstant) or _G.GetItemInfoInstant
+    if not f or not itemID then return 99 end
+    local ok, _, _, _, equipLoc = pcall(f, itemID)
+    return ok and GEAR_ORDER[equipLoc] or 99      -- not wearable (or not known yet): last
 end
 
 -- Short money for section headers: 12g / 15s / 34c
@@ -519,7 +537,7 @@ function View:Refresh()
                 else
                     -- items that begin a quest come first: they need a right-click from you
                     list[#list + 1] = { bag = bag, slot = slot, worth = w, name = e and e.name, info = info,
-                                        rank = (e and e.startsQuest) and 0 or k[2] }
+                                        rank = (e and e.startsQuest) and 0 or (kind == "GEAR" and GearOrder(info.itemID)) or k[2] }
                 end
             end
         end
