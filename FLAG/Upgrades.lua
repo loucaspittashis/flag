@@ -558,6 +558,9 @@ end
 ns.TooltipLines = TooltipLines
 
 local EQUIP_PATTERNS = {
+    -- (first match per line wins: the specific wordings come before the general ones)
+    { "[Aa]ttack [Pp]ower in [Cc]at", "FERALAP_LINE" },   -- "+120 Attack Power in Cat, Bear... forms only": druid forms only
+    { "healing done by up to (%d+) and damage done by up to (%d+)", "HEAL_SP" },
     { "damage done by (%a+) spells and effects by up to (%d+)", "SCHOOL" },
     { "damage and healing done by magical spells and effects by up to (%d+)", "SP" },
     { "healing done by spells and effects by up to (%d+)", "HEAL" },
@@ -566,7 +569,15 @@ local EQUIP_PATTERNS = {
     { "chance to hit by (%d+)%%", "HIT" },
     { "chance to get a critical strike by (%d+)%%", "CRIT" },
     { "(%d+) mana per 5 sec", "MP5" },
+    { "^Equip: %+(%d+) [Rr]anged [Aa]ttack [Pp]ower", "RAP" },
     { "^Equip: %+(%d+) Attack Power", "AP" },
+    { "[Ii]ncreases attack power by (%d+)", "AP" },
+    { "[Ii]ncreased [Dd]efense %+(%d+)", "DEF" },
+    { "[Ii]ncreases defense rating by (%d+)", "DEF" },
+    { "block value of your shield by (%d+)", "BLOCKVALUE" },
+    { "chance to dodge an attack by (%d+)%%", "DODGE" },
+    { "chance to parry an attack by (%d+)%%", "PARRY" },
+    { "chance to block attacks with a shield by (%d+)%%", "BLOCK" },
 }
 -- "Chance on hit:" effects, as an estimate. Most melee procs of this era fire
 -- about once a minute (1 per minute, whatever the weapon speed):
@@ -622,6 +633,15 @@ local function EquipEffects(link, out)
                     if p[2] == "SCHOOL" then
                         local key = "SP_" .. a:upper()
                         out[key] = (out[key] or 0) + tonumber(b)
+                    elseif p[2] == "FERALAP_LINE" then
+                        -- feral attack power: the lookup's FERALAP has it; if not, read it.
+                        -- Never plain AP (a warrior can't use it)
+                        local n = tonumber(line:match("%+(%d+) [Aa]ttack [Pp]ower"))
+                        if n and out.AP == n and not out.FERALAP then out.AP = nil end   -- lookup filed it as plain AP
+                        if n and not out.FERALAP then out.FERALAP = n end
+                    elseif p[2] == "HEAL_SP" then
+                        if not out.HEAL then out.HEAL = tonumber(a) end
+                        if not out.SP then out.SP = tonumber(b) end
                     elseif not out[p[2]] then     -- GetItemStats already had it: don't count twice
                         out[p[2]] = tonumber(a)
                     end
@@ -747,6 +767,10 @@ local function ShortStats(link)
     -- rating (converted, however small: +4 Hit rating is 0.4%, not 4%).
     -- Only when the tooltip says neither: small numbers are taken as %.
     local kind, pct = RatingKinds(link)
+    -- a "by N%" line the lookup and the wordings above both missed: still counts
+    for k, v in pairs(pct) do
+        if kind[k] == "percent" and not out[k] and (C.ratingPerPercent or {})[k] then out[k] = v end
+    end
     for k, perPct in pairs(C.ratingPerPercent or {}) do
         if out[k] then
             if kind[k] == "rating" or (kind[k] == nil and out[k] > 4) then out[k] = out[k] / perPct

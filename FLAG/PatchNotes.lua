@@ -10,8 +10,10 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
-        version = "1.7.4", date = "2026-12-04", title = "Crit on gear read correctly",
+        version = "1.7.4", date = "2026-12-04", title = "Gear stats read correctly",
         fixed = {
+            "\"+120 Attack Power in Cat, Bear, Dire Bear and Moonkin forms\" (Feral staves and maces) was counted as normal Attack Power, so Warriors, Rogues and Hunters were shown these weapons as upgrades, and Druids could get it counted twice. It now only counts for Druids in those forms.",
+            "Stats FLAG didn't read from the item text when the game's stat lookup left them out: Defense (\"Increased Defense +7\"), shield block value, dodge / parry / block chance, ranged Attack Power, and healing gear in the \"healing done by up to 22 and damage done by up to 8\" wording. Any \"by N%\" stat the lookup misses now counts too.",
             "Gear with \"Equip: Improves your chance to get a critical strike by 1%\" could be scored as 14% crit and shown as a huge upgrade (e.g. Bloodsplattered Bandana: \"Upgrade +700%\" over a cap with more Strength and Agility). On WoW: Forever the game's stat lookup gives such items a rating (14) instead of the 1%. FLAG now takes the percent the item's own text states.",
         },
     },
