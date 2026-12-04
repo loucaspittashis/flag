@@ -10,6 +10,13 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.7.7", date = "2026-12-04", title = "Right quest giver names",
+        fixed = {
+            "Dungeon quests nearby: the Blackrock Depths chain in Searing Gorge (Divine Retribution, The Flawless Flame...) named the giver \"Kalaran Windblade\", his old name, so the Target button found no one. He's Velarok Windblade on WoW: Forever, and both the card and the Target button now use that name.",
+            "With DungeonJournal installed, chain steps now use the quest giver's name and place from the journal (which has WoW: Forever's names) wherever it has them.",
+        },
+    },
+    {
         version = "1.7.6", date = "2026-12-04", title = "Half-percent stats read right",
         fixed = {
             "Gear with \"Improves your chance to get a critical strike by 0.5%\" (or hit, dodge, parry, block by a half percent) was read as 5%, ten times too much. Such items were shown as big upgrades (e.g. Raincaster Drape: \"Upgrade +158%\" for a Warlock over a better cloak). Decimal percents are now read as written.",

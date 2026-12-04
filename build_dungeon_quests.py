@@ -18,6 +18,11 @@ Q_NAME, Q_START, Q_REQLVL, Q_LVL, Q_RACES, Q_CLASSES = 1, 2, 4, 5, 6, 7
 Q_PREGROUP, Q_PRESINGLE, Q_ZONE, Q_SKILL, Q_MAXLVL = 12, 13, 17, 18, 32
 Q_BREADCRUMB_FOR, Q_BREADCRUMBS = 27, 28
 OBJ_NAME, OBJ_SPAWNS = 1, 4
+# NPCs WoW: Forever renamed (QuestieDB has the Classic name; the Target
+# button needs the in-game one). Checked in game.
+FOREVER_NPC_NAMES = {
+    8479: "Velarok Windblade",   # Classic: Kalaran Windblade (Searing Gorge)
+}
 MAX_SPAWNS = 4          # per quest giver (some NPCs have many spawn points)
 SKIP_INSTANCES = {"Alterac Valley", "Warsong Gulch", "Arathi Basin", "Deeprun Tram",
                   # raids (dungeons only) and places that aren't dungeons
@@ -143,7 +148,7 @@ def build():
         if nid not in npc_cache:
             row = store.row("Npc", nid)
             npc_cache[nid] = spots(store.table("Npc", nid, farm.NPC_SPAWNS), ui_maps, instances,
-                                   row.get(farm.NPC_NAME) or f"NPC {nid}")
+                                   FOREVER_NPC_NAMES.get(nid) or row.get(farm.NPC_NAME) or f"NPC {nid}")
         return npc_cache[nid]
 
     def obj_spots(oid):

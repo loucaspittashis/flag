@@ -115,8 +115,12 @@ local function FromJournal()
     local crumbs = type(FDJ.QUEST_BREADCRUMBS) == "table" and FDJ.QUEST_BREADCRUMBS or {}
     local out, n = {}, 0
 
+    local details = type(FDJ.QUEST_PREREQ_DETAILS) == "table" and FDJ.QUEST_PREREQ_DETAILS or {}
     local function Where(id)
         local m = maps[id]
+        -- chain steps: the journal keeps their giver in its step details
+        -- (WoW: Forever names, e.g. Velarok Windblade, not Classic's Kalaran)
+        if type(m) ~= "table" and type(details[id]) == "table" then m = details[id].map end
         if type(m) == "table" and type(m.mapID) == "number" and type(m.x) == "number" and type(m.y) == "number" then
             local who = m.targetName or (type(m.label) == "string" and m.label:gsub("%s+[—%-]+%s.*$", "")) or "Quest giver"
             return { { m.mapID, m.x * 100, m.y * 100, who } }
