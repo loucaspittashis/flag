@@ -420,10 +420,13 @@ function ns.KitRefresh()
     local plan = SecondPlan()
     for _, r in ipairs(rows) do r:Hide(); r.haveLink, r.buyLink = nil, nil end
     noFlag:SetText("")
-    budgetBox:Hide(); budgetG:Hide(); budgetLabel:Hide()
+    -- (hidden only when there's no budget to show: hiding it every refresh -
+    -- once a second - took the typing focus away)
+    local function NoBudget() budgetBox:ClearFocus(); budgetBox:Hide(); budgetG:Hide(); budgetLabel:Hide() end
     if not plan then
         buildName:SetText("No builds for your class")
         talents:SetText(""); status:SetText("")
+        NoBudget()
         foot:Hide(); keepBox:Hide(); win:SetHeight(TOP + 60)
         return
     end
@@ -437,6 +440,7 @@ function ns.KitRefresh()
 
     if not FLAG_SecondSpecKit then
         noFlag:SetText("Install FLAG (free on CurseForge) to see the gear you own for this spec, what's missing, the best upgrades on your auction house and what they cost. FLAG also keeps your second spec's gear from being sold.")
+        NoBudget()
         foot:Hide(); keepBox:Hide(); status:SetText("")
         win:SetHeight(TOP + 80)
         return
@@ -445,6 +449,7 @@ function ns.KitRefresh()
     local kit = FLAG_SecondSpecKit(SpecKey(plan), budget and budget * 10000 or nil)
     if not kit then
         noFlag:SetText("FLAG doesn't know this spec yet.")
+        NoBudget()
         foot:Hide(); keepBox:Hide(); status:SetText("")
         win:SetHeight(TOP + 60)
         return
@@ -452,7 +457,8 @@ function ns.KitRefresh()
     foot:Show(); keepBox:Show()
     -- an older FLAG doesn't know budgets: no box
     local useBudget = kit.budgetSupported and kit.budget ~= nil
-    if kit.budgetSupported then
+    if not kit.budgetSupported then NoBudget()
+    else
         budgetBox:Show(); budgetG:Show(); budgetLabel:Show()
         if not budgetBox:HasFocus() then budgetBox:SetText(budget and tostring(budget) or "") end
     end
