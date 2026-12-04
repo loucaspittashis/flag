@@ -134,10 +134,23 @@ local function FromJournal()
         local at = Where(id)
         if not at then return end
         local base = own[id]
+        -- the journal's own entry for this step: its level, the level it
+        -- needs, its faction and class. A step used to take the dungeon
+        -- quest's level instead, so FLAG showed steps you couldn't pick up yet
+        -- (e.g. A Reliquary of Purity, needs 56).
+        local d = type(details[id]) == "table" and details[id] or nil
+        if d and type(FDJ.QuestCountsForCharacter) == "function" then
+            local ok, v = pcall(FDJ.QuestCountsForCharacter, d)
+            if ok and v == false then return end     -- another class's (or profession's) step
+        end
+        local dReq = d and tonumber(d.requires) or 0   -- zero-ok: no journal level = no extra requirement (max with the others)
+        local dFaction = d and ((d.faction == "Alliance" and 77) or (d.faction == "Horde" and 178)) or nil
         out[id] = {
             n = name or (base and base.n) or ("Quest " .. id), d = dungeon, step = step,
-            req = (base and base.req) or req or 0, lvl = (base and base.lvl) or lvl or 0, max = base and base.max or 0,
-            r = (base and base.r ~= 0 and base.r) or factionMask or 0, c = base and base.c or 0,
+            -- the highest level anyone says it needs: you can't take it before that
+            req = math.max((base and base.req) or 0, dReq, req or 0),
+            lvl = (base and base.lvl) or (d and tonumber(d.level)) or lvl or 0, max = base and base.max or 0,
+            r = (base and base.r ~= 0 and base.r) or dFaction or factionMask or 0, c = base and base.c or 0,
             pre = (base and base.pre and #base.pre > 0 and base.pre) or pre or {}, preAll = base and base.preAll or {},
             at = at,
         }
@@ -225,6 +238,7 @@ local function Rebuild()
     end
 end
 ns.DungeonQuestCandidates = function() if not candidates then Rebuild() end return candidates end   -- (tests)
+ns.ResetDungeonQuestCandidates = function() candidates = nil end   -- (tests)
 
 local function WorldPos(map, x, y)
     if not (C_Map and C_Map.GetWorldPosFromMapPos and CreateVector2D) then return nil end

@@ -986,7 +986,7 @@ def main():
             gap_sell_market[i] = (min(price, typical), qty)
         extras["gaps"] = mi.find_gaps(listings, gap_sell_market, neutral, neutral_market,
                                       FACTION_OF.get(args.house, "Horde") + " AH", cache,
-                                      home_sales, neutral_sales)
+                                      home_sales, neutral_sales, AUCTION_VARIANT)
     recipes = None
     if not args.skip_crafting:
         try:

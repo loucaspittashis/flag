@@ -10,6 +10,13 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.7.9", date = "2026-12-05", title = "Price gaps you can really sell at, dungeon quests you can take",
+        fixed = {
+            "Price gaps: gear that comes in versions (\"of the Monkey\", \"of the Eagle\"...) is no longer listed. Its prices mixed the versions, so a cheap version on Blackwater was compared with a dearer one at home - a profit you couldn't actually make (e.g. Frostsaber Boots).",
+            "Dungeon quest here: no more quests you can't pick up yet. With DungeonJournal installed, the steps leading up to a dungeon quest used the dungeon quest's level instead of the step's own, so FLAG pointed you at givers whose quest needs a higher level (e.g. A Reliquary of Purity, level 56). Each step now uses its own level, faction and class.",
+        },
+    },
+    {
         version = "1.7.8", date = "2026-12-04", title = "Gear group in FLAG Bags and Bank",
         new = {
             "FLAG Bags and FLAG Bank: armour and weapons now have their own Gear group instead of sitting in Everything else, sorted by slot like your character sheet - head, neck, shoulders down to weapons and ranged. Gear kept for your second spec is in it too. Gear to sell stays in Sell and upgrades stay in Upgrades.",

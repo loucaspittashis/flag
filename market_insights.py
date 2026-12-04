@@ -189,12 +189,27 @@ def _gap(buy_entries, buy_market, sell_market, sell_qty, sell_cut, sell_daily, b
             "buySold": buy_daily if buy_daily is not None else -1}
 
 
-def find_gaps(home, home_market, neutral, neutral_market, home_name, cache, home_sales=None, neutral_sales=None):
+def _has_versions(entries, variants):
+    """True when the listings are of more than one version (random suffix
+    "of the Monkey" / "of the Eagle", item level...). The Blizzard API gives
+    each version its own bonus list on the same item ID."""
+    return len({variants.get(e[2]) for e in entries}) > 1
+
+
+def find_gaps(home, home_market, neutral, neutral_market, home_name, cache, home_sales=None, neutral_sales=None,
+              variants=None):
     """home/neutral = listings dicts; *_market = {itemID: (price, qty)};
-    *_sales = {itemID: units sold per day or None}."""
+    *_sales = {itemID: units sold per day or None};
+    variants = {auction id: bonus list} (versions of the same item ID).
+    Gear that comes in versions is left out: its prices mix versions, so a
+    cheap "of the Monkey" on Blackwater looked like a gap against an
+    "of the Eagle" price at home - a price you can't sell at."""
     home_sales, neutral_sales = home_sales or {}, neutral_sales or {}
+    variants = variants or {}
     gaps = []
     for item_id in set(home) & set(neutral):
+        if _has_versions(home[item_id] + neutral[item_id], variants):
+            continue
         hp, hq = home_market[item_id]
         np_, nq = neutral_market[item_id]
         g = _gap(neutral[item_id], np_, hp, hq, FACTION_CUT, home_sales.get(item_id), nq,
