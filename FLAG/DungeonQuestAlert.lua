@@ -49,13 +49,44 @@ local function Done(qid)
     return false
 end
 ns.DungeonQuestDone = Done   -- (tests)
-local function InLog(qid)
+-- Your quest log: IDs and titles, read once per rebuild. A quest counts as
+-- "you have it" by ID, or by its NAME - on Forever a quest can sit in your log
+-- under a different ID than the quest data's (so ID lookups alone missed it).
+local logIDs, logNames = {}, {}
+local function ReadLog()
+    wipe(logIDs); wipe(logNames)
+    if C_QuestLog and C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetInfo then
+        for i = 1, C_QuestLog.GetNumQuestLogEntries() or 0 do   -- zero-ok: an empty quest log
+            local info = C_QuestLog.GetInfo(i)
+            if info and not info.isHeader then
+                if info.questID and not ns.IsSecret(info.questID) then logIDs[info.questID] = true end
+                if info.title and not ns.IsSecret(info.title) then logNames[info.title:lower()] = true end
+            end
+        end
+    elseif GetNumQuestLogEntries and GetQuestLogTitle then
+        for i = 1, GetNumQuestLogEntries() or 0 do   -- zero-ok: an empty quest log
+            local title, _, _, isHeader, _, _, _, id = GetQuestLogTitle(i)
+            if not isHeader then
+                if id then logIDs[id] = true end
+                if title then logNames[title:lower()] = true end
+            end
+        end
+    end
+end
+local function InLog(qid, name)
+    if logIDs[qid] then return true end
+    if name and logNames[name:lower()] then return true end
     if C_QuestLog and C_QuestLog.GetLogIndexForQuestID then
-        local i = C_QuestLog.GetLogIndexForQuestID(qid)
-        return i ~= nil and i ~= 0
+        local ok, i = pcall(C_QuestLog.GetLogIndexForQuestID, qid)
+        if ok and i and i ~= 0 then return true end
+    end
+    if C_QuestLog and C_QuestLog.IsOnQuest then
+        local ok, on = pcall(C_QuestLog.IsOnQuest, qid)
+        if ok and on == true then return true end
     end
     return false
 end
+ns.DungeonQuestInLog = function(qid, name) ReadLog(); return InLog(qid, name) end   -- (tests)
 
 local function MaskOK(mask, id)
     if not mask or mask == 0 or not id then return true end
@@ -65,7 +96,7 @@ end
 
 -- can you take this quest right now?
 local function Available(qid, q, level, race, class)
-    if Done(qid) or InLog(qid) then return false end
+    if Done(qid) or InLog(qid, q.n) then return false end
     if level < (q.req or 0) then return false end
     if q.max and q.max > 0 and level > q.max then return false end
     if q.lvl and q.lvl > 0 and (level - q.lvl > BELOW or q.lvl - level > ABOVE) then return false end
@@ -81,6 +112,7 @@ end
 
 local function Rebuild()
     candidates = {}
+    ReadLog()
     local data = ns.DungeonQuests
     if not data then return end
     local level = UnitLevel("player") or 1
@@ -176,7 +208,7 @@ local function Card()
     if card then return card end
     local T = ns.Config.colors
     card = CreateFrame("Frame", "FLAGDungeonQuestCard", UIParent, "BackdropTemplate")
-    card:SetSize(360, 86)
+    card:SetSize(420, 86)   -- wide enough that most quest lines fit on one row
     card:SetPoint("TOP", UIParent, "TOP", 0, -190)
     card:SetFrameStrata("HIGH")
     card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 2 })
@@ -298,7 +330,11 @@ local function Render(c)
     end
     if #c.entries > MAXL then lines[#lines + 1] = format("|cff8c94a3and %d more|r", #c.entries - MAXL) end
     c.text:SetText(table.concat(lines, "\n"))
-    c:SetHeight(math.max(86, 52 + #lines * 13))
+    -- size to the real text: long lines wrap onto two rows (the buttons sit
+    -- below, 36 px; title + gaps above)
+    local th = c.text.GetStringHeight and c.text:GetStringHeight() or (#lines * 13)
+    if not th or ns.IsSecret(th) or th < #lines * 12 then th = #lines * 13 end
+    c:SetHeight(math.max(86, math.ceil(12 + 16 + 4 + th + 8 + 36)))
 end
 
 -- Town / zone card: shown when you arrive, closes after 20 seconds (or when you leave).
@@ -408,6 +444,8 @@ local ev = CreateFrame("Frame")
 ev:RegisterEvent("QUEST_ACCEPTED")
 ev:RegisterEvent("QUEST_TURNED_IN")
 ev:RegisterEvent("QUEST_REMOVED")
+-- the quest log loads a moment AFTER login: re-read it when it updates
+ev:RegisterEvent("QUEST_LOG_UPDATE")
 ev:RegisterEvent("PLAYER_LEVEL_UP")
 ev:SetScript("OnEvent", function(_, event, qid)
     -- remember every quest you hand in (the game's own flag can be missing)
@@ -415,7 +453,8 @@ ev:SetScript("OnEvent", function(_, event, qid)
         local mine = MyDone()
         if mine then mine[qid] = true end
     end
-    candidates = nil; lastMap = nil   -- rebuilt on the next check
+    candidates = nil   -- rebuilt on the next check
+    if event ~= "QUEST_LOG_UPDATE" then lastMap = nil end
 end)
 
 ns.On("READY", function()

@@ -10,6 +10,13 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.7.2", date = "2026-12-04", title = "Dungeon quest fixes",
+        fixed = {
+            "Dungeon quests nearby showed quests you already had in your quest log: right after login the game hadn't loaded your quest log yet, and a quest can be in your log under a different ID than in the quest data. FLAG now re-reads your quest log whenever it changes and also matches quests by name.",
+            "The dungeon quest card's text could run under its buttons when a quest line was long. The card is wider and grows with its text.",
+        },
+    },
+    {
         version = "1.7.1", date = "2026-12-04", title = "Item quality on markers",
         fixed = {
             "Dungeon quests nearby could show a quest you had already done (e.g. Tiara of the Deep): on WoW: Forever the game doesn't always mark a finished quest as completed. FLAG now also remembers every quest you hand in, and asks the DungeonJournal addon (if installed), which keeps its own record.",
