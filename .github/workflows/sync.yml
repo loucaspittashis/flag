@@ -41,6 +41,7 @@ jobs:
           path: |
             sync_data/price_history_*.json
             sync_data/last_snapshot_*.json
+            sync_data/sale_prices_*.json
             sync_data/item_cache.json
             sync_data/recipes.json
           key: ah-history-${{ github.run_id }}
@@ -84,6 +85,7 @@ jobs:
           path: |
             sync_data/price_history_*.json
             sync_data/last_snapshot_*.json
+            sync_data/sale_prices_*.json
             sync_data/item_cache.json
             sync_data/recipes.json
           key: ah-history-${{ github.run_id }}
