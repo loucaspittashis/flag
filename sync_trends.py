@@ -94,6 +94,7 @@ GATHER_DB_FILE = DATA_DIR / "gather_db.json"    # mining/herb nodes + skinning (
 # Per auction house, so different houses never mix:
 HISTORY_FILE = "price_history_{region}_{ruleset}_{house}.json"   # rolling price snapshots
 LAST_SNAPSHOT_FILE = "last_snapshot_{region}_{ruleset}_{house}.json"  # auction IDs, for velocity
+SALES_FILE = "sale_prices_{region}_{ruleset}_{house}.json"   # what items really sold for (14 days)
 
 HISTORY_DAYS = 14              # keep this many days of snapshots (2 weeks: best day of the week)
 MARKET_PCT = 0.15              # "market price" = average of the cheapest 15% of units
@@ -256,6 +257,12 @@ def collect_listings(api, ruleset, house):
     return listings, commodity_ids
 
 
+def variant_of(aid):
+    """An auction's version ("bonus.bonus", "" = plain item), kept in the snapshot
+    so a sale can be booked on the right version of gear."""
+    return ".".join(str(b) for b in AUCTION_VARIANT.get(aid, ()))
+
+
 def market_price(entries):
     """Average unit price of the cheapest MARKET_PCT of listed units.
     Ignores a single troll-cheap listing better than a plain minimum."""
@@ -290,7 +297,7 @@ REPOST_PRICE_HIGH = 0.999   # price is the seller reposting it cheaper (cancel +
 
 
 def estimate_sold(prev_snapshot, listings, prev_prices=None, cancelled_out=None, gap_hours=1.0,
-                  commodity_ids=None):
+                  commodity_ids=None, sales_out=None):
     """Units sold since the last snapshot, per item:
       * auctions that vanished (not about to expire anyway), and
       * stacks that got smaller (part of them was bought).
@@ -299,7 +306,9 @@ def estimate_sold(prev_snapshot, listings, prev_prices=None, cancelled_out=None,
       * the same stack reposted a bit cheaper (cancel + repost),
       * COMMODITIES (herbs, ore, essences...): buyers always get the cheapest
         units first, so a vanished auction that was dearer than one still
-        listed was cancelled, not bought."""
+        listed was cancelled, not bought.
+    sales_out (a list): gets (itemID, version or None, unit price, units) of
+    every sale counted, for the real-sale-price record."""
     prev_prices = prev_prices or {}
     commodity_ids = commodity_ids or set()
     current_qty = {aid: qty for entries in listings.values() for _, qty, aid, _ in entries if aid}
@@ -331,6 +340,11 @@ def estimate_sold(prev_snapshot, listings, prev_prices=None, cancelled_out=None,
         return False
 
     sold = {}
+
+    def book(rec, units):
+        if sales_out is not None and len(rec) > 3 and rec[3]:
+            sales_out.append((int(rec[0]), rec[4] if len(rec) > 4 else None, rec[3], units))
+
     for aid, rec in prev_snapshot.items():
         item_id, qty, time_left = rec[0], rec[1], rec[2]
         price = rec[3] if len(rec) > 3 else None
@@ -339,6 +353,7 @@ def estimate_sold(prev_snapshot, listings, prev_prices=None, cancelled_out=None,
             left = current_qty.get(int(aid), qty)
             if left < qty:
                 sold[int(item_id)] = sold.get(int(item_id), 0) + (qty - left)
+                book(rec, qty - left)
             continue
         # listings that were about to run out (under 2h left) may have expired,
         # so they are not counted as sales
@@ -363,6 +378,7 @@ def estimate_sold(prev_snapshot, listings, prev_prices=None, cancelled_out=None,
                 cancelled_out[int(item_id)] = cancelled_out.get(int(item_id), 0) + qty
             continue
         sold[int(item_id)] = sold.get(int(item_id), 0) + qty
+        book(rec, qty)
     return sold
 
 
@@ -459,7 +475,7 @@ def track_house_sales(listings, snapshot_file, history_file, now, commodity_ids=
     prev_prices = {int(k): v[-1][1] for k, v in old_history.items() if v}
     sold = estimate_sold(prev.get("auctions", {}), listings, prev_prices, commodity_ids=commodity_ids) if prev else {}
     save_json(snapshot_file, {"time": now, "auctions": {
-        str(aid): [item_id, qty, tl, int(price)]
+        str(aid): [item_id, qty, tl, int(price), variant_of(aid)]
         for item_id, entries in listings.items() for price, qty, aid, tl in entries if aid
     }})
     history = load_json(history_file, {})
@@ -628,7 +644,7 @@ def write_lua(path, region, ruleset, house, now, items, flips, cache, extras=Non
     out += _lua_list("farm", extras.get("farm", []), [("itemID", "n"), ("name", "s"), ("price", "n"),
                      ("sold", "n"), ("gold", "n"), ("source", "s"), ("uiMapID", "n"), ("x", "f"), ("y", "f")])
     out += _lua_list("snipes", extras.get("snipes", []), [("itemID", "n"), ("name", "s"), ("price", "n"),
-                     ("usual", "n"), ("saving", "n")])
+                     ("usual", "n"), ("saving", "n"), ("sold", "n")])
     # Profession leveling routes: professions = { Tailoring = { cost, train, gaps, steps = {...} } }
     # "professions" = this house's faction; "professionsOther" = the other faction's
     # route at the same prices (for players of the other faction who use this file
@@ -885,8 +901,14 @@ def main():
     # last known market price per item (from the history), to see who undercuts
     old_history = load_json(history_file, {})
     prev_prices = {int(k): v[-1][1] for k, v in old_history.items() if v}
-    cancelled = {}
-    sold = estimate_sold(prev.get("auctions", {}), listings, prev_prices, cancelled, gap_hours, commodity_ids) if prev else {}
+    cancelled, sales = {}, []
+    sold = estimate_sold(prev.get("auctions", {}), listings, prev_prices, cancelled, gap_hours, commodity_ids,
+                         sales) if prev else {}
+    # what items really sold for (per item and per version), last 14 days
+    sales_file = DATA_DIR / SALES_FILE.format(**tag)
+    ledger = mi.update_sale_ledger(load_json(sales_file, {}), sales, now)
+    save_json(sales_file, ledger)
+    print(f"  sale prices: {len(sales)} sales this hour, {sum(1 for k in ledger if ':' not in k)} items on record")
     added = estimate_added(prev.get("auctions", {}), listings, prev_prices) if prev else {}
     # a cancelled auction is usually reposted cheaper: that repost is not a NEW competitor
     for item_id, units in cancelled.items():
@@ -895,7 +917,7 @@ def main():
             real = max(0, new_units - units)
             added[item_id] = (real, min(new_low, real))
     save_json(snapshot_file, {"time": now, "auctions": {
-        str(aid): [item_id, qty, tl, int(price)]
+        str(aid): [item_id, qty, tl, int(price), variant_of(aid)]
         for item_id, entries in listings.items() for price, qty, aid, tl in entries if aid
     }})
 
@@ -965,8 +987,8 @@ def main():
     # Extra insights (see market_insights.py)
     home_market = {i: (d["price"], d["qty"]) for i, d in items.items()}
     extras = {
-        "snipes": mi.find_snipes(listings, commodity_ids, cache),
-        "ahFlips": mi.find_ah_flips(listings, items, history, commodity_ids, cache, now, AUCTION_VARIANT),
+        "snipes": mi.find_snipes(listings, commodity_ids, cache, AUCTION_VARIANT, ledger, now),
+        "ahFlips": mi.find_ah_flips(listings, items, history, commodity_ids, cache, now, AUCTION_VARIANT, ledger),
         "farm": mi.best_to_farm(items, history, commodity_ids, cache, now),
     }
     home_sales = daily_sales(history, now)
@@ -986,7 +1008,7 @@ def main():
             gap_sell_market[i] = (min(price, typical), qty)
         extras["gaps"] = mi.find_gaps(listings, gap_sell_market, neutral, neutral_market,
                                       FACTION_OF.get(args.house, "Horde") + " AH", cache,
-                                      home_sales, neutral_sales, AUCTION_VARIANT)
+                                      home_sales, neutral_sales, AUCTION_VARIANT, ledger, now)
     recipes = None
     if not args.skip_crafting:
         try:

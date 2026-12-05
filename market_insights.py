@@ -8,7 +8,7 @@ Each function is independent; tweak the numbers in the SETTINGS block.
   expiring_pct()  share of an item's supply that expires within ~2 hours
   best_hour()     hour of the day when an item's price is usually highest
   find_gaps()     price gaps between your faction AH and Blackwater (neutral)
-  find_snipes()   gear listed far below its usual price
+  find_snipes()   gear listed far below what that version really sells for
   best_to_farm()  items that sell the most gold per day
   find_crafts()   profitable crafts (materials cost vs crafted item price)
 """
@@ -32,8 +32,7 @@ GAP_SALES_SHARE = 0.5        # buy at most half a day of the selling AH's sales
 GAP_UNKNOWN_UNITS = 20       # until sales are measured (12h of syncs), assume at most this many sell per day
 GAP_MAX_RATIO = 2.5          # ignore "gaps" where one side is >2.5x the other (troll asking prices)
 
-SNIPE_MAX_RATIO = 0.5        # listed at <= 50% of the usual price
-SNIPE_MIN_LISTINGS = 4       # need this many listings to know the "usual" price
+SNIPE_MAX_RATIO = 0.5        # listed at <= 50% of what the same version really sells for
 SNIPE_MIN_SAVING = 10000     # at least 1 gold below usual
 
 FARM_MIN_SOLD = 10           # sold at least this many units in 24h
@@ -49,6 +48,64 @@ FARM_PER_BRACKET = 12        # best open-world mobs kept per 5-level bracket
 FARM_RARES_PER_BRACKET = 6   # best rare spawns kept per 5-level bracket (separate list)
 FARM_INSTANCE_SPOTS = 30     # best dungeon/raid mobs kept
 FARM_DROPS_PER_MOB = 8       # drops sent to the addon per mob
+
+
+# =====================================================================
+#  Real sale prices
+#  The sync sees which auctions sold each hour (sync_trends.estimate_sold).
+#  Their prices are kept for SALE_DAYS, per item and per version, so lists
+#  compare with what an item really SELLS for - never with asking prices
+#  that sit on the AH unsold, and never one version with another.
+# =====================================================================
+SALE_DAYS = 14               # sales older than this are forgotten
+SALE_MIN_SALES = 3           # fewer sales than this = price not known (item left out)
+SALE_KEEP = 80               # newest sales kept per key
+
+
+def version_key(item_id, variant):
+    """Ledger key of one version: "itemID:bonus.bonus" ("itemID:" = no bonus list)."""
+    return f"{item_id}:{variant or ''}"
+
+
+def update_sale_ledger(ledger, sales, now):
+    """sales = [(itemID, variant or None, unit price, units)], variant None =
+    version not known (older snapshot): then only the all-versions key.
+    Returns the ledger, trimmed to SALE_DAYS and SALE_KEEP."""
+    for item_id, variant, price, units in sales:
+        if not price or units <= 0:
+            continue
+        rec = [int(now), int(price), int(units)]
+        ledger.setdefault(str(item_id), []).append(rec)
+        if variant is not None:
+            ledger.setdefault(version_key(item_id, variant), []).append(rec)
+    cutoff = now - SALE_DAYS * 86400
+    out = {}
+    for key, recs in ledger.items():
+        recs = [r for r in recs if r[0] >= cutoff][-SALE_KEEP:]
+        if recs:
+            out[key] = recs
+    return out
+
+
+def sale_price(ledger, key, now=None):
+    """(typical sale price, number of sales) from the ledger, or None when
+    fewer than SALE_MIN_SALES were seen - unknown, never guessed.
+    Typical = the unit-weighted median: half the units sold at or below it."""
+    recs = ledger.get(key) if ledger else None
+    if not recs:
+        return None
+    if now:
+        recs = [r for r in recs if r[0] >= now - SALE_DAYS * 86400]
+    if len(recs) < SALE_MIN_SALES:
+        return None
+    recs = sorted(recs, key=lambda r: r[1])
+    total = sum(r[2] for r in recs)
+    seen = 0
+    for _, price, units in recs:
+        seen += units
+        if seen * 2 >= total:
+            return price, len(recs)
+    return recs[-1][1], len(recs)
 
 
 def _name(cache, item_id):
@@ -197,7 +254,7 @@ def _has_versions(entries, variants):
 
 
 def find_gaps(home, home_market, neutral, neutral_market, home_name, cache, home_sales=None, neutral_sales=None,
-              variants=None):
+              variants=None, ledger=None, now=None):
     """home/neutral = listings dicts; *_market = {itemID: (price, qty)};
     *_sales = {itemID: units sold per day or None};
     variants = {auction id: bonus list} (versions of the same item ID).
@@ -211,6 +268,13 @@ def find_gaps(home, home_market, neutral, neutral_market, home_name, cache, home
         if _has_versions(home[item_id] + neutral[item_id], variants):
             continue
         hp, hq = home_market[item_id]
+        # the sell side never counts on more than the item really sold for at
+        # home lately; not enough sales seen = price not known, left out
+        if ledger is not None:
+            known = sale_price(ledger, str(item_id), now)
+            if not known:
+                continue
+            hp = min(hp, known[0])
         np_, nq = neutral_market[item_id]
         g = _gap(neutral[item_id], np_, hp, hq, FACTION_CUT, home_sales.get(item_id), nq,
                  neutral_sales.get(item_id))    # buy Blackwater -> sell home
@@ -227,17 +291,37 @@ def find_gaps(home, home_market, neutral, neutral_market, home_name, cache, home
 # =====================================================================
 #  Gear snipes
 # =====================================================================
-def find_snipes(listings, commodity_ids, cache):
+def find_snipes(listings, commodity_ids, cache, variants=None, ledger=None, now=None):
+    """Gear listed at half (or less) of what THAT version really sells for.
+    The price to beat is the typical SALE price of the same version over the
+    last two weeks (and never more than the other listings of that version
+    ask now). An item with too few recorded sales is left out: an asking
+    price nobody pays, or another version's price, is not a deal."""
+    variants, ledger = variants or {}, ledger or {}
     snipes = []
     for item_id, entries in listings.items():
-        if item_id in commodity_ids or len(entries) < SNIPE_MIN_LISTINGS:
+        if item_id in commodity_ids:
             continue
-        prices = [p for p, _, _, _ in entries]
-        usual = median(prices)
-        cheapest = min(prices)
-        if cheapest <= usual * SNIPE_MAX_RATIO and usual - cheapest >= SNIPE_MIN_SAVING:
-            snipes.append({"itemID": item_id, "name": _name(cache, item_id),
-                           "price": int(cheapest), "usual": int(usual), "saving": int(usual - cheapest)})
+        groups = {}
+        for e in entries:
+            key = ".".join(str(b) for b in variants.get(e[2], ()))
+            groups.setdefault(key, []).append(e[0])
+        best = None
+        for key, prices in groups.items():
+            known = sale_price(ledger, version_key(item_id, key), now)
+            if not known:
+                continue
+            sells, n = known
+            prices = sorted(prices)
+            cheapest, others = prices[0], prices[1:]
+            usual = min(sells, median(others)) if len(others) >= 2 else sells
+            if cheapest <= usual * SNIPE_MAX_RATIO and usual - cheapest >= SNIPE_MIN_SAVING:
+                s = {"itemID": item_id, "name": _name(cache, item_id), "price": int(cheapest),
+                     "usual": int(usual), "saving": int(usual - cheapest), "sold": n}
+                if not best or s["saving"] > best["saving"]:
+                    best = s
+        if best:
+            snipes.append(best)
     snipes.sort(key=lambda s: s["saving"], reverse=True)
     return snipes[:LIST_SIZE]
 
@@ -282,7 +366,7 @@ def _flip(entries, usual, max_units):
     return sell, max_buy, units, cost, profit
 
 
-def find_ah_flips(listings, items, history, commodity_ids, cache, now, variants=None):
+def find_ah_flips(listings, items, history, commodity_ids, cache, now, variants=None, ledger=None):
     """Units listed well below the item's normal price, on items that sell
     every day. Resell price = the LOWER of the 3-day median and the price
     where a quarter of today's listings start (so a market that simply
@@ -304,6 +388,11 @@ def find_ah_flips(listings, items, history, commodity_ids, cache, now, variants=
                 continue
             groups = {None: entries}
             usual = median(p[1] for p in points)
+            if ledger is not None:      # never resell above what it really sold for
+                known = sale_price(ledger, str(item_id), now)
+                if not known:
+                    continue
+                usual = min(usual, known[0])
         else:
             groups = {}
             for e in entries:
@@ -313,7 +402,14 @@ def find_ah_flips(listings, items, history, commodity_ids, cache, now, variants=
         for key, group in groups.items():
             if not commodity and len(group) < FLIP_GEAR_MIN_SAME:
                 continue
-            sell, max_buy, units, cost, profit = _flip(group, usual, max_units)
+            resell = usual
+            if not commodity and ledger is not None:
+                # this version's real sale price; too few sales = not known, skip it
+                known = sale_price(ledger, version_key(item_id, ".".join(str(b) for b in (key or ()))), now)
+                if not known:
+                    continue
+                resell = known[0]
+            sell, max_buy, units, cost, profit = _flip(group, resell, max_units)
             if units and profit >= FLIP_MIN_PROFIT and (not best or profit > best["profit"]):
                 best = {"itemID": item_id, "name": _name(cache, item_id), "buy": int(cost / units),
                         "maxBuy": int(max_buy), "sell": sell, "qty": units, "profit": int(profit),

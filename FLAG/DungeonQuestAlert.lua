@@ -49,6 +49,16 @@ local function Done(qid)
     return false
 end
 ns.DungeonQuestDone = Done   -- (tests)
+
+-- Quests you hid with the card's "Hide quest" button: never shown again on
+-- this character (until /flag showquests).
+local function Hidden()
+    if not (ns.db and ns.CharKey) then return {} end
+    ns.db.dungeonQuestHidden = ns.db.dungeonQuestHidden or {}
+    local k = ns.CharKey()
+    ns.db.dungeonQuestHidden[k] = ns.db.dungeonQuestHidden[k] or {}
+    return ns.db.dungeonQuestHidden[k]
+end
 -- Your quest log: IDs and titles, read once per rebuild. A quest counts as
 -- "you have it" by ID, or by its NAME - on Forever a quest can sit in your log
 -- under a different ID than the quest data's (so ID lookups alone missed it).
@@ -207,7 +217,7 @@ ns.ResetDungeonQuestSource = function() active, source = nil, nil end   -- (test
 ns.DungeonQuestData = function() return Data() end   -- (tests)
 
 local function Available(qid, q, level, race, class)
-    if Done(qid) or InLog(qid, q.n) then return false end
+    if Hidden()[qid] or Done(qid) or InLog(qid, q.n) then return false end
     -- a lead-in to a quest you already have or did
     if q.crumbFor and (Done(q.crumbFor) or InLog(q.crumbFor)) then return false end
     if level < (q.req or 0) then return false end
@@ -239,6 +249,20 @@ local function Rebuild()
 end
 ns.DungeonQuestCandidates = function() if not candidates then Rebuild() end return candidates end   -- (tests)
 ns.ResetDungeonQuestCandidates = function() candidates = nil end   -- (tests)
+
+-- hide quests for good on this character / bring them all back
+function ns.HideDungeonQuests(ids)
+    local h = Hidden()
+    for _, qid in ipairs(ids) do h[qid] = true end
+    candidates = nil
+end
+function ns.ShowHiddenDungeonQuests()
+    local h, n = Hidden(), 0
+    for qid in pairs(h) do h[qid] = nil; n = n + 1 end
+    candidates = nil
+    wipe(told)
+    ns.Print(n > 0 and format("%d hidden dungeon quest(s) will pop up again.", n) or "No hidden dungeon quests.")
+end
 
 local function WorldPos(map, x, y)
     if not (C_Map and C_Map.GetWorldPosFromMapPos and CreateVector2D) then return nil end
@@ -332,7 +356,7 @@ local function Card()
     card.icon:SetSize(34, 34); card.icon:SetPoint("TOPLEFT", 12, -12)
     card.icon:SetTexture("Interface\\GossipFrame\\AvailableQuestIcon")
     card.title = card:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    card.title:SetPoint("TOPLEFT", card.icon, "TOPRIGHT", 10, 0); card.title:SetPoint("RIGHT", -30, 0)
+    card.title:SetPoint("TOPLEFT", card.icon, "TOPRIGHT", 10, 0); card.title:SetPoint("RIGHT", -84, 0)
     card.title:SetJustifyH("LEFT")
     card.text = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     card.text:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -4); card.text:SetPoint("RIGHT", -14, 0)
@@ -390,6 +414,47 @@ local function Card()
             card:Hide()
         end
     end
+    -- Hide quest: the quests on this card never pop up again on this character
+    card.hide = CreateFrame("Button", nil, card, "UIPanelButtonTemplate")
+    card.hide:SetSize(92, 20); card.hide:SetPoint("BOTTOMLEFT", 96, 8)
+    card.hide:SetText("Hide quest")
+    card.hide:SetScript("OnClick", function()
+        local ids, names = {}, {}
+        for _, e in ipairs(card.entries or {}) do
+            ids[#ids + 1] = e.qid
+            local q = Data() and Data()[e.qid]
+            names[#names + 1] = q and q.n or ("quest " .. e.qid)
+        end
+        ns.HideDungeonQuests(ids)
+        card.Close()
+        ns.Print("Won't show again: " .. table.concat(names, ", ") .. ". Bring hidden quests back with /flag showquests.")
+    end)
+    card.hide:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(#(card.entries or {}) > 1 and "Hide these quests" or "Hide this quest", 1, 1, 1)
+        GameTooltip:AddLine("They won't pop up again on this character. /flag showquests brings them back.", 0.7, 0.7, 0.7, true)
+        GameTooltip:Show()
+    end)
+    card.hide:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    -- Turn off: no more dungeon quest cards (same as the switch in Settings)
+    card.off = CreateFrame("Button", nil, card)
+    card.off:SetSize(54, 16); card.off:SetPoint("TOPRIGHT", -26, -6)
+    local offText = card.off:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    offText:SetAllPoints(); offText:SetText("Turn off"); offText:SetJustifyH("RIGHT")
+    card.off:SetScript("OnEnter", function(self)
+        offText:SetFontObject("GameFontHighlightSmall")
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText("Turn off dungeon quest pop-ups", 1, 1, 1)
+        GameTooltip:AddLine("Turn them back on in FLAG Settings > Helpers > Dungeon quests nearby.", 0.7, 0.7, 0.7, true)
+        GameTooltip:Show()
+    end)
+    card.off:SetScript("OnLeave", function() offText:SetFontObject("GameFontDisableSmall"); GameTooltip:Hide() end)
+    card.off:SetScript("OnClick", function()
+        ns.db.dungeonQuestAlert = false
+        if ns.Fire then ns.Fire("SETTINGS_CHANGED") end
+        card.Close()
+        ns.Print("Dungeon quest pop-ups are off. Turn them back on in /flag settings > Helpers > Dungeon quests nearby.")
+    end)
     pin:SetScript("OnClick", function()
         local s = lastSpot
         if s and ns.SetWaypoint then ns.SetWaypoint(s[4], s[1], s[2], s[3], C_Map.GetMapInfo and (C_Map.GetMapInfo(s[1]) or {}).name) end
@@ -423,11 +488,13 @@ local function Aim(c, spot, qid, canTarget)
     c.target.who = spot[4]
     c.target:SetAttribute("macrotext", npc and ("/targetexact " .. spot[4] .. "\n/tm 1") or nil)
     c.target:SetShown(npc)
+    c.hide:ClearAllPoints(); c.hide:SetPoint("BOTTOMLEFT", npc and 96 or 10, 8)
 end
 
 -- The card's lines. Town / zone card: one line per quest with its giver; the
 -- giver you're standing next to (c.here) is lit up green.
 local function Render(c)
+    c.hide:SetText(#c.entries > 1 and "Hide these" or "Hide quest")
     local lines, MAXL = {}, c.mode == "zone" and 6 or 3
     for i, e in ipairs(c.entries) do
         if i <= MAXL then

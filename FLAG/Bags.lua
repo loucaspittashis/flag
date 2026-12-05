@@ -39,8 +39,8 @@ local SECTIONS = {
     { key = "UPGRADE", label = "Upgrades",        hint = "Better for your spec - never sold" },
     { key = "QUEST",   label = "Quest",           hint = "Quest items - and items your active quests still need" },
     { key = "CLASS",   label = "Class reagents",  hint = "What your class's spells use - always kept" },   -- renamed per class below
-    { key = "SELL",    label = "Sell",            hint = "Post on the AH, disenchant or vendor - each item's marker says which (AH, HOT, SELL, DE, VEND)" },
-    { key = "GEAR",    label = "Gear",            hint = "Armour and weapons you keep, by slot: head first, then down to weapons. Gear kept for your second spec is here too." },
+    { key = "SELL",    label = "Sell",            hint = "Post on the AH, disenchant or vendor - each item's marker says which (AH, HOT, SELL, DE, VEND). Gear to sell is in Gear." },
+    { key = "GEAR",    label = "Gear",            hint = "All your armour and weapons (except upgrades), by slot: head first, then down to weapons. Gear to sell keeps its marker (AH, DE, VEND...). Gear kept for your second spec is here too." },
     { key = "OTHER",   label = "Everything else", hint = "Consumables, trade goods, tools, keys and kept items. The last slot is a free slot: drop an item on it." },
 }
 -- the detailed kind of an item: which group it joins, its order inside the
@@ -56,6 +56,7 @@ local KINDS = {
     VENDOR     = { "SELL",    7,  "vendor junk sell" },
     LEARN      = { "OTHER",   7,  "learn recipe plans pattern formula" },
     GEAR       = { "GEAR",    8,  "gear armor armour weapon" },
+    GEAR_SELL  = { "GEAR",    8,  "gear armor armour weapon sell vendor junk disenchant de post auction ah" },
     CONSUMABLE = { "OTHER",   9,  "consumables food drink potion" },
     TRADE      = { "OTHER",   10, "trade goods materials" },
     TOOLS      = { "OTHER",   11, "tools reagents" },
@@ -185,9 +186,17 @@ local function IsClassItem(e, info, classID)
     return false
 end
 
+local SELL_BUCKETS = { POST_AH = true, HOLD_TREND = true, BANK_ALERT = true, DISENCHANT = true, VENDOR = true }
 local function SectionOf(e, info)
     if not info then return "EMPTY" end
-    if e and e.bucket and C.buckets[e.bucket] then return e.bucket end
+    if e and e.bucket and C.buckets[e.bucket] then
+        -- armour and weapons to sell join the Gear group (their marker still says AH / DE / VEND)
+        if SELL_BUCKETS[e.bucket] then
+            local classID = GetItemClass(info.itemID)
+            if classID == 2 or classID == 4 then return "GEAR_SELL" end
+        end
+        return e.bucket
+    end
     if e and (e.questNeed or e.startsQuest) then return "QUEST" end
     if e and e.learn then return "LEARN" end
     local classID = GetItemClass(info.itemID)
@@ -537,7 +546,7 @@ function View:Refresh()
                 else
                     -- items that begin a quest come first: they need a right-click from you
                     list[#list + 1] = { bag = bag, slot = slot, worth = w, name = e and e.name, info = info,
-                                        rank = (e and e.startsQuest) and 0 or (kind == "GEAR" and GearOrder(info.itemID)) or k[2] }
+                                        rank = (e and e.startsQuest) and 0 or ((kind == "GEAR" or kind == "GEAR_SELL") and GearOrder(info.itemID)) or k[2] }
                 end
             end
         end

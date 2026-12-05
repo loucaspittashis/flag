@@ -10,6 +10,23 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.8.0", date = "2026-12-05", title = "Hide a dungeon quest, or turn the pop-up off",
+        new = {
+            "Dungeon quest pop-up: a \"Hide quest\" button. The quest (or all quests on a town card) never pops up again on this character - for quests you don't want to do. /flag showquests brings hidden quests back.",
+            "Dungeon quest pop-up: \"Turn off\" at the top of the card switches the pop-ups off. Turn them back on in Settings > Helpers > Dungeon quests nearby.",
+        },
+        improved = {
+            "Snipes, Gaps and Flips now use what items REALLY sell for. Each hourly sync notes the price of every auction that sold, per item and per version (\"of the Eagle\" apart from \"of the Monkey\"), and keeps two weeks of them. Before, Snipes compared with what was listed - asking prices nobody pays, mixed across versions - so a 9g wand looked like a 75g one.",
+            "Snipes: gear listed at half or less of what the same version really sold for (and never above what the others ask now). The row says \"Sells for\"; hover it to see how many sales that is based on.",
+            "Gaps and Flips: the sell price is never above the item's real recent sale price. Items with fewer than 3 sales seen are left out until FLAG knows their price - so the lists start short and fill in over the next hours (gear can take a few days).",
+            "FLAG Bags and FLAG Bank: all armour and weapons are in the Gear group now, including gear to sell - it keeps its AH, DE or VEND marker. Upgrades stay in Upgrades.",
+        },
+        fixed = {
+            "Class spell books (e.g. Book: Gift of the Wild for Druids) were marked Vendor. Books for your own class now show LEARN - or are kept until you reach the level they need. Books for spells you already know, or for other classes, can still be sold.",
+            "Settings: at the normal window size the bottom buttons (Hourly prices & auction house, Reset Session Skips) stuck out below the window. The Settings page now scrolls with the mouse wheel, so everything stays inside at any size.",
+        },
+    },
+    {
         version = "1.7.9", date = "2026-12-05", title = "Price gaps you can really sell at, dungeon quests you can take",
         fixed = {
             "Price gaps: gear that comes in versions (\"of the Monkey\", \"of the Eagle\"...) is no longer listed. Its prices mixed the versions, so a cheap version on Blackwater was compared with a dearer one at home - a profit you couldn't actually make (e.g. Frostsaber Boots).",

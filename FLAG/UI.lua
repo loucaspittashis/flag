@@ -1392,7 +1392,7 @@ do
         { key = "gaps", chip = "Gaps", title = "PRICE GAPS  -  buy on Blackwater, sell on your faction's AH",
           color = T.info,
           help = "Buy on one auction house, sell on the other. Includes the 5% / 15% AH cuts. Grey: sold per day on your faction's AH (H = Horde, A = Alliance) and Blackwater (BW). Opening either AH re-checks its side live.",
-          empty = "No Blackwater price gaps right now.",
+          empty = "No Blackwater price gaps right now. Gaps only use prices items really sold for on your AH lately (at least 3 sales).",
           rows = function()
               local out = {}
               for _, g in ipairs(ns.MarketData().gaps or {}) do
@@ -1534,24 +1534,37 @@ do
               end
               return out
           end },
-        { key = "snipes", chip = "Snipes", title = "GEAR SNIPES  -  listed far below the usual price",
+        { key = "snipes", chip = "Snipes", title = "GEAR SNIPES  -  listed far below what it really sells for",
           color = T.negative,
-          help = "Gear at half its usual price or less. Data can be up to an hour old - check fast.",
-          empty = "No gear deals right now.",
+          help = "Gear listed at half (or less) of what the SAME version really sold for on your AH in the last two weeks. Data can be up to an hour old - check fast.",
+          empty = "No gear deals right now. FLAG only lists gear whose exact version has sold at least 3 times lately, so it knows the real price. After an update this list starts empty and fills in as the hourly syncs see gear sell (can take a few days).",
           rows = function()
               local out = {}
               for _, s in ipairs(ns.MarketData().snipes or {}) do
-                  out[#out + 1] = { itemID = s.itemID, name = s.name,
-                      detail = "Usual " .. M(s.usual),
+                  -- only snipes measured against real sales: older price files compared
+                  -- with asking prices (and mixed versions), so those rows are left out
+                  local sold = s.sold and s.sold > 0 and s.sold or nil
+                  if sold then out[#out + 1] = { itemID = s.itemID, name = s.name,
+                      detail = "Sells for " .. M(s.usual),
                       value = "Listed " .. M(s.price),
-                      trendText = Gain(s.saving) }
+                      trendText = Gain(s.saving),
+                      tooltip = function(row)
+                          GameTooltip:SetOwner(row, "ANCHOR_CURSOR")
+                          GameTooltip:SetText(UI.ItemName({ itemID = s.itemID, name = s.name }))
+                          GameTooltip:AddLine(" ")
+                          GameTooltip:AddDoubleLine("Cheapest listed", M(s.price), 0.8, 0.8, 0.8, 1, 1, 1)
+                          GameTooltip:AddDoubleLine("Really sells for", M(s.usual), 0.8, 0.8, 0.8, 1, 1, 1)
+                          GameTooltip:AddLine(format("The typical price of %d sales of this exact version on your AH in the last 2 weeks (never above what the others ask now).", sold), 0.6, 0.6, 0.6, true)
+                          GameTooltip:AddLine("Gear with a suffix (\"of the Eagle\"...): check it's the same version before you buy.", 1, 0.5, 0.3, true)
+                          GameTooltip:Show()
+                      end } end
               end
               return out
           end },
         { key = "flips", chip = "Flips", title = "FLIPS  -  buy cheap on the AH, sell again",
           color = T.positive,
           help = "Listed well under the normal price, on items that sell every day. Buy (you click Buy), then repost at the 'Sell at' price. Includes the 5% AH cut. Click a row at the AH to search it.",
-          empty = "No flips found in the last sync.",
+          empty = "No flips found in the last sync. Flips only use prices items really sold for lately (at least 3 sales of that version).",
           rows = function()
               local out = {}
               for _, f in ipairs(ns.MarketData().ahFlips or {}) do
@@ -1691,9 +1704,29 @@ end
 --  PAGE 4: SETTINGS
 -- ---------------------------------------------------------------------
 do
-    local page = NewPage(9)
+    local pageFrame = NewPage(9)
     local colW = (W - PAD * 3) / 2
     local widgets = {}
+
+    -- Everything sits on a scrolling sheet: at the normal window size the
+    -- cards are taller than the page, and nothing may spill out of the window.
+    local CONTENT_H = PAD + 526 + 28 + PAD
+    local scroll = CreateFrame("ScrollFrame", nil, pageFrame)
+    scroll:SetAllPoints(pageFrame)
+    local page = CreateFrame("Frame", nil, scroll)
+    page:SetSize(W, CONTENT_H)
+    scroll:SetScrollChild(page)
+    local function MaxScroll() return math.max(0, CONTENT_H - (scroll:GetHeight() or 0)) end
+    local function Scrolled() return scroll:GetVerticalScroll() or 0 end   -- zero-ok: no offset yet = at the top
+    local function Clamp() scroll:SetVerticalScroll(math.max(0, math.min(MaxScroll(), Scrolled()))) end
+    scroll:SetScript("OnSizeChanged", function(self, w)
+        if w and w > 0 then page:SetWidth(w) end
+        Clamp()
+    end)
+    scroll:EnableMouseWheel(true)
+    scroll:SetScript("OnMouseWheel", function(self, delta)
+        self:SetVerticalScroll(math.max(0, math.min(MaxScroll(), Scrolled() - delta * 60)))
+    end)
 
     -- invisible line down the middle: the two columns stretch on both sides of it
     local mid = CreateFrame("Frame", nil, page)
@@ -1816,7 +1849,8 @@ do
     reset:SetPoint("RIGHT", page, "RIGHT", -PAD, 0)
     reset.tooltip = "Brings back items you skipped or already posted this session."
 
-    function page:Refresh()
+    function pageFrame:Refresh()
+        Clamp()
         slider:SetValue(ns.db.minProfitPct)
         profitValue:SetText(ns.db.minProfitPct .. "%")
         widgets.duration:Refresh()

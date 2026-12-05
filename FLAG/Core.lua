@@ -502,6 +502,38 @@ function ns.RecipeStatus(link)
     return "later", prof, need, my.rank or 0                                  -- zero-ok: shown as "you have 0"
 end
 
+-- A class book ("Book: Gift of the Wild", "Classes: Druid"): "known", "learn"
+-- (your class, level high enough), "later" (your class, level too low),
+-- "notmine" (another class), or nil (not a class book / can't tell).
+-- Second value: the level needed (nil = not listed).
+local CLASSES_PATTERN = "^" .. (ITEM_CLASSES_ALLOWED or "Classes: %s"):gsub("%%s", "(.+)") .. "$"
+local LEVEL_PATTERN = "^" .. (ITEM_MIN_LEVEL or "Requires Level %d"):gsub("%%d", "(%%d+)") .. "$"
+function ns.ClassBookStatus(link)
+    if not (link and ns.TooltipLines) then return nil end
+    local ok, lines = pcall(ns.TooltipLines, link)
+    if not ok or type(lines) ~= "table" or #lines == 0 then return nil end
+    local classes, need, known
+    for _, raw in ipairs(lines) do
+        local line = raw:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        if line == KNOWN_TEXT then known = true end
+        classes = classes or line:match(CLASSES_PATTERN)
+        need = need or tonumber(line:match(LEVEL_PATTERN) or "")
+    end
+    if not classes then return nil end
+    local myName = UnitClass("player")
+    if not myName then return nil end
+    local mine = false
+    for c in classes:gmatch("[^,]+") do
+        if c:match("^%s*(.-)%s*$") == myName then mine = true end
+    end
+    if not mine then return "notmine", need end
+    if known then return "known", need end
+    local level = UnitLevel("player")
+    if not level or level <= 0 then return nil end
+    if need and level < need then return "later", need end
+    return "learn", need
+end
+
 function ns.CanDisenchant(skillNeeded)
     local mine = ns.GetEnchantingSkill()
     if mine == nil then return nil end
@@ -852,6 +884,21 @@ function ns.EvaluateItem(itemID, opts)
             end
         elseif st == "known" and not e.bucket then
             e.reason = "Already known - sell it"
+        end
+        -- class books (spells for your class): learn it, or keep it until your level is there
+        if not st and ns.ClassBookStatus then
+            local cs, lvl = ns.ClassBookStatus(e.link)
+            if cs == "learn" then
+                e.bucket, e.learn = nil, "now"
+                e.reason = "Your class's spell book - right-click to learn"
+            elseif cs == "later" then
+                e.bucket, e.learn = nil, "later"
+                e.reason = format("Your class's spell book - learn it at level %d, kept", lvl)
+            elseif cs == "known" and opts.isBound and sellPrice > 0 then
+                e.bucket, e.reason = ns.BUCKET.VENDOR, "Spell already known - soulbound, so sell it to a vendor"
+            elseif cs == "known" and not e.bucket then
+                e.reason = "Spell already known - sell it"
+            end
         end
     end
 
@@ -1864,6 +1911,8 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         ns.Fire("SHOW_TAB", 9)
     elseif cmd == "reset" then
         ns.ResetSkips()
+    elseif cmd == "showquests" then
+        if ns.ShowHiddenDungeonQuests then ns.ShowHiddenDungeonQuests() end
     elseif cmd == "scan" then
         ns.Scan()
         ns.Print(format("Scan done: %d to post, %d to vendor.", ns.totals.postCount or 0, ns.totals.vendorCount or 0))
@@ -1878,6 +1927,7 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         print("  /fgr profit 25  - set minimum profit over vendor (5-100%)")
         print("  /fgr reset  - clear session skips")
         print("  /fgr scan  - rescan bags now")
+        print("  /fgr showquests  - dungeon quests you hid pop up again")
         print("  /fgr mail  - open all auction house mail (at a mailbox)")
         print("  /fgr unlock / lock  - move and resize the XP bar (also works in Edit Mode)")
         print("  /fgr minimap  - hide / show the minimap button")
