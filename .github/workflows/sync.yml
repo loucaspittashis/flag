@@ -41,11 +41,18 @@ jobs:
           path: |
             sync_data/price_history_*.json
             sync_data/last_snapshot_*.json
-            sync_data/sale_prices_*.json
             sync_data/item_cache.json
             sync_data/recipes.json
           key: ah-history-${{ github.run_id }}
           restore-keys: ah-history-
+
+      # What items really sold for (14 days) - its own cache, so the one above keeps matching
+      - name: Restore sale prices
+        uses: actions/cache/restore@v6
+        with:
+          path: sync_data/sale_prices_*.json
+          key: ah-sales-${{ github.run_id }}
+          restore-keys: ah-sales-
 
       # Keep last hour's files for houses Blizzard didn't update yet
       - name: Get current published data
@@ -85,10 +92,16 @@ jobs:
           path: |
             sync_data/price_history_*.json
             sync_data/last_snapshot_*.json
-            sync_data/sale_prices_*.json
             sync_data/item_cache.json
             sync_data/recipes.json
           key: ah-history-${{ github.run_id }}
+
+      - name: Save sale prices
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: sync_data/sale_prices_*.json
+          key: ah-sales-${{ github.run_id }}
 
       # keep the chain going: start the next run (queued behind this one if needed)
       - name: Start the next run
