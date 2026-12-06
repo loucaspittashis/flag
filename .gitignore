@@ -3,6 +3,7 @@
 sync_data/price_history_*.json
 sync_data/last_snapshot_*.json
 sync_data/last_snapshot_time_*.json
+sync_data/sale_prices_*.json
 sync_data/alerts_state.json
 sync_data/sync.log
 # 30 MB VMaNGOS download (build scripts fetch it again when needed)

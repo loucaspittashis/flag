@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.8.1", date = "2026-12-06", title = "Finding the \"FLAG has been blocked\" cause",
+        improved = {
+            "Sometimes, after a while in game, using an item from FLAG Bags (a drink, a book) shows \"FLAG has been blocked from an action only available to the Blizzard UI\". A /reload fixes it. FLAG now notes the exact cause the moment it happens (which value the game's bag code found changed, and by which addon), so the next update can remove it for good.",
+        },
+    },
+    {
         version = "1.8.0", date = "2026-12-05", title = "Hide a dungeon quest, or turn the pop-up off",
         new = {
             "Dungeon quest pop-up: a \"Hide quest\" button. The quest (or all quests on a town card) never pops up again on this character - for quests you don't want to do. /flag showquests brings hidden quests back.",

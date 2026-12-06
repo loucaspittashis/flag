@@ -1944,6 +1944,49 @@ end
 -- ---------------------------------------------------------------------
 --  Diagnostics: if the game blocks something we did, say exactly what
 -- ---------------------------------------------------------------------
+-- Which values the game's item-click code could read are "tainted" (last
+-- written by addon code), and by which addon: the clicked button's own fields,
+-- and the game's bag, bank, merchant and split-stack frames. When the game
+-- refuses to use an item from FLAG Bags, this says what caused it.
+function ns.TaintReport()
+    if type(issecurevariable) ~= "function" then return "issecurevariable not available" end
+    local out, n = {}, 0
+    local function Check(label, t, key)
+        local ok, secure, by
+        if t == nil then ok, secure, by = pcall(issecurevariable, key)   -- a global
+        else ok, secure, by = pcall(issecurevariable, t, key) end
+        if ok and not secure and n < 40 then
+            n = n + 1
+            out[#out + 1] = label .. "=" .. tostring(by or "?")
+        end
+    end
+    local function Fields(label, t)
+        if type(t) ~= "table" then return end
+        for k in pairs(t) do
+            if type(k) == "string" and k:sub(1, 3) ~= "fgr" then Check(label .. "." .. k, t, k) end
+        end
+    end
+    -- the button under the mouse (what was clicked) and its parent
+    local focus = GetMouseFoci and GetMouseFoci()
+    focus = type(focus) == "table" and focus[1] or (GetMouseFocus and GetMouseFocus())
+    if type(focus) == "table" then
+        Fields("button", focus)
+        if focus.GetParent then Fields("parent", focus:GetParent()) end
+    end
+    for _, name in ipairs({ "BankFrame", "BankPanel", "MerchantFrame", "StackSplitFrame",
+                            "ContainerFrameSettingsManager", "ContainerFrameCombinedBags", "ContainerFrame1" }) do
+        Check(name, nil, name)
+        Fields(name, _G[name])
+    end
+    for _, name in ipairs({ "MerchantFrame_ResetRefundItem", "ContainerFrameItemButton_OnClick",
+                            "ContainerFrameItemButtonMixin", "IsModifiedClick", "SpellIsTargeting", "CursorHasItem",
+                            "C_Container", "ItemLocation", "BankFrame_ShowPanel" }) do
+        Check(name, nil, name)
+    end
+    if type(ContainerFrameItemButtonMixin) == "table" then Fields("Mixin", ContainerFrameItemButtonMixin) end
+    return n == 0 and "nothing tainted found" or table.concat(out, ", ")
+end
+
 local blockWatch = CreateFrame("Frame")
 blockWatch:RegisterEvent("ADDON_ACTION_FORBIDDEN")
 blockWatch:RegisterEvent("ADDON_ACTION_BLOCKED")
@@ -1954,7 +1997,9 @@ blockWatch:SetScript("OnEvent", function(_, event, addon, func)
     ns.Print("|cffff5555Blocked by the game:|r " .. msg .. " - please tell the developer.")
     if ns.db then
         ns.db.blockedLog = ns.db.blockedLog or {}
-        table.insert(ns.db.blockedLog, 1, { time = time(), msg = msg, stack = debugstack and debugstack(2, 12, 0) or "" })
+        local ok, tainted = pcall(ns.TaintReport)
+        table.insert(ns.db.blockedLog, 1, { time = time(), msg = msg, stack = debugstack and debugstack(2, 12, 0) or "",
+                                            tainted = ok and tainted or ("report failed: " .. tostring(tainted)) })
         while #ns.db.blockedLog > 10 do table.remove(ns.db.blockedLog) end
     end
 end)
