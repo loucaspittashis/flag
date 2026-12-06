@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.8.3", date = "2026-12-06", title = "Hourly prices setup finds your game",
+        fixed = {
+            "Hourly prices helper: setup could stop with \"Cannot find drive. A drive with the name 'E' does not exist\" and schedule nothing. It now looks for WoW: Forever where Blizzard installed it, and in the usual folders on every drive your PC has; if it still can't find it, it asks you for the folder instead of stopping.",
+        },
+    },
+    {
         version = "1.8.2", date = "2026-12-06", title = "Quest reward gold value",
         fixed = {
             "Quest rewards: the gold chip on a reward used the base item's vendor price, but WoW: Forever rewards come in item-level versions with their own price - e.g. Dark Iron Signet showed 3g and really sells for 1g 24s. Each reward is now valued from the exact version you'd get.",

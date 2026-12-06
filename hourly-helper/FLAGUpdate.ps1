@@ -26,26 +26,58 @@ function Log($msg) {
     Write-Host $msg
 }
 
+# True when $dir is a game folder (has Interface\AddOns). Never throws: on
+# Windows PowerShell, Join-Path / Test-Path on a drive this PC doesn't have
+# (e.g. E:) is an error, and that stopped the whole setup.
+function Has-AddOns($dir) {
+    if (-not $dir) { return $false }
+    try { return [bool](Test-Path -LiteralPath ($dir.TrimEnd('\') + '\Interface\AddOns') -ErrorAction SilentlyContinue) }
+    catch { return $false }
+}
+
 function Find-WowDir {
-    $candidates = @(
-        "${env:ProgramFiles(x86)}\World of Warcraft\_forever_",
-        "$env:ProgramFiles\World of Warcraft\_forever_",
-        "C:\World of Warcraft\_forever_",
-        "D:\World of Warcraft\_forever_",
-        "D:\Games\World of Warcraft\_forever_",
-        "E:\World of Warcraft\_forever_"
+    $candidates = New-Object System.Collections.Generic.List[string]
+    # 1. Where Blizzard installed the game: the registry points at _retail_ or
+    #    the World of Warcraft folder, and _forever_ sits next to it
+    $keys = @(
+        "HKLM:\SOFTWARE\WOW6432Node\Blizzard Entertainment\World of Warcraft",
+        "HKLM:\SOFTWARE\Blizzard Entertainment\World of Warcraft",
+        "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\World of Warcraft",
+        "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\World of Warcraft"
     )
-    foreach ($c in $candidates) { if (Test-Path (Join-Path $c "Interface\AddOns")) { return $c } }
+    foreach ($k in $keys) {
+        try {
+            $item = Get-ItemProperty -Path $k -ErrorAction Stop
+            foreach ($v in @($item.InstallPath, $item.InstallLocation)) {
+                if ($v) {
+                    $p = "$v".TrimEnd('\')
+                    if ((Split-Path $p -Leaf) -match '^_[a-z]+_$') { $p = Split-Path $p -Parent }
+                    $candidates.Add("$p\_forever_")
+                }
+            }
+        } catch { }
+    }
+    # 2. The usual folders, on every drive this PC really has
+    $roots = @()
+    try { $roots = @(Get-PSDrive -PSProvider FileSystem -ErrorAction Stop | Where-Object { $_.Root } | ForEach-Object { $_.Root.TrimEnd('\') }) } catch { }
+    $subs = @("Program Files (x86)\World of Warcraft", "Program Files\World of Warcraft", "World of Warcraft",
+              "Games\World of Warcraft", "Blizzard\World of Warcraft", "Battle.net\World of Warcraft",
+              "Games\Blizzard\World of Warcraft", "Program Files (x86)\Battle.net\World of Warcraft")
+    foreach ($r in $roots) { foreach ($sub in $subs) { $candidates.Add("$r\$sub\_forever_") } }
+    foreach ($c in $candidates) { if (Has-AddOns $c) { return $c } }
     return ""
 }
 
 if ($WowDir -eq "" -and (Test-Path $ConfigFile)) { $WowDir = (Get-Content $ConfigFile -Raw).Trim() }
-if ($WowDir -eq "") { $WowDir = Find-WowDir }
-if ($WowDir -eq "" -or -not (Test-Path (Join-Path $WowDir "Interface\AddOns"))) {
+if (-not (Has-AddOns $WowDir)) { $WowDir = Find-WowDir }
+if (-not (Has-AddOns $WowDir)) {
     if ($Setup) {
-        $WowDir = (Read-Host "WoW: Forever folder not found. Paste the path of your _forever_ folder").Trim().Trim('"').Trim()
+        Write-Host ""
+        Write-Host "Couldn't find WoW: Forever by itself. Paste the path of your _forever_ folder"
+        Write-Host "(the one with Interface and WTF in it, e.g. D:\Games\World of Warcraft\_forever_)."
+        $WowDir = (Read-Host "Path").Trim().Trim('"').Trim()
     }
-    if ($WowDir -eq "" -or -not (Test-Path (Join-Path $WowDir "Interface\AddOns"))) {
+    if (-not (Has-AddOns $WowDir)) {
         Log "Game folder not found. Run install.cmd again."
         exit 1
     }
