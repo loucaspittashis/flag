@@ -10,6 +10,13 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.9.1", date = "2026-12-06", title = "Missing buffs in a fight",
+        fixed = {
+            "Missing buffs (every class): a buff you cast during a fight (Mark or Gift of the Wild, Arcane Intellect or Brilliance, Fortitude, Blessings...) kept its icon until the fight ended - in combat the game hides buff data from addons. Your own cast now clears the icon at once.",
+            "Missing buffs: a group buff on you (e.g. Gift of the Wild instead of Mark of the Wild) could still show the single buff as missing. FLAG now also reads through all your buffs by name. If the reminder ever shows a buff you have, /flag buffs prints what it sees.",
+        },
+    },
+    {
         version = "1.9.0", date = "2026-12-06", title = "Customize FLAG Bags, zeppelin & boat timers",
         new = {
             "Zeppelin, airship & boat timers: at a dock, a small window shows when the next one leaves (\"Zeppelin to Undercity - leaves in 1:42\"). All 13 WoW: Forever routes, including the new ones: Stormwind - Auberdine, the Menethil - Southshore - Auberdine loop, Steamwheedle Port - Powderfuse Port, the Feathermoon ferry and both airships to Zephras Isle. The game doesn't tell addons this, so FLAG learns each route from rides - yours, and those of FLAG users in your guild or group, shared silently. A route needs one or two rides before it can count down; a \"?\" means the last ride was a while ago. /flag boats shows every route; turn it off in Settings > Helpers.",

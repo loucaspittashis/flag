@@ -1914,6 +1914,8 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         ns.Fire("SHOW_TAB", 9)
     elseif cmd == "reset" then
         ns.ResetSkips()
+    elseif cmd == "buffs" then
+        if ns.DebugBuffs then ns.DebugBuffs() end
     elseif cmd == "boats" or cmd == "zeppelins" or cmd == "boat" or cmd == "zeppelin" then
         if ns.Transport and ns.Transport.Toggle then ns.Transport.Toggle() end
     elseif cmd == "showquests" then
@@ -1934,6 +1936,7 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         print("  /fgr scan  - rescan bags now")
         print("  /fgr showquests  - dungeon quests you hid pop up again")
         print("  /fgr boats  - zeppelin & boat timers for every route")
+        print("  /fgr buffs  - what the missing-buff reminder sees (if it shows a buff you have)")
         print("  /fgr mail  - open all auction house mail (at a mailbox)")
         print("  /fgr unlock / lock  - move and resize the XP bar (also works in Edit Mode)")
         print("  /fgr minimap  - hide / show the minimap button")

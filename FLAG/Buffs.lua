@@ -59,6 +59,29 @@ local function Knows(id)
     return GetSpellInfo(name) ~= nil
 end
 
+-- Every buff on you by name (one pass over your auras): a second way to find
+-- a buff when the look-up by name misses it (seen with group buffs such as
+-- Gift of the Wild). Rebuilt for each check.
+local auraScan
+local function ScanAuras()
+    local map = {}
+    if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
+        for i = 1, 60 do
+            local ok, a = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i, "HELPFUL")
+            if not ok or not a then break end
+            if not ns.IsSecret(a) and a.name and not ns.IsSecret(a.name) then map[a.name] = a end
+        end
+    elseif UnitBuff then
+        for i = 1, 60 do
+            local name, _, _, _, _, expires = UnitBuff("player", i)
+            if not name then break end
+            map[name] = { name = name, expirationTime = expires }
+        end
+    end
+    return map
+end
+ns.ScanPlayerAuras = ScanAuras
+
 -- Remaining seconds of a buff on you (nil = you don't have it)
 local function BuffLeft(name)
     local aura
@@ -67,6 +90,10 @@ local function BuffLeft(name)
     elseif AuraUtil and AuraUtil.FindAuraByName then
         local _, _, _, _, _, expires = AuraUtil.FindAuraByName(name, "player", "HELPFUL")
         if expires then aura = { expirationTime = expires } end
+    end
+    if not aura then
+        auraScan = auraScan or ScanAuras()
+        aura = auraScan[name]
     end
     if not aura then return nil end
     if ns.IsSecret(aura) or ns.IsSecret(aura.expirationTime) then return math.huge end   -- hidden: assume it's fine
@@ -86,6 +113,7 @@ end
 --  Returns a list of { name, icon, cast = spell name or nil, why }
 -- ---------------------------------------------------------------------
 function ns.MissingBuffs()
+    auraScan = nil                 -- read your buffs afresh for this check
     local out = {}
     local _, class = UnitClass("player")
     local list = CLASS_BUFFS[class]
@@ -142,7 +170,10 @@ function ns.MissingBuffs()
                     for _, id in ipairs(b.travel or {}) do
                         if SpellName(id) == pick and knownNames[1] ~= pick then pick = knownNames[1] end
                     end
-                    out[#out + 1] = { name = pick, icon = SpellIcon(pick), cast = pick,
+                    local names = {}
+                    for _, id in ipairs(b.any) do local n = SpellName(id); if n then names[n] = true end end
+                    for _, id in ipairs(b.also or {}) do local n = SpellName(id); if n then names[n] = true end end
+                    out[#out + 1] = { name = pick, icon = SpellIcon(pick), cast = pick, names = names,
                         why = active and format("%s runs out in %d sec.", pick, math.max(0, math.floor(left)))
                               or (#knownNames > 1 and format("None of these is on you: %s.", table.concat(knownNames, ", "))
                               or (pick .. " is not on you.")) }
@@ -214,7 +245,7 @@ local function FadeInCombat()
     local any = false
     for _, b in ipairs(buttons) do
         if b:IsShown() and b.info then
-            local on = still[b.info.name] and true or false
+            local on = still[b.info.name] and not b.castDone and true or false
             b:SetAlpha(on and 1 or 0)
             any = any or on
         end
@@ -248,6 +279,7 @@ local function Update()
     for i, b in ipairs(buttons) do
         local info = missing[i]
         b.info = info
+        b.castDone = nil
         b:SetAlpha(1)
         if info then
             b.tex:SetTexture(info.icon or 134400)
@@ -269,6 +301,41 @@ local function Update()
 end
 ns.UpdateBuffReminder = Update
 
+-- /flag buffs: what the reminder sees - each buff group and every buff on you
+function ns.DebugBuffs()
+    local _, class = UnitClass("player")
+    ns.Print(format("Buff check for %s (in combat: %s):", tostring(class), InFight() and "yes - buff data may be hidden" or "no"))
+    auraScan = nil
+    for i, b in ipairs(CLASS_BUFFS[class] or {}) do
+        local parts = {}
+        for _, id in ipairs(b.any or b.know or {}) do
+            local n = SpellName(id)
+            local t = n and BuffLeft(n)
+            parts[#parts + 1] = format("%s[%d]%s%s", n or "?", id, Knows(id) and " known" or "", t and format(" ON %ds", math.min(99999, math.floor(t))) or "")
+        end
+        for _, id in ipairs(b.also or {}) do
+            local n = SpellName(id)
+            local t = n and BuffLeft(n)
+            parts[#parts + 1] = format("group: %s[%d]%s", n or "?", id, t and format(" ON %ds", math.min(99999, math.floor(t))) or "")
+        end
+        print(format("  %d. %s", i, table.concat(parts, ", ")))
+    end
+    local all = {}
+    if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
+        for i = 1, 60 do
+            local ok, a = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i, "HELPFUL")
+            if not ok or not a then break end
+            if ns.IsSecret(a) or ns.IsSecret(a.name) then all[#all + 1] = "(hidden)"
+            else all[#all + 1] = format("%s[%s]", tostring(a.name), tostring(a.spellId)) end
+        end
+    end
+    print("  Buffs on you: " .. (#all > 0 and table.concat(all, ", ") or "none read"))
+    local m = ns.MissingBuffs()
+    local names = {}
+    for _, x in ipairs(m) do names[#names + 1] = x.name end
+    print("  Missing: " .. (#names > 0 and table.concat(names, ", ") or "nothing"))
+end
+
 -- Checks are cheap, but auras change often: group bursts into one update.
 local queued = false
 local function Request()
@@ -286,7 +353,28 @@ ev:RegisterEvent("UNIT_INVENTORY_CHANGED")
 ev:RegisterEvent("SPELLS_CHANGED")
 ev:RegisterEvent("PLAYER_UNGHOST")
 ev:RegisterEvent("PLAYER_ALIVE")
-ev:SetScript("OnEvent", function(_, event, unit)
+ev:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+-- In combat the game hides buff data from addons, so a buff you cast mid-fight
+-- still read as missing. Your own casts are always seen: casting a buff of a
+-- shown icon's group (Mark or Gift of the Wild, any Aspect...) fades that icon
+-- at once; the full update follows after the fight.
+local function OnOwnCast(spellID)
+    local name = spellID and SpellName(spellID)
+    if not name then return end
+    local any = false
+    for _, b in ipairs(buttons) do
+        if b:IsShown() and b.info then
+            if b.info.names and b.info.names[name] then b.castDone = true; b:SetAlpha(0) end
+            if not b.castDone then any = true end
+        end
+    end
+    if InFight() then holder:SetAlpha(any and 0.35 or 0) else Request() end
+end
+ev:SetScript("OnEvent", function(_, event, unit, _, spellID)
+    if event == "UNIT_SPELLCAST_SUCCEEDED" then
+        if unit == "player" then OnOwnCast(spellID) end
+        return
+    end
     if event == "UNIT_AURA" or event == "UNIT_INVENTORY_CHANGED" then
         if unit ~= "player" then return end
     end
