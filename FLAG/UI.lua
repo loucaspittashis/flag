@@ -1710,7 +1710,7 @@ do
 
     -- Everything sits on a scrolling sheet: at the normal window size the
     -- cards are taller than the page, and nothing may spill out of the window.
-    local CONTENT_H = PAD + 526 + 28 + PAD
+    local CONTENT_H = PAD + 526 + 28 + PAD     -- grows below once the cards are placed (BUTTONS_Y)
     local scroll = CreateFrame("ScrollFrame", nil, pageFrame)
     scroll:SetAllPoints(pageFrame)
     local page = CreateFrame("Frame", nil, scroll)
@@ -1791,8 +1791,10 @@ do
 
     -- Every on/off option, grouped. extra = what to do right after a change.
     widgets.toggles = {}
+    local cardBottom = 0                       -- lowest card edge: the buttons go under it
     local function ToggleCard(title, col, y, list)
         local card = Card(title, 34 + #list * 36 + 4, col, y)
+        cardBottom = math.max(cardBottom, y + 34 + #list * 36 + 4)
         for i, t in ipairs(list) do
             local key, extra, getter = t[1], t[4], t[5]
             local tg = UI.Toggle(card, t[2], t[3],
@@ -1836,16 +1838,20 @@ do
         { "buffReminder",     "Missing buff reminder",  "Icons for your missing self-buffs. Click to cast." },
         { "dungeonQuestAlert", "Dungeon quests nearby", "Tells you when you walk past a dungeon quest - or a quest earlier in its chain - that you can take now." },
         { "restockReminder",  "Restock reminder",       "At a vendor: offer to buy the class reagents and ammo you're low on. Nothing is bought until you click Buy." },
+        { "transportTimers",  "Zeppelin & boat timers", "Near a dock: when the next zeppelin or boat leaves. Learned from rides (yours and your guild's). /flag boats shows every route." },
     })
 
     -- Hourly prices + your auction house
     local hourlyBtn = UI.Button(page, "Hourly prices & auction house", colW, 28, "primary", function() UI.ShowHourlyWindow() end)
-    hourlyBtn:SetPoint("TOPLEFT", PAD, -PAD - 526)
+    local BUTTONS_Y = math.max(526, cardBottom + 8)
+    CONTENT_H = PAD + BUTTONS_Y + 28 + PAD
+    page:SetHeight(CONTENT_H)
+    hourlyBtn:SetPoint("TOPLEFT", PAD, -PAD - BUTTONS_Y)
     hourlyBtn:SetPoint("RIGHT", mid, "LEFT", -PAD / 2, 0)
     hourlyBtn.tooltip = "Which auction house FLAG uses for you, and how to get new prices every hour."
 
     local reset = UI.Button(page, "Reset Session Skips", colW, 28, "ghost", function() ns.ResetSkips() end)
-    reset:SetPoint("TOPLEFT", mid, "TOPRIGHT", PAD / 2, -PAD - 526)
+    reset:SetPoint("TOPLEFT", mid, "TOPRIGHT", PAD / 2, -PAD - BUTTONS_Y)
     reset:SetPoint("RIGHT", page, "RIGHT", -PAD, 0)
     reset.tooltip = "Brings back items you skipped or already posted this session."
 

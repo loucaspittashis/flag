@@ -10,6 +10,18 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.9.0", date = "2026-12-06", title = "Customize FLAG Bags, zeppelin & boat timers",
+        new = {
+            "Zeppelin, airship & boat timers: at a dock, a small window shows when the next one leaves (\"Zeppelin to Undercity - leaves in 1:42\"). All 13 WoW: Forever routes, including the new ones: Stormwind - Auberdine, the Menethil - Southshore - Auberdine loop, Steamwheedle Port - Powderfuse Port, the Feathermoon ferry and both airships to Zephras Isle. The game doesn't tell addons this, so FLAG learns each route from rides - yours, and those of FLAG users in your guild or group, shared silently. A route needs one or two rides before it can count down; a \"?\" means the last ride was a while ago. /flag boats shows every route; turn it off in Settings > Helpers.",
+            "Your own groups in FLAG Bags and FLAG Bank: drag an item onto \"+ Group\" (bottom of the bags) for a new group, or onto a group's name to put it there - drop it on one of FLAG's groups to give it back. Name your groups and give them words to match (\"potion, elixir\") so items join by themselves. Sell markers and gold values stay on every item.",
+            "Customize (gear button in the bags): reorder all groups, hide FLAG's groups you don't want (their items go to Everything else), and change the look - a see-through background, gold, thin or no edges, and the window size.",
+            "Layout: columns, icon size, spacing, sort inside a group (FLAG's order, name or quality), or one bag with no groups.",
+        },
+        improved = {
+            "FLAG Bags and FLAG Bank always sit above FLAG's main window, also while you drag them.",
+        },
+    },
+    {
         version = "1.8.3", date = "2026-12-06", title = "Hourly prices setup finds your game",
         fixed = {
             "Hourly prices helper: setup could stop with \"Cannot find drive. A drive with the name 'E' does not exist\" and schedule nothing. It now looks for WoW: Forever where Blizzard installed it, and in the usual folders on every drive your PC has; if it still can't find it, it asks you for the folder instead of stopping.",

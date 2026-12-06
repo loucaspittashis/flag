@@ -20,6 +20,7 @@ LivePrices.lua
 Overlays.lua
 Bags.lua
 UI.lua
+BagsPanel.lua
 Farming.lua
 XP.lua
 Alerts.lua
@@ -34,3 +35,4 @@ Extras.lua
 LootHelper.lua
 Restock.lua
 DungeonQuestAlert.lua
+Transport.lua

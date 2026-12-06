@@ -43,6 +43,7 @@ ns.Config = {
         useSellChance    = true,  -- vendor items that rarely sell (expected loss from deposits)
         buffReminder     = true,
         dungeonQuestAlert = true, -- tell me when I walk past a dungeon quest (or chain step) I can take
+        transportTimers  = true,  -- zeppelin & boat timers near docks (Transport.lua)
         checkUpgrades    = true,  -- green arrow on gear that's better than what you wear (never sold)  -- icons for your class's missing self-buffs (click to cast)
         replaceXPBar     = true,  -- show the FLAG XP bar instead of Blizzard's
         priceMode        = "smart", -- all items: "smart", "match" (cheapest) or "undercut" (1c below)

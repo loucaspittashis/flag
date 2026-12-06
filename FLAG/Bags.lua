@@ -77,6 +77,184 @@ local function SectionStyle(key)
     return OTHER_COLOR, nil
 end
 
+-- ---------------------------------------------------------------------
+--  Your settings: look, layout and your own groups (Customize panel,
+--  BagsPanel.lua). Saved for your account (ns.db.bagStyle / bagGroups).
+-- ---------------------------------------------------------------------
+local STYLE_DEFAULT = { opacity = 95, edges = "thin", scale = 100, icon = 37, gap = 4, sort = "value", oneBag = false }
+local function St(k)
+    local s = ns.db and ns.db.bagStyle
+    local v = s and s[k]
+    if v == nil then v = STYLE_DEFAULT[k] end
+    return v
+end
+Bags.StyleDefault = STYLE_DEFAULT
+function Bags.Style(k) return St(k) end
+function Bags.SetStyle(k, v)
+    ns.db.bagStyle = ns.db.bagStyle or {}
+    ns.db.bagStyle[k] = v
+    if Bags.Restyle then Bags.Restyle() end
+end
+
+local groupCache            -- your groups read once (see GroupCache below)
+
+-- your groups: { order = { keys }, hidden = { key = true }, custom = { [id] = { name, items = { [itemID] = true }, rule } }, nextId }
+local function GroupsDB()
+    ns.db.bagGroups = ns.db.bagGroups or {}
+    local g = ns.db.bagGroups
+    g.custom = g.custom or {}
+    g.hidden = g.hidden or {}
+    g.nextId = g.nextId or 1
+    return g
+end
+Bags.GroupsDB = GroupsDB
+local CUSTOM_COLORS = { { 0.95, 0.55, 0.85 }, { 0.45, 0.85, 0.80 }, { 0.95, 0.75, 0.35 }, { 0.65, 0.60, 1.00 },
+                        { 0.55, 0.90, 0.45 }, { 1.00, 0.55, 0.45 }, { 0.80, 0.80, 0.55 }, { 0.50, 0.75, 1.00 } }
+local ALL_SECTION = { key = "ALL", label = "Bags", hint = "All your items in one group (one-bag view). Customize (gear button) to turn groups back on." }
+
+-- The groups shown, in your order: FLAG's own plus yours. Yours start just
+-- before Everything else; a group you hide sends its items to Everything else.
+local function CurrentSections()
+    local g = GroupsDB()
+    local byKey, defaults = {}, {}
+    for _, d in ipairs(SECTIONS) do byKey[d.key] = d end
+    local ids = {}
+    for id in pairs(g.custom) do ids[#ids + 1] = id end
+    table.sort(ids)
+    for _, id in ipairs(ids) do
+        local c = g.custom[id]
+        byKey["C" .. id] = { key = "C" .. id, label = c.name or ("Group " .. id), custom = id,
+            color = CUSTOM_COLORS[(id - 1) % #CUSTOM_COLORS + 1],
+            hint = "Your own group. Drag an item onto this name to add it; drag it onto another group's name to move it out." }
+    end
+    for _, d in ipairs(SECTIONS) do
+        if d.key == "OTHER" then for _, id in ipairs(ids) do defaults[#defaults + 1] = "C" .. id end end
+        defaults[#defaults + 1] = d.key
+    end
+    local list, seen = {}, {}
+    for _, k in ipairs(g.order or {}) do
+        if byKey[k] and not seen[k] then list[#list + 1] = byKey[k]; seen[k] = true end
+    end
+    -- groups not in your saved order yet (new ones): at their default place
+    for i, k in ipairs(defaults) do
+        if not seen[k] then
+            seen[k] = true
+            local before                                   -- the next default group already placed
+            for j = i + 1, #defaults do if seen[defaults[j]] then before = defaults[j]; break end end
+            local at = #list + 1
+            if before then for n, d in ipairs(list) do if d.key == before then at = n; break end end end
+            table.insert(list, at, byKey[k])
+        end
+    end
+    return list
+end
+Bags.CurrentSections = CurrentSections
+
+-- Your own group for an item: one you dropped it into, else the first whose
+-- rule ("potion, elixir": words in the name) matches. nil = FLAG decides.
+-- Looked up for every slot on every refresh and search, so the groups are
+-- read once into a cache (rebuilt at each refresh and after every change).
+local function GroupCache()
+    if groupCache then return groupCache end
+    local c = { items = {}, rules = {} }
+    local g = ns.db and ns.db.bagGroups
+    if g and g.custom then
+        local ids = {}
+        for id in pairs(g.custom) do ids[#ids + 1] = id end
+        table.sort(ids)
+        for _, id in ipairs(ids) do
+            local cg = g.custom[id]
+            for itemID in pairs(cg.items or {}) do if not c.items[itemID] then c.items[itemID] = "C" .. id end end
+            local words = {}
+            for word in (cg.rule or ""):gmatch("[^,]+") do
+                word = word:lower():match("^%s*(.-)%s*$")
+                if word ~= "" then words[#words + 1] = word end
+            end
+            if #words > 0 then c.rules[#c.rules + 1] = { key = "C" .. id, words = words } end
+        end
+    end
+    groupCache = c
+    return c
+end
+function Bags.InvalidateGroups() groupCache = nil end
+local function CustomGroupOf(itemID, name)
+    if not itemID then return nil end
+    local c = GroupCache()
+    if c.items[itemID] then return c.items[itemID] end
+    local lname = name and name:lower()
+    if lname then
+        for _, r in ipairs(c.rules) do
+            for _, w in ipairs(r.words) do if lname:find(w, 1, true) then return r.key end end
+        end
+    end
+end
+Bags.CustomGroupOf = CustomGroupOf
+
+-- Put an item in one of your groups (key "C<id>"), or back to FLAG's choice (nil)
+function Bags.AssignItem(itemID, key)
+    if not itemID then return end
+    groupCache = nil
+    local g = GroupsDB()
+    for _, c in pairs(g.custom) do if c.items then c.items[itemID] = nil end end
+    local id = key and tonumber(tostring(key):match("^C(%d+)$"))
+    if id and g.custom[id] then
+        g.custom[id].items = g.custom[id].items or {}
+        g.custom[id].items[itemID] = true
+    end
+    if Bags.Refresh then Bags.Refresh() end
+end
+
+function Bags.NewGroup(name, itemID)
+    groupCache = nil
+    local g = GroupsDB()
+    local id = g.nextId
+    g.nextId = id + 1
+    g.custom[id] = { name = (name and name ~= "") and name or ("My group " .. id), items = {}, rule = "" }
+    if itemID then g.custom[id].items[itemID] = true end
+    if Bags.Refresh then Bags.Refresh() end
+    return id
+end
+function Bags.DeleteGroup(id)
+    groupCache = nil
+    local g = GroupsDB()
+    g.custom[id] = nil
+    g.hidden["C" .. id] = nil
+    if g.order then for i = #g.order, 1, -1 do if g.order[i] == "C" .. id then table.remove(g.order, i) end end end
+    if Bags.Refresh then Bags.Refresh() end
+end
+-- move a group up (-1) or down (+1) in your order
+function Bags.MoveGroup(key, dir)
+    local g = GroupsDB()
+    local order = {}
+    for _, d in ipairs(CurrentSections()) do order[#order + 1] = d.key end
+    for i, k in ipairs(order) do
+        if k == key then
+            local j = i + dir
+            if j >= 1 and j <= #order then order[i], order[j] = order[j], order[i] end
+            break
+        end
+    end
+    g.order = order
+    if Bags.Refresh then Bags.Refresh() end
+end
+function Bags.SetHidden(key, hidden)
+    if key == "OTHER" then return end            -- Everything else is where hidden groups' items go
+    GroupsDB().hidden[key] = hidden and true or nil
+    if Bags.Refresh then Bags.Refresh() end
+end
+-- back to the normal look and layout (your groups stay)
+function Bags.ResetLook()
+    ns.db.bagStyle = nil
+    ns.db.bagColumns = nil
+    if Bags.Restyle then Bags.Restyle() end
+end
+-- your groups' order and hidden groups back to normal (your own groups stay)
+function Bags.ResetOrder()
+    local g = GroupsDB()
+    g.order, g.hidden = nil, {}
+    if Bags.Refresh then Bags.Refresh() end
+end
+
 -- Bags shown: backpack + equipped bags (+ the reagent bag where the game has one)
 local function BagList()
     return ns.PlayerBags()     -- 0-4, plus bag 5 only when it's yours (see Core.lua)
@@ -235,10 +413,24 @@ end
 
 local HDR_H, BLOCK_GAP, ROW_GAP, MIN_COLS = 20, 14, 8, 3
 
--- Items of one section, best first
-local function SortItems(list)
+-- Items of one section. Sort (Customize): "value" = FLAG's order (kind,
+-- then most gold first), "name" = A to Z, "quality" = best quality first.
+-- Items that begin a quest always come first, the free slot always last.
+local function SortItems(list, mode)
     table.sort(list, function(a, b)
         if (a.isFree or false) ~= (b.isFree or false) then return not a.isFree end
+        if ((a.rank or 99) == 0) ~= ((b.rank or 99) == 0) then return (a.rank or 99) == 0 end
+        if mode == "name" or mode == "quality" then
+            if mode == "quality" then
+                local qa, qb = a.info and a.info.quality or -1, b.info and b.info.quality or -1
+                if qa ~= qb then return qa > qb end
+            end
+            local na, nb = a.name or (a.info and a.info.hyperlink and a.info.hyperlink:match("%[(.-)%]")) or "",
+                           b.name or (b.info and b.info.hyperlink and b.info.hyperlink:match("%[(.-)%]")) or ""
+            if na ~= nb then return na < nb end
+            if a.bag ~= b.bag then return a.bag < b.bag end
+            return a.slot < b.slot
+        end
         if (a.rank or 99) ~= (b.rank or 99) then return (a.rank or 99) < (b.rank or 99) end
         local wa, wb = a.worth or -1, b.worth or -1
         if wa ~= wb then return wa > wb end
@@ -316,7 +508,10 @@ function View:Build()
     local frame = CreateFrame("Frame", cfg.frameName, UIParent, BT)
     self.frame = frame
     Skin(frame, T.background, T.border)
-    frame:SetFrameStrata("HIGH")
+    -- above FLAG's main window (HIGH): your bags are never hidden behind it,
+    -- also while you drag them around
+    frame:SetFrameStrata("DIALOG")
+    frame:SetToplevel(true)
     frame:SetClampedToScreen(true)
     frame:SetMovable(true)
     frame:EnableMouse(true)
@@ -331,6 +526,7 @@ function View:Build()
     local line = frame:CreateTexture(nil, "ARTWORK")
     line:SetColorTexture(unpack(T.accent))
     line:SetPoint("TOPLEFT", 1, -1); line:SetPoint("TOPRIGHT", -1, -1); line:SetHeight(2)
+    frame.topLine = line
 
     -- header: drag to move
     local head = CreateFrame("Frame", nil, frame)
@@ -357,8 +553,10 @@ function View:Build()
 
     -- header buttons, right to left
     local prev
+    frame.headButtons = {}
     for _, def in ipairs(cfg.buttons(v)) do
         local b = IconButton(head, def.icon, def.tip, def.click)
+        frame.headButtons[#frame.headButtons + 1] = b
         if prev then b:SetPoint("RIGHT", prev, "LEFT", -4, 0) else b:SetPoint("TOPRIGHT", -PAD + 4, -8) end
         if def.key then frame[def.key] = b end
         prev = b
@@ -402,6 +600,7 @@ function View:Build()
     local sep = foot:CreateTexture(nil, "ARTWORK")
     sep:SetColorTexture(unpack(T.border))
     sep:SetPoint("TOPLEFT", PAD, 0); sep:SetPoint("TOPRIGHT", -PAD, 0); sep:SetHeight(1)
+    frame.footSep = sep
     local barBg = foot:CreateTexture(nil, "ARTWORK")
     barBg:SetColorTexture(unpack(T.panel))
     barBg:SetSize(120, 6)
@@ -414,6 +613,36 @@ function View:Build()
     frame.money = Text(foot, FS.normal, T.text, "RIGHT")
     frame.money:SetPoint("RIGHT", -PAD, -2)
 
+    -- "+ Group": drop an item on it for a new group with that item, or click
+    -- to open Customize (name groups, order, look)
+    local add = CreateFrame("Button", nil, foot)
+    add:SetSize(64, 18)
+    add:SetPoint("LEFT", frame.free, "RIGHT", 10, 0)
+    add.text = Text(add, FS.small, T.accent)
+    add.text:SetPoint("LEFT")
+    add.text:SetText("+ Group")
+    local function AddDrop()
+        local kind, itemID = GetCursorInfo()
+        if kind ~= "item" or not itemID then return false end
+        ClearCursor()
+        local name = ns.GetItemInfo and ns.GetItemInfo(itemID)
+        local id = Bags.NewGroup(nil, itemID)
+        ns.Print(format("New group \"%s\" with %s. Rename it in Customize (gear button).", GroupsDB().custom[id].name, name or "the item"))
+        if Bags.OpenCustomize then Bags.OpenCustomize(v, "groups") end
+        return true
+    end
+    add:SetScript("OnReceiveDrag", AddDrop)
+    add:SetScript("OnClick", function() if not AddDrop() and Bags.OpenCustomize then Bags.OpenCustomize(v, "groups") end end)
+    add:SetScript("OnEnter", function(self)
+        self.text:SetTextColor(1, 1, 1)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine("Your own groups")
+        GameTooltip:AddLine("Drop an item here: a new group with that item. Click: Customize - name your groups, order them, hide FLAG's, and change the look.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    add:SetScript("OnLeave", function(self) self.text:SetTextColor(unpack(T.accent)); GameTooltip:Hide() end)
+    frame.addGroup = add
+
     frame:SetScript("OnShow", function()
         if cfg.onShow then cfg.onShow(v) end
         v:Refresh()
@@ -423,6 +652,27 @@ function View:Build()
         if ns.Overlays and ns.Overlays.SetKeepMode then ns.Overlays.SetKeepMode(false) end
         frame.search:ClearFocus()
     end)
+end
+
+-- Opacity, edges and the panels inside the window (Customize > Look)
+function View:ApplyLook()
+    local frame = self.frame
+    if not frame then return end
+    local a = (St("opacity") or 95) / 100
+    local edges = St("edges")
+    local bg = T.background
+    frame:SetBackdropColor(bg[1], bg[2], bg[3], a)
+    local ec = edges == "gold" and T.accent or T.border
+    frame:SetBackdropBorderColor(ec[1], ec[2], ec[3], edges == "none" and 0 or 1)
+    if frame.topLine then frame.topLine:SetShown(edges ~= "none") end
+    if frame.footSep then frame.footSep:SetAlpha(edges == "none" and 0.3 or 1) end
+    -- inner panels (search box, header buttons) follow the window, never fully gone
+    local pa = math.max(0.25, a)
+    local p = T.panel
+    if frame.search then frame.search:SetBackdropColor(p[1], p[2], p[3], pa) end
+    for _, b in ipairs(frame.headButtons or {}) do
+        if not b.on then b:SetBackdropColor(p[1], p[2], p[3], pa) end
+    end
 end
 
 -- the game's bag button reads its bag from its parent: one holder frame per bag
@@ -453,42 +703,77 @@ function View:Button(bag, slot)
     return b
 end
 
--- A group's small header: name, count, a thin line, value
-function View:Section(i)
-    local s = self.sectionFrames[i]
-    if s then return s end
-    local v, def = self, SECTIONS[i]
-    local color = SectionStyle(def.key)
+-- A group's small header: name, count, a thin line, value. One per group
+-- key (FLAG's groups and yours); drop an item on it to move the item there.
+local function DefColor(def)
+    if def.color then return def.color end
+    return (SectionStyle(def.key))
+end
+function View:Section(def)
+    local s = self.sectionFrames[def.key]
+    if s then s.def = def; return s end
+    local v = self
     s = CreateFrame("Button", nil, self.content)
+    s.def = def
     s:SetHeight(HDR_H)
-    s.label = Text(s, FS.small + 1, { color[1], color[2], color[3], 1 })
+    s.label = Text(s, FS.small + 1, T.text)
     s.label:SetPoint("LEFT", 0, 1)
     s.count = Text(s, FS.small, T.muted)
     s.count:SetPoint("LEFT", s.label, "RIGHT", 5, 0)
     s.value = Text(s, FS.small, T.text, "RIGHT")
     s.value:SetPoint("RIGHT", 0, 1)
     s.line = s:CreateTexture(nil, "ARTWORK")
-    s.line:SetColorTexture(color[1], color[2], color[3], 0.35)
     s.line:SetHeight(1)
     s.line:SetPoint("LEFT", s.count, "RIGHT", 8, 0)
     s.line:SetPoint("RIGHT", s.value, "LEFT", -8, 0)
+    function s:Paint(hover)
+        local c = DefColor(self.def)
+        self.label:SetTextColor(c[1], c[2], c[3], 1)
+        self.line:SetColorTexture(c[1], c[2], c[3], hover and 0.8 or 0.35)
+    end
+    -- an item dropped here: into your group, or (FLAG's group) back to FLAG's choice
+    local function Drop(self)
+        local kind, itemID = GetCursorInfo()
+        if kind ~= "item" or not itemID then return false end
+        ClearCursor()
+        self.lastDrop = GetTime()
+        local d = self.def
+        if d.custom then Bags.AssignItem(itemID, d.key)
+        else
+            Bags.AssignItem(itemID, nil)
+            if CustomGroupOf(itemID, ns.GetItemInfo and ns.GetItemInfo(itemID)) then
+                ns.Print("That item still matches one of your groups' words (Customize), so it stays there.")
+            end
+        end
+        return true
+    end
+    s:SetScript("OnReceiveDrag", Drop)
     local foldKey = self.cfg.foldKey
-    s:SetScript("OnClick", function()
+    s:SetScript("OnClick", function(self)
+        if Drop(self) then return end
+        if self.lastDrop and GetTime() - self.lastDrop < 0.3 then return end   -- the same click as the drop
+        local key = self.def.key
         ns.db[foldKey] = ns.db[foldKey] or {}
-        ns.db[foldKey][def.key] = not ns.db[foldKey][def.key] or nil
+        ns.db[foldKey][key] = not ns.db[foldKey][key] or nil
         v:Refresh()
     end)
     s:SetScript("OnEnter", function(self)
-        self.line:SetColorTexture(color[1], color[2], color[3], 0.8)
+        local d = self.def
+        local c = DefColor(d)
+        self:Paint(true)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:AddLine(def.label, color[1], color[2], color[3])
-        GameTooltip:AddLine((def.key == "CLASS" and CLASS_GROUP[MY_CLASS] and CLASS_GROUP[MY_CLASS].hint) or def.hint, 1, 1, 1, true)
+        local cg = d.key == "CLASS" and CLASS_GROUP[MY_CLASS]
+        GameTooltip:AddLine((cg and cg.label) or d.label, c[1], c[2], c[3])
+        GameTooltip:AddLine((cg and cg.hint) or d.hint, 1, 1, 1, true)
         if self.full then GameTooltip:AddLine("Worth " .. self.full, 1, 0.82, 0.25) end
-        GameTooltip:AddLine((ns.db[foldKey] or {})[def.key] and "Click to show" or "Click to fold", 0.6, 0.6, 0.6)
+        GameTooltip:AddLine((ns.db[foldKey] or {})[d.key] and "Click to show" or "Click to fold", 0.6, 0.6, 0.6)
+        GameTooltip:AddLine(d.custom and "Drop an item here to add it to this group"
+            or "Drop an item from one of your groups here to give it back to FLAG", 0.6, 0.6, 0.6, true)
         GameTooltip:Show()
     end)
-    s:SetScript("OnLeave", function(self) self.line:SetColorTexture(color[1], color[2], color[3], 0.35); GameTooltip:Hide() end)
-    self.sectionFrames[i] = s
+    s:SetScript("OnLeave", function(self) self:Paint(false); GameTooltip:Hide() end)
+    s:Paint(false)
+    self.sectionFrames[def.key] = s
     return s
 end
 
@@ -498,9 +783,21 @@ end
 --  first shelf with room for it, else on a new shelf at the bottom. All
 --  empty slots fold into one free slot at the end of Everything else.
 -- ---------------------------------------------------------------------
+-- The group an item shows in: everything in one group (one-bag view), else
+-- your own group, else FLAG's - or Everything else when you hid that group.
+local function GroupKeyFor(e, info, kind)
+    if St("oneBag") then return "ALL" end
+    local name = (e and e.name) or (info and info.hyperlink and info.hyperlink:match("%[(.-)%]"))
+    local key = CustomGroupOf(info and info.itemID, name) or (KINDS[kind] or KINDS.OTHER)[1]
+    local hidden = ns.db and ns.db.bagGroups and ns.db.bagGroups.hidden
+    if hidden and hidden[key] then key = "OTHER" end
+    return key
+end
+
 function View:Refresh()
     local frame, content = self.frame, self.content
     if not (frame and frame:IsShown()) then return end
+    groupCache = nil          -- your groups may have changed (names, items, words)
     -- In combat the game's item buttons are never moved, shown or hidden by
     -- FLAG: they only redraw (icon, count, cooldown). The re-sort waits for
     -- the end of combat, so using a potion mid-fight is never blocked.
@@ -511,6 +808,7 @@ function View:Refresh()
     end
     self.afterCombat = false
     local cols = Columns()
+    local SLOT, GAP = St("icon"), St("gap")              -- Customize > Layout
     local width = cols * SLOT + (cols - 1) * GAP
 
     -- every slot, sorted into its group
@@ -531,10 +829,11 @@ function View:Refresh()
                 local w = Worth(e)
                 used = used + 1
                 if w then total = total + w elseif C.buckets[kind] then unknown = unknown + 1 end
-                groups[k[1]] = groups[k[1]] or {}
-                local list = groups[k[1]]
+                local key = GroupKeyFor(e, info, kind)
+                groups[key] = groups[key] or {}
+                local list = groups[key]
                 local stack = info.stackCount or 1
-                if k[1] == "CLASS" and ((MY_CLASS == "HUNTER" and GetItemClass(info.itemID) == 6) or (MY_CLASS == "WARLOCK" and info.itemID == SOUL_SHARD)) then
+                if key == "CLASS" and ((MY_CLASS == "HUNTER" and GetItemClass(info.itemID) == 6) or (MY_CLASS == "WARLOCK" and info.itemID == SOUL_SHARD)) then
                     classCount = classCount + stack                                -- shots / shards
                 end
                 if MY_CLASS == "WARLOCK" and info.itemID == SOUL_SHARD then
@@ -553,8 +852,9 @@ function View:Refresh()
     end
     local free = slots - used
     if firstFree then
-        groups.OTHER = groups.OTHER or {}
-        table.insert(groups.OTHER, firstFree)
+        local fk = St("oneBag") and "ALL" or "OTHER"
+        groups[fk] = groups[fk] or {}
+        table.insert(groups[fk], firstFree)
     end
 
     -- hide every button first; shown ones are placed below
@@ -577,11 +877,15 @@ function View:Refresh()
         shelves[#shelves + 1] = { y = sy, h = bh, x = bw + BLOCK_GAP }
         return 0, sy
     end
-    for i, def in ipairs(SECTIONS) do
-        local list = groups[def.key]
-        local s = self:Section(i)
+    for _, sf in pairs(self.sectionFrames) do sf:Hide() end
+    local hiddenGroups = (ns.db.bagGroups and ns.db.bagGroups.hidden) or {}
+    local sortMode = St("sort")
+    for _, def in ipairs(St("oneBag") and { ALL_SECTION } or CurrentSections()) do
+        local list = not hiddenGroups[def.key] and groups[def.key] or nil
+        local s = self:Section(def)
+        s:Paint(false)          -- a renamed / recoloured group
         if list and #list > 0 then
-            SortItems(list)
+            SortItems(list, sortMode)
             local isFolded = folded[def.key]
             local shownItems = #list
             local bc = max(MIN_COLS, min(cols, shownItems))
@@ -616,8 +920,13 @@ function View:Refresh()
                     local it = list[n]
                     local b = self:Button(it.bag, it.slot)
                     local col, row = (n - 1) % bc, floor((n - 1) / bc)
+                    -- the game's slot art is made for 37 px: the slot keeps that size
+                    -- and is scaled, so the quality border and frame fit any icon size
+                    local bs = SLOT / 37
                     b:ClearAllPoints()
-                    b:SetPoint("TOPLEFT", content, "TOPLEFT", x + col * (SLOT + GAP), -(y + HDR_H + row * (SLOT + GAP)))
+                    b:SetSize(37, 37)
+                    b:SetScale(bs)
+                    b:SetPoint("TOPLEFT", content, "TOPLEFT", (x + col * (SLOT + GAP)) / bs, -(y + HDR_H + row * (SLOT + GAP)) / bs)
                     b.fgrFree = (it.isFree and free) or (it.total and it.total > 1 and it.total) or nil
                     UpdateButton(b, it.bag, it.slot, b.fgrFree)
                     b:Show()
@@ -633,9 +942,15 @@ function View:Refresh()
     content:SetSize(width, max(1, y))
     local h = HEAD_H + 6 + y + FOOT_H
     frame:SetSize(width + PAD * 2, h)
-    -- never taller than the screen: shrink the whole window to fit
+    -- your size (Customize > Look), but never taller than the screen
+    local sc = (St("scale") or 100) / 100
     local screenH = (UIParent:GetHeight() or 768) * 0.92
-    frame:SetScale(h > screenH and screenH / h or 1)
+    local screenW = (UIParent:GetWidth() or 1024) * 0.95
+    local fw = width + PAD * 2
+    sc = min(sc, screenH / h, screenW / fw)
+    frame:SetScale(sc)
+    -- a narrow window has no room for "+ Group" next to the free-space text
+    if frame.addGroup then frame.addGroup:SetShown(fw >= 300) end
     frame.laidOut = true
 
     -- header + footer numbers
@@ -647,6 +962,7 @@ function View:Refresh()
     frame.free:SetText(format("%d free of %d", free, slots))
     frame.money:SetText(GetCoinTextureString and GetCoinTextureString(GetMoney()) or ns.Money(GetMoney()))
     self:ShowKeepMode(ns.Overlays and ns.Overlays.IsKeepMode and ns.Overlays.IsKeepMode())
+    self:ApplyLook()
     self:ApplySearch()
 end
 
@@ -719,8 +1035,10 @@ end
 function View:ApplySearch()
     if not self.frame then return end
     local q = self.searchText
-    for i, def in ipairs(SECTIONS) do
-        local s = self.sectionFrames[i]
+    local labels = {}
+    for _, def in ipairs(St("oneBag") and { ALL_SECTION } or CurrentSections()) do
+        labels[def.key] = def.label
+        local s = self.sectionFrames[def.key]
         if s then s:SetAlpha((q == "" or def.label:lower():find(q, 1, true)) and 1 or 0.55) end
     end
     for bag, perBag in pairs(self.buttons) do
@@ -731,10 +1049,12 @@ function View:ApplySearch()
                     local info = ns.GetSlotInfo(bag, slot)
                     local e = info and ns.results[ns.Key(bag, slot)]
                     local name = (e and e.name) or (info and info.hyperlink and info.hyperlink:match("%[(.-)%]")) or ""
-                    local kind = info and KINDS[SectionOf(e, info)] or nil
+                    local kindKey = info and SectionOf(e, info)
+                    local kind = kindKey and KINDS[kindKey] or nil
                     local section
                     if kind then
-                        for _, def in ipairs(SECTIONS) do if def.key == kind[1] then section = def.label .. " " .. kind[3] end end
+                        local gk = GroupKeyFor(e, info, kindKey)
+                        section = (labels[gk] or "") .. " " .. kind[3]
                     end
                     match = name:lower():find(q, 1, true) ~= nil or (section and section:lower():find(q, 1, true) ~= nil) or false
                 end
@@ -746,6 +1066,18 @@ end
 
 -- every view at once (both windows show the same items' advice)
 function Bags.Refresh() for _, v in ipairs(views) do v:Refresh() end end
+-- after a Customize change: the new look at once, the layout once per 0.1 s
+-- (a slider being dragged changes the setting many times a second)
+local restyleQueued = false
+function Bags.Restyle()
+    for _, v in ipairs(views) do if v.frame then v:ApplyLook() end end
+    if restyleQueued then return end
+    restyleQueued = true
+    C_Timer.After(0.1, function()
+        restyleQueued = false
+        for _, v in ipairs(views) do if v.frame then v:Refresh() end end
+    end)
+end
 function Bags.RequestRefresh() for _, v in ipairs(views) do v:RequestRefresh() end end
 function Bags.ApplySearch() for _, v in ipairs(views) do v:ApplySearch() end end
 function Bags.ShowKeepMode(on) for _, v in ipairs(views) do v:ShowKeepMode(on) end end
@@ -824,8 +1156,8 @@ local bagsView = NewView({
     defaultPoint = function(f) f:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -80, 110) end,
     buttons = function(v) return {
         { icon = "Interface\\Buttons\\UI-StopButton", tip = { "Close" }, click = function() v.frame:Hide() end },
-        { icon = "Interface\\Icons\\Trade_Engineering", tip = { "FLAG Bags settings", "Columns, and turn FLAG Bags off to get the game's own bags back." },
-          click = function() if ns.UI and ns.UI.Show then ns.UI.Show(9) end end },
+        { icon = "Interface\\Icons\\Trade_Engineering", tip = { "Customize", "Your own groups, their order, the look (see-through, edges, size) and the layout. FLAG Bags can be turned off there too." },
+          click = function() if Bags.OpenCustomize then Bags.OpenCustomize(v) end end },
         { key = "keep", icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_4", tip = KEEP_TIP, click = ToggleKeep },
         { icon = "Interface\\Icons\\INV_Pet_Broom", tip = { "Tidy up bags", "Lets the game stack and tidy your bags. FLAG's groups stay sorted either way." },
           click = function() Tidy((C_Container and C_Container.SortBags) or SortBags) end },
