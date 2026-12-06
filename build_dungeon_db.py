@@ -21,6 +21,33 @@ SKIP_ZONES = {"Alterac Valley", "Deeprun Tram"}          # battleground / not a 
 RAIDS = {"Molten Core", "Blackwing Lair", "Naxxramas", "Zul'Gurub", "Onyxia's Lair",
          "Temple of Ahn'Qiraj", "Ruins of Ahn'Qiraj"}
 
+# Checked against Wowhead's WoW: Forever dungeon guides and zone NPC lists (Dec 2026).
+# Trash the loot rule took for a boss (rare drops of their own): not a boss
+# you kill once per run, so they made dungeons look richer than they are.
+NOT_BOSSES = {
+    9239, 9267, 9241, 9265, 9266, 9264, 9096, 10083,   # Blackrock Spire: Smolderthorn, Firebrand, Rage Talon trash
+    10318, 10319, 10366, 10372,                        # Blackrock Spire: Blackhand / Rage Talon guards
+    10422, 10423, 11043, 10424, 10425,                 # Stratholme: Crimson trash
+    10472,                                             # Scholomance Occultist
+    16446, 16449,                                      # Naxxramas: Plagued Gargoyle, Spirit of Naxxramas
+    12460,                                             # Blackwing Lair: Death Talon Wyrmguard
+}
+# Real bosses the loot rule missed (their loot is shared, e.g. the Stockade
+# bosses' quest heads and greens): counted with what they drop.
+EXTRA_BOSSES = {
+    11517, 11519,                                      # Ragefire Chasm: Oggleflint, Bazzalan
+    1696, 1666, 1717, 1716, 1663,                      # The Stockade: Targorr, Kam Deepfury, Hamhock, Bazil Thredd, Dextren Ward
+    7272, 7795, 7796, 7797, 10080,                     # Zul'Farrak: Theka, Velratha, Nekrum, Ruuzlu, Sandarr
+    9476,                                              # Blackrock Depths: Watchman Doomgrip
+    5719, 5720, 5721, 5722,                            # Sunken Temple: Morphaz, Weaver, Dreamscythe, Hazzas
+    7023,                                              # Uldaman: Obsidian Sentinel
+}
+# One dungeon, two map names
+MERGE_ZONES = {"Blackrock Depths Shadowforge City": "Blackrock Depths"}
+# Blackrock Spire is two dungeons: Upper needs the Seal of Ascension and is
+# run at 58-60. These bosses are Upper's; the rest are Lower's.
+UBRS_BOSSES = {9816, 10264, 10509, 10899, 10339, 10429, 10430, 10363, 16042}
+
 
 def lua_str(s):
     return '"' + str(s).replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ").replace("\r", " ") + '"'
@@ -40,15 +67,18 @@ def build():
     zones = {}
     for npc_id, n in farm["npcs"].items():
         zone = n.get("zoneName")
-        if not n.get("instance") or not zone or zone in SKIP_ZONES:
+        if not n.get("instance") or not zone or zone in SKIP_ZONES or int(npc_id) in NOT_BOSSES:
             continue
+        zone = MERGE_ZONES.get(zone, zone)
+        if zone == "Blackrock Spire":
+            zone = "Upper Blackrock Spire" if int(npc_id) in UBRS_BOSSES else "Lower Blackrock Spire"
         drops = [(int(i), float(c)) for i, c in (n.get("drops") or {}).items()
                  if c is not None and float(c) >= BOSS_DROP_CHANCE]
         def boss_loot(i, c):
             g = gear.get(str(i))
             # its own gear (1-2 droppers), and either blue+ or a real boss-like chance
             return g and droppers.get(str(i), 0) <= 2 and ((g[5] if len(g) > 5 else 1) >= 3 or c >= 8)
-        if not any(boss_loot(i, c) for i, c in drops):
+        if int(npc_id) not in EXTRA_BOSSES and not any(boss_loot(i, c) for i, c in drops):
             continue                                   # no gear of its own: trash
         drops.sort(key=lambda d: -d[1])
         zones.setdefault(zone, []).append({

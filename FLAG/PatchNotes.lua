@@ -10,6 +10,14 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.9.4", date = "2026-12-06", title = "Best dungeon: correct bosses",
+        fixed = {
+            "Best dungeon (Farming): checked every dungeon against WoW: Forever's dungeon guides. 21 normal enemies were counted as bosses (Smolderthorn and Rage Talon mobs in Blackrock Spire, Crimson mobs in Stratholme, and others), which made those dungeons look richer than they are. They're gone.",
+            "18 bosses were missing and are counted now: Oggleflint and Bazzalan (Ragefire Chasm), all five Stockade bosses, Theka, Velratha, Nekrum, Ruuzlu and Sandarr (Zul'Farrak), the four Sunken Temple dragons, Obsidian Sentinel (Uldaman) and Watchman Doomgrip (Blackrock Depths).",
+            "Blackrock Depths was listed twice (as two halves): it's one dungeon now. Blackrock Spire is split into Lower and Upper, so a Lower run no longer counts Upper's bosses.",
+        },
+    },
+    {
         version = "1.9.3", date = "2026-12-06", title = "Fix: zeppelin timer error",
         fixed = {
             "\"Error in Transport ... attempt to compare local 'mine' (a secret number value)\": in some situations (e.g. fights) the game hides your movement speed from addons, and the zeppelin & boat timer tripped over it. It now skips those moments, and doesn't look for rides during fights at all.",
