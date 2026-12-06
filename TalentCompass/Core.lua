@@ -159,15 +159,56 @@ local function CurrentPlan()
     local myMain = (mine[1] + mine[2] + mine[3] > 0) and ((mine[2] >= mine[1] and mine[2] >= mine[3]) and 2 or (mine[1] >= mine[3] and 1 or 3))
     local best, bestScore = plans[1], -1
     for i, p in ipairs(plans) do
+      if not p.alt then   -- "More builds" (Wowhead alternatives) are only picked by you
         local leveling = p.key:find("leveling") ~= nil
         local score = 0
         if leveling ~= atCap then score = score + 2 end
         if p.mode == "PvE" then score = score + 1 end
         if myMain and ns.MainTree(p) == myMain then score = score + 4 end
         if score > bestScore then best, bestScore = p, score end
+      end
     end
     return best
 end
+
+-- How well your spent talents fit a build: points you have that it also wants
+local function FitScore(p, tree)
+    local want = {}
+    for _, pt in ipairs(p.points or {}) do
+        local k = tostring(pt[1]):lower()
+        want[k] = (want[k] or 0) + pt[2]
+    end
+    local fit = 0
+    for _, n in ipairs(tree and tree.list or {}) do
+        if n.rank > 0 then fit = fit + math.min(n.rank, want[n.name:lower()] or 0) end
+    end
+    return fit
+end
+
+-- A build (main or "More builds") your talents fit clearly better than the one
+-- picked - e.g. you follow Soul Link but the Compass shows another Affliction
+-- build. nil when the pick fits well, or you said "Keep this build".
+local function BetterMatch(plan, tree)
+    if not (plan and tree and tree.list) then return nil end
+    local spent = 0
+    for _, n in ipairs(tree.list) do spent = spent + n.rank end
+    if spent < 10 then return nil end
+    local mine = FitScore(plan, tree)
+    local best, bestFit = nil, mine
+    for _, p in ipairs(AllPlans()) do
+        if p ~= plan then
+            local f = FitScore(p, tree)
+            if f > bestFit then best, bestFit = p, f end
+        end
+    end
+    -- clearly better: at least 5 more of your points fit, and most of your points fit it
+    if best and bestFit - mine >= 5 and bestFit >= spent * 0.8 then
+        local c = ns.Char()
+        if c.keepBuild == plan.key .. ">" .. best.key then return nil end
+        return best, bestFit, mine, spent
+    end
+end
+ns.BetterMatch = BetterMatch
 
 -- the tree a plan puts the most points in (1/2/3)
 function ns.MainTree(p)
@@ -263,6 +304,24 @@ local function Analyse(tree, plan)
     for _, n in ipairs(tree and tree.list or {}) do
         if n.rank > 0 and not planned[n.name:lower()] then offPlan[#offPlan + 1] = n end
     end
+    -- What the tree markers may show: only points you really have. "now" =
+    -- points free right now, "all" = every point you still get up to level 60.
+    -- Points spent off-plan are gone, so a plan's later talents that no longer
+    -- fit get no marker (they'd need a respec) - the numbers always add up.
+    local spent = 0
+    for _, n in ipairs(tree and tree.list or {}) do spent = spent + n.rank end
+    local freeNow = math.max(0, myLevel - 9 - spent)
+    local freeAll = math.max(0, 60 - 9 - spent)
+    local markNow, markAll, missing = {}, {}, 0
+    for _, s in ipairs(usable) do
+        local key = s.name:lower()
+        local node = tree and tree.byName[key]
+        if node and node.rank < s.want then
+            missing = missing + 1
+            if missing <= freeAll then markAll[key] = (markAll[key] or 0) + 1 end
+            if missing <= freeNow then markNow[key] = (markNow[key] or 0) + 1 end
+        end
+    end
     -- final split from the plan itself (not from the guide's claim)
     local split = { 0, 0, 0 }
     for _, p in ipairs(plan.points) do
@@ -280,7 +339,8 @@ local function Analyse(tree, plan)
         end
     end
     return { steps = usable, nextStep = nextStep, firstLevel = firstLevel, offPlan = offPlan, split = split,
-             planned = planned, dueNow = dueNow, entryEnd = entryEnd, optional = optional, outdated = outdated }
+             planned = planned, dueNow = dueNow, entryEnd = entryEnd, optional = optional, outdated = outdated,
+             markNow = markNow, markAll = markAll, freeNow = freeNow, freeAll = freeAll, missing = missing }
 end
 
 ns.PointsFor, ns.Analyse = PointsFor, Analyse   -- (tests)
@@ -512,11 +572,13 @@ local function DrawOverlay(tree, a, window)
         local b = buttons[n.nodeID]
         local key = n.name:lower()
         if b then
-            local isNext = a.nextStep and a.nextStep.name:lower() == key
-            local needNow = math.max(0, (a.dueNow[key] or 0) - n.rank)
-            local needAll = math.max(0, (a.planned[key] or 0) - n.rank)
+            -- NEXT only when you have a point to spend now; the counts never add
+            -- up to more points than you have (now) or will get by level 60
+            local isNext = a.nextStep and a.nextStep.name:lower() == key and (a.freeNow or 0) > 0
+            local needNow = a.markNow and a.markNow[key] or 0
+            local needAll = a.markAll and a.markAll[key] or 0
             local showBadge = mode == "build" and needAll > 0
-            local opt = mode == "build" and a.optional[key]
+            local opt = mode == "build" and a.optional[key] and (a.freeAll or 0) > 0
             if opt and n.rank == 0 then
                 local m = Mark(b)
                 m.glow:Hide(); m.tag:SetText("")
@@ -835,6 +897,11 @@ local function MenuRow(i)
     r:SetScript("OnEnter", function(self) self.hl:Show() end)
     r:SetScript("OnLeave", function(self) self.hl:Hide() end)
     r:SetScript("OnClick", function(self)
+        if self.toggle then
+            menu.showMore = not menu.showMore
+            menu:Hide(); menu.reopen = true; picker:Click()
+            return
+        end
         TalentCompassDB = TalentCompassDB or {}
         ns.Char().plan = self.key
         menu:Hide(); ns.Refresh()
@@ -846,16 +913,36 @@ picker:SetScript("OnClick", function()
     if menu:IsShown() then menu:Hide(); return end
     local plans, current = AllPlans(), CurrentPlan()
     for _, r in ipairs(menuRows) do r:Hide() end
-    for i, p in ipairs(plans) do
+    if #plans == 0 then return end
+    -- main builds first; Wowhead's other builds behind a "More builds" row
+    local main, more = {}, {}
+    for _, p in ipairs(plans) do
+        if p.alt then more[#more + 1] = p else main[#main + 1] = p end
+    end
+    if current and current.alt and not menu.reopen then menu.showMore = true end
+    menu.reopen = nil
+    local i = 0
+    local function Row(p)
+        i = i + 1
         local r = MenuRow(i)
-        r.key = p.key
-        r.label:SetText(p.name)
+        r.key, r.toggle = p.key, nil
+        r.label:SetText((p.alt and "   " or "") .. p.name)
         r.label:SetTextColor(unpack(p == current and C.green or C.text))
         r.mode:SetText(p.mode or "")
         r:Show()
     end
-    if #plans == 0 then return end
-    menu:SetHeight(2 + #plans * 24)
+    for _, p in ipairs(main) do Row(p) end
+    if #more > 0 then
+        i = i + 1
+        local r = MenuRow(i)
+        r.key, r.toggle = nil, true
+        r.label:SetText(format("%s More builds (%d from Wowhead)", menu.showMore and "-" or "+", #more))
+        r.label:SetTextColor(unpack(C.accent))
+        r.mode:SetText("")
+        r:Show()
+        if menu.showMore then for _, p in ipairs(more) do Row(p) end end
+    end
+    menu:SetHeight(2 + i * 24)
     menu:Show()
 end)
 
@@ -1066,6 +1153,21 @@ function ns.Refresh()
         y = y + 4
     end
 
+    -- your talents follow another build: offer to switch
+    local better, fit, mineFit, spent = BetterMatch(plan, tree)
+    if better then
+        Heading("Another build fits you better")
+        Note(format("%d of your %d points match %s%s|r - only %d match %s.", fit, spent, Hex(C.green), better.name, mineFit, plan.name), C.text)
+        Buttons("Switch build", function()
+            ns.Char().plan = better.key
+            ns.Refresh()
+        end, "Keep this build", function()
+            ns.Char().keepBuild = plan.key .. ">" .. better.key
+            ns.Refresh()
+        end)
+        y = y + 4
+    end
+
     -- NEXT POINT
     Heading("Next point")
     if a.nextStep then
@@ -1074,7 +1176,10 @@ function ns.Refresh()
         Skin(b, C.panel, C.green)
         b.icon:SetTexture(SpellIcon(node and node.spellID))
         b.name:SetText(a.nextStep.name)
-        local lvl = a.nextStep.level > UnitLevel("player") and format("  ·  planned for level %d", a.nextStep.level) or ""
+        local myLevel = UnitLevel("player") or 60
+        local lvl = a.nextStep.level > myLevel and format("  ·  planned for level %d", a.nextStep.level) or ""
+        -- no point to spend right now: say when the next one comes
+        if (a.freeNow or 0) == 0 and (a.freeAll or 0) > 0 then lvl = format("  ·  at level %d", myLevel + 1) end
         b.rank:SetText(format("Rank %d of %d%s", a.nextStep.want, node and node.max or a.nextStep.entry[2], lvl))
         b.why:SetWidth(W - PAD * 2 - 20)
         b.why:SetText(a.nextStep.entry[4])
@@ -1084,6 +1189,13 @@ function ns.Refresh()
         b:SetPoint("RIGHT", content, "RIGHT", -PAD, 0)
         b:SetHeight(h)
         y = y + h + 14
+        -- points spent outside the build are gone: say how much of it no longer fits
+        local short = (a.missing or 0) - (a.freeAll or 0)
+        if short > 0 then
+            Note(format("%d planned point%s no longer fit%s: some of your points went to talents outside this build. The tree shows only what your %d remaining point%s can still buy - respec at your class trainer to follow the build fully.",
+                short, short == 1 and "" or "s", short == 1 and "s" or "", a.freeAll or 0, (a.freeAll or 0) == 1 and "" or "s"), C.muted)
+            y = y + 6
+        end
     else
         Note((a.outdated and #a.outdated > 0) and "No further point to suggest from this build."
             or "Build complete - every point is spent.", (a.outdated and #a.outdated > 0) and C.muted or C.green)

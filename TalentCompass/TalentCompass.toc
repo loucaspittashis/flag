@@ -1,12 +1,12 @@
 ## Interface: 16001
 ## Title: |cff4cd964Talent Compass|r
-## Notes: Shows the next talent to pick for your build, right on the talent tree. 64 builds: PvE and PvP for every spec of all 9 classes, plus leveling, optional talents, stats to look for, share codes. Made for WoW: Forever.
+## Notes: Shows the next talent to pick for your build, right on the talent tree. 136 builds: PvE and PvP for every spec of all 9 classes, plus Wowhead's other builds (Soul Link, Frostfire...) and leveling, optional talents, stats to look for, share codes. Made for WoW: Forever.
 ## Version: 1.2.2
 ## SavedVariables: TalentCompassDB
 ## IconTexture: Interface\AddOns\TalentCompass\Media\icon
 ## X-Curse-Project-ID: 1844433
 ## X-Website: https://github.com/loucaspittashis/flag
-## X-Credits: Builds based on wowforever.gg guides. Talent data: talentsforever.com (CC BY 4.0).
+## X-Credits: Builds based on wowforever.gg and Wowhead guides. Talent data: talentsforever.com (CC BY 4.0).
 ## X-License: GPL-3.0
 
 Plans\Druid.lua
@@ -18,5 +18,6 @@ Plans\Rogue.lua
 Plans\Shaman.lua
 Plans\Warlock.lua
 Plans\Warrior.lua
+Plans\Alternatives.lua
 Core.lua
 Kit.lua

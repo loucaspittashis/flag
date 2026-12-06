@@ -3,6 +3,15 @@
 Newest first. The release workflow uses the section of the version being released
 as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-02 - Title`).
 
+## 1.3.0 - 2026-12-06 - More builds from Wowhead
+
+**New**
+- 72 more builds: Wowhead's other WoW: Forever builds for every class - for example Soul Link PvP, Affliction/Destruction PvP and Demonic Pact PvP for Warlocks, Frostfire for Mages, Shockadin for Paladins, Mutilate PvP and Deep Subtlety for Rogues, Survival melee for Hunters, Restoration raid and dungeon builds for Druids. Open the build menu and click "More builds" to see them. Each one has Wowhead's talents exactly (51 points, checked against the real talent tree); the point order is Talent Compass's - the main tree first, row by row. Compass's own build stays the default for each spec: in our simulation it scores as high as or higher than these, which are for a playstyle or situation (the build's notes say which).
+- "Another build fits you better": when your talents match a different build clearly better than the one picked (for example you follow Soul Link but Compass shows Affliction damage), Compass says so and offers to switch. "Keep this build" hides the hint.
+
+**Fixed**
+- Talent tree hints only count points you really have. If you spent points outside your build (for example 11 in Demonology on an Affliction build), the tree still showed the build's whole remaining path ("NEXT +1", "+3"...) even with no points left. Now NEXT only shows when you have a point to spend, and the +N badges never add up to more than the points you still get by level 60. The Next point card says when your next point comes ("at level 59"), and how many planned points no longer fit (a respec at your class trainer follows the build fully).
+
 ## 1.2.4 - 2026-12-04 - Budget for the respec planner
 
 **New**
