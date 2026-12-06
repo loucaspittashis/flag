@@ -495,11 +495,16 @@ end
 -- giver you're standing next to (c.here) is lit up green.
 local function Render(c)
     c.hide:SetText(#c.entries > 1 and "Hide these" or "Hide quest")
-    local lines, MAXL = {}, c.mode == "zone" and 6 or 3
+    local givers = {}
+    for _, e in ipairs(c.entries) do givers[e.spot[4]] = true end
+    local nGivers = 0
+    for _ in pairs(givers) do nGivers = nGivers + 1 end
+    local listGivers = c.mode == "zone" or nGivers > 1      -- a line per quest says who gives it
+    local lines, MAXL = {}, listGivers and 6 or 3
     for i, e in ipairs(c.entries) do
         if i <= MAXL then
             local q = Data()[e.qid]
-            if c.mode == "zone" then
+            if listGivers then
                 local here = c.here and e.spot[4] == c.here
                 lines[#lines + 1] = here
                     and format("|cff4cd964> %s - %s (here)|r %s", q.n, e.spot[4], Lead(q))
@@ -527,8 +532,9 @@ local function ShowZone(hits, spots, zoneName, map)
     Aim(c, spots[1], hits[1], false)   -- too far to target yet
     Render(c)
     c:SetAlpha(1); c:Show()
+    c.closeAt = GetTime() + 20
     local shown = c.entries
-    C_Timer.After(20, function() if c.entries == shown then c.Close() end end)
+    C_Timer.After(20.2, function() if c.entries == shown and c.closeAt and GetTime() >= c.closeAt then c.Close() end end)
     Sound()
     for i, qid in ipairs(hits) do
         local q, who = Data()[qid], spots[i]
@@ -536,22 +542,49 @@ local function ShowZone(hits, spots, zoneName, map)
     end
 end
 
--- You're within 70 yards of a giver: the close-up card, with Target. Its own
--- card and sound, also when the town card named the quest (or you closed it).
-local function ShowNear(hits, spot)
+-- You're within 70 yards of givers: one close-up card for all of them (a
+-- line per quest with its giver), Target on the nearest. Givers who come in
+-- range later join the same card; only a giver new to the card plays the
+-- sound. Closes 20 seconds after the last change.
+local function CloseLater(c)
+    c.closeAt = GetTime() + 20
+    local shown = c.entries
+    C_Timer.After(20.2, function()
+        if c:IsShown() and c.entries == shown and c.closeAt and GetTime() >= c.closeAt then c.Close() end
+    end)
+end
+local function NearTitle(c)
+    local givers, first = {}, nil
+    for _, e in ipairs(c.entries) do
+        if not givers[e.spot[4]] then givers[e.spot[4]] = true; first = first or e.spot[4] end
+    end
+    local n = 0
+    for _ in pairs(givers) do n = n + 1 end
+    c.title:SetText(n > 1 and format("|cffffd100Dungeon quests here:|r %d givers", n)
+        or format("|cffffd100Dungeon quest here:|r %s", first or "?"))
+end
+local function ShowNear(found, bestSpot, bestQid)
     local c = Card()
-    c.mode, c.map, c.here, c.entries = "near", nil, nil, {}
-    for i, qid in ipairs(hits) do c.entries[i] = { qid = qid, spot = spot } end
-    c.title:SetText(format("|cffffd100Dungeon quest here:|r %s", spot[4]))
-    Aim(c, spot, hits[1], true)
+    local fresh = not (c:IsShown() and c.mode == "near")
+    if fresh then c.mode, c.map, c.entries = "near", nil, {} end
+    local onCard, giversOnCard = {}, {}
+    for _, e in ipairs(c.entries) do onCard[e.qid] = true; giversOnCard[e.spot[4]] = true end
+    local newGiver = false
+    for _, f in ipairs(found) do
+        if not onCard[f.qid] then
+            c.entries[#c.entries + 1] = { qid = f.qid, spot = f.spot }
+            if not giversOnCard[f.spot[4]] then newGiver = true; giversOnCard[f.spot[4]] = true end
+            local q = Data()[f.qid]
+            ns.Print(format("|cffffd100Dungeon quest nearby:|r %s from %s %s", q.n, f.spot[4], Lead(q)))
+        end
+    end
+    c.here = bestSpot[4]
+    NearTitle(c)
+    Aim(c, bestSpot, bestQid, true)
     Render(c)
     c:SetAlpha(1); c:Show()
-    C_Timer.After(20, function() if lastSpot == spot and c.mode == "near" then c.Close() end end)
-    Sound()
-    for _, qid in ipairs(hits) do
-        local q = Data()[qid]
-        ns.Print(format("|cffffd100Dungeon quest nearby:|r %s from %s %s", q.n, spot[4], Lead(q)))
-    end
+    CloseLater(c)
+    if fresh or newGiver then Sound() end
 end
 
 -- ---------------------------------------------------------------------
@@ -582,6 +615,14 @@ local function CheckZone()
     return true
 end
 
+-- distance (yards) from you to a giver spot on your continent, or nil
+local function Dist(s, cont, px, py)
+    local w = SpotPos(s)
+    if not (w and w[1] == cont) then return nil end
+    local dx, dy = w[2] - px, w[3] - py
+    return sqrt(dx * dx + dy * dy)
+end
+
 local function Check()
     if not (ns.db and ns.db.dungeonQuestAlert) or not Data() then return end
     if InCombatLockdown() or (UnitOnTaxi and UnitOnTaxi("player")) or UnitIsDeadOrGhost("player") then return end
@@ -591,33 +632,56 @@ local function Check()
     if CheckZone() then return end
     local cont, px, py = PlayerPos()
     if not cont then return end
-    local hits, bestSpot, bestD = {}, nil, nil
+    -- every quest not shown yet whose giver is within range (its nearest spot)
+    local found, bestSpot, bestD, bestQid = {}, nil, nil, nil
     for _, qid in ipairs(candidates) do
         if not told[qid] then
+            local qs, qd
             for _, s in ipairs(Data()[qid].at) do
-                local w = SpotPos(s)
-                if w and w[1] == cont then
-                    local dx, dy = w[2] - px, w[3] - py
-                    local d = sqrt(dx * dx + dy * dy)
-                    if d <= RANGE then
-                        if not bestD or d < bestD then bestSpot, bestD = s, d end
-                        hits[#hits + 1] = qid
-                        break
-                    end
-                end
+                local d = Dist(s, cont, px, py)
+                if d and d <= RANGE and (not qd or d < qd) then qs, qd = s, d end
+            end
+            if qs then
+                found[#found + 1] = { qid = qid, spot = qs }
+                if not bestD or qd < bestD then bestSpot, bestD, bestQid = qs, qd, qid end
             end
         end
     end
-    if #hits == 0 then return end
-    -- only the quests from the nearest giver (others pop up when you get closer)
-    local here = {}
-    for _, qid in ipairs(hits) do
-        for _, s in ipairs(Data()[qid].at) do
-            if s[4] == bestSpot[4] then here[#here + 1] = qid; break end
+    local c = card
+    -- a card already open: Target follows the nearest giver on it as you walk
+    if c and c:IsShown() and (c.mode == "near" or c.mode == "zone") and c.entries then
+        for _, e in ipairs(c.entries) do
+            local d = Dist(e.spot, cont, px, py)
+            if d and d <= RANGE and (not bestD or d < bestD) then bestSpot, bestD, bestQid = e.spot, d, e.qid end
         end
     end
-    for _, qid in ipairs(here) do told[qid] = true end
-    ShowNear(here, bestSpot)
+    if #found == 0 then
+        -- nothing new: just keep the open card's Target on the nearest giver
+        if c and c:IsShown() and bestSpot and c.here ~= bestSpot[4] then
+            c.here = bestSpot[4]
+            if c.mode == "near" then NearTitle(c) end
+            Aim(c, bestSpot, bestQid, true)
+            Render(c)
+        end
+        return
+    end
+    for _, f in ipairs(found) do told[f.qid] = true end
+    -- the town card of this map is open and names these quests: light the
+    -- giver up there (Target on), no second card
+    if c and c:IsShown() and c.mode == "zone" then
+        local onCard = {}
+        for _, e in ipairs(c.entries) do onCard[e.qid] = true end
+        local all = true
+        for _, f in ipairs(found) do if not onCard[f.qid] then all = false end end
+        if all then
+            c.here = bestSpot[4]
+            Aim(c, bestSpot, bestQid, true)
+            Render(c)
+            CloseLater(c)          -- 20 more seconds now that you're at a giver
+            return
+        end
+    end
+    ShowNear(found, bestSpot, bestQid)
 end
 ns.CheckDungeonQuests = Check   -- (tests)
 

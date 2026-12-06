@@ -392,6 +392,28 @@ local function Build()
     local close = CreateFrame("Button", nil, win, "UIPanelCloseButton")
     close:SetSize(20, 20)
     close:SetPoint("TOPRIGHT", 0, 0)
+    -- Turn off: no more timer window (same as the switch in Settings > Helpers)
+    local off = CreateFrame("Button", nil, win)
+    off:SetSize(54, 16)
+    off:SetPoint("RIGHT", close, "LEFT", -2, 0)
+    local offText = off:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    offText:SetAllPoints(); offText:SetText("Turn off"); offText:SetJustifyH("RIGHT")
+    off:SetScript("OnEnter", function(self)
+        offText:SetFontObject("GameFontHighlightSmall")
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText("Turn off zeppelin & boat timers", 1, 1, 1)
+        GameTooltip:AddLine("Turn them back on in FLAG Settings > Helpers > Zeppelin & boat timers.", 0.7, 0.7, 0.7, true)
+        GameTooltip:Show()
+    end)
+    off:SetScript("OnLeave", function() offText:SetFontObject("GameFontDisableSmall"); GameTooltip:Hide() end)
+    off:SetScript("OnClick", function()
+        ns.db.transportTimers = false
+        if ns.Fire then ns.Fire("SETTINGS_CHANGED") end
+        showAll = false
+        win:Hide()
+        ns.Print("Zeppelin & boat timers are off. Turn them back on in /flag settings > Helpers.")
+    end)
+    win.off = off
     close:SetScript("OnClick", function()
         if not showAll then win.closedAt = Transport.dockKey end    -- stays closed at this dock until you leave it
         showAll = false
@@ -497,6 +519,10 @@ Transport._Tick, Transport._CheckDock, Transport._OnAddonMessage = Tick, CheckDo
 
 -- /flag boats: every route, wherever you are
 function Transport.Toggle()
+    if ns.db and ns.db.transportTimers == false then
+        ns.Print("Zeppelin & boat timers are off - turn them on in /flag settings > Helpers.")
+        return
+    end
     Build()
     showAll = not (showAll and win:IsShown())
     if showAll then win:Show(); win.closedAt = nil; Transport.Refresh() else win:Hide() end

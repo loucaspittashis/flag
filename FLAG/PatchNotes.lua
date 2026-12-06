@@ -10,6 +10,15 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.9.2", date = "2026-12-06", title = "Dungeon quests: several givers at once; timer Turn off",
+        improved = {
+            "Dungeon quest pop-up: when several quest givers stand close together, they're on one card now - a line per quest with its giver, the nearest one lit up and on the Target button, and one sound. Before, a new card replaced the last one every 2 seconds, each with its own sound.",
+            "Givers who come in range later join the same card (a new giver plays the sound once), and Target moves to whichever giver is nearest as you walk.",
+            "Arriving in a town shows its dungeon quests on one card as before; walking up to one of those givers now lights them up on that card (with Target) instead of replacing it.",
+            "Zeppelin & boat timers: a \"Turn off\" link on the timer window (same as Settings > Helpers > Zeppelin & boat timers).",
+        },
+    },
+    {
         version = "1.9.1", date = "2026-12-06", title = "Missing buffs in a fight",
         fixed = {
             "Missing buffs (every class): a buff you cast during a fight (Mark or Gift of the Wild, Arcane Intellect or Brilliance, Fortitude, Blessings...) kept its icon until the fight ended - in combat the game hides buff data from addons. Your own cast now clears the icon at once.",
