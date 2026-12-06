@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.9.3", date = "2026-12-06", title = "Fix: zeppelin timer error",
+        fixed = {
+            "\"Error in Transport ... attempt to compare local 'mine' (a secret number value)\": in some situations (e.g. fights) the game hides your movement speed from addons, and the zeppelin & boat timer tripped over it. It now skips those moments, and doesn't look for rides during fights at all.",
+        },
+    },
+    {
         version = "1.9.2", date = "2026-12-06", title = "Dungeon quests: several givers at once; timer Turn off",
         improved = {
             "Dungeon quest pop-up: when several quest givers stand close together, they're on one card now - a line per quest with its giver, the nearest one lit up and on the Target button, and one sound. Before, a new card replaced the last one every 2 seconds, each with its own sound.",

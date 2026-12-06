@@ -266,28 +266,36 @@ local still, lastPos, lastZone, lastZonePos = 0, nil, nil, nil
 local ride                  -- { startT, fromZone } while riding
 local riding, idleRide = 0, 0
 
+-- WoW: Forever can hand addons "secret" values (e.g. in combat) that can't be
+-- compared or used in sums: any of those = not known this moment (nil)
+local function Known(v) return v ~= nil and not ns.IsSecret(v) end
 local function Pos()
     if not UnitPosition then return nil end
     local ok, y, x, _, inst = pcall(UnitPosition, "player")
-    if not ok or not y then return nil end
+    if not ok or not Known(y) or not Known(x) or (inst ~= nil and ns.IsSecret(inst)) then return nil end
     return x, y, inst
 end
+-- your own movement speed; nil = hidden right now (not 0: unknown isn't "standing still")
 local function SelfSpeed()
     local ok, s = pcall(GetUnitSpeed, "player")
-    return ok and s or 0                                   -- zero-ok: no answer = not moving yourself
+    if not ok or s == nil then return 0 end              -- zero-ok: no such API answer = not moving yourself
+    if ns.IsSecret(s) then return nil end
+    return s
 end
 local function CurrentZone()
     local m = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
-    return m and ZoneOf(m), m
+    if not Known(m) then return nil end
+    return ZoneOf(m), m
 end
 -- where you are on your zone's map (0-1), or nil
 local function ZonePos(zone)
     if not (zone and C_Map and C_Map.GetPlayerMapPosition) then return nil end
     local ok, p = pcall(C_Map.GetPlayerMapPosition, zone, "player")
     if not ok or not p then return nil end
+    if ns.IsSecret(p) then return nil end
     local x, y = p.x, p.y
     if p.GetXY then x, y = p:GetXY() end
-    if not x or not y or (x == 0 and y == 0) then return nil end
+    if not Known(x) or not Known(y) or (x == 0 and y == 0) then return nil end
     return { x = x, y = y }
 end
 
@@ -322,6 +330,7 @@ end
 local function Tick()
     if not (ns.db and ns.db.transportTimers ~= false) then return end
     if UnitOnTaxi and UnitOnTaxi("player") then still, ride, lastPos = 0, nil, nil; return end
+    if InCombatLockdown and InCombatLockdown() then lastPos = nil; return end   -- fights: values may be hidden; a ride under way is kept
     local x, y, inst = Pos()
     if not x then lastPos = nil; return end
     local zone = CurrentZone()
@@ -330,6 +339,11 @@ local function Tick()
         local dt = max(0.1, now - (lastPos.t or (now - TICK)))
         local speed = math.sqrt((x - lastPos.x) ^ 2 + (y - lastPos.y) ^ 2) / dt
         local mine = SelfSpeed()
+        if mine == nil then
+            -- your speed is hidden right now (combat): skip this moment, keep the ride as it is
+            lastPos = { x = x, y = y, inst = inst, t = now }
+            return
+        end
         if speed > RIDE_SPEED and mine == 0 then
             riding = riding + 1
             idleRide = 0
