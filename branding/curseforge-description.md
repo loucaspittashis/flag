@@ -8,16 +8,32 @@ Made for **WoW: Forever**. Works for Horde and Alliance on every realm - FLAG fi
 
 ![FLAG Bags](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/09-bags.png)
 
+**New in 1.9 - Customize FLAG Bags, zeppelin & boat timers**
+
+- **Your own groups in FLAG Bags and FLAG Bank** - drag an item onto "+ Group" for a new group, or onto any group's name to put it there. Name your groups and give them words to match ("potion, elixir") so items join by themselves. Every item keeps its AH / DE / VEND marker and gold value.
+- **Customize** (gear button in the bags) - reorder all groups, hide the ones you don't want, and change the look: a see-through background, gold, thin or no edges, and the window size. Layout: columns, icon size, spacing, sort by FLAG's order, name or quality - or one bag with no groups.
+- **Zeppelin, airship & boat timers** - at a dock, a small window shows when the next one leaves ("Zeppelin to Undercity - leaves in 1:42"). All 13 WoW: Forever routes, including the new ones: Stormwind - Auberdine, the Menethil - Southshore - Auberdine loop, Steamwheedle Port - Powderfuse Port, the Feathermoon ferry and both airships to Zephras Isle. FLAG learns each timetable from rides - yours and your guild's, shared silently. `/flag boats` shows every route.
+- **Several quest givers at once** - dungeon quest givers standing together share one card: a line per quest, Target on the nearest giver, one sound.
+- FLAG Bags and FLAG Bank always sit above FLAG's main window.
+
+**New in 1.8**
+
+- **Prices that really sell** - Snipes, Gaps and Flips now use what items actually sold for on your auction house in the last two weeks, per version of each item ("of the Eagle" apart from "of the Monkey") - never asking prices nobody pays.
+- **Gear group** - all armour and weapons in FLAG Bags and Bank sit together, by slot from head to weapons. Gear to sell keeps its marker.
+- **Dungeon quest card** - "Hide quest" for quests you don't want, and "Turn off" for the whole feature.
+- **Class spell books** for your class show LEARN instead of VEND. Quest rewards are valued at the exact version you'd get.
+- **Missing buffs** clear the moment you cast the buff, also mid-fight, and group buffs (Gift of the Wild, Arcane Brilliance...) count. `/flag buffs` shows what the reminder sees.
+
 **New in 1.7 - Dungeon quests nearby**
 
 Never ride past a dungeon quest again - and never travel back for the first step of a chain you missed.
 
 - **Arrive in a town or zone** and a card lists the dungeon quests you can pick up there: the quest, who gives it, where (coordinates) and which dungeon it leads to. Also for givers you'd never walk past, like Apothecary Zinge deep in Undercity's Apothecarium.
-- **Walk up to the quest giver** (within about 70 yards) and a second card appears with a **Target** button: it targets them and puts a star over their head, so you spot them in a crowd.
+- **Walk up to the quest giver** (within about 70 yards) and the card gets a **Target** button: it targets them and puts a star over their head, so you spot them in a crowd. Several givers close together share one card.
 - **Whole chains** - not just the dungeon quest itself, but every quest before it, including "go and speak with" quests (e.g. The Missing Kor'kron, which starts the Alcaz Prison chain).
 - **Only what you can take now** - quests for your level (5 below to 4 above), your race and class, with the earlier steps done. Each one is shown once per session, never in combat.
 - **Sound, chat line, Map pin** - and with the DungeonJournal addon installed, a button that opens the quest there.
-- Covers the classic dungeons and WoW: Forever's new ones: Alcaz Prison, Blackmaw Hold, The Drowned City, Krol'dok Stronghold and The Shaper's Terrace. Turn it off in Settings > Helpers.
+- Covers the classic dungeons and WoW: Forever's new ones: Alcaz Prison, Blackmaw Hold, The Drowned City, Krol'dok Stronghold and The Shaper's Terrace. "Hide quest" on the card for quests you don't want; turn it off on the card or in Settings > Helpers.
 
 **New in 1.5**
 
@@ -29,11 +45,11 @@ Never ride past a dungeon quest again - and never travel back for the first step
 - **Keep / unkeep anything** - the FLAG Keep button in your bags keeps an item off every sell list, and unkeeps anything that's kept.
 - **My auctions** - your history counts items, not mails: posted, sold and expired, and the price you got per item.
 - **Price gaps** use the typical price of the last hours, so one sold-out moment on the auction house doesn't show a fake gap.
-- **Works with Talent Compass** - pick your build there and FLAG scores your gear for it. Its respec planner shows the gear you own for your other spec and the best upgrades on your auction house.
+- **Works with FLAG Talent Compass** - pick your build there and FLAG scores your gear for it. Its respec planner shows the gear you own for your other spec and the best upgrades on your auction house.
 
 **New in 1.4**
 
-- **FLAG Bags** - press B: one compact bag window in four groups - Upgrades, Quest, Sell (with its gold value) and Everything else - plus your class's supplies (Soul Shards, Ammo, Poisons, reagents). All empty slots fold into one. Search by name or kind ("vendor", "gear", "potion").
+- **FLAG Bags** - press B: one compact bag window in groups - Upgrades, Quest, Sell (with its gold value), Gear and Everything else - plus your class's supplies (Soul Shards, Ammo, Poisons, reagents) and your own groups. All empty slots fold into one. Search by name or kind ("vendor", "gear", "potion").
 - **FLAG Bank** - your bank in the same design, right next to your bags.
 - **Markers on every item** - UP, AH, HOT, VEND, DE, QUEST, KEEP and LEARN - in FLAG Bags, the game's bags, and bag addons like Baganator, Bagnon and BetterBags.
 - **Restock at vendors** - the reagents and ammo you're low on, what they cost, and one Buy button. Nothing is bought until you click.
@@ -55,7 +71,7 @@ FLAG Bags is optional: Settings > Display > FLAG Bags (or `/flag bags off`) brin
 - **Pricing that sells** - Smart, Match, Undercut or **Sure sell** (the highest price that should still sell before your auction ends).
 - **Live prices at the AH** - when you open the auction house, FLAG checks the real listings of your items and warns you when someone undercuts your auctions.
 - **Vendor & Disenchant** - gray junk and items not worth posting, sold in one click. Your upgrades and profession tools are never sold.
-- **Market tips** - bank items that just jumped in price, cheap gear to resell, Blackwater price gaps, crafting profit and what's trending.
+- **Market tips** - bank items that just jumped in price, gear listed far below what it really sells for, Blackwater price gaps, flips, crafting profit and what's trending - all checked against real sale prices.
 - **24h price forecasts** - FLAG learns from your auction house's own price history and tells you when to hold and when to sell. Every forecast shows how often it was right.
 - **Crash & spike warnings** - when something you own gets bought out (price about to rise: hold it) or flooded (prices dropping: wait), FLAG tells you.
 - **Tooltips** - vendor price, AH value, profit, sales per day, best day and time to post, on every item.
@@ -75,6 +91,7 @@ FLAG Bags is optional: Settings > Display > FLAG Bags (or `/flag bags off`) brin
 - **XP bar** - quest XP ready to turn in, rested XP and time to level.
 - **Buff reminders** - your class's missing self-buffs, one click to cast.
 - **Dungeon quests nearby** - a card when you reach a town or quest giver with a dungeon quest (or an earlier step of its chain) you can take, with Target and Map pin buttons.
+- **Zeppelin & boat timers** - when the next one leaves, at every dock.
 
 ![Professions](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/05-professions.png)
 
@@ -92,7 +109,7 @@ FLAG Bags is optional: Settings > Display > FLAG Bags (or `/flag bags off`) brin
 
 1. **Install FLAG** and log in. Type **/flag** (or click the minimap button) to open it.
 2. **Open your auction house once.** FLAG recognises which auction house you're on and checks live prices.
-3. **That's it.** Press B for FLAG Bags, hover items for tooltips, and use the tabs: Post to AH, Vendor & DE, Market, Farming, Professions, Gear, XP and My Gold. Settings is the cog in the header.
+3. **That's it.** Press B for FLAG Bags (its gear button customizes it), hover items for tooltips, and use the tabs: Post to AH, Vendor & DE, Market, Farming, Professions, Gear, XP and My Gold. Settings is the cog in the header.
 
 FLAG ships with recent prices for every auction house. For **new prices every hour**, open **Settings > Hourly prices** in game - it explains everything step by step.
 
