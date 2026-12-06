@@ -467,7 +467,7 @@ function ns.PickQuestReward()
         if ns.UpgradeInfo then up, pending = ns.UpgradeInfo(link) end
         if pending then return false end             -- its stats / your gear still loading
         -- gold: AH after the cut or vendor, whichever is more; unknown = not ranked
-        local value = itemID and ns.ItemValue(itemID)
+        local value = itemID and ns.ItemValue(itemID, link)   -- the reward's own version (its vendor price)
         local gold = value and value * max(1, count or 1)
         if up and up.pct > (C.upgradeMinPct or 1) and not up.later and (not bestUp or up.pct > bestUp.pct) then
             bestUp = { i = i, pct = up.pct, link = link }

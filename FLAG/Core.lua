@@ -311,11 +311,14 @@ ns.questLogStamp = 0
 -- Returns nil when we don't know: no AH price and the item isn't loaded yet,
 -- or no AH price and no vendor price. Unknown is NOT "worth nothing" - every
 -- caller must skip (or say "unknown") instead of counting it as 0.
-function ns.ItemValue(itemID)
+-- link (optional): the exact item. Gear on WoW: Forever comes in item-level
+-- versions whose vendor price differs from the base item's, so a quest reward
+-- or a bag item is valued from its own link when there is one.
+function ns.ItemValue(itemID, link)
     if not itemID then return nil end
     local m = ns.GetMarket(itemID)
     local ah = (m and m.price) and floor(m.price * (1 - C.ahCut)) or nil
-    local name, _, _, _, _, _, _, _, _, _, vendor = GetItemInfo(itemID)
+    local name, _, _, _, _, _, _, _, _, _, vendor = GetItemInfo(link or itemID)
     if not name then
         ns.RequestItem(itemID)
         -- The AH price is still a real value. The vendor price only beats it for

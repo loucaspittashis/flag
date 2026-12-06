@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.8.2", date = "2026-12-06", title = "Quest reward gold value",
+        fixed = {
+            "Quest rewards: the gold chip on a reward used the base item's vendor price, but WoW: Forever rewards come in item-level versions with their own price - e.g. Dark Iron Signet showed 3g and really sells for 1g 24s. Each reward is now valued from the exact version you'd get.",
+        },
+    },
+    {
         version = "1.8.1", date = "2026-12-06", title = "Finding the \"FLAG has been blocked\" cause",
         improved = {
             "Sometimes, after a while in game, using an item from FLAG Bags (a drink, a book) shows \"FLAG has been blocked from an action only available to the Blizzard UI\". A /reload fixes it. FLAG now notes the exact cause the moment it happens (which value the game's bag code found changed, and by which addon), so the next update can remove it for good.",
