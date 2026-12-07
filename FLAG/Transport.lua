@@ -30,8 +30,11 @@ ns.Transport = Transport
 -- oneWay (the Menethil loop: Menethil > Southshore > Auberdine > Menethil,
 -- one ship, so its three legs share one cycle: group).
 -- period = seconds between two departures from the same dock: known for two
--- routes (Warcraft Wiki, Classic timings, checked against real rides); the
--- others are learned.
+-- routes (Warcraft Wiki, Classic timings, checked against real rides).
+-- wiki = round trip from Warcraft Wiki's ship pages (checked 7 Dec 2026), not
+-- yet checked in WoW: Forever: used after one ride (shown with "?"), and
+-- replaced by the measured cycle as soon as two rides disagree with it.
+-- The others are learned.
 local function Dock(map, x, y, name) return { map = map, x = x, y = y, name = name } end
 local ROUTES = {
     -- zeppelins (Horde)
@@ -42,15 +45,15 @@ local ROUTES = {
     { id = "TB_VAL",   kind = "Airship",  a = Dock(1412, 34.3, 26.1, "Thunder Bluff"), b = Dock(2521, 57.7, 81.0, "Valanaar") },
     { id = "DAL_VAL",  kind = "Airship",  a = Dock(1416, 12.8, 51.2, "Dalaran"), b = Dock(2521, 65.8, 83.8, "Valanaar") },
     -- boats
-    { id = "AUB_RUT",  kind = "Boat",     a = Dock(1439, 33.3, 39.8, "Auberdine"), b = Dock(1438, 54.8, 97.2, "Rut'theran Village") },
+    { id = "AUB_RUT",  kind = "Boat",     period = 310, wiki = true, a = Dock(1439, 33.3, 39.8, "Auberdine"), b = Dock(1438, 54.8, 97.2, "Rut'theran Village") },
     { id = "AUB_SW",   kind = "Boat",     a = Dock(1439, 30.5, 40.9, "Auberdine"), b = Dock(1453, 21.8, 56.9, "Stormwind") },
-    { id = "MEN_THER", kind = "Boat",     a = Dock(1437, 4.7, 63.8, "Menethil Harbor"), b = Dock(1445, 71.7, 56.7, "Theramore") },
+    { id = "MEN_THER", kind = "Boat",     period = 230, wiki = true, a = Dock(1437, 4.7, 63.8, "Menethil Harbor"), b = Dock(1445, 71.7, 56.7, "Theramore") },
     { id = "MEN_SS",   kind = "Boat", oneWay = true, group = "MEN_LOOP", a = Dock(1437, 4.5, 56.7, "Menethil Harbor"), b = Dock(1424, 50.7, 70.4, "Southshore") },
     { id = "SS_AUB",   kind = "Boat", oneWay = true, group = "MEN_LOOP", a = Dock(1424, 50.7, 70.4, "Southshore"), b = Dock(1439, 32.3, 44.1, "Auberdine") },
     { id = "AUB_MEN",  kind = "Boat", oneWay = true, group = "MEN_LOOP", a = Dock(1439, 32.3, 44.1, "Auberdine"), b = Dock(1437, 4.5, 56.7, "Menethil Harbor") },
-    { id = "BB_RAT",   kind = "Boat",     a = Dock(1434, 25.7, 73.1, "Booty Bay"), b = Dock(1413, 63.8, 38.8, "Ratchet") },
+    { id = "BB_RAT",   kind = "Boat",     period = 230, wiki = true, a = Dock(1434, 25.7, 73.1, "Booty Bay"), b = Dock(1413, 63.8, 38.8, "Ratchet") },
     { id = "STEAM_PF", kind = "Boat",     a = Dock(1446, 68.6, 23.0, "Steamwheedle Port"), b = Dock(2548, 80.6, 54.6, "Powderfuse Port") },
-    { id = "FEATHER",  kind = "Ferry",    a = Dock(1444, 31.0, 39.5, "Feathermoon Stronghold"), b = Dock(1444, 43.5, 42.6, "the Forgotten Coast") },
+    { id = "FEATHER",  kind = "Ferry",    period = 260, wiki = true, a = Dock(1444, 31.0, 39.5, "Feathermoon Stronghold"), b = Dock(1444, 43.5, 42.6, "the Forgotten Coast") },
 }
 local BY_ID = {}
 for _, r in ipairs(ROUTES) do BY_ID[r.id] = r end
@@ -169,7 +172,12 @@ function Transport.Period(routeId)
             end
         end
     end
-    if r.period then return Fits(gaps, r.period) or r.period end
+    if r.period then
+        local fit = Fits(gaps, r.period)
+        if fit then return fit, true end              -- rides agree with it: confirmed
+        if not (r.wiki and #gaps > 0) then return r.period, not r.wiki end
+        -- a wiki time the rides don't match: learn the real one below
+    end
     local shortest
     for _, g in ipairs(gaps) do if not shortest or g < shortest then shortest = g end end
     if not shortest then return nil end
@@ -178,7 +186,7 @@ function Transport.Period(routeId)
         if guess < MIN_PERIOD then break end
         if guess <= MAX_PERIOD then
             local p = Fits(gaps, guess)
-            if p then return p end
+            if p then return p, true end
         end
     end
     return nil
@@ -192,13 +200,13 @@ function Transport.Next(routeId, side)
     local list = Departures(routeId, side)
     local last = list[#list]
     if not last then return nil, "never seen" end
-    local p = Transport.Period(routeId)
+    local p, sure = Transport.Period(routeId)
     if not p then return nil, "one ride seen" end
     local now = Now()
     if now - last > TOO_OLD then return nil, "too old" end
     local n = math.ceil((now - last) / p)
     local nextT = last + max(0, n) * p
-    local how = (now - last > STALE_CYCLES * p) and "old" or ((#list >= 2 or BY_ID[routeId].period) and "ok" or "guess")
+    local how = (now - last > STALE_CYCLES * p) and "old" or (sure and "ok" or "guess")
     return nextT - now, how
 end
 
@@ -271,12 +279,32 @@ local riding, idleRide = 0, 0
 -- WoW: Forever can hand addons "secret" values (e.g. in combat) that can't be
 -- compared or used in sums: any of those = not known this moment (nil)
 local function Known(v) return v ~= nil and not ns.IsSecret(v) end
-local function Pos()
-    if not UnitPosition then return nil end
-    local ok, y, x, _, inst = pcall(UnitPosition, "player")
-    if not ok or not Known(y) or not Known(x) or (inst ~= nil and ns.IsSecret(inst)) then return nil end
-    return x, y, inst
+-- Where you are in yards (x, y, and which continent / instance).
+-- UnitPosition first; WoW: Forever may hide it from addons, so else from your
+-- map position turned into world yards (C_Map.GetWorldPosFromMapPos).
+local function MapWorldPos()
+    if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition and C_Map.GetWorldPosFromMapPos) then return nil end
+    local okM, m = pcall(C_Map.GetBestMapForUnit, "player")
+    if not okM or not Known(m) then return nil end
+    local okP, p = pcall(C_Map.GetPlayerMapPosition, m, "player")
+    if not okP or not p or ns.IsSecret(p) then return nil end
+    local okW, cont, w = pcall(C_Map.GetWorldPosFromMapPos, m, p)
+    if not okW or not w or not Known(cont) then return nil end
+    local wx, wy = w.x, w.y
+    if w.GetXY then wx, wy = w:GetXY() end
+    if not Known(wx) or not Known(wy) then return nil end
+    return wy, wx, cont   -- same order as UnitPosition's (x, y swapped below)
 end
+local function Pos()
+    if UnitPosition then
+        local ok, y, x, _, inst = pcall(UnitPosition, "player")
+        if ok and Known(y) and Known(x) and (inst == nil or not ns.IsSecret(inst)) then return x, y, inst end
+    end
+    local y, x, cont = MapWorldPos()
+    if x then return x, y, "c" .. tostring(cont) end
+    return nil
+end
+Transport._Pos = Pos   -- (tests)
 -- your own movement speed; nil = hidden right now (not 0: unknown isn't "standing still")
 local function SelfSpeed()
     local ok, s = pcall(GetUnitSpeed, "player")
@@ -383,6 +411,7 @@ end
 local function Build()
     if win then return end
     win = CreateFrame("Frame", "FLAGTransport", UIParent, BT)
+    if ns.Theme then ns.Theme.Register(win, { noCenter = true, size = 0.55 }) end
     win:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
     win:SetBackdropColor(T.background[1], T.background[2], T.background[3], 0.9)
     win:SetBackdropBorderColor(unpack(T.border))
@@ -430,6 +459,14 @@ local function Build()
         ns.Print("Zeppelin & boat timers are off. Turn them back on in /flag settings > Helpers.")
     end)
     win.off = off
+    -- under the rows when a time isn't known yet: how FLAG learns it
+    win.hint = win:CreateFontString(nil, "OVERLAY")
+    win.hint:SetFont(C.font, FS.small, "")
+    win.hint:SetTextColor(unpack(T.muted))
+    win.hint:SetJustifyH("LEFT"); win.hint:SetWordWrap(true)
+    win.hint:SetPoint("LEFT", 10, 0); win.hint:SetPoint("RIGHT", -10, 0)
+    win.hint:SetText("The game doesn't tell addons when boats leave, so FLAG times your rides (and those of FLAG users in your guild or group). Two departures from the same dock and it knows the cycle and counts down here.")
+    win.hint:Hide()
     close:SetScript("OnClick", function()
         if not showAll then win.closedAt = Transport.dockKey end    -- stays closed at this dock until you leave it
         showAll = false
@@ -487,15 +524,6 @@ local function DockRoutes()
     return out, (#out > 0) and (zone .. ":" .. out[1].r[out[1].side].name) or nil
 end
 
--- at a dock only the departures FLAG can count down (no "ride once to learn")
-local function Timed(list)
-    local out = {}
-    for _, it in ipairs(list) do
-        if Transport.Next(it.r.id, it.side) then out[#out + 1] = it end
-    end
-    return out
-end
-
 -- on a flight path (or flying): no popping up over docks you pass
 local function Travelling()
     if UnitOnTaxi and UnitOnTaxi("player") then return true end
@@ -512,7 +540,7 @@ function Transport.Refresh()
             for _, side in ipairs(Sides(r)) do list[#list + 1] = { r = r, side = side } end
         end
     else
-        list = Timed((DockRoutes()))
+        list = DockRoutes()
     end
     for _, r in ipairs(winRows) do r.left:Hide(); r.right:Hide() end
     for i, it in ipairs(list) do
@@ -526,9 +554,12 @@ function Transport.Refresh()
             if secs <= 20 then text, color = "now", T.positive
             elseif showAll then text, color = "leaves in " .. Clock(secs) .. unsure, T.text
             else text, color = Clock(secs) .. unsure, T.text end
-        elseif how == "one ride seen" then text, color = "1 more ride to learn", T.muted
-        elseif how == "too old" then text, color = "ride again to refresh", T.muted
-        else text, color = "ride once to learn", T.muted end
+        elseif how == "one ride seen" then text, color = "after 1 more ride", T.muted
+        elseif how == "too old" then text, color = "ride to update", T.muted
+        else
+            -- a route with a known cycle counts down after one ride; else two
+            text, color = (it.r.period and "after 1 ride" or "after 2 rides"), T.muted
+        end
         row.right:SetText(text)
         row.right:SetTextColor(unpack(color))
         row.left:SetTextColor(unpack(T.text))
@@ -537,7 +568,18 @@ function Transport.Refresh()
         row.right:SetPoint("TOPRIGHT", -10, -28 - (i - 1) * 18)
         row.left:Show(); row.right:Show()
     end
-    win:SetHeight(36 + max(1, #list) * 18)
+    local unknown = false
+    for _, it in ipairs(list) do if not Transport.Next(it.r.id, it.side) then unknown = true end end
+    local rowsH = 36 + max(1, #list) * 18
+    if unknown and not showAll then
+        win.hint:ClearAllPoints()
+        win.hint:SetPoint("TOPLEFT", 10, -(rowsH - 6)); win.hint:SetPoint("RIGHT", -10, 0)
+        win.hint:Show()
+        win:SetHeight(rowsH + (win.hint:GetStringHeight() or 24) + 4)
+    else
+        win.hint:Hide()
+        win:SetHeight(rowsH)
+    end
     if #list == 0 and win:IsShown() and not showAll then win:Hide() end
 end
 
@@ -555,7 +597,6 @@ local function CheckDock()
     end
     local list, key = DockRoutes()
     Transport.dockKey = key
-    list = Timed(list)
     if #list > 0 then
         Build()
         if not win:IsShown() and win.closedAt ~= key then win:Show(); Transport.Refresh() end

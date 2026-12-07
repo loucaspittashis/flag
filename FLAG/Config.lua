@@ -46,6 +46,11 @@ ns.Config = {
         transportTimers  = true,  -- zeppelin & boat timers near docks (Transport.lua)
         checkUpgrades    = true,  -- green arrow on gear that's better than what you wear (never sold)  -- icons for your class's missing self-buffs (click to cast)
         replaceXPBar     = true,  -- show the FLAG XP bar instead of Blizzard's
+        windowOpacity    = 100,   -- main window background, 15-100 (Settings > Window)
+        theme            = "clean", -- window look: clean / forsaken / classic / alliance (Theme.lua)
+        effects          = "subtle", -- glow and window fade: full / subtle / off
+        saleBanners      = true,   -- a banner (and coin sound) when something sells (Effects.lua)
+        meleeRange       = false,  -- melee range brackets around your character (MeleeRange.lua), off by default
         priceMode        = "smart", -- all items: "smart", "match" (cheapest) or "undercut" (1c below)
         minPostValue     = 200,     -- don't suggest posting a stack worth less than this (copper; 200 = 2s)
         liveCheck        = true,    -- search the AH for live prices of your Post queue (/fgr live off)

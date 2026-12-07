@@ -48,6 +48,9 @@ jobs:
           python tools/check_unknown_zero.py
           mkdir -p dist/FLAG
           cp FLAG/*.lua FLAG/*.toc FLAG/*.xml dist/FLAG/
+          # theme art (frames, buttons, title plate, emblem) - Theme.lua / ThemeKit.lua
+          cp -r FLAG/Media dist/FLAG/
+          [ -f dist/FLAG/Media/Themes/Classic/TL.tga ] || { echo "::error::theme art missing from the build"; exit 1; }
           # version from the tag
           sed -i "s/^## Version:.*/## Version: ${VERSION}/" dist/FLAG/FLAG.toc
           # Base data file: one full house file (farming spots, disenchant tables,

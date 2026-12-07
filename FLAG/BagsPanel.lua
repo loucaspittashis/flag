@@ -209,6 +209,7 @@ local function Build()
     if panel then return end
     local UI = ns.UI
     panel = CreateFrame("Frame", "FLAGBagsCustomize", UIParent, BT)
+    if ns.Theme then ns.Theme.Register(panel, { noCenter = true, size = 0.7, open = true }) end
     Skin(panel, T.background, T.accent)
     panel:SetSize(W, 470)
     panel:SetFrameStrata("DIALOG")      -- with the bags, above FLAG's main window

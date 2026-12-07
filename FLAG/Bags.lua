@@ -506,6 +506,7 @@ function View:Build()
     if self.frame then return end
     local v, cfg = self, self.cfg
     local frame = CreateFrame("Frame", cfg.frameName, UIParent, BT)
+    if ns.Theme then ns.Theme.Register(frame, { noCenter = true, size = 0.8, open = true }) end
     self.frame = frame
     Skin(frame, T.background, T.border)
     -- above FLAG's main window (HIGH): your bags are never hidden behind it,

@@ -19,7 +19,11 @@ House.lua
 LivePrices.lua
 Overlays.lua
 Bags.lua
+ThemeData.lua
+ThemeWidgets.lua
+ThemeKit.lua
 UI.lua
+Theme.lua
 BagsPanel.lua
 Farming.lua
 XP.lua
@@ -36,3 +40,6 @@ LootHelper.lua
 Restock.lua
 DungeonQuestAlert.lua
 Transport.lua
+MeleeRange.lua
+VersionCheck.lua
+Effects.lua

@@ -71,6 +71,9 @@ jobs:
         run: |
           for round in 1 2 3 4; do
             echo "::group::Round ${round} - $(date -u '+%H:%M UTC')"
+            # newest release of each addon (tags v*, tc-v*, fd-v*) goes into the price files
+            export FLAG_LATEST=$(git ls-remote --tags origin 2>/dev/null | python tools/latest_versions.py || true)
+            echo "Newest addon versions: ${FLAG_LATEST}"
             ok=0
             python sync_trends.py --region eu --all-houses out && ok=1 || echo "::warning::EU sync had errors"
             python sync_trends.py --region us --all-houses out && ok=1 || echo "::warning::US sync had errors"

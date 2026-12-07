@@ -1510,6 +1510,7 @@ function ns.VendorAll()
                         ns.Money(earned))
                 end
                 ns.Print(msg)
+                ns.Fire("VENDOR_SOLD", sold, real)   -- (Effects.lua: the coin banner)
             end)
             return
         end
@@ -1786,6 +1787,10 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
     elseif cmd == "resetwindow" then
         ns.UI.ResetWindow()
         ns.Print("Window size and position reset.")
+    elseif cmd == "banner" then
+        if ns.TestBanners then ns.TestBanners() end
+    elseif cmd == "melee" then
+        if ns.MeleeRangeMove then ns.MeleeRangeMove() end
     elseif cmd == "minpost" and tonumber(arg) then
         ns.SetOption("minPostValue", math.floor(tonumber(arg) * 100))   -- silver -> copper
         ns.Print("Only suggesting AH posts worth at least " .. ns.Money(ns.db.minPostValue) .. ".")
@@ -1947,6 +1952,7 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         print("  /fgr live on / off  - live AH price checks when you open the AH")
         print("  /fgr scale 1.2  - window size (0.7 - 1.6), or drag the window's corner")
         print("  /fgr resetwindow  - normal window size and position")
+        print("  /fgr melee  - move the melee range brackets (again to lock)")
     end
 end
 

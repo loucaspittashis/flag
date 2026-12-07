@@ -606,6 +606,14 @@ def write_lua(path, region, ruleset, house, now, items, flips, cache, extras=Non
         f"    house    = {int(house)},",
         f"    faction  = {lua_string(FACTION_OF.get(int(house), 'Horde'))},",
         f"    neutralHouse = {int(NEUTRAL_HOUSE_FOR.get(int(house), 0))},",
+    ]
+    # newest released versions of the FLAG addons (the workflow reads the tags):
+    # FLAG_LATEST="FLAG=1.9.8,TalentCompass=1.3.1" -> latest = { FLAG = "1.9.8", ... }
+    latest = [kv.split("=", 1) for kv in os.environ.get("FLAG_LATEST", "").split(",") if "=" in kv]
+    latest = [(k.strip(), v.strip()) for k, v in latest if k.strip().isalnum() and all(p.isdigit() for p in v.strip().split("."))]
+    if latest:
+        out.append("    latest   = { " + ", ".join(f"{k} = {lua_string(v)}" for k, v in latest) + " },   -- newest addon versions")
+    out += [
         "",
         "    items = {",
     ]

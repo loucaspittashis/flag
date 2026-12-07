@@ -1,7 +1,17 @@
-# Talent Compass changelog
+# FLAG Talent Compass changelog
 
 Newest first. The release workflow uses the section of the version being released
 as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-02 - Title`).
+
+## 1.3.1 - 2026-12-07 - Now FLAG Talent Compass, with themes
+
+**New**
+- Themes: Options > Theme picks how Talent Compass looks - Forsaken, Classic, Ironforged or Clean - with its own frame, glowing buttons and a compass on the title plate. Options > Effects: Full, Subtle or Off (information always shows at once). With FLAG installed, both follow the same choice.
+- Update banner: when a newer FLAG Talent Compass is out you also get a short banner, not just the chat line.
+
+**Improved**
+- Update notice: when a newer FLAG Talent Compass is out, one line in chat tells you (it hears about it from users in your guild or group, and from FLAG's hourly prices).
+- Talent Compass is now called FLAG Talent Compass, to show it's part of the FLAG family (FLAG, and soon FLAG Dungeons & Attunements). Nothing else changes: your builds and settings stay, and /tc still opens it.
 
 ## 1.3.0 - 2026-12-06 - More builds from Wowhead
 

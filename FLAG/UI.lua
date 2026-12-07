@@ -46,10 +46,57 @@ local function Lighten(c, f)
     return { min(1, c[1] * f), min(1, c[2] * f), min(1, c[3] * f), c[4] or 1 }
 end
 
+-- Window background opacity (Settings > Window): the main window's own
+-- background and the panels inside it get see-through; text, icons and
+-- edges stay solid. Panels never go below 35% so they stay readable.
+local skinned = setmetatable({}, { __mode = "k" })   -- [frame] = its background color
+local function InMainWindow(f)
+    local p = f
+    for _ = 1, 20 do
+        if not p then return false end
+        if p == UI.frame then return true end
+        p = p.GetParent and p:GetParent()
+    end
+    return false
+end
+local skinBorder = setmetatable({}, { __mode = "k" }) -- [frame] = its border color
+local themedText = setmetatable({}, { __mode = "k" })  -- titles and hints that follow the theme color
+local function ApplyOpacity(f)
+    local c = skinned[f]
+    if not c or not InMainWindow(f) then return end
+    -- a theme with art (Theme.lua) draws the main window's own background and edge
+    if f == UI.frame and UI.themeArt then
+        f:SetBackdropColor(0, 0, 0, 0)
+        f:SetBackdropBorderColor(0, 0, 0, 0)
+        return
+    end
+    local a = ((ns.db and ns.db.windowOpacity) or 100) / 100
+    if c ~= T.background then a = math.max(0.35, a) end
+    f:SetBackdropColor(c[1], c[2], c[3], (c[4] or 1) * a)
+end
+function UI.ApplyWindowOpacity()
+    for f in pairs(skinned) do ApplyOpacity(f) end
+end
+
+-- Theme colors changed (Theme.lua changes the color tables in place):
+-- paint every panel, button and box again with its own colors.
+function UI.Reskin()
+    for fs, c in pairs(themedText) do fs:SetTextColor(unpack(c)) end
+    for f, bg in pairs(skinned) do
+        f:SetBackdropColor(unpack(bg))
+        local b = skinBorder[f]
+        if b then f:SetBackdropBorderColor(unpack(b)) end
+        ApplyOpacity(f)
+    end
+end
+
 function UI.Skin(frame, bg, border)
     frame:SetBackdrop(BACKDROP)
     frame:SetBackdropColor(unpack(bg or T.panel))
     frame:SetBackdropBorderColor(unpack(border or T.border))
+    skinned[frame] = bg or T.panel
+    skinBorder[frame] = border or T.border
+    ApplyOpacity(frame)
 end
 
 function UI.Tex(parent, layer, color)
@@ -62,6 +109,7 @@ function UI.Text(parent, size, color, justify)
     local fs = parent:CreateFontString(nil, "OVERLAY")
     fs:SetFont(C.font, size or FS.normal, "")
     fs:SetTextColor(unpack(color or T.text))
+    if color == T.accent or color == T.muted then themedText[fs] = color end
     fs:SetJustifyH(justify or "LEFT")
     fs:SetWordWrap(false)
     return fs
@@ -76,6 +124,8 @@ end
 -- Buttons: kind = "primary" (green), "danger" (red) or "ghost" (dark)
 local BUTTON_COLORS = { primary = T.primaryBtn, danger = T.dangerBtn, ghost = T.panel }
 
+UI.buttons = setmetatable({}, { __mode = "k" })   -- every FLAG button (themes repaint them)
+UI.pressed = setmetatable({}, { __mode = "k" })   -- buttons held down right now
 function UI.Button(parent, text, w, h, kind, onClick)
     local b = CreateFrame("Button", nil, parent, BT)
     b:SetSize(w, h)
@@ -91,6 +141,8 @@ function UI.Button(parent, text, w, h, kind, onClick)
         local bg = (hover and self.enabled) and Lighten(base, 1.3) or base
         UI.Skin(self, bg, self.selected and T.accent or (hover and self.enabled and T.accent or T.border))
         self.label:SetTextColor(unpack(self.enabled and T.text or T.muted))
+        -- a theme with button art (Theme.lua) draws over the flat look
+        if ns.Theme and ns.Theme.PaintButton then ns.Theme.PaintButton(self, hover) end
     end
     function b:SetLabel(t) self.label:SetText(t) end
     function b:SetActive(on)
@@ -109,8 +161,14 @@ function UI.Button(parent, text, w, h, kind, onClick)
         end
     end)
     b:SetScript("OnLeave", function(self) self:Paint(false); GameTooltip:Hide() end)
-    b:SetScript("OnMouseDown", function(self) if self.enabled then self.label:SetPoint("CENTER", 1, -1) end end)
-    b:SetScript("OnMouseUp", function(self) self.label:SetPoint("CENTER", 0, 0) end)
+    b:SetScript("OnMouseDown", function(self)
+        if self.enabled then self.label:SetPoint("CENTER", 1, -1); UI.pressed[self] = true; self:Paint(true) end
+    end)
+    b:SetScript("OnMouseUp", function(self)
+        self.label:SetPoint("CENTER", 0, 0)
+        if UI.pressed[self] then UI.pressed[self] = nil; self:Paint(self:IsMouseOver()) end
+    end)
+    UI.buttons[b] = true
     if onClick then b:SetScript("OnClick", onClick) end
     b:Paint(false)
     return b
@@ -509,6 +567,58 @@ function UI.Segmented(parent, options, get, set, width)
     return holder
 end
 
+-- A thin scrollbar for a mouse-wheel ScrollFrame: shows only when there is
+-- more below (a smaller window), so nothing looks cut off. Drag the thumb.
+-- contentH() = the height of what scrolls.
+function UI.ScrollBar(scroll, contentH)
+    local bar = CreateFrame("Frame", nil, scroll:GetParent())
+    bar:SetWidth(6)
+    bar:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", -2, -4)
+    bar:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", -2, 4)
+    bar:SetFrameLevel((scroll:GetFrameLevel() or 1) + 10)
+    local track = UI.Tex(bar, "BACKGROUND", T.border)
+    track:SetAllPoints()
+    local thumb = CreateFrame("Button", nil, bar)
+    thumb:SetWidth(6)
+    local tt = UI.Tex(thumb, "ARTWORK", T.accent)
+    tt:SetAllPoints()
+    tt:SetAlpha(0.75)
+    local function Room()
+        local view, total = scroll:GetHeight() or 0, contentH() or 0
+        return view, total, total - view
+    end
+    local function Update()
+        local view, total, maxS = Room()
+        if view <= 0 or maxS <= 1 then bar:Hide(); return end
+        bar:Show()
+        local trackH = bar:GetHeight() or view
+        local th = math.max(24, trackH * view / total)
+        local at = math.max(0, math.min(1, (scroll:GetVerticalScroll() or 0) / maxS))   -- zero-ok: no offset = top
+        thumb:SetHeight(th)
+        thumb:ClearAllPoints()
+        thumb:SetPoint("TOP", bar, "TOP", 0, -at * (trackH - th))
+    end
+    thumb:SetScript("OnMouseDown", function(self)
+        local _, y = GetCursorPosition()
+        local startY, startS = y, scroll:GetVerticalScroll() or 0   -- zero-ok: no offset = top
+        self:SetScript("OnUpdate", function()
+            local _, cy = GetCursorPosition()
+            local _, _, maxS = Room()
+            local free = (bar:GetHeight() or 0) - (self:GetHeight() or 0)
+            if free <= 0 or maxS <= 0 then return end
+            local dy = (startY - cy) / (self:GetEffectiveScale() or 1)
+            scroll:SetVerticalScroll(math.max(0, math.min(maxS, startS + dy * maxS / free)))
+        end)
+    end)
+    thumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
+    scroll:HookScript("OnVerticalScroll", Update)
+    scroll:HookScript("OnSizeChanged", Update)
+    scroll:HookScript("OnShow", Update)
+    bar.Update = Update
+    Update()
+    return bar
+end
+
 function UI.Slider(parent, minV, maxV, get, set)
     local s = CreateFrame("Slider", nil, parent)
     s:SetOrientation("HORIZONTAL")
@@ -552,6 +662,8 @@ frame:EnableMouse(true)
 frame:RegisterForDrag("LeftButton")
 UI.Skin(frame, T.background, T.border)
 frame:Hide()
+-- saved opacity: applied once settings are loaded, and to every panel made later (UI.Skin)
+ns.On("READY", function() UI.ApplyWindowOpacity() end)
 tinsert(UISpecialFrames, "ForeverGoldRouterFrame") -- ESC closes it
 
 frame:SetScript("OnDragStart", frame.StartMoving)
@@ -897,15 +1009,32 @@ tabBar:SetHeight(TABS_H)
 local tabLine = UI.Tex(tabBar, "ARTWORK", T.border)
 tabLine:SetPoint("BOTTOMLEFT"); tabLine:SetPoint("BOTTOMRIGHT"); tabLine:SetHeight(1)
 
+-- Tabs in a theme: plates (the chosen one glows); Clean: text + gold underline
+local tabHover = setmetatable({}, { __mode = "k" })
+function UI.PaintTabs()
+    local K = ns.ThemeKit
+    for i, tab in ipairs(tabButtons) do
+      if i <= 8 and rawget(tab, "sep") then   -- 9 and 10 are header buttons, not tabs
+        local active = (i == UI.activeTab)
+        local art = K and K.Name() and K.PaintTab(tab, active, tabHover[tab])
+        if not art and K then K.ClearButton(tab) end   -- flat tabs: no plates
+        tab.underline:SetShown(active and not art)
+        tab.sep:SetShown(not art and rawget(tab, "sepWanted") and true or false)
+      end
+    end
+end
+
 function UI.SelectTab(index)
     UI.activeTab = index
     for i, tab in ipairs(tabButtons) do
         local active = (i == index)
         tab.label:SetTextColor(unpack(active and T.text or T.muted))
-        tab.underline:SetShown(active)
+        -- header buttons (cog, What's new) show "chosen" through their art in a theme
+        tab.underline:SetShown(active and not (i > 8 and ns.ThemeKit and ns.ThemeKit.Name()))
         if tab.SetSelected then tab:SetSelected(active) end
         pages[i]:SetShown(active)
     end
+    UI.PaintTabs()
     UI.Refresh()
 end
 
@@ -925,6 +1054,7 @@ for i, def in ipairs(TABS) do
     tab.underline:SetPoint("BOTTOMLEFT"); tab.underline:SetPoint("BOTTOMRIGHT"); tab.underline:SetHeight(2)
     tab:SetScript("OnClick", function() UI.SelectTab(i) end)
     tab:SetScript("OnEnter", function(self)
+        tabHover[self] = true; UI.PaintTabs()
         self.label:SetTextColor(unpack(T.text))
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(name, 1, 0.78, 0.25)
@@ -932,6 +1062,7 @@ for i, def in ipairs(TABS) do
         GameTooltip:Show()
     end)
     tab:SetScript("OnLeave", function(self)
+        tabHover[self] = nil; UI.PaintTabs()
         GameTooltip:Hide()
         if UI.activeTab ~= i then self.label:SetTextColor(unpack(T.muted)) end
     end)
@@ -969,7 +1100,8 @@ local function LayoutTabs()
         t:SetWidth(w)
         t.label:ClearAllPoints()
         t.label:SetPoint("LEFT", t, "LEFT", pad, 0)
-        t.sep:SetShown(n < #shown)
+        t.sepWanted = n < #shown
+        t.sep:SetShown(t.sepWanted and not (ns.ThemeKit and ns.ThemeKit.Name()))
         x = x + w
     end
 end
@@ -1774,7 +1906,11 @@ do
     scroll:SetScrollChild(page)
     local function MaxScroll() return math.max(0, CONTENT_H - (scroll:GetHeight() or 0)) end
     local function Scrolled() return scroll:GetVerticalScroll() or 0 end   -- zero-ok: no offset yet = at the top
-    local function Clamp() scroll:SetVerticalScroll(math.max(0, math.min(MaxScroll(), Scrolled()))) end
+    local bar
+    local function Clamp()
+        scroll:SetVerticalScroll(math.max(0, math.min(MaxScroll(), Scrolled())))
+        if bar then bar.Update() end
+    end
     scroll:SetScript("OnSizeChanged", function(self, w)
         if w and w > 0 then page:SetWidth(w) end
         Clamp()
@@ -1783,6 +1919,7 @@ do
     scroll:SetScript("OnMouseWheel", function(self, delta)
         self:SetVerticalScroll(math.max(0, math.min(MaxScroll(), Scrolled() - delta * 60)))
     end)
+    bar = UI.ScrollBar(scroll, function() return CONTENT_H end)
 
     -- invisible line down the middle: the two columns stretch on both sides of it
     local mid = CreateFrame("Frame", nil, page)
@@ -1867,6 +2004,53 @@ do
         return card
     end
 
+    -- Window: background opacity (like FLAG Bags' Customize > Look)
+    local look = Card("Window", 268, 1, 460)
+    cardBottom = math.max(cardBottom, 460 + 268)
+    -- Theme (Theme.lua): the frame art and colors; Effects: how much moves
+    local thLabel = UI.Text(look, FS.normal, T.text)
+    thLabel:SetPoint("TOPLEFT", 14, -34)
+    thLabel:SetText("Theme")
+    widgets.theme = UI.Segmented(look, ns.ThemeKit and ns.ThemeKit.LIST or { { label = "Clean", value = "clean" } },
+        function() return (ns.Theme and ns.Theme.Current()) or DB().theme or "clean" end,
+        function(v) if ns.Theme then ns.Theme.Set(v) end end, 92)
+    widgets.theme:SetPoint("TOPLEFT", 14, -54)
+    local fxLabel = UI.Text(look, FS.normal, T.text)
+    fxLabel:SetPoint("TOPLEFT", 14, -94)
+    fxLabel:SetText("Effects")
+    widgets.effects = UI.Segmented(look, ns.ThemeKit and ns.ThemeKit.EFFECTS or { { label = "Subtle", value = "subtle" } },
+        function() return DB().effects or "subtle" end,
+        function(v) if ns.Theme then ns.Theme.SetEffects(v) end end, 92)
+    widgets.effects:SetPoint("TOPLEFT", 14, -114)
+    local fxHint = UI.Text(look, FS.small, T.muted)
+    fxHint:SetPoint("TOPLEFT", 14, -146)
+    fxHint:SetPoint("RIGHT", -14, 0)
+    fxHint:SetWordWrap(true)
+    fxHint:SetJustifyH("LEFT")
+    fxHint:SetText("Glow and window fade; information always shows at once. Also changes Talent Compass and Dungeons.")
+    local Y = 160   -- the Background slider goes under the theme rows (and the 2-line hint)
+    local opLabel = UI.Text(look, FS.normal, T.text)
+    opLabel:SetPoint("TOPLEFT", 14, -34 - Y)
+    opLabel:SetText("Background")
+    local opValue = UI.Text(look, FS.big, T.positive, "RIGHT")
+    opValue:SetPoint("TOPRIGHT", -14, -30 - Y)
+    opValue:SetText((DB().windowOpacity or 100) .. "%")
+    local opSlider = UI.Slider(look, 15, 100,
+        function() return DB().windowOpacity or 100 end,
+        function(v)
+            ns.SetOption("windowOpacity", v)
+            opValue:SetText(v .. "%")
+            UI.ApplyWindowOpacity()
+            if ns.Theme then ns.Theme.Dress(frame) end
+        end)
+    opSlider:SetPoint("TOPLEFT", 14, -62 - Y)
+    opSlider:SetPoint("TOPRIGHT", -14, -62 - Y)
+    local opHint = UI.Text(look, FS.small, T.muted)
+    opHint:SetPoint("TOPLEFT", 14, -90 - Y)
+    opHint:SetPoint("RIGHT", -14, 0)
+    opHint:SetWordWrap(true)
+    opHint:SetText("100% = solid, lower = see-through. Text and icons stay solid.")
+
     ToggleCard("Selling", 1, 300, {
         { "smartPricing",     "Smart pricing",          "Fast sellers +10%, slow sellers -5%." },
         { "liveCheck",        "Live AH price checks",   "At the AH, check real prices of your items, gaps and flips." },
@@ -1874,8 +2058,10 @@ do
     })
     local display = {
         { "showBadges",       "Bag & bank badges",      "UP green = upgrade for your spec, AH blue, HOT orange, VEND red, DE purple. Hides the game's item-level arrow." },
+        { "saleBanners",      "Sale banners",           "A banner when auctions sold while you were away, and a big one for a 100g+ sale. /flag banner shows them." },
         { "showTooltip",      "Tooltip details",        "Vendor, AH value, profit, trend, upgrade - and who has the item (bags, bank, alts)." },
         { "bagsFullHelper",   "Bags-full helper",       "Skull on your least valuable item when bags are almost full." },
+        { "meleeRange",       "Melee range brackets",   "In combat: brackets with IN / OUT that close in when your target is in melee range. /flag melee to move them." },
         { "replaceXPBar",     "FLAG XP bar",         "Replace Blizzard's XP bar (quest XP, rested, time to level).",
           function() if ns.ApplyXPBar then ns.ApplyXPBar() end end },
     }
@@ -1902,6 +2088,7 @@ do
     local BUTTONS_Y = math.max(526, cardBottom + 8)
     CONTENT_H = PAD + BUTTONS_Y + 28 + PAD
     page:SetHeight(CONTENT_H)
+    bar.Update()
     hourlyBtn:SetPoint("TOPLEFT", PAD, -PAD - BUTTONS_Y)
     hourlyBtn:SetPoint("RIGHT", mid, "LEFT", -PAD / 2, 0)
     hourlyBtn.tooltip = "Which auction house FLAG uses for you, and how to get new prices every hour."
@@ -1927,6 +2114,7 @@ end
 -- =====================================================================
 do
     local win = CreateFrame("Frame", "FLAGHourlyWindow", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    if ns.Theme then ns.Theme.Register(win, { noCenter = true, size = 0.7, open = true }) end
     win:SetPoint("CENTER")
     win:SetFrameStrata("DIALOG")
     win:EnableMouse(true)

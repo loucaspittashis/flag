@@ -15,7 +15,7 @@ local GREEN = { 0.30, 0.85, 0.45 }
 local BLUE = { 0.40, 0.70, 1.00 }   -- optional talents
 local C_muted = { 0.58, 0.61, 0.68 }
 
-local function Print(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff4cd964Talent Compass:|r " .. tostring(msg)) end
+local function Print(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffffc840FLAG|r |cff4cd964Talent Compass:|r " .. tostring(msg)) end
 
 -- ---------------------------------------------------------------------
 --  The real tree
@@ -661,7 +661,7 @@ local function TipLines(self)
     local t = id and tips[id]
     if not (t and GameTooltip:IsOwned(self)) then return end
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine("|cff4cd964Talent Compass|r")
+    GameTooltip:AddLine("|cffffc840FLAG|r |cff4cd964Talent Compass|r")
     for _, l in ipairs(t) do GameTooltip:AddLine(l[1], l[2][1], l[2][2], l[2][3], true) end
     GameTooltip:Show()
 end
@@ -785,7 +785,7 @@ Skin(bar, C.panel, C.panel)
 local barIcon = bar:CreateTexture(nil, "ARTWORK")
 barIcon:SetSize(22, 22); barIcon:SetPoint("LEFT", PAD, 0)
 barIcon:SetTexture("Interface\\Icons\\Ability_Druid_CatForm")
-local barTitle = Text(bar, 15, C.text); barTitle:SetPoint("LEFT", barIcon, "RIGHT", 8, 0); barTitle:SetText("Talent Compass")
+local barTitle = Text(bar, 15, C.text); barTitle:SetPoint("LEFT", barIcon, "RIGHT", 8, 0); barTitle:SetText("FLAG Talent Compass")
 local barTag = Text(bar, 10, C.muted); barTag:SetPoint("LEFT", barTitle, "RIGHT", 6, 0)
 local GetMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
 local version = GetMeta and GetMeta(ADDON, "Version")
@@ -825,7 +825,7 @@ local infoPanel = CreateFrame("Frame", "TalentCompassFlagInfo", tab, BackdropTem
 infoPanel:SetPoint("TOPLEFT", tab, "TOPLEFT", PAD, -40); infoPanel:SetPoint("TOPRIGHT", tab, "TOPRIGHT", -PAD, -40)
 infoPanel:SetFrameStrata("DIALOG"); infoPanel:EnableMouse(true)
 Skin(infoPanel, C.bg, C.accent); infoPanel:Hide()
-local infoTitle = Text(infoPanel, 13, C.accent); infoTitle:SetPoint("TOPLEFT", 12, -10); infoTitle:SetText("Talent Compass + FLAG")
+local infoTitle = Text(infoPanel, 13, C.accent); infoTitle:SetPoint("TOPLEFT", 12, -10); infoTitle:SetText("Works with FLAG")
 local infoStatus = Text(infoPanel, 11, C.muted); infoStatus:SetPoint("TOPLEFT", infoTitle, "BOTTOMLEFT", 0, -4)
 infoStatus:SetPoint("RIGHT", -12, 0); infoStatus:SetWordWrap(true)
 local infoLines, last = {}, infoStatus
@@ -1016,6 +1016,8 @@ local function Block(kind)
                 btn.text = Text(btn, 11, C.text); btn.text:SetPoint("CENTER"); btn.text:SetJustifyH("CENTER")
                 btn:SetScript("OnEnter", function(self) self:SetBackdropBorderColor(C.accent[1], C.accent[2], C.accent[3], 1) end)
                 btn:SetScript("OnLeave", function(self) self:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], 1) end)
+                -- theme art (ThemeKit.lua); Clean gives the flat look back
+                if ns.ThemeKit then ns.ThemeKit.AutoButton(btn, "ghost", function(self) Skin(self, C.panel, C.border) end) end
                 b.btns[i] = btn
             end
             b.btns[1]:SetPoint("LEFT", PAD, 0); b.btns[1]:SetPoint("RIGHT", b, "CENTER", -3, 0)
@@ -1311,6 +1313,11 @@ function ns.Refresh()
     Toggle("Compass tips in talent tooltips", TipsOn(), function(on)
         TalentCompassDB = TalentCompassDB or {}; TalentCompassDB.tooltips = on
     end)
+    -- window look (shared with FLAG and FLAG Dungeons): click to switch
+    if ns.ThemeCycle then
+        Buttons("Theme: " .. ns.ThemeCycle("label", "theme"), function() ns.ThemeCycle("next", "theme") end,
+                "Effects: " .. ns.ThemeCycle("label", "effects"), function() ns.ThemeCycle("next", "effects") end)
+    end
     y = y + 8
     Heading("Respec planner")
     Note(FLAG_SecondSpecKit and "Your other build: its talents, the gear you own for it, what's missing and the cost on your AH."

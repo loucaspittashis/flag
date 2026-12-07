@@ -10,6 +10,28 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.10.0", date = "2026-12-07", title = "Themes",
+        new = {
+            "Themes: pick how FLAG looks in Settings > Window > Theme. Forsaken (dark thorns, violet glow), Classic (stone and gold with sapphires), Ironforged (steel and bronze with amber gems) or Clean (the look you know). Each theme has its own window frame, title plate and glowing buttons. The frame sits just outside the window, so it never covers anything and stays thin when you resize.",
+            "Effects: Full, Subtle (the default) or Off. The frame's glow and a quick fade when a window opens. Information always shows at once - effects never make you wait.",
+            "FLAG Talent Compass and FLAG Dungeons & Attunements follow the same theme and effects, each with its own emblem on the title plate.",
+            "Sale banners: a banner when auctions sold while you were away, and a big one with a coin sound for a 100g+ sale. Never in combat (they wait until the fight ends), one at a time. Settings > Display > Sale banners turns them off; /flag banner shows an example.",
+            "Melee range brackets (off by default, Settings > Display): in combat, two brackets with IN or OUT between them close in when your target is in melee range and spread out when it isn't. /flag melee to drag them where you want them.",
+            "Update banner: when a newer FLAG is out you also get a short banner, not just the chat line.",
+        },
+        improved = {
+            "Settings and the patch notes show a scrollbar when the window is too short for everything.",
+            "Settings > Window > Background: make the FLAG window see-through (100% = solid, down to 15%), like FLAG Bags' Customize > Look. Text, icons and edges stay solid.",
+            "Update notice: when a newer FLAG is out, one line in chat tells you (\"FLAG 1.10.1 is available (you have 1.10.0). Update it in the CurseForge app.\"). FLAG hears about it from FLAG users in your guild or group, and with the hourly helper from the price file itself. FLAG Talent Compass and FLAG Dungeons & Attunements do the same.",
+            "Zeppelin & boat timers count down after your first ride on Booty Bay - Ratchet, Menethil - Theramore, Auberdine - Rut'theran and the Feathermoon ferry: FLAG now knows their round trip (from Warcraft Wiki). Until a second ride confirms it the time shows a \"?\"; if WoW: Forever runs them differently, FLAG switches to what it measured.",
+            "Tooltips on a stack: the price of one item now sits with the label - \"Worth (2 x 18s 99c)   37s 97c (AH)\" - instead of two amounts side by side on the right, which was easy to misread.",
+            "Zeppelin & boat timers: at a dock the window shows again even before FLAG knows the time (\"not known yet\", with a line on how it learns), so you know it's there.",
+        },
+        fixed = {
+            "Zeppelin & boat timers never learned a time for some players: WoW: Forever can hide your exact position from addons, so FLAG never saw the ride. It now also reads your position from the map.",
+        },
+    },
+    {
         version = "1.9.7", date = "2026-12-07", title = "Honest price line",
         fixed = {
             "The price line said \"hourly helper: no new prices yet\" to EU Horde players who never installed the hourly helper, which looked like FLAG wasn't working. Those prices came with the FLAG update itself.",

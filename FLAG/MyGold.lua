@@ -249,6 +249,7 @@ local function ReadOwnedAuctions()
                 mailBase = w.mail or 0 }
     ns.db.waiting[ns.CharKey()] = w
     ns.ownedActive = owned
+    ns.Fire("AH_SOLD_SEEN", soldCount, sold)   -- (Effects.lua: "sold while you were away")
     if ns.LiveQueueOwned then ns.LiveQueueOwned() end   -- check them for undercuts
     ns.Fire("WAITING_CHANGED")
 end
@@ -294,6 +295,7 @@ local function RecordMail(index)
         h.su, h.suCopper = (h.su or 0) + m.qty, (h.suCopper or 0) + m.money
         h.lastPrice, h.lastSold = m.money, time()
         Log("sold", m.name, nil, m.money)
+        ns.Fire("SALE_COLLECTED", m.name, m.money, m.qty)   -- (Effects.lua: the sale banner)
     elseif m.kind == "expired" then
         h.expired = h.expired + 1
         h.eu = (h.eu or 0) + m.qty

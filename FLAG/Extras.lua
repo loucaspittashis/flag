@@ -74,6 +74,7 @@ end
 -- ---------------------------------------------------------------------
 local function Window(name, title, w, h)
     local win = CreateFrame("Frame", name, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    if ns.Theme then ns.Theme.Register(win, { noCenter = true, size = 0.7, open = true }) end
     win:SetSize(w, h)
     win:SetPoint("CENTER", 0, 120)
     win:SetFrameStrata("DIALOG")
@@ -991,6 +992,7 @@ do
         local maxScroll = math.max(0, content:GetHeight() - self:GetHeight())
         self:SetVerticalScroll(math.max(0, math.min(maxScroll, self:GetVerticalScroll() - delta * 60)))
     end)
+    local notesBar = UI.ScrollBar(scroll, function() return content:GetHeight() end)
 
     local cards = {}
     local function Card(i)
@@ -1040,6 +1042,7 @@ do
         end
         for i = #notes + 1, #cards do cards[i]:Hide() end
         content:SetHeight(math.max(1, y))
+        notesBar.Update()
         -- seen: no more "NEW" badge
         if notes[1] and ns.db then ns.db.notesSeen = notes[1].version end
         UI.SetTabBadge(10, nil)

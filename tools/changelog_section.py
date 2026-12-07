@@ -10,4 +10,4 @@ m = re.search(r"^## " + re.escape(version) + r"\b[^\n]*\n(.*?)(?=^## |\Z)", text
 if not m:
     sys.exit(2)
 title = re.match(r"^## [^\n]*", text[m.start():]).group(0)[3:]
-print(f"## Talent Compass {title}\n\n{m.group(1).strip()}\n")
+print(f"## FLAG Talent Compass {title}\n\n{m.group(1).strip()}\n")

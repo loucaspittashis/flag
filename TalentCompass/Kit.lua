@@ -56,6 +56,7 @@ local function SmallButton(parent, label, w, onClick)
     b:SetScript("OnEnter", function(self) self:SetBackdropBorderColor(C.accent[1], C.accent[2], C.accent[3], 1) end)
     b:SetScript("OnLeave", function(self) self:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], 1) end)
     b:SetScript("OnClick", onClick)
+    if ns.ThemeKit then ns.ThemeKit.AutoButton(b, "ghost", function(self) Skin(self, C.panel, C.border) end) end
     return b
 end
 

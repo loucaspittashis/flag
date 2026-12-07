@@ -346,6 +346,7 @@ local function Card()
     if card then return card end
     local T = ns.Config.colors
     card = CreateFrame("Frame", "FLAGDungeonQuestCard", UIParent, "BackdropTemplate")
+    if ns.Theme then ns.Theme.Register(card, { noCenter = true, size = 0.55 }) end
     card:SetSize(420, 86)   -- wide enough that most quest lines fit on one row
     card:SetPoint("TOP", UIParent, "TOP", 0, -190)
     card:SetFrameStrata("HIGH")

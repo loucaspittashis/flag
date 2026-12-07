@@ -1,0 +1,820 @@
+{
+  "source": "wowhead.com/forever quest pages (series, start/end, level, side, objectives), fetched 2026-12-06. verified=true: the quest page was read; false: only seen in another quest's series list.",
+  "chains": {
+    "onyxia_alliance": {
+      "name": "Drakefire Amulet (Onyxia's Lair key) - Alliance",
+      "note": "Carry the Drakefire Amulet in your bags to enter Onyxia's Lair.",
+      "steps": [
+        {
+          "id": 4182,
+          "n": "Dragonkin Menace",
+          "lvl": 54,
+          "req": 48,
+          "from": "Helendis Riverhorn",
+          "to": "Helendis Riverhorn",
+          "where": "Burning Steppes",
+          "do": "Slay 15 Black Broodlings, 10 Black Dragonspawn, 4 Black Wyrmkin and 1 Black Drake",
+          "verified": true
+        },
+        {
+          "id": 4183,
+          "n": "The True Masters",
+          "verified": true,
+          "lvl": 54,
+          "req": 48,
+          "from": "Helendis Riverhorn",
+          "to": "Magistrate Solomon",
+          "do": "Take Helendis Riverhorn's Letter to Magistrate Solomon in Lakeshire"
+        },
+        {
+          "id": 4184,
+          "n": "The True Masters",
+          "verified": true,
+          "lvl": 54,
+          "req": 48,
+          "from": "Magistrate Solomon",
+          "to": "Highlord Bolvar Fordragon",
+          "do": "Take Solomon's Plea to Highlord Bolvar Fordragon in Stormwind Keep"
+        },
+        {
+          "id": 4185,
+          "n": "The True Masters",
+          "verified": true,
+          "lvl": 54,
+          "req": 48,
+          "from": "Highlord Bolvar Fordragon",
+          "to": "Highlord Bolvar Fordragon",
+          "do": "Speak with Lady Katrana Prestor, then Bolvar"
+        },
+        {
+          "id": 4186,
+          "n": "The True Masters",
+          "verified": true,
+          "lvl": 54,
+          "req": 48,
+          "from": "Highlord Bolvar Fordragon",
+          "to": "Magistrate Solomon",
+          "do": "Take Bolvar's Decree to Magistrate Solomon in Lakeshire"
+        },
+        {
+          "id": 4223,
+          "n": "The True Masters",
+          "lvl": 54,
+          "req": 48,
+          "from": "Magistrate Solomon",
+          "to": "Marshal Maxwell",
+          "do": "Speak with Marshal Maxwell in the Burning Steppes",
+          "verified": true
+        },
+        {
+          "id": 4224,
+          "n": "The True Masters",
+          "lvl": 54,
+          "req": 48,
+          "from": "Marshal Maxwell",
+          "to": "Marshal Maxwell",
+          "do": "Speak with Ragged John to learn of Marshal Windsor's fate",
+          "verified": true
+        },
+        {
+          "id": 4241,
+          "n": "Marshal Windsor",
+          "lvl": 54,
+          "req": 48,
+          "from": "Marshal Maxwell",
+          "to": "Marshal Windsor",
+          "dungeon": "Blackrock Depths",
+          "do": "Enter Blackrock Depths and find out what became of Marshal Windsor",
+          "verified": true
+        },
+        {
+          "id": 4242,
+          "n": "Abandoned Hope",
+          "lvl": 54,
+          "req": 48,
+          "from": "Marshal Windsor",
+          "to": "Marshal Maxwell",
+          "do": "Give Marshal Maxwell the bad news",
+          "verified": true
+        },
+        {
+          "id": 4264,
+          "n": "A Crumpled Up Note",
+          "lvl": 58,
+          "req": 50,
+          "from": "(dropped in Blackrock Depths)",
+          "to": "Marshal Windsor",
+          "dungeon": "Blackrock Depths",
+          "do": "Bring the note to Marshal Windsor",
+          "verified": true
+        },
+        {
+          "id": 4282,
+          "n": "A Shred of Hope",
+          "lvl": 58,
+          "req": 50,
+          "from": "Marshal Windsor",
+          "to": "Marshal Windsor",
+          "dungeon": "Blackrock Depths",
+          "do": "Recover Windsor's Lost Information from Golem Lord Argelmach and General Angerforge",
+          "verified": true
+        },
+        {
+          "id": 4322,
+          "n": "Jail Break!",
+          "lvl": 58,
+          "req": 50,
+          "from": "Marshal Windsor",
+          "to": "Marshal Maxwell",
+          "dungeon": "Blackrock Depths",
+          "do": "Help Marshal Windsor get his gear back and free his friends",
+          "verified": true
+        },
+        {
+          "id": 6402,
+          "n": "Stormwind Rendezvous",
+          "lvl": 60,
+          "req": 50,
+          "from": "Marshal Maxwell",
+          "to": "Reginald Windsor",
+          "do": "Go to the Stormwind gates and speak with Squire Rowe",
+          "verified": true
+        },
+        {
+          "id": 6403,
+          "n": "The Great Masquerade",
+          "lvl": 60,
+          "req": 50,
+          "from": "Reginald Windsor",
+          "to": "Highlord Bolvar Fordragon",
+          "do": "Follow Reginald Windsor through Stormwind and protect him",
+          "verified": true,
+          "alt": [
+            99435
+          ],
+          "note": "Wowhead Forever has two versions: 6403 (from Reginald Windsor) and 99435 (from Squire Rowe), same steps - count either as done"
+        },
+        {
+          "id": 6501,
+          "n": "The Dragon's Eye",
+          "lvl": 60,
+          "req": 50,
+          "from": "Highlord Bolvar Fordragon",
+          "to": "Haleh",
+          "do": "Find a being who can restore the Fragment of the Dragon's Eye (Haleh, Winterspring)",
+          "verified": true
+        },
+        {
+          "id": 6502,
+          "n": "Drakefire Amulet",
+          "lvl": 60,
+          "req": 50,
+          "from": "Haleh",
+          "to": "Haleh",
+          "dungeon": "Upper Blackrock Spire",
+          "do": "Get the Blood of the Black Dragon Champion from General Drakkisath",
+          "verified": true
+        }
+      ],
+      "short": "The key to Onyxia's Lair (level 60 raid)."
+    },
+    "onyxia_horde": {
+      "name": "Drakefire Amulet (Onyxia's Lair key) - Horde",
+      "note": "Carry the Drakefire Amulet in your bags to enter Onyxia's Lair.",
+      "steps": [
+        {
+          "id": 4903,
+          "n": "Warlord's Command",
+          "lvl": 60,
+          "req": 55,
+          "from": "(Warlord Goretooth, Kargath)",
+          "to": "Warlord Goretooth",
+          "dungeon": "Lower Blackrock Spire",
+          "do": "Slay Highlord Omokk, War Master Voone and Overlord Wyrmthalak; recover Important Blackrock Documents",
+          "verified": true
+        },
+        {
+          "id": 4941,
+          "n": "Eitrigg's Wisdom",
+          "lvl": 60,
+          "req": 55,
+          "from": "Warlord Goretooth",
+          "to": "Thrall",
+          "do": "Speak with Eitrigg in Orgrimmar, then Thrall",
+          "verified": true
+        },
+        {
+          "id": 4974,
+          "n": "For The Horde!",
+          "lvl": 60,
+          "req": 55,
+          "from": "Thrall",
+          "to": "Thrall",
+          "dungeon": "Upper Blackrock Spire",
+          "do": "Slay Warchief Rend Blackhand and bring his head to Orgrimmar",
+          "verified": true
+        },
+        {
+          "id": 6566,
+          "n": "What the Wind Carries",
+          "lvl": 60,
+          "req": 55,
+          "from": "Thrall",
+          "to": "Thrall",
+          "do": "Listen to Thrall",
+          "verified": true
+        },
+        {
+          "id": 6567,
+          "n": "The Champion of the Horde",
+          "lvl": 60,
+          "req": 55,
+          "from": "Thrall",
+          "to": "Rexxar",
+          "do": "Find Rexxar on the roads of Desolace",
+          "verified": true
+        },
+        {
+          "id": 6568,
+          "n": "The Testament of Rexxar",
+          "lvl": 60,
+          "req": 55,
+          "from": "Rexxar",
+          "to": "Myranda the Hag",
+          "do": "Deliver Rexxar's Testament to Myranda the Hag, Western Plaguelands",
+          "verified": true
+        },
+        {
+          "id": 6569,
+          "n": "Oculus Illusions",
+          "lvl": 60,
+          "req": 55,
+          "from": "Myranda the Hag",
+          "to": "Myranda the Hag",
+          "dungeon": "Lower Blackrock Spire",
+          "do": "Collect 20 Black Dragonspawn Eyes in Blackrock Spire",
+          "verified": true
+        },
+        {
+          "id": 6570,
+          "n": "Emberstrife",
+          "lvl": 60,
+          "req": 55,
+          "from": "Myranda the Hag",
+          "to": "Emberstrife",
+          "do": "Wear the Amulet of Draconic Subversion and speak with Emberstrife in the Wyrmbog, Dustwallow Marsh",
+          "verified": true
+        },
+        {
+          "id": 6582,
+          "n": "The Test of Skulls, Scryer",
+          "lvl": 60,
+          "req": 55,
+          "from": "Emberstrife",
+          "to": "Emberstrife",
+          "do": "Slay Scryer (blue drake champion) and bring his skull",
+          "verified": true
+        },
+        {
+          "id": 6583,
+          "n": "The Test of Skulls, Somnus",
+          "lvl": 60,
+          "req": 55,
+          "from": "Emberstrife",
+          "to": "Emberstrife",
+          "do": "Slay Somnus (green drake champion) and bring his skull",
+          "verified": true
+        },
+        {
+          "id": 6584,
+          "n": "The Test of Skulls, Chronalis",
+          "lvl": 60,
+          "req": 55,
+          "from": "Emberstrife",
+          "to": "Emberstrife",
+          "do": "Slay Chronalis at the Caverns of Time, Tanaris, and bring his skull",
+          "verified": true
+        },
+        {
+          "id": 6585,
+          "n": "The Test of Skulls, Axtroz",
+          "lvl": 60,
+          "req": 55,
+          "from": "Emberstrife",
+          "to": "Emberstrife",
+          "do": "Slay Axtroz in Grim Batol, Wetlands, and bring his skull",
+          "verified": true
+        },
+        {
+          "id": 6601,
+          "n": "Ascension...",
+          "lvl": 60,
+          "req": 55,
+          "from": "Emberstrife",
+          "to": "Rexxar",
+          "do": "Return to Rexxar",
+          "verified": true
+        },
+        {
+          "id": 6602,
+          "n": "Blood of the Black Dragon Champion",
+          "lvl": 60,
+          "req": 55,
+          "from": "Rexxar",
+          "to": "Rexxar",
+          "dungeon": "Upper Blackrock Spire",
+          "do": "Slay General Drakkisath and bring his blood to Rexxar",
+          "verified": true
+        }
+      ],
+      "short": "The key to Onyxia's Lair (level 60 raid)."
+    },
+    "ubrs_seal": {
+      "name": "Seal of Ascension (Upper Blackrock Spire key) - both factions",
+      "steps": [
+        {
+          "id": 4742,
+          "n": "Seal of Ascension",
+          "lvl": 60,
+          "req": 57,
+          "from": "Scarshield Infiltrator",
+          "to": "Scarshield Infiltrator",
+          "dungeon": "Lower Blackrock Spire",
+          "do": "Bring the Gemstones of Smolderthorn, Spirestone and Bloodaxe (Lower Blackrock Spire bosses) with the Unadorned Seal of Ascension",
+          "verified": true
+        },
+        {
+          "id": 4743,
+          "n": "Seal of Ascension",
+          "lvl": 60,
+          "req": 57,
+          "from": "Scarshield Infiltrator",
+          "to": "Scarshield Infiltrator",
+          "do": "Beat Emberstrife in the Wyrmbog, Dustwallow Marsh, until his will breaks, to forge the seal",
+          "verified": true
+        }
+      ],
+      "short": "The key to Upper Blackrock Spire."
+    },
+    "scholomance_key_horde": {
+      "name": "Skeleton Key (Scholomance) - Horde",
+      "note": "Lead-ins from High Executor Derrington (The Bulwark).",
+      "steps": [
+        {
+          "id": 5096,
+          "n": "Scarlet Diversions",
+          "lvl": 53,
+          "req": 50,
+          "from": "High Executor Derrington",
+          "to": "High Executor Derrington",
+          "do": "Destroy the Scarlet command tent between Felstone Field and Dalson's Tears and plant the Scourge banner",
+          "verified": true
+        },
+        {
+          "id": 5098,
+          "n": "All Along the Watchtowers",
+          "lvl": 56,
+          "req": 50,
+          "from": "High Executor Derrington",
+          "to": "High Executor Derrington",
+          "do": "Mark the four towers in Andorhal with the Beacon Torch",
+          "verified": true
+        },
+        {
+          "id": 838,
+          "n": "Scholomance",
+          "lvl": 55,
+          "req": 55,
+          "from": "High Executor Derrington",
+          "to": "Apothecary Dithers",
+          "do": "Speak with Apothecary Dithers at the Bulwark",
+          "verified": true
+        },
+        {
+          "id": 964,
+          "n": "Skeletal Fragments",
+          "lvl": 57,
+          "req": 55,
+          "from": "Apothecary Dithers",
+          "to": "Apothecary Dithers",
+          "do": "Bring 15 Skeletal Fragments (Andorhal / Scholomance skeletons)",
+          "verified": true
+        },
+        {
+          "id": 5514,
+          "n": "Mold Rhymes With...",
+          "lvl": 57,
+          "req": 55,
+          "from": "Apothecary Dithers",
+          "to": "Krinkle Goodsteel",
+          "do": "Bring the Imbued Skeletal Fragments and 15 gold to Krinkle Goodsteel in Gadgetzan",
+          "verified": true
+        },
+        {
+          "id": 5802,
+          "n": "Fire Plume Forged",
+          "lvl": 57,
+          "req": 55,
+          "from": "Krinkle Goodsteel",
+          "to": "Apothecary Dithers",
+          "do": "Use the Skeleton Key Mold with 2 Thorium Bars at the lava lake on Fire Plume Ridge, Un'Goro Crater",
+          "verified": true
+        },
+        {
+          "id": 5804,
+          "n": "Araj's Scarab",
+          "lvl": 60,
+          "req": 55,
+          "from": "Apothecary Dithers",
+          "to": "Apothecary Dithers",
+          "do": "Kill Araj the Summoner in Andorhal and bring Araj's Scarab",
+          "verified": true
+        },
+        {
+          "id": 5511,
+          "n": "The Key to Scholomance",
+          "lvl": 60,
+          "req": 55,
+          "from": "Apothecary Dithers",
+          "to": "Apothecary Dithers",
+          "do": "Hand in to get the Skeleton Key",
+          "verified": true
+        }
+      ],
+      "short": "The key to Scholomance."
+    },
+    "scholomance_key_alliance": {
+      "name": "Skeleton Key (Scholomance) - Alliance",
+      "note": "Lead-ins from Commander Ashlam Valorfist (Chillwind Camp).",
+      "steps": [
+        {
+          "id": 5066,
+          "n": "A Call to Arms: The Plaguelands!",
+          "lvl": 50,
+          "req": 50,
+          "from": "Crier Goodman",
+          "to": "Commander Ashlam Valorfist",
+          "do": "Go to Chillwind Camp, Western Plaguelands",
+          "verified": true
+        },
+        {
+          "id": 5092,
+          "n": "Clear the Way",
+          "lvl": 52,
+          "req": 50,
+          "from": "Commander Ashlam Valorfist",
+          "to": "Commander Ashlam Valorfist",
+          "do": "Kill 10 Skeletal Flayers and 10 Slavering Ghouls in Sorrow Hill",
+          "verified": true
+        },
+        {
+          "id": 5097,
+          "n": "All Along the Watchtowers",
+          "lvl": 56,
+          "req": 50,
+          "from": "Commander Ashlam Valorfist",
+          "to": "Commander Ashlam Valorfist",
+          "do": "Mark the four towers in Andorhal with the Beacon Torch",
+          "verified": true
+        },
+        {
+          "id": 5533,
+          "n": "Scholomance",
+          "verified": true,
+          "lvl": 55,
+          "req": 55,
+          "from": "Commander Ashlam Valorfist",
+          "to": "Alchemist Arbington",
+          "do": "Speak with Alchemist Arbington at Chillwind Point"
+        },
+        {
+          "id": 5537,
+          "n": "Skeletal Fragments",
+          "verified": true,
+          "lvl": 57,
+          "req": 55,
+          "from": "Alchemist Arbington",
+          "to": "Alchemist Arbington",
+          "do": "Bring 15 Skeletal Fragments"
+        },
+        {
+          "id": 5538,
+          "n": "Mold Rhymes With...",
+          "verified": true,
+          "lvl": 57,
+          "req": 55,
+          "from": "Alchemist Arbington",
+          "to": "Krinkle Goodsteel",
+          "do": "Bring the Imbued Skeletal Fragments and 15 gold to Krinkle Goodsteel in Gadgetzan"
+        },
+        {
+          "id": 5801,
+          "n": "Fire Plume Forged",
+          "lvl": 57,
+          "req": 55,
+          "from": "Krinkle Goodsteel",
+          "to": "Alchemist Arbington",
+          "do": "Use the Skeleton Key Mold with 2 Thorium Bars at the lava lake on Fire Plume Ridge, Un'Goro Crater",
+          "verified": true
+        },
+        {
+          "id": 5803,
+          "n": "Araj's Scarab",
+          "lvl": 60,
+          "req": 55,
+          "from": "Alchemist Arbington",
+          "to": "Alchemist Arbington",
+          "do": "Kill Araj the Summoner in Andorhal and bring Araj's Scarab",
+          "verified": true
+        },
+        {
+          "id": 5505,
+          "n": "The Key to Scholomance",
+          "lvl": 60,
+          "req": 55,
+          "from": "Alchemist Arbington",
+          "to": "Alchemist Arbington",
+          "do": "Hand in to get the Skeleton Key",
+          "verified": true
+        }
+      ],
+      "short": "The key to Scholomance."
+    },
+    "molten_core": {
+      "name": "Attunement to the Core (Molten Core) - both factions",
+      "note": "Molten Core being in WoW: Forever at launch is not confirmed.",
+      "steps": [
+        {
+          "id": 7848,
+          "n": "Attunement to the Core",
+          "lvl": 60,
+          "req": 55,
+          "from": "Lothos Riftwaker",
+          "to": "Lothos Riftwaker",
+          "dungeon": "Blackrock Depths",
+          "do": "Recover a Core Fragment at the Molten Core portal in Blackrock Depths",
+          "verified": true
+        }
+      ],
+      "short": "Lets you enter Molten Core."
+    },
+    "kroldok_compound_key": {
+      "name": "Krol'dok Compound Key (Krol'dok Stronghold shortcut)",
+      "note": "Item 267089, a reward from Key Ingredients. Wowhead news calls it a dungeon shortcut, not an entry key. Separate item: Krol'dok Ogre Key (271721) drops from Overlord Mugg (14.5%).",
+      "steps": [
+        {
+          "id": 94980,
+          "n": "Krol'dok Moulding",
+          "side": "alliance",
+          "lvl": 41,
+          "req": 38,
+          "from": "(Krol'dok Moulding item)",
+          "to": "Alphonse Dumas",
+          "do": "Find someone in Farholde Keep who knows about the mould",
+          "verified": true
+        },
+        {
+          "id": 94981,
+          "n": "Key Ingredients",
+          "side": "alliance",
+          "lvl": 41,
+          "req": 38,
+          "from": "Alphonse Dumas",
+          "to": "Alphonse Dumas",
+          "do": "Bring 4 Thick Leather and 12 Iron Bars (rewards the Compound Key)",
+          "verified": true
+        },
+        {
+          "id": 94973,
+          "n": "Krol'dok Moulding",
+          "side": "horde",
+          "lvl": 41,
+          "req": 38,
+          "to": "Kreza Darkthorn",
+          "verified": true,
+          "from": "(Krol'dok Moulding item)",
+          "do": "Find someone in Rog'mar who knows about the mould"
+        },
+        {
+          "id": 94974,
+          "n": "Key Ingredients",
+          "side": "horde",
+          "lvl": 41,
+          "req": 38,
+          "from": "Kreza Darkthorn",
+          "to": "Kreza Darkthorn",
+          "do": "Bring 4 Thick Leather and 12 Iron Bars (rewards the Compound Key)",
+          "verified": true
+        }
+      ],
+      "short": "A shortcut key inside Krol'dok Stronghold."
+    },
+    "dalaran_key_horde": {
+      "name": "Dalaran Sewer Key (City of Dalaran) - Horde",
+      "note": "Not a real attunement: one key holder opens the sewer gate for the group. Starts with Magus Wordeen Voidglare in Tarren Mill.",
+      "steps": [
+        {
+          "id": 93680,
+          "n": "Key to the City",
+          "lvl": 33,
+          "req": 30,
+          "from": "Magus Wordeen Voidglare",
+          "to": "Magus Wordeen Voidglare",
+          "do": "Acquire the Grimy Key for Magus Wordeen Voidglare in Tarren Mill",
+          "verified": true
+        },
+        {
+          "id": 92434,
+          "n": "Blood in the Streets",
+          "verified": true,
+          "lvl": 34,
+          "req": 30,
+          "from": "Magus Wordeen Voidglare",
+          "to": "Image of Archmage Modera",
+          "do": "Find a way into Dalaran along Lordamere Lake (Grimy Key provided)"
+        },
+        {
+          "id": 96984,
+          "n": "Heart of Disruption",
+          "lvl": 33,
+          "req": 24,
+          "from": "Image of Archmage Modera",
+          "to": "Magus Wordeen Voidglare",
+          "dungeon": "City of Dalaran",
+          "do": "Collect the Arcane Mote in the City of Dalaran for Magus Wordeen Voidglare in Tarren Mill (gives the Dalaran Sewer Key)",
+          "verified": true
+        },
+        {
+          "id": 97287,
+          "n": "Shrewd Negotiations",
+          "verified": true,
+          "lvl": 33,
+          "req": 24,
+          "from": "Magus Wordeen Voidglare",
+          "to": "Archmage Celindra",
+          "do": "Speak with the Image of Archmage Modera near Dalaran"
+        }
+      ],
+      "short": "Opens the sewer gate into the City of Dalaran."
+    },
+    "dalaran_key_alliance": {
+      "name": "Dalaran Sewer Key (City of Dalaran) - Alliance",
+      "note": "Turn in An Alarming Request, then ask the Image of Archmage Modera at the sewer entrance for a key. One key holder opens the gate for the group.",
+      "steps": [
+        {
+          "id": 92432,
+          "n": "An Alarming Request",
+          "lvl": 33,
+          "req": 30,
+          "from": "Emissary Jacques (Southshore)",
+          "to": "Image of Archmage Modera",
+          "do": "Report to the Image of Archmage Modera near the City of Dalaran",
+          "verified": true
+        },
+        {
+          "id": 92458,
+          "n": "Heart of Disruption",
+          "verified": false
+        },
+        {
+          "id": 92459,
+          "n": "Friend of the Kirin Tor",
+          "verified": false
+        }
+      ],
+      "short": "Opens the sewer gate into the City of Dalaran."
+    },
+    "sleeping_bag": {
+      "name": "Cozy Sleeping Bag",
+      "type": "suggestion",
+      "req": 14,
+      "suggestFrom": 20,
+      "source": "wowhead.com/forever/guide/cozy-sleeping-bag-locations-rewards",
+      "note": "Rest in the bag for an XP bonus (1% a minute, up to 3%, lasts 2 hours; 1 hour cooldown) and you become rested. Each step gives good XP and Student Fodder. Needs level 14, but the route passes level 20-30 elite guards, so suggest it from about 20.",
+      "steps": [
+        {
+          "id": 79008,
+          "side": "alliance",
+          "n": "... and that note you found",
+          "where": [
+            1436,
+            37.0,
+            50.0
+          ],
+          "do": "Westfall, Alexston Farmstead: click the Burned-Out Remains in the cart wreckage",
+          "verified": true
+        },
+        {
+          "id": 79007,
+          "side": "horde",
+          "n": "... and that note you found",
+          "where": [
+            1413,
+            46.3,
+            74.0
+          ],
+          "do": "The Barrens, burnt tower south of Camp Taurajo: click the Burned-Out Remains (Horde must start here)",
+          "verified": true
+        },
+        {
+          "side": "alliance",
+          "n": "Turn in the note",
+          "where": [
+            1413,
+            46.3,
+            74.0
+          ],
+          "do": "The Barrens, burnt tower south of Camp Taurajo: turn in at the Burned-Out Remains, take Stepping Stones from the wooden board",
+          "verified": true
+        },
+        {
+          "side": "horde",
+          "n": "Turn in the note",
+          "where": [
+            1436,
+            37.0,
+            50.0
+          ],
+          "do": "Westfall, Alexston Farmstead: turn in at the Burned-Out Remains, take Stepping Stones from the wooden board"
+        },
+        {
+          "id": 79192,
+          "n": "Stepping Stones",
+          "where": [
+            1442,
+            40.6,
+            52.4
+          ],
+          "do": "Stonetalon Mountains, path NE of Sun Rock Retreat to the abandoned camp: click the Pocket Litter on the box"
+        },
+        {
+          "id": 80001,
+          "n": "Rekindle",
+          "optional": true,
+          "where": [
+            1442,
+            40.6,
+            52.4
+          ],
+          "do": "Light the campfire in the camp with the Simple Wood and Flint and Tinder"
+        },
+        {
+          "id": 79980,
+          "n": "Scramble",
+          "where": [
+            1442,
+            39.6,
+            49.8
+          ],
+          "do": "Climb the hill north of the camp and jump across to the Mound of Dirt"
+        },
+        {
+          "id": 79974,
+          "n": "Wet Job",
+          "where": [
+            1432,
+            49.4,
+            12.9
+          ],
+          "do": "Loch Modan Dam: jump onto the carved heads facing the Wetlands and click the Eagle Figurine"
+        },
+        {
+          "id": 79975,
+          "n": "Eagle's Fist",
+          "where": [
+            1424,
+            87.3,
+            49.6
+          ],
+          "do": "Thoradin's Wall (Hillsbrad side): climb in from the cart, through the wall room, click the hanging Messenger Bag"
+        },
+        {
+          "id": 79976,
+          "n": "This Must Be The Place",
+          "where": [
+            1424,
+            87.3,
+            49.6
+          ],
+          "do": "Click the Hastily Rolled-Up Satchel below the bag: Cozy Sleeping Bag"
+        }
+      ],
+      "short": "A bag that gives bonus XP - a short treasure hunt across 4 zones."
+    }
+  },
+  "not_yet_checked": [
+    "92458 / 92459 (Alliance Dalaran follow-ups, names from series)"
+  ],
+  "dungeon_quests_checked": {
+    "note": "Forever-only dungeon quests (967xx) - normal quests, not attunements",
+    "96771": "Vengeance of the Highborne (A, Krol'dok, Ranath Nightstride)",
+    "96772": "The Dragon's Journal (A, Alcaz Prison, Archmage Lan'dalock)",
+    "96773": "The Coldbringer's Eye (A, Razorfen Downs, Archmage Lan'dalock)",
+    "96774": "Ancient Gurubashi Idol (H, Drowned City, Mazu'kon)",
+    "96775": "Zum'rah's Head (H, Zul'Farrak, Mazu'kon in Mulgore)",
+    "96776": "An'she's Radiance (H, Maraudon, Olana Brighthoof)",
+    "96986": "The Grave Knight (H, Dalaran, Melisara)",
+    "96988": "Source of Power (H, Dalaran, Doctor Martin Felben)",
+    "96987": "Opportunistic Education (H, Dalaran, Rexxie Copperclutch)"
+  }
+}
