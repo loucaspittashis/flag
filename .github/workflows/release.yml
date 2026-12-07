@@ -52,7 +52,11 @@ jobs:
           sed -i "s/^## Version:.*/## Version: ${VERSION}/" dist/FLAG/FLAG.toc
           # Base data file: one full house file (farming spots, disenchant tables,
           # recipes + full prices for that house). Other houses use Houses.lua + this.
-          if [ -f pricedata/eu/113.lua ]; then cp pricedata/eu/113.lua dist/FLAG/MarketTrends.lua
+          # marked "release": these are the prices of release day, not the hourly
+          # helper's (the addon must not say "hourly helper" to people without it)
+          if [ -f pricedata/eu/113.lua ]; then
+            sed -E '0,/^( *)source *= *"sync"/s//\1source   = "release"/' pricedata/eu/113.lua > dist/FLAG/MarketTrends.lua
+            grep -qE '^ *source *= *"release"' dist/FLAG/MarketTrends.lua || { echo "::error::could not mark the bundled prices as release"; exit 1; }
           else printf '%s\n' "-- FLAG price data (MarketTrends.lua) - none bundled in this build." > dist/FLAG/MarketTrends.lua; fi
           cp LICENSE dist/FLAG/LICENSE.txt
           (cd dist && zip -qr "FLAG-${VERSION}.zip" FLAG)

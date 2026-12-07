@@ -7,7 +7,7 @@
 --
 --  Data: DungeonQuests.lua (from QuestieDB). A quest counts when you
 --  haven't done it, don't have it, meet its level / race / class, and have
---  done the quests before it. Only quests near your level (5 below to 4 above).
+--  done the quests before it. Not quests more than 5 levels below you.
 --  Shown once per quest per session; never in combat, instances or taxis.
 -- =====================================================================
 local ADDON, ns = ...
@@ -15,10 +15,10 @@ local format, floor, sqrt = string.format, math.floor, math.sqrt
 
 local RANGE = 70          -- yards: about the distance you'd see the quest "!" over a head
 local CHECK_EVERY = 2     -- seconds
--- Only quests for your level: from 5 levels below you (lower ones give little
--- and their dungeon is too easy) to 4 above (higher ones you can take but not
--- do yet - e.g. "Fenstad's Hunch" can be picked up at 1 but is a level 60 quest)
-local BELOW, ABOVE = 5, 4
+-- Quests you can pick up now, unless they're more than 5 levels below you
+-- (they give little and their dungeon is too easy). Higher ones are shown:
+-- if the game lets you take it, FLAG tells you (with its level, e.g. "level 59").
+local BELOW = 5
 
 local told = {}           -- [questID] = true: already shown this session
 local candidates          -- quests you could take now (rebuilt when quests / level change)
@@ -222,7 +222,7 @@ local function Available(qid, q, level, race, class)
     if q.crumbFor and (Done(q.crumbFor) or InLog(q.crumbFor)) then return false end
     if level < (q.req or 0) then return false end
     if q.max and q.max > 0 and level > q.max then return false end
-    if q.lvl and q.lvl > 0 and (level - q.lvl > BELOW or q.lvl - level > ABOVE) then return false end
+    if q.lvl and q.lvl > 0 and level - q.lvl > BELOW then return false end
     if not MaskOK(q.r, race) or not MaskOK(q.c, class) then return false end
     for _, p in ipairs(q.preAll or {}) do if not Done(p) then return false end end
     if q.pre and #q.pre > 0 then
@@ -476,7 +476,10 @@ local function Sound()
 end
 
 local function Lead(q)
-    return format("|cff8c94a3(%s%s)|r", q.step and "leads to " or "", q.d)
+    -- a quest above your level says so: you can take it now and keep it for later
+    local me = UnitLevel and UnitLevel("player")
+    local lvl = (me and q.lvl and q.lvl > me + 2) and format(", level %d", q.lvl) or ""
+    return format("|cff8c94a3(%s%s%s)|r", q.step and "leads to " or "", q.d, lvl)
 end
 
 -- Point the card's buttons at one giver: Target (people only, not chests or

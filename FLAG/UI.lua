@@ -719,13 +719,39 @@ subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
 local subtitleHit = CreateFrame("Frame", nil, frame)
 subtitleHit:SetPoint("TOPLEFT", subtitle, "TOPLEFT", 0, 2)
 subtitleHit:SetPoint("BOTTOMRIGHT", subtitle, "BOTTOMRIGHT", 0, -2)
-UI.AddHelp(subtitleHit, "Where the prices come from",
-    "Blizzard publishes the whole Auction House about once an hour; your PC downloads it every 10 minutes when it changes (type /reload to load it). "
-    .. "At the AH, FLAG also checks live prices of your items, price gaps, flips and your own auctions.")
--- the game only loads the newest price file on /reload: one click does it
+-- The tooltip says plainly where THIS player's prices come from, so old
+-- prices don't look like a broken addon.
+local function PriceHelp()
+    local hs = ns.Feature("hourlyStatus") and ns.HourlyStatus and ns.HourlyStatus()
+    local live = "At the Auction House FLAG always checks live prices of your items, price gaps, flips and your own auctions."
+    if ns.NewerPricesWaiting and ns.NewerPricesWaiting() then
+        return "Newer prices are ready", "The hourly helper downloaded newer Auction House prices. WoW only loads an addon's files when you log in or /reload: click here (or the green button) to load them. " .. live
+    elseif hs == "on" then
+        return "Hourly prices are on", "Blizzard publishes the whole Auction House about once an hour; the hourly helper on your PC downloads it. WoW loads it when you log in or /reload. " .. live
+    elseif hs == "late" then
+        return "FLAG is working - the price file is just old", "The hourly helper is installed but hadn't downloaded new prices when you logged in (PC was off or asleep, or the helper just woke up). Wait a few minutes, then /reload. Still old? Click here for help. " .. live
+    end
+    return "FLAG is working - prices come with each FLAG update", "Without the hourly helper, FLAG has the prices from the day your FLAG version came out. WoW addons can't download anything themselves. For new prices every hour, install the free hourly helper (one small file, Windows): click here. " .. live
+end
 subtitleHit:EnableMouse(true)
+subtitleHit:SetScript("OnEnter", function(self)
+    local t, body = PriceHelp()
+    local house = ns.HouseStatusText and ns.HouseStatusText()
+    if house then body = body .. "\n\nYour auction house: " .. house end
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(t, 1, 0.78, 0.25)
+    GameTooltip:AddLine(body, 0.9, 0.9, 0.9, true)
+    GameTooltip:Show()
+end)
+subtitleHit:SetScript("OnLeave", function() GameTooltip:Hide() end)
+-- click: load newer prices if they're waiting, else how to get hourly prices
 subtitleHit:SetScript("OnMouseUp", function()
-    if ns.NewerPricesWaiting and ns.NewerPricesWaiting() and not InCombatLockdown() then ReloadUI() end
+    if ns.NewerPricesWaiting and ns.NewerPricesWaiting() then
+        if not InCombatLockdown() then ReloadUI() end
+        return
+    end
+    local hs = ns.Feature("hourlyStatus") and ns.HourlyStatus and ns.HourlyStatus()
+    if hs ~= "on" and UI.ShowHourlyWindow then UI.ShowHourlyWindow() end
 end)
 
 local closeBtn = UI.Button(frame, "x", 26, 26, "ghost", function() frame:Hide() end)
@@ -764,7 +790,7 @@ local reloadBtn = UI.Button(frame, "Load new prices", 124, 22, "primary", functi
 end)
 reloadBtn.tooltip = "Newer Auction House prices were downloaded by the hourly helper. The game only loads them on a reload (same as typing /reload) - takes a few seconds."
 reloadBtn:Hide()
-UI.reloadPricesBtn = reloadBtn   -- (tests)
+UI.reloadPricesBtn, UI._subtitle = reloadBtn, subtitle   -- (tests)
 -- the button should appear while the window stays open (prices age as you play)
 if C_Timer and C_Timer.NewTicker then
     C_Timer.NewTicker(60, function() if frame:IsShown() and UI.UpdateHeader then UI.UpdateHeader() end end)
@@ -788,10 +814,9 @@ local function DataAgeText()
     elseif hours < 48 then age = floor(hours) .. "h ago"
     else age = floor(hours / 24) .. " days ago" end
     local house = ns.HouseStatusText and ns.HouseStatusText()
-    local text = format("AH prices from %s  -  %s %s", age, string.upper(d.region or "?"),
-        house or (d.faction or ""))
-    if d.source == "bundle" then text = text .. "  -  daily prices (get hourly: Settings)" end
+    local where = format("%s %s", string.upper(d.region or "?"), house or (d.faction or ""))
     local hs = ns.Feature("hourlyStatus") and ns.HourlyStatus and ns.HourlyStatus()
+    local text = format("AH prices from %s  -  %s", age, where)
     local waiting = ns.NewerPricesWaiting and ns.NewerPricesWaiting()
     if waiting then
         -- the file only loads on /reload: say so instead of just looking old
@@ -799,14 +824,23 @@ local function DataAgeText()
         return ns.ColorText(format("AH prices from %s  -  newer prices ready", age), T.accent) .. live
             .. ns.ColorText("  (?)", T.info)
     end
-    if hs == "on" then text = text .. ns.ColorText("  -  hourly prices on", T.positive)
-    elseif hs == "late" then text = text .. ns.ColorText("  -  hourly helper: no new prices yet", T.accent) end
     local mine = UnitFactionGroup and UnitFactionGroup("player")
     if d.faction and mine and (mine == "Alliance" or mine == "Horde") and mine ~= d.faction then
         return ns.ColorText(format("These prices are for the %s AH - you're %s. Get the %s file for your realm.", d.faction, mine, mine), T.negative)
     end
     local live = ns.atAH and ns.ColorText("  -  live checks on", T.positive) or ""
-    return (hours > 6 and ns.ColorText(text, T.negative) or text) .. live .. ns.ColorText("  (?)", T.info)
+    if hs == "on" then
+        text = text .. ns.ColorText("  -  hourly prices on", T.positive)
+        return (hours > 6 and ns.ColorText(text, T.negative) or text) .. live .. ns.ColorText("  (?)", T.info)
+    end
+    -- old prices aren't an error: say where they come from, first (the line
+    -- gets cut on narrow windows), in yellow rather than red
+    if hs == "late" then
+        text = format("AH prices from %s  -  hourly helper hasn't updated yet (PC asleep?)  -  /reload in a few min", age)
+    else
+        text = format("AH prices from %s  -  from your FLAG update  -  want hourly prices? Click here", age)
+    end
+    return ns.ColorText(text, hours > 3 and T.accent or T.muted) .. live .. ns.ColorText("  (?)", T.info)
 end
 
 function UI.UpdateHeader()

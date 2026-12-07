@@ -10,6 +10,17 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.9.7", date = "2026-12-07", title = "Honest price line",
+        fixed = {
+            "The price line said \"hourly helper: no new prices yet\" to EU Horde players who never installed the hourly helper, which looked like FLAG wasn't working. Those prices came with the FLAG update itself.",
+        },
+        improved = {
+            "The price line now says plainly where your prices come from: \"from your FLAG update - want hourly prices? Click here\" (opens the hourly prices steps), or, with the helper installed but not updated yet, \"hourly helper hasn't updated yet (PC asleep?) - /reload in a few min\". Old prices show in yellow, not red: FLAG is working, the prices are just older.",
+            "Hover the price line for what that means for you, and which auction house FLAG uses.",
+            "Dungeon quest alerts: a dungeon quest you can already pick up is shown even when it's for a higher level (e.g. Blackmaw Magic, a level 59 quest you can take at 52), with its level next to it. Before, only quests up to 4 levels above you were shown. Quests more than 5 levels below you are still skipped.",
+        },
+    },
+    {
         version = "1.9.6", date = "2026-12-07", title = "Boat timer only at the dock",
         fixed = {
             "Zeppelin & boat timers: the window popped up on a flight path or at a nearby flight master (e.g. landing in Ratchet). It now shows only when you stand at the boarding spot, and never on a flight path.",
