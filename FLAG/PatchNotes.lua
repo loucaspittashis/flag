@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.10.2", date = "2026-12-07", title = "Crisp text on a see-through window",
+        improved = {
+            "Settings > Window > Background under 70%: the FLAG window's text gets a thin black outline and shadow, so it stays sharp and readable over the busy world behind it. Back at 70% or more it's the normal clean text again.",
+        },
+    },
+    {
         version = "1.10.1", date = "2026-12-07", title = "Load new prices, always there",
         improved = {
             "Hourly prices: the green \"Load new prices\" button now shows whenever your prices are an hour old or more. Before, it only came after 20 minutes of play, so right after logging in with older prices there was no button. WoW doesn't let addons look at your files, so FLAG can't tell whether the helper has downloaded newer prices yet: if a reload changes nothing, try again a bit later.",

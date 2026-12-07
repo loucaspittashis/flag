@@ -74,8 +74,25 @@ local function ApplyOpacity(f)
     if c ~= T.background then a = math.max(0.35, a) end
     f:SetBackdropColor(c[1], c[2], c[3], (c[4] or 1) * a)
 end
+-- See-through window (Background under 70%): the text gets a thin black
+-- outline and shadow so it stays crisp over the busy world behind it.
+local allText = setmetatable({}, { __mode = "k" })
+local crisp = false
+function UI.TextFlags() return crisp and "OUTLINE" or "" end
+local function Crispen(fs)
+    if not InMainWindow(fs) then return end
+    local font, size = fs:GetFont()
+    if font and size then fs:SetFont(font, size, crisp and "OUTLINE" or "") end
+    fs:SetShadowColor(0, 0, 0, crisp and 1 or 0)
+    fs:SetShadowOffset(crisp and 1 or 0, crisp and -1 or 0)
+end
 function UI.ApplyWindowOpacity()
     for f in pairs(skinned) do ApplyOpacity(f) end
+    local want = ((ns.db and ns.db.windowOpacity) or 100) < 70
+    if want ~= crisp then
+        crisp = want
+        for fs in pairs(allText) do Crispen(fs) end
+    end
 end
 
 -- Theme colors changed (Theme.lua changes the color tables in place):
@@ -112,6 +129,8 @@ function UI.Text(parent, size, color, justify)
     if color == T.accent or color == T.muted then themedText[fs] = color end
     fs:SetJustifyH(justify or "LEFT")
     fs:SetWordWrap(false)
+    allText[fs] = true
+    if crisp then Crispen(fs) end
     return fs
 end
 
@@ -1080,7 +1099,7 @@ local function LayoutTabs()
     local fonts = { FS.normal + 1, FS.normal, FS.small + 1 }
     local pad, size
     for _, fsz in ipairs(fonts) do
-        for _, t in ipairs(shown) do t.label:SetFont(C.font, fsz, "") end
+        for _, t in ipairs(shown) do t.label:SetFont(C.font, fsz, UI.TextFlags()) end
         local natural = 0
         for _, t in ipairs(shown) do
             natural = natural + t.label:GetStringWidth() + ((t.count:GetText() or "") ~= "" and t.count:GetStringWidth() + 5 or 0)
