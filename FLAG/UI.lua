@@ -756,6 +756,20 @@ do
     Square(7, 10, 9)    -- front square (bottom left)
 end
 
+-- A real button when newer AH prices are waiting on disk (the game only loads
+-- them on /reload). Players didn't find the click on the price line.
+local reloadBtn = UI.Button(frame, "Load new prices", 124, 22, "primary", function()
+    if InCombatLockdown() then ns.Print("Can't reload during a fight - try again after it."); return end
+    ReloadUI()
+end)
+reloadBtn.tooltip = "Newer Auction House prices were downloaded by the hourly helper. The game only loads them on a reload (same as typing /reload) - takes a few seconds."
+reloadBtn:Hide()
+UI.reloadPricesBtn = reloadBtn   -- (tests)
+-- the button should appear while the window stays open (prices age as you play)
+if C_Timer and C_Timer.NewTicker then
+    C_Timer.NewTicker(60, function() if frame:IsShown() and UI.UpdateHeader then UI.UpdateHeader() end end)
+end
+
 local placePill = UI.Pill(frame)
 placePill:SetPoint("RIGHT", sizeBtn, "LEFT", -10, 0)
 local neutralPill = UI.Pill(frame)
@@ -782,7 +796,7 @@ local function DataAgeText()
     if waiting then
         -- the file only loads on /reload: say so instead of just looking old
         local live = ns.atAH and ns.ColorText("  -  live checks on", T.positive) or ""
-        return ns.ColorText(format("AH prices from %s  -  newer prices ready: click here to reload", age), T.accent) .. live
+        return ns.ColorText(format("AH prices from %s  -  newer prices ready", age), T.accent) .. live
             .. ns.ColorText("  (?)", T.info)
     end
     if hs == "on" then text = text .. ns.ColorText("  -  hourly prices on", T.positive)
@@ -806,8 +820,16 @@ function UI.UpdateHeader()
     else neutralPill:SetPoint("RIGHT", UI.settingsBtn or UI.notesBtn or sizeBtn, "LEFT", -10, 0) end
     neutralPill:Set(ns.neutralAH and "NEUTRAL AH - 15% CUT" or nil, T.negative)
 
+    -- "Load new prices" goes left of the pills (or of the header buttons)
+    local waiting = ns.NewerPricesWaiting and ns.NewerPricesWaiting()
+    reloadBtn:ClearAllPoints()
+    local before = (neutralPill:IsShown() and neutralPill) or (placePill:IsShown() and placePill)
+    if before then reloadBtn:SetPoint("RIGHT", before, "LEFT", -8, 0)
+    else reloadBtn:SetPoint("RIGHT", UI.settingsBtn or UI.notesBtn or sizeBtn, "LEFT", -10, 0) end
+    reloadBtn:SetShown(waiting and true or false)
+
     -- the two header lines stop before the buttons and pills ("..." when the window is narrow)
-    local stop = (neutralPill:IsShown() and neutralPill) or (placePill:IsShown() and placePill)
+    local stop = (waiting and reloadBtn) or (neutralPill:IsShown() and neutralPill) or (placePill:IsShown() and placePill)
         or UI.settingsBtn or UI.notesBtn or sizeBtn
     subtitle:ClearAllPoints()
     subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)

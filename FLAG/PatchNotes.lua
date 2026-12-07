@@ -10,6 +10,13 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.9.5", date = "2026-12-07", title = "A real button to load new prices",
+        improved = {
+            "Hourly prices: when newer AH prices are waiting, a green \"Load new prices\" button shows in the FLAG window's header. The game only loads them on a reload, and the old way (clicking the price line) was hard to find.",
+            "No more \"newer prices are waiting\" chat line when you open the Auction House: there FLAG checks live prices anyway.",
+        },
+    },
+    {
         version = "1.9.4", date = "2026-12-06", title = "Best dungeon: correct bosses",
         fixed = {
             "Best dungeon (Farming): checked every dungeon against WoW: Forever's dungeon guides. 21 normal enemies were counted as bosses (Smolderthorn and Rage Talon mobs in Blackrock Spire, Crimson mobs in Stratholme, and others), which made those dungeons look richer than they are. They're gone.",

@@ -287,14 +287,8 @@ function ns.NewerPricesWaiting()
     return time() - loadedAt >= 20 * 60 and time() - at >= 75 * 60
 end
 
--- one-time hint per session when you open the AH with old prices loaded
-ns.On("AH_SHOW", function()
-    if ns.toldNewerPrices or not ns.NewerPricesWaiting() then return end
-    ns.toldNewerPrices = true
-    local hours = (time() - (fullData.dataTime or fullData.lastSync or 0)) / 3600
-    ns.Print(format("Your loaded AH prices are %dh old - newer ones are waiting. Type |cffffc840/reload|r (or click the price line in the FLAG window) to load them. Live checks at the AH work either way.",
-        math.max(1, math.floor(hours))))
-end)
+-- No reminder at the AH: there FLAG checks live prices of your items anyway.
+-- Away from it, the "Load new prices" button in the FLAG window's header says so.
 function ns.HourlyPricesOn() return ns.HourlyStatus() ~= "off" end   -- installed (fresh or late)
 -- direct download of the newest helper (no page, no choosing between files)
 ns.HourlyPricesURL = "https://github.com/loucaspittashis/flag/releases/latest/download/FLAG-HourlyPrices.zip"
