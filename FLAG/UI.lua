@@ -837,7 +837,7 @@ local function PriceHelp()
     local hs = ns.Feature("hourlyStatus") and ns.HourlyStatus and ns.HourlyStatus()
     local live = "At the Auction House FLAG always checks live prices of your items, price gaps, flips and your own auctions."
     if ns.NewerPricesWaiting and ns.NewerPricesWaiting() then
-        return "Newer prices are ready", "The hourly helper downloaded newer Auction House prices. WoW only loads an addon's files when you log in or /reload: click here (or the green button) to load them. " .. live
+        return "Newer prices may be ready", "These prices are an hour old or more, so the hourly helper has probably downloaded newer ones. WoW only loads an addon's files when you log in or /reload: click the green \"Load new prices\" button (or here). If nothing changes, the helper hasn't fetched new ones yet - try again later. " .. live
     elseif hs == "on" then
         return "Hourly prices are on", "Blizzard publishes the whole Auction House about once an hour; the hourly helper on your PC downloads it. WoW loads it when you log in or /reload. " .. live
     elseif hs == "late" then
@@ -900,7 +900,7 @@ local reloadBtn = UI.Button(frame, "Load new prices", 124, 22, "primary", functi
     if InCombatLockdown() then ns.Print("Can't reload during a fight - try again after it."); return end
     ReloadUI()
 end)
-reloadBtn.tooltip = "Newer Auction House prices were downloaded by the hourly helper. The game only loads them on a reload (same as typing /reload) - takes a few seconds."
+reloadBtn.tooltip = "Loads the newest Auction House prices the hourly helper has downloaded. The game only loads them on a reload (same as typing /reload) - takes a few seconds. If the helper hasn't fetched newer ones yet, the prices stay the same: try again a bit later."
 reloadBtn:Hide()
 UI.reloadPricesBtn, UI._subtitle = reloadBtn, subtitle   -- (tests)
 -- the button should appear while the window stays open (prices age as you play)
@@ -933,7 +933,7 @@ local function DataAgeText()
     if waiting then
         -- the file only loads on /reload: say so instead of just looking old
         local live = ns.atAH and ns.ColorText("  -  live checks on", T.positive) or ""
-        return ns.ColorText(format("AH prices from %s  -  newer prices ready", age), T.accent) .. live
+        return ns.ColorText(format("AH prices from %s  -  newer may be ready", age), T.accent) .. live
             .. ns.ColorText("  (?)", T.info)
     end
     local mine = UnitFactionGroup and UnitFactionGroup("player")

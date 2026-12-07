@@ -745,7 +745,22 @@
             40.6,
             52.4
           ],
-          "do": "Stonetalon Mountains, path NE of Sun Rock Retreat to the abandoned camp: click the Pocket Litter on the box"
+          "do": "Stonetalon Mountains, path NE of Sun Rock Retreat to the abandoned camp: click the Pocket Litter on the box",
+          "pickup": {
+            "name": "the wooden board where you turned in the note",
+            "atSide": {
+              "alliance": [
+                1413,
+                46.3,
+                74.0
+              ],
+              "horde": [
+                1436,
+                37.0,
+                50.0
+              ]
+            }
+          }
         },
         {
           "id": 80001,
@@ -756,7 +771,15 @@
             40.6,
             52.4
           ],
-          "do": "Light the campfire in the camp with the Simple Wood and Flint and Tinder"
+          "do": "Light the campfire in the camp with the Simple Wood and Flint and Tinder",
+          "pickup": {
+            "name": "the Pocket Litter on the box (end of Stepping Stones)",
+            "at": [
+              1442,
+              40.6,
+              52.4
+            ]
+          }
         },
         {
           "id": 79980,
@@ -766,7 +789,15 @@
             39.6,
             49.8
           ],
-          "do": "Climb the hill north of the camp and jump across to the Mound of Dirt"
+          "do": "Climb the hill north of the camp and jump across to the Mound of Dirt",
+          "pickup": {
+            "name": "the Pocket Litter on the box (end of Stepping Stones)",
+            "at": [
+              1442,
+              40.6,
+              52.4
+            ]
+          }
         },
         {
           "id": 79974,
@@ -776,7 +807,15 @@
             49.4,
             12.9
           ],
-          "do": "Loch Modan Dam: jump onto the carved heads facing the Wetlands and click the Eagle Figurine"
+          "do": "Loch Modan Dam: jump onto the carved heads facing the Wetlands and click the Eagle Figurine",
+          "pickup": {
+            "name": "the Mound of Dirt (end of Scramble)",
+            "at": [
+              1442,
+              39.6,
+              49.8
+            ]
+          }
         },
         {
           "id": 79975,
@@ -786,7 +825,15 @@
             87.3,
             49.6
           ],
-          "do": "Thoradin's Wall (Hillsbrad side): climb in from the cart, through the wall room, click the hanging Messenger Bag"
+          "do": "Thoradin's Wall (Hillsbrad side): climb in from the cart, through the wall room, click the hanging Messenger Bag",
+          "pickup": {
+            "name": "the Eagle Figurine at Loch Modan Dam (end of Wet Job)",
+            "at": [
+              1432,
+              49.4,
+              12.9
+            ]
+          }
         },
         {
           "id": 79976,
@@ -796,7 +843,15 @@
             87.3,
             49.6
           ],
-          "do": "Click the Hastily Rolled-Up Satchel below the bag: Cozy Sleeping Bag"
+          "do": "Click the Hastily Rolled-Up Satchel below the bag: Cozy Sleeping Bag",
+          "pickup": {
+            "name": "the Messenger Bag in Thoradin's Wall (end of Eagle's Fist)",
+            "at": [
+              1424,
+              87.3,
+              49.6
+            ]
+          }
         }
       ],
       "short": "A bag that gives bonus XP - a short treasure hunt across 4 zones."

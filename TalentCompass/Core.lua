@@ -859,7 +859,9 @@ info:SetScript("OnEnter", function(self)
     GameTooltip:Show()
 end)
 info:SetScript("OnLeave", function(self) self:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], 1); GameTooltip:Hide() end)
-tab:HookScript("OnHide", function() infoPanel:Hide() end)
+-- closing the Compass also takes its hints off the talent tree; opening it puts them back
+tab:HookScript("OnHide", function() infoPanel:Hide(); ClearMarks() end)
+tab:HookScript("OnShow", function() if ns.Refresh and C_Timer then C_Timer.After(0, ns.Refresh) end end)
 
 -- build picker (button + menu)
 local picker = CreateFrame("Button", nil, tab, BackdropTemplateMixin and "BackdropTemplate" or nil)
@@ -1332,7 +1334,7 @@ function ns.Refresh()
     sourceLabel:SetText("Source: " .. (plan.source or "?"))
     if ns.UpdateSwitch then ns.UpdateSwitch() end
     BuildTips(tree, a, plan)
-    if tree then DrawOverlay(tree, a, window); HookTips(window) end
+    if tree and tab:IsShown() then DrawOverlay(tree, a, window); HookTips(window) else ClearMarks() end
 end
 
 

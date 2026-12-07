@@ -9,6 +9,9 @@ as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-02 - Title`).
 - Themes: Options > Theme picks how Talent Compass looks - Forsaken, Classic, Ironforged or Clean - with its own frame, glowing buttons and a compass on the title plate. Options > Effects: Full, Subtle or Off (information always shows at once). With FLAG installed, both follow the same choice.
 - Update banner: when a newer FLAG Talent Compass is out you also get a short banner, not just the chat line.
 
+**Fixed**
+- Closing the Compass now also takes its hints (NEXT, +N, opt) off the game's talent tree; opening it puts them back.
+
 **Improved**
 - Update notice: when a newer FLAG Talent Compass is out, one line in chat tells you (it hears about it from users in your guild or group, and from FLAG's hourly prices).
 - Talent Compass is now called FLAG Talent Compass, to show it's part of the FLAG family (FLAG, and soon FLAG Dungeons & Attunements). Nothing else changes: your builds and settings stay, and /tc still opens it.

@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.10.1", date = "2026-12-07", title = "Load new prices, always there",
+        improved = {
+            "Hourly prices: the green \"Load new prices\" button now shows whenever your prices are an hour old or more. Before, it only came after 20 minutes of play, so right after logging in with older prices there was no button. WoW doesn't let addons look at your files, so FLAG can't tell whether the helper has downloaded newer prices yet: if a reload changes nothing, try again a bit later.",
+        },
+    },
+    {
         version = "1.10.0", date = "2026-12-07", title = "Themes",
         new = {
             "Themes: pick how FLAG looks in Settings > Window > Theme. Forsaken (dark thorns, violet glow), Classic (stone and gold with sapphires), Ironforged (steel and bronze with amber gems) or Clean (the look you know). Each theme has its own window frame, title plate and glowing buttons. The frame sits just outside the window, so it never covers anything and stays thin when you resize.",

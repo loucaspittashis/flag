@@ -277,14 +277,15 @@ function ns.HourlyStatus()
     return atLoad < 3 and "on" or "late", hours
 end
 
--- With the hourly helper on, Blizzard publishes new prices about once an hour
--- and your PC downloads them within 10 minutes - but they only load on /reload.
--- True when you've played long enough since loading that newer prices are
--- almost certainly waiting.
+-- With the hourly helper installed, prices an hour old or more may already
+-- have a newer file on your PC - but files only load on /reload, and an addon
+-- can't look at the disk to check. So the "Load new prices" button shows
+-- whenever the loaded prices are 1 hour+ old (a reload may change nothing if
+-- the helper hasn't downloaded newer ones yet; the button says so).
 function ns.NewerPricesWaiting()
-    if ns.HourlyStatus() ~= "on" then return false end
+    if ns.HourlyStatus() == "off" then return false end
     local at = fullData.dataTime or fullData.lastSync or 0
-    return time() - loadedAt >= 20 * 60 and time() - at >= 75 * 60
+    return time() - at >= 60 * 60
 end
 
 -- No reminder at the AH: there FLAG checks live prices of your items anyway.

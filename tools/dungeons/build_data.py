@@ -267,6 +267,15 @@ def main():
             for key, lua_key in (("start", "giver"), ("end", "turnin")):
                 pt = qp.get(key)
                 if pt: parts.append(f"{lua_key} = {{ {pt[0]}, {pt[1]}, {pt[2]} }}, {lua_key}Name = {lua_str(pt[3])}")
+            # an object or board that starts the quest (no NPC on Wowhead's map)
+            pk = s.get("pickup")
+            if pk and not qp.get("start"):
+                parts.append(f"giverName = {lua_str(pk['name'])}")
+                if pk.get("at"): parts.append("giver = { " + ", ".join(str(v) for v in pk["at"]) + " }")
+                if pk.get("atSide"):
+                    parts.append("giverSide = { " + ", ".join(
+                        f"[{ {'alliance': 1, 'horde': 2}[k] }] = {{ " + ", ".join(str(v) for v in pt) + " }"
+                        for k, pt in sorted(pk["atSide"].items())) + " }")
             if s.get("dungeon"): parts.append(f"dungeon = {lua_str(s['dungeon'])}")
             if isinstance(s.get("where"), list): parts.append("where = { " + ", ".join(str(v) for v in s["where"]) + " }")
             elif s.get("where"): parts.append(f"place = {lua_str(s['where'])}")

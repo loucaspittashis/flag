@@ -515,9 +515,14 @@ end
 -- Where a step sends you now: to the quest giver until you have the quest,
 -- then to the dungeon (its entrance) or the place, then to the hand-in.
 -- Returns { map, x, y }, label
+-- where you pick a step's quest up ({ map, x, y }); some differ by faction
+local function Giver(s)
+    if s.giverSide then return s.giverSide[ns.MySide()] end
+    return s.giver
+end
 local function StepTarget(e)
     local s = e.step
-    if e.state ~= "active" and e.state ~= "done" and s.giver then return s.giver, s.giverName or Clean(s.from) end
+    if e.state ~= "active" and e.state ~= "done" and Giver(s) then return Giver(s), s.giverName or Clean(s.from) end
     if s.dungeon then
         local d = DungeonByName(s.dungeon)
         local ent = d and ns.Entrance(d)
@@ -525,7 +530,7 @@ local function StepTarget(e)
     end
     if s.where then return s.where, StepName(s) end
     if s.turnin then return s.turnin, s.turninName or s.to end
-    if s.giver then return s.giver, s.giverName end
+    if Giver(s) then return Giver(s), s.giverName end
 end
 
 -- One chain: a header (name, x/y, click folds), one line on what it's for,
@@ -568,7 +573,7 @@ local function ChainBlock(c, suggested)
         local W = Hex(C.muted)
         if cur.state ~= "active" and (s.giverName or s.from) then
             local who = s.giverName or Clean(s.from)
-            lines[#lines + 1] = W .. "Get it from:|r " .. who .. (s.giver and (W .. "  -  " .. MapName(s.giver[1]) .. "|r") or "")
+            lines[#lines + 1] = W .. "Get it from:|r " .. who .. (Giver(s) and (W .. "  -  " .. MapName(Giver(s)[1]) .. "|r") or "")
         end
         if s.todo then lines[#lines + 1] = W .. "Do:|r " .. s.todo end
         if s.dungeon then lines[#lines + 1] = W .. "Where:|r " .. Hex(C.info) .. s.dungeon .. "|r"
@@ -603,7 +608,7 @@ local function ChainBlock(c, suggested)
             right = zone, rightColor = C.muted, rightWidth = 120,
             onClick = tgt and function() ns.Waypoint(tgt[1], tgt[2], tgt[3], tgtName) end or nil,
             tip = { StepName(s), (STATE_TXT[e.state] ~= "" and STATE_TXT[e.state] or nil),
-                    (s.giverName or s.from) and ("Get it from: " .. (s.giverName or Clean(s.from)) .. (s.giver and ("  -  " .. MapName(s.giver[1])) or "")) or nil,
+                    (s.giverName or s.from) and ("Get it from: " .. (s.giverName or Clean(s.from)) .. (Giver(s) and ("  -  " .. MapName(Giver(s)[1])) or "")) or nil,
                     s.todo and ("Do: " .. s.todo) or nil, s.dungeon and ("Where: " .. s.dungeon) or nil,
                     (s.turninName or s.to) and ("Hand in to: " .. (s.turninName or s.to)) or nil,
                     s.unchecked and "(not checked on Wowhead yet)" or nil,
