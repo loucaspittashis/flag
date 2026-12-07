@@ -10,6 +10,15 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.9.6", date = "2026-12-07", title = "Boat timer only at the dock",
+        fixed = {
+            "Zeppelin & boat timers: the window popped up on a flight path or at a nearby flight master (e.g. landing in Ratchet). It now shows only when you stand at the boarding spot, and never on a flight path.",
+        },
+        improved = {
+            "Zeppelin & boat timers: at a dock the window lists just the time to the next departure (\"Boat to Booty Bay  3:20\"), and only for routes FLAG knows. /flag boats still shows every route.",
+        },
+    },
+    {
         version = "1.9.5", date = "2026-12-07", title = "A real button to load new prices",
         improved = {
             "Hourly prices: when newer AH prices are waiting, a green \"Load new prices\" button shows in the FLAG window's header. The game only loads them on a reload, and the old way (clicking the price line) was hard to find.",

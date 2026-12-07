@@ -60,7 +60,9 @@ local function Sides(r) return r.oneWay and { "a" } or { "a", "b" } end
 
 local MIN_PERIOD, MAX_PERIOD, FIT = 120, 1200, 15   -- seconds; FIT = how far a departure may be off the cycle
 local KEEP = 30                                    -- departures kept per route and dock
-local NEAR_DOCK = 0.03                             -- zone-map distance (0-1) that counts as "at the dock"
+local NEAR_DOCK = 0.03                             -- zone-map distance (0-1) that counts as "at the dock" (ride detection)
+local POPUP_YARDS = 40                             -- the timer window pops up only this close to the boarding spot
+local POPUP_MAP = 0.012                            -- the same in zone-map distance, when the zone's size isn't known
 
 local function DB()
     ns.db.transport = ns.db.transport or {}
@@ -456,6 +458,19 @@ local function Row(i)
     return r
 end
 
+-- standing at the boarding spot itself (in yards where the zone's size is
+-- known): a flight master or a road nearby doesn't count
+local function AtBoarding(d, pos)
+    local w, h
+    if C_Map and C_Map.GetMapWorldSize then
+        local ok, a, b = pcall(C_Map.GetMapWorldSize, d.map)
+        if ok and Known(a) and Known(b) and a > 0 and b > 0 then w, h = a, b end
+    end
+    if not w then return DockDist(d, pos) <= POPUP_MAP end
+    local dx, dy = (pos.x - d.x / 100) * w, (pos.y - d.y / 100) * h
+    return math.sqrt(dx * dx + dy * dy) <= POPUP_YARDS
+end
+
 -- the routes leaving from where you stand: { route, side } list, and a key for this dock
 local function DockRoutes()
     local zone = CurrentZone()
@@ -466,10 +481,26 @@ local function DockRoutes()
     for _, r in ipairs(ROUTES) do
         for _, side in ipairs(Sides(r)) do
             local d = r[side]
-            if d.map == zone and DockDist(d, pos) <= NEAR_DOCK then out[#out + 1] = { r = r, side = side } end
+            if d.map == zone and AtBoarding(d, pos) then out[#out + 1] = { r = r, side = side } end
         end
     end
     return out, (#out > 0) and (zone .. ":" .. out[1].r[out[1].side].name) or nil
+end
+
+-- at a dock only the departures FLAG can count down (no "ride once to learn")
+local function Timed(list)
+    local out = {}
+    for _, it in ipairs(list) do
+        if Transport.Next(it.r.id, it.side) then out[#out + 1] = it end
+    end
+    return out
+end
+
+-- on a flight path (or flying): no popping up over docks you pass
+local function Travelling()
+    if UnitOnTaxi and UnitOnTaxi("player") then return true end
+    if IsFlying and IsFlying() then return true end
+    return false
 end
 
 function Transport.Refresh()
@@ -481,7 +512,7 @@ function Transport.Refresh()
             for _, side in ipairs(Sides(r)) do list[#list + 1] = { r = r, side = side } end
         end
     else
-        list = DockRoutes()
+        list = Timed((DockRoutes()))
     end
     for _, r in ipairs(winRows) do r.left:Hide(); r.right:Hide() end
     for i, it in ipairs(list) do
@@ -491,8 +522,10 @@ function Transport.Refresh()
         local secs, how = Transport.Next(it.r.id, it.side)
         local text, color
         if secs then
-            if secs <= 20 then text, color = "leaving now", T.positive
-            else text, color = "leaves in " .. Clock(secs) .. ((how == "guess" or how == "old") and "?" or ""), T.text end
+            local unsure = (how == "guess" or how == "old") and "?" or ""
+            if secs <= 20 then text, color = "now", T.positive
+            elseif showAll then text, color = "leaves in " .. Clock(secs) .. unsure, T.text
+            else text, color = Clock(secs) .. unsure, T.text end
         elseif how == "one ride seen" then text, color = "1 more ride to learn", T.muted
         elseif how == "too old" then text, color = "ride again to refresh", T.muted
         else text, color = "ride once to learn", T.muted end
@@ -516,8 +549,13 @@ local function CheckDock()
     end
     if showAll then return end
     if InCombatLockdown and InCombatLockdown() then return end
+    if Travelling() then
+        if win and win:IsShown() then win:Hide() end
+        return
+    end
     local list, key = DockRoutes()
     Transport.dockKey = key
+    list = Timed(list)
     if #list > 0 then
         Build()
         if not win:IsShown() and win.closedAt ~= key then win:Show(); Transport.Refresh() end
@@ -529,7 +567,7 @@ local function CheckDock()
     end
 end
 
-Transport._Tick, Transport._CheckDock, Transport._OnAddonMessage = Tick, CheckDock, OnAddonMessage   -- (tests)
+Transport._Tick, Transport._CheckDock, Transport._OnAddonMessage, Transport._rows = Tick, CheckDock, OnAddonMessage, winRows   -- (tests)
 
 -- /flag boats: every route, wherever you are
 function Transport.Toggle()
