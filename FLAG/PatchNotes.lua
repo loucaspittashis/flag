@@ -10,6 +10,13 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.10.3", date = "2026-12-08", title = "Target the quest giver, readable NEW badge",
+        fixed = {
+            "Dungeon quest pop-up: Target showed a red \"You can't do that right now\" on some quest givers (e.g. Alexi Barov): the target worked, but the game won't put a star on every NPC. That message is gone now. If the giver can't be found (too far, out of view), the star no longer lands on your old target, and chat says to get closer.",
+            "The \"NEW\" badge on What's new stays solid gold and readable when the window background is see-through, and no longer hangs over the button next to it.",
+        },
+    },
+    {
         version = "1.10.2", date = "2026-12-07", title = "Crisp text on a see-through window",
         improved = {
             "Settings > Window > Background under 70%: the FLAG window's text gets a thin black outline and shadow, so it stays sharp and readable over the busy world behind it. Back at 70% or more it's the normal clean text again.",

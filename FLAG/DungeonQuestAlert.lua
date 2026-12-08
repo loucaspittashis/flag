@@ -383,14 +383,18 @@ local function Card()
     card.target:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText("Target " .. (self.who or "the quest giver"), 1, 1, 1)
-        GameTooltip:AddLine("Puts a star over their head. Works when they're close enough to see.", 0.7, 0.7, 0.7, true)
+        GameTooltip:AddLine("Puts a star over their head (when you may mark: solo, in a party, or raid leader / assist). Works when they're close enough to see.", 0.7, 0.7, 0.7, true)
         GameTooltip:Show()
     end)
     card.target:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    -- The star over their head is part of the same secure macro ("/tm 1"):
-    -- calling SetRaidTarget from addon code is blocked on Forever (the
-    -- "FLAG has been blocked" popup). "/tm 1" toggles, so it's left out when
-    -- you already have them targeted with the star on.
+    -- The star is part of the same secure macro ("/tm 1"): SetRaidTarget from
+    -- addon code is blocked on Forever. Only added when you're allowed to mark
+    -- (in a raid without lead/assist the game answers "You can't do that right
+    -- now"), and not when they already have the star ("/tm 1" toggles).
+    local function MayMark()
+        if not (IsInRaid and IsInRaid()) then return true end   -- solo or a party: anyone may
+        return (UnitIsGroupLeader and UnitIsGroupLeader("player")) or (UnitIsGroupAssistant and UnitIsGroupAssistant("player")) or false
+    end
     card.target:SetScript("PreClick", function(self)
         if InCombatLockdown() or not self.who then return end
         local starred = false
@@ -399,7 +403,28 @@ local function Card()
             local mark = GetRaidTargetIndex and GetRaidTargetIndex("target")
             starred = not ns.IsSecret(name) and not ns.IsSecret(mark) and name == self.who and mark == 1
         end
-        self:SetAttribute("macrotext", "/targetexact " .. self.who .. (starred and "" or "\n/tm 1"))
+        local star = MayMark() and not starred
+        -- not found (too far, behind a wall, not spawned): /stopmacro so the
+        -- star doesn't land on nothing ("You can't do that right now") or on
+        -- whoever you had targeted before
+        self:SetAttribute("macrotext", (starred and "" or "/cleartarget\n") .. "/targetexact " .. self.who
+            .. (star and "\n/stopmacro [noexists]\n/tm 1" or ""))
+    end)
+    -- didn't find them: say why instead of leaving you guessing
+    card.target:SetScript("PostClick", function(self)
+        if not self.who then return end
+        local name = UnitExists and UnitExists("target") and UnitName("target")
+        if ns.IsSecret(name) then return end
+        if name ~= self.who then
+            ns.Print(format("Can't target %s from here - get closer (they must be in view). Map pin shows where they stand.", self.who))
+            return
+        end
+        -- targeted, but some NPCs can't get a raid star: the game shows a red
+        -- "You can't do that right now" - the target worked, so clear it
+        local mark = GetRaidTargetIndex and GetRaidTargetIndex("target")
+        if not ns.IsSecret(mark) and mark ~= 1 and UIErrorsFrame and UIErrorsFrame.Clear then
+            UIErrorsFrame:Clear()
+        end
     end)
     -- the card holds a secure button: hiding it in combat is blocked, so wait
     local waitHide = CreateFrame("Frame")
@@ -490,7 +515,7 @@ local function Aim(c, spot, qid, canTarget)
     c.journal:SetShown(JournalTarget(qid) ~= nil)
     local npc = canTarget and not spot[5]
     c.target.who = spot[4]
-    c.target:SetAttribute("macrotext", npc and ("/targetexact " .. spot[4] .. "\n/tm 1") or nil)
+    c.target:SetAttribute("macrotext", npc and ("/targetexact " .. spot[4]) or nil)
     c.target:SetShown(npc)
     c.hide:ClearAllPoints(); c.hide:SetPoint("BOTTOMLEFT", npc and 96 or 10, 8)
 end

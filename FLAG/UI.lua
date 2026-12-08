@@ -61,9 +61,11 @@ local function InMainWindow(f)
 end
 local skinBorder = setmetatable({}, { __mode = "k" }) -- [frame] = its border color
 local themedText = setmetatable({}, { __mode = "k" })  -- titles and hints that follow the theme color
+-- small solid things (badges) never get see-through or outlined
+UI.solid = setmetatable({}, { __mode = "k" })
 local function ApplyOpacity(f)
     local c = skinned[f]
-    if not c or not InMainWindow(f) then return end
+    if not c or not InMainWindow(f) or UI.solid[f] then return end
     -- a theme with art (Theme.lua) draws the main window's own background and edge
     if f == UI.frame and UI.themeArt then
         f:SetBackdropColor(0, 0, 0, 0)
@@ -80,7 +82,7 @@ local allText = setmetatable({}, { __mode = "k" })
 local crisp = false
 function UI.TextFlags() return crisp and "OUTLINE" or "" end
 local function Crispen(fs)
-    if not InMainWindow(fs) then return end
+    if not InMainWindow(fs) or UI.solid[fs] then return end
     local font, size = fs:GetFont()
     if font and size then fs:SetFont(font, size, crisp and "OUTLINE" or "") end
     fs:SetShadowColor(0, 0, 0, crisp and 1 or 0)
@@ -1139,10 +1141,12 @@ do
     nb.underline:Hide()
     -- "NEW" badge on the top-right corner after an update
     nb.badge = CreateFrame("Frame", nil, nb, BT)
-    nb.badge:SetPoint("CENTER", nb, "TOPRIGHT", -4, -1); nb.badge:SetSize(32, 14)
+    nb.badge:SetPoint("CENTER", nb, "TOPRIGHT", -18, -1); nb.badge:SetSize(32, 14)   -- inside the button: never over the next one
     nb.badge:SetFrameLevel(nb:GetFrameLevel() + 3)
+    UI.solid[nb.badge] = true   -- dark text on gold: no see-through, no outline
     UI.Skin(nb.badge, T.accent, T.accent)
     nb.count = UI.Text(nb.badge, FS.small - 2, T.background or { 0, 0, 0 }, "CENTER")
+    UI.solid[nb.count] = true
     nb.count:SetPoint("CENTER")
     nb.badge:Hide()
     tabButtons[10] = nb
