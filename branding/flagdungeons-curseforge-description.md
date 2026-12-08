@@ -1,0 +1,37 @@
+# FLAG Dungeons & Attunements
+
+**Every WoW: Forever dungeon and attunement in one window.** Which dungeon fits your level, the bosses in order, your quests for it and how to do them, and every key and attunement chain step by step. No alt-tabbing to guides.
+
+## What it does
+
+- **All 29 WoW: Forever dungeons**, Forever's new ones included: level range, where the entrance is and how to get there, and which dungeons fit your level right now.
+- **Bosses in order**, ticked off as you kill them. A banner when a boss goes down and when the dungeon is cleared.
+- **Your dungeon quests** with their progress, plus the quests for that dungeon you haven't picked up yet and who gives them.
+- **How to do each quest**: a short note for 429 dungeon quests, in the window and when you hover a quest in the objective tracker. Notes not yet confirmed for WoW: Forever say so.
+- **Attunements and keys, step by step** for your faction: Onyxia's Lair (Drakefire Amulet), Upper Blackrock Spire (Seal of Ascension), Molten Core, Scholomance (Skeleton Key), the Dalaran Sewers and the Krol'dok Compound Key. You see which step is next, and get a banner for each step and for "Attuned!".
+- **The Cozy Sleeping Bag chain**, suggested at the right level, with where to pick up each piece.
+- **Opens by itself** when you enter a dungeon.
+- **Themes** shared with FLAG and FLAG Talent Compass: Forsaken, Classic, Ironforged or Clean.
+
+## Getting started
+
+1. Install FLAG Dungeons & Attunements.
+2. Type **/fd** to open it, or just walk into a dungeon.
+
+Commands: **/fd** opens or closes it. **/fd auto** turns opening in dungeons on or off, **/fd tips** the suggestions, **/fd banners** the banners, **/fd reset** clears the boss ticks, **/fd help** lists them all.
+
+## Part of the FLAG family
+
+Works on its own. With **FLAG** (auction house, gear and gold helper) and **FLAG Talent Compass** (your next talent point) installed, all three share one theme: change it in one and the others follow.
+
+## FAQ
+
+**Does it work inside dungeons and during fights?**
+Yes. WoW: Forever hides some information from addons in dungeons and combat; FLAG Dungeons checks everything it reads and simply waits when the game won't say.
+
+**A quest note is wrong for WoW: Forever.**
+Tell us in the comments. Notes marked "not confirmed for WoW: Forever" come from the original game and may differ.
+
+---
+
+Dungeon, boss, quest and attunement data from Wowhead's WoW: Forever guides. Quest how-to notes written for this addon from public quest guides. FLAG Dungeons & Attunements is free and open source (GPL-3.0). Bugs and ideas: comment here.
