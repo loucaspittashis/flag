@@ -741,6 +741,14 @@ function ns.EvaluateItem(itemID, opts)
     local m = ns.GetMarket(itemID)
     -- A live price (checked at the AH a moment ago, LivePrices.lua) beats the synced one.
     local live = ns.GetLivePrice and ns.GetLivePrice(itemID)
+    -- Checked live and nobody else sells it, but you already have it up: the
+    -- hourly price is older than what you can see, so price like your own
+    -- auction instead of undercutting yourself with it.
+    if not live and ns.LiveNobodyElse and ns.LiveNobodyElse(itemID) then
+        for _, a in ipairs(ns.ownedActive or {}) do
+            if a.itemID == itemID and a.price and a.price > 0 and (not live or a.price < live) then live = a.price end
+        end
+    end
     local base = live or (m and m.price)
     if base and base > 0 and not opts.isBound then
         e.marketUnit = base

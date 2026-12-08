@@ -10,6 +10,16 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.10.7", date = "2026-12-08", title = "Faster live AH check, no self-undercut",
+        improved = {
+            "Live AH check: faster. It no longer pauses between searches and carries on the moment the auction house allows the next one, so your items to post are priced sooner (the AH's own search limit still sets the top speed).",
+        },
+        fixed = {
+            "Post price under your own auction: when nobody else was selling an item you already had up (e.g. your Righteous Orbs at 9g 55s), FLAG fell back to the older hourly price (~7g) and undercut you. It now prices like your own auction.",
+            "An item whose live search got no answer from a busy AH quietly kept the hourly price. Your items to post now get a second try.",
+        },
+    },
+    {
         version = "1.10.6", date = "2026-12-08", title = "Right total for sold auctions",
         fixed = {
             "\"Auctions sold - on its way by mail\" banner and My Gold's waiting total: sold stacks were counted far too high (each stack's incoming gold was multiplied by the stack size and the AH cut taken twice), so 7g 90s showed as 70g. They now show exactly what the AH's \"Incoming Amount\" column adds up to.",

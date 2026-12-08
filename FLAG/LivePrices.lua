@@ -29,6 +29,12 @@ function ns.GetLivePrice(itemID)
     if p and p.price and GetTime() - p.time < LIVE_MAX_AGE then return p.price, p end
 end
 
+-- Checked live a moment ago and nobody else sells it here (only you, or no one)
+function ns.LiveNobodyElse(itemID)
+    local p = liveHome[itemID]
+    return p and p.price == nil and GetTime() - p.time < LIVE_MAX_AGE or false
+end
+
 -- Live data for one side of a price gap ("Blackwater" or anything else = your AH)
 function ns.GetGapLive(itemID, side)
     local p = (side == "Blackwater" and liveNeutral or liveHome)[itemID]
@@ -46,6 +52,7 @@ local FRESH = 5 * 60   -- checked less than 5 minutes ago (this visit or the las
 -- waits or pauses). Every new start bumps "gen", so timers left over from an
 -- older check do nothing.
 local running, gen = false, 0
+local retried = {}  -- itemID -> true: already searched again after no answer
 local slotOf = {}   -- itemID -> { bag, slot } so we can build an exact item key
 local keyOf = {}    -- itemID -> exact item key of YOUR auction (gear versions)
 ns.liveStatus = nil
@@ -169,6 +176,7 @@ function ns.LiveGap(g)
 end
 
 local SendNext
+local throttledGen   -- set while waiting for the AH's throttle to lift
 
 local function Store(itemID, price, listed, ladder)
     local store = ns.neutralAH and liveNeutral or liveHome
@@ -190,16 +198,20 @@ local function Store(itemID, price, listed, ladder)
 end
 
 -- run SendNext later, but only if no newer check has started meanwhile
+-- (and only the newest wake-up counts, so two never both start a search)
+local wake = 0
 local function Later(sec)
     local g = gen
-    C_Timer.After(sec, function() if g == gen and running then SendNext() end end)
+    wake = wake + 1
+    local w = wake
+    C_Timer.After(sec, function() if g == gen and w == wake and running then SendNext() end end)
 end
 
 local function NextSoon()
     waitingFor = nil
-    -- short pause: the AH's own throttle check (IsThrottledMessageSystemReady,
-    -- below) already holds us back when it needs to
-    Later(0.1)
+    -- next search on the next frame: the AH's own throttle check
+    -- (IsThrottledMessageSystemReady, below) holds us back when it must
+    Later(0)
 end
 
 -- Are you posting right now? Every search makes the AH briefly grey out its
@@ -231,7 +243,10 @@ function SendNext()
         return
     end
     if AH.IsThrottledMessageSystemReady and not AH.IsThrottledMessageSystemReady() then
-        Later(0.5)   -- the AH asked us to slow down
+        -- the AH asked us to slow down: go on the moment it says it's ready
+        -- (AUCTION_HOUSE_THROTTLED_SYSTEM_READY below), 0.5 s as a fallback
+        throttledGen = gen
+        Later(0.5)
         return
     end
     index = index + 1
@@ -261,7 +276,15 @@ function SendNext()
         return
     end
     C_Timer.After(TIMEOUT, function()
-        if waitingFor == itemID and running then NextSoon() end   -- no answer: skip this item
+        if waitingFor == itemID and running then
+            -- no answer: one of your items to post gets one more try at the
+            -- end (a busy AH can be slow), anything else is skipped
+            if index <= postEnd and not retried[itemID] then
+                retried[itemID] = true
+                queue[#queue + 1] = itemID
+            end
+            NextSoon()
+        end
     end)
 end
 
@@ -270,6 +293,7 @@ function ns.CheckLivePrices()
     if not supported or not ns.atAH or not (ns.db and ns.db.liveCheck) then return end
     gen, running = gen + 1, true
     queue, index, postEnd, postPriced = {}, 0, 0, false
+    wipe(retried)
     local seen = {}
     local side = ns.neutralAH and "Blackwater" or "home"
     local function Add(e, limit)
@@ -387,12 +411,21 @@ local f = CreateFrame("Frame")
 for _, ev in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_ADDED" }) do
     pcall(f.RegisterEvent, f, ev)
 end
+pcall(f.RegisterEvent, f, "AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
 f:SetScript("OnEvent", function(_, event, arg)
+    if event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" then
+        if throttledGen == gen and running and not waitingFor then
+            throttledGen = nil
+            wake = wake + 1   -- the 0.5 s fallback is no longer needed
+            SendNext()
+        end
+        return
+    end
     if event == "COMMODITY_SEARCH_RESULTS_UPDATED" then pcall(OnCommodityResults, arg)
     else pcall(OnItemResults, arg) end
 end)
 
-ns.On("AH_SHOW", function() C_Timer.After(0.1, ns.CheckLivePrices) end)
+ns.On("AH_SHOW", function() C_Timer.After(0, ns.CheckLivePrices) end)
 
 -- Standing at the AH for a while? Check again every 10 minutes so prices
 -- never go back to the hourly data while you're still there.
