@@ -133,7 +133,13 @@ local function FromJournal()
         if type(m) ~= "table" and type(details[id]) == "table" then m = details[id].map end
         if type(m) == "table" and type(m.mapID) == "number" and type(m.x) == "number" and type(m.y) == "number" then
             local who = m.targetName or (type(m.label) == "string" and m.label:gsub("%s+[—%-]+%s.*$", "")) or "Quest giver"
-            return { { m.mapID, m.x * 100, m.y * 100, who } }
+            -- the journal doesn't say when the "giver" is a thing (a chest, a
+            -- board): FLAG's own data does - then no Target button
+            local thing = false
+            for _, s in ipairs(own[id] and own[id].at or {}) do
+                if s[5] and (s[4] == who or #own[id].at == 1) then thing = true end
+            end
+            return { { m.mapID, m.x * 100, m.y * 100, who, thing or nil } }
         end
         return own[id] and own[id].at or nil
     end
@@ -411,12 +417,17 @@ local function Card()
             .. (star and "\n/stopmacro [noexists]\n/tm 1" or ""))
     end)
     -- didn't find them: say why instead of leaving you guessing
+    local toldFar = {}   -- [giver] = true: "can't target" said once this session
     card.target:SetScript("PostClick", function(self)
         if not self.who then return end
         local name = UnitExists and UnitExists("target") and UnitName("target")
         if ns.IsSecret(name) then return end
         if name ~= self.who then
-            ns.Print(format("Can't target %s from here - get closer (they must be in view). Map pin shows where they stand.", self.who))
+            -- once per giver per session (not on every click)
+            if not toldFar[self.who] then
+                toldFar[self.who] = true
+                ns.Print(format("Can't target %s from here - get closer (they must be in view). Map pin shows where they stand.", self.who))
+            end
             return
         end
         -- targeted, but some NPCs can't get a raid star: the game shows a red
@@ -526,10 +537,15 @@ end
 -- The card's lines. Town / zone card: one line per quest with its giver; the
 -- giver you're standing next to (c.here) is lit up green.
 local function NearTitle(c)
-    local givers, first = {}, nil
+    local givers, first, thing = {}, nil, false
     for _, e in ipairs(c.entries) do
-        if not givers[e.spot[4]] then givers[e.spot[4]] = true; first = first or e.spot[4] end
+        if not givers[e.spot[4]] then
+            givers[e.spot[4]] = true
+            if not first then first, thing = e.spot[4], e.spot[5] and true or false end
+        end
     end
+    -- a chest / board / object: you click it, nobody to target
+    if thing and first then first = "click the " .. first end
     local n = 0
     for _ in pairs(givers) do n = n + 1 end
     local count = #c.entries > 1 and format("  |cffffffff%d to pick up|r", #c.entries) or ""

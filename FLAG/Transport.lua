@@ -29,30 +29,32 @@ ns.Transport = Transport
 -- Forever" guide (guide=35352, checked 6 Dec 2026). a -> b and b -> a, or
 -- oneWay (the Menethil loop: Menethil > Southshore > Auberdine > Menethil,
 -- one ship, so its three legs share one cycle: group).
--- period = seconds between two departures from the same dock: known for two
--- routes (Warcraft Wiki, Classic timings, checked against real rides).
--- wiki = round trip from Warcraft Wiki's ship pages (checked 7 Dec 2026), not
--- yet checked in WoW: Forever: used after one ride (shown with "?"), and
--- replaced by the measured cycle as soon as two rides disagree with it.
--- The others are learned.
+-- period = seconds between two departures from the same dock (a full round
+-- trip). All are starting guesses (wiki = true): Warcraft Wiki's ship pages
+-- (checked 7 Dec 2026), Orgrimmar - Grom'gol from the Classic server data
+-- (VMaNGOS). Sources disagree for WoW: Forever, so a guess is used after one
+-- ride (shown with "?") and replaced by the measured cycle as soon as your
+-- rides disagree with it. Routes new in Forever (Zephras Isle airships,
+-- Auberdine - Stormwind, the Menethil loop, Powderfuse Port): estimates
+-- published on the Azeroth Tripview addon's CurseForge page (Dec 2026).
 local function Dock(map, x, y, name) return { map = map, x = x, y = y, name = name } end
 local ROUTES = {
     -- zeppelins (Horde)
-    { id = "ORG_UC",   kind = "Zeppelin", period = 239, a = Dock(1411, 51.0, 13.9, "Orgrimmar"), b = Dock(1420, 60.6, 58.9, "Undercity") },
-    { id = "ORG_GG",   kind = "Zeppelin", a = Dock(1411, 50.5, 12.7, "Orgrimmar"), b = Dock(1434, 31.2, 30.4, "Grom'gol") },
-    { id = "UC_GG",    kind = "Zeppelin", period = 315, a = Dock(1420, 61.9, 58.9, "Undercity"), b = Dock(1434, 31.5, 29.1, "Grom'gol") },
+    { id = "ORG_UC",   kind = "Zeppelin", period = 239, wiki = true, a = Dock(1411, 51.0, 13.9, "Orgrimmar"), b = Dock(1420, 60.6, 58.9, "Undercity") },
+    { id = "ORG_GG",   kind = "Zeppelin", period = 303, wiki = true, a = Dock(1411, 50.5, 12.7, "Orgrimmar"), b = Dock(1434, 31.2, 30.4, "Grom'gol") },
+    { id = "UC_GG",    kind = "Zeppelin", period = 315, wiki = true, a = Dock(1420, 61.9, 58.9, "Undercity"), b = Dock(1434, 31.5, 29.1, "Grom'gol") },
     -- airships to Zephras Isle (new in Forever)
-    { id = "TB_VAL",   kind = "Airship",  a = Dock(1412, 34.3, 26.1, "Thunder Bluff"), b = Dock(2521, 57.7, 81.0, "Valanaar") },
-    { id = "DAL_VAL",  kind = "Airship",  a = Dock(1416, 12.8, 51.2, "Dalaran"), b = Dock(2521, 65.8, 83.8, "Valanaar") },
+    { id = "TB_VAL",   kind = "Airship",  period = 347, wiki = true, a = Dock(1412, 34.3, 26.1, "Thunder Bluff"), b = Dock(2521, 57.7, 81.0, "Valanaar") },
+    { id = "DAL_VAL",  kind = "Airship",  period = 359, wiki = true, a = Dock(1416, 12.8, 51.2, "Dalaran"), b = Dock(2521, 65.8, 83.8, "Valanaar") },
     -- boats
     { id = "AUB_RUT",  kind = "Boat",     period = 310, wiki = true, a = Dock(1439, 33.3, 39.8, "Auberdine"), b = Dock(1438, 54.8, 97.2, "Rut'theran Village") },
-    { id = "AUB_SW",   kind = "Boat",     a = Dock(1439, 30.5, 40.9, "Auberdine"), b = Dock(1453, 21.8, 56.9, "Stormwind") },
+    { id = "AUB_SW",   kind = "Boat",     period = 247, wiki = true, a = Dock(1439, 30.5, 40.9, "Auberdine"), b = Dock(1453, 21.8, 56.9, "Stormwind") },
     { id = "MEN_THER", kind = "Boat",     period = 230, wiki = true, a = Dock(1437, 4.7, 63.8, "Menethil Harbor"), b = Dock(1445, 71.7, 56.7, "Theramore") },
-    { id = "MEN_SS",   kind = "Boat", oneWay = true, group = "MEN_LOOP", a = Dock(1437, 4.5, 56.7, "Menethil Harbor"), b = Dock(1424, 50.7, 70.4, "Southshore") },
-    { id = "SS_AUB",   kind = "Boat", oneWay = true, group = "MEN_LOOP", a = Dock(1424, 50.7, 70.4, "Southshore"), b = Dock(1439, 32.3, 44.1, "Auberdine") },
-    { id = "AUB_MEN",  kind = "Boat", oneWay = true, group = "MEN_LOOP", a = Dock(1439, 32.3, 44.1, "Auberdine"), b = Dock(1437, 4.5, 56.7, "Menethil Harbor") },
+    { id = "MEN_SS",   kind = "Boat", oneWay = true, group = "MEN_LOOP", period = 486, wiki = true, a = Dock(1437, 4.5, 56.7, "Menethil Harbor"), b = Dock(1424, 50.7, 70.4, "Southshore") },
+    { id = "SS_AUB",   kind = "Boat", oneWay = true, group = "MEN_LOOP", period = 486, wiki = true, a = Dock(1424, 50.7, 70.4, "Southshore"), b = Dock(1439, 32.3, 44.1, "Auberdine") },
+    { id = "AUB_MEN",  kind = "Boat", oneWay = true, group = "MEN_LOOP", period = 486, wiki = true, a = Dock(1439, 32.3, 44.1, "Auberdine"), b = Dock(1437, 4.5, 56.7, "Menethil Harbor") },
     { id = "BB_RAT",   kind = "Boat",     period = 230, wiki = true, a = Dock(1434, 25.7, 73.1, "Booty Bay"), b = Dock(1413, 63.8, 38.8, "Ratchet") },
-    { id = "STEAM_PF", kind = "Boat",     a = Dock(1446, 68.6, 23.0, "Steamwheedle Port"), b = Dock(2548, 80.6, 54.6, "Powderfuse Port") },
+    { id = "STEAM_PF", kind = "Boat",     period = 271, wiki = true, a = Dock(1446, 68.6, 23.0, "Steamwheedle Port"), b = Dock(2548, 80.6, 54.6, "Powderfuse Port") },
     { id = "FEATHER",  kind = "Ferry",    period = 260, wiki = true, a = Dock(1444, 31.0, 39.5, "Feathermoon Stronghold"), b = Dock(1444, 43.5, 42.6, "the Forgotten Coast") },
 }
 local BY_ID = {}
@@ -465,7 +467,7 @@ local function Build()
     win.hint:SetTextColor(unpack(T.muted))
     win.hint:SetJustifyH("LEFT"); win.hint:SetWordWrap(true)
     win.hint:SetPoint("LEFT", 10, 0); win.hint:SetPoint("RIGHT", -10, 0)
-    win.hint:SetText("The game doesn't tell addons when boats leave, so FLAG times your rides (and those of FLAG users in your guild or group). Two departures from the same dock and it knows the cycle and counts down here.")
+    win.hint:SetText("The game doesn't tell addons when boats leave, so FLAG times your rides (and those of FLAG users in your guild or group). After one ride it counts down here - with a \"?\" until a second ride confirms the time.")
     win.hint:Hide()
     close:SetScript("OnClick", function()
         if not showAll then win.closedAt = Transport.dockKey end    -- stays closed at this dock until you leave it

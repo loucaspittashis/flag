@@ -10,6 +10,16 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.10.5", date = "2026-12-08", title = "Boat timers after one ride, everywhere",
+        improved = {
+            "Zeppelin & boat timers: every route now starts with an expected round trip, so one ride is enough to count down - also for the Zephras Isle airships, Auberdine - Stormwind, the Menethil loop and the Powderfuse Port boat, which needed two rides before. The time shows a \"?\" until a second ride confirms it.",
+            "Sources don't agree on how fast WoW: Forever's ships run, so every built-in time is only a starting point: as soon as your rides (or your guild's) disagree with it, FLAG uses what it measured.",
+        },
+        fixed = {
+            "Dungeon quest pop-up with DungeonJournal installed: a quest you start from a thing (e.g. Trinkets... from the Hoard of the Black Dragonflight, the chest next to Squire Maltrake) showed a Target button that could never work, and chat repeated \"Can't target...\" on every click. Things now say \"click the Hoard of the Black Dragonflight\" with no Target button, and that chat line comes once.",
+        },
+    },
+    {
         version = "1.10.4", date = "2026-12-08", title = "Dungeon quests: every one, until you have them",
         improved = {
             "Dungeon quest pop-up: it now lists every dungeon quest you can pick up there - up to 12, each on its own line with its giver - and says how many (\"Dungeon quests in Kargath: 9 to pick up\"). Before, a busy town like Kargath showed 6 and \"and N more\", and the rest never came up again that session.",
