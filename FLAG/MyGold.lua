@@ -227,11 +227,13 @@ local function ReadOwnedAuctions()
     for i = 1, AH.GetNumOwnedAuctions() or 0 do
         local a = AH.GetOwnedAuctionInfo(i)
         if a and a.buyoutAmount and a.buyoutAmount > 0 then
-            -- buyoutAmount is the price of ONE (the AH's "Unit Price")
-            local value = floor(a.buyoutAmount * (a.quantity or 1) * cut)
             if a.status == soldStatus then
-                sold, soldCount = sold + value, soldCount + 1
+                -- a SOLD row's buyoutAmount is already the whole stack's
+                -- "Incoming Amount" (cut taken): no x quantity, no cut again
+                sold, soldCount = sold + a.buyoutAmount, soldCount + 1
             else
+                -- an active row's buyoutAmount is the price of ONE (the AH's "Unit Price")
+                local value = floor(a.buyoutAmount * (a.quantity or 1) * cut)
                 active, activeCount = active + value, activeCount + (a.quantity or 1)
                 local id = a.itemKey and a.itemKey.itemID
                 if id then

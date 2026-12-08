@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.10.6", date = "2026-12-08", title = "Right total for sold auctions",
+        fixed = {
+            "\"Auctions sold - on its way by mail\" banner and My Gold's waiting total: sold stacks were counted far too high (each stack's incoming gold was multiplied by the stack size and the AH cut taken twice), so 7g 90s showed as 70g. They now show exactly what the AH's \"Incoming Amount\" column adds up to.",
+        },
+    },
+    {
         version = "1.10.5", date = "2026-12-08", title = "Boat timers after one ride, everywhere",
         improved = {
             "Zeppelin & boat timers: every route now starts with an expected round trip, so one ride is enough to count down - also for the Zephras Isle airships, Auberdine - Stormwind, the Menethil loop and the Powderfuse Port boat, which needed two rides before. The time shows a \"?\" until a second ride confirms it.",
