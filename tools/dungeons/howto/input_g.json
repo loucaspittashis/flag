@@ -1,0 +1,160 @@
+[
+ {
+  "dungeon": "Dire Maul",
+  "guide": "https://www.wowhead.com/forever/guide/35224",
+  "quests": [
+   {
+    "id": 7489,
+    "name": "Lethtendris's Web"
+   },
+   {
+    "id": 7488,
+    "name": "Lethtendris's Web"
+   },
+   {
+    "id": 7441,
+    "name": "Pusillin and the Elder Azj'Tordin"
+   },
+   {
+    "id": 5526,
+    "name": "?"
+   },
+   {
+    "id": 5527,
+    "name": "?"
+   },
+   {
+    "id": 7463,
+    "name": "?"
+   }
+  ]
+ },
+ {
+  "dungeon": "Scholomance",
+  "guide": "https://www.wowhead.com/forever/guide/35270",
+  "quests": [
+   {
+    "id": 5341,
+    "name": "Barov Family Fortune"
+   },
+   {
+    "id": 7668,
+    "name": "?"
+   },
+   {
+    "id": 7667,
+    "name": "?"
+   },
+   {
+    "id": 5343,
+    "name": "Barov Family Fortune"
+   },
+   {
+    "id": 5529,
+    "name": "Plagued Hatchlings"
+   },
+   {
+    "id": 5582,
+    "name": "?"
+   },
+   {
+    "id": 5382,
+    "name": "Doctor Theolen Krastinov, the Butcher"
+   },
+   {
+    "id": 5515,
+    "name": "Krastinov's Bag of Horrors"
+   },
+   {
+    "id": 5384,
+    "name": "Kirtonos the Herald"
+   },
+   {
+    "id": 4771,
+    "name": "Dawn's Gambit"
+   },
+   {
+    "id": 4726,
+    "name": "Broodling Essence"
+   },
+   {
+    "id": 5466,
+    "name": "The Lich, Ras Frostwhisper"
+   },
+   {
+    "id": 8258,
+    "name": "?"
+   }
+  ]
+ },
+ {
+  "dungeon": "Stratholme",
+  "guide": "https://www.wowhead.com/forever/guide/35323",
+  "quests": [
+   {
+    "id": 5214,
+    "name": "The Great Ezra Grimm"
+   },
+   {
+    "id": 5251,
+    "name": "The Archivist"
+   },
+   {
+    "id": 5282,
+    "name": "The Restless Souls"
+   },
+   {
+    "id": 5122,
+    "name": "?"
+   },
+   {
+    "id": 5281,
+    "name": "The Restless Souls"
+   },
+   {
+    "id": 5262,
+    "name": "?"
+   },
+   {
+    "id": 5848,
+    "name": "Of Love and Family"
+   },
+   {
+    "id": 5543,
+    "name": "Blood Tinged Skies"
+   },
+   {
+    "id": 5544,
+    "name": "Carrion Grubbage"
+   },
+   {
+    "id": 5542,
+    "name": "Demon Dogs"
+   },
+   {
+    "id": 5263,
+    "name": "Above and Beyond"
+   },
+   {
+    "id": 5742,
+    "name": "Redemption"
+   },
+   {
+    "id": 5781,
+    "name": "Of Forgotten Memories"
+   },
+   {
+    "id": 5845,
+    "name": "Of Lost Honor"
+   },
+   {
+    "id": 5846,
+    "name": "Of Love and Family"
+   },
+   {
+    "id": 5125,
+    "name": "?"
+   }
+  ]
+ }
+]

@@ -191,8 +191,14 @@ local function GetRow()
             if s.hoverable then s.bg:SetColorTexture(unpack(C.hover)); s.bg:Show() end
             if s.tip then
                 TipAt(s)
-                for i, l in ipairs(s.tip) do
-                    if i == 1 then GameTooltip:SetText(l, 1, 1, 1, 1, true) else GameTooltip:AddLine(l, 0.8, 0.82, 0.86, true) end
+                -- lines may be nil (left out): skip the holes, don't stop at them
+                local first = true
+                for i = 1, 16 do
+                    local l = s.tip[i]
+                    if l then
+                        if first then GameTooltip:SetText(l, 1, 1, 1, 1, true) else GameTooltip:AddLine(l, 0.8, 0.82, 0.86, true) end
+                        first = false
+                    end
                 end
                 GameTooltip:Show()
             end
@@ -437,6 +443,8 @@ local function RenderHere()
         for _, o in ipairs(ns.Objectives(qid) or {}) do
             lines[#lines + 1] = (o.done and Hex(C.positive) or Hex(C.muted)) .. "- " .. o.text .. "|r"
         end
+        local how = not ready and ns.HowTo(qid)
+        if how then lines[#lines + 1] = Hex(C.info) .. "How:|r " .. Hex(C.text) .. how .. "|r" end
         Row({ text = ns.QuestTitle(qid), icon = ready and ICONS.done or ICONS.active, card = true,
             color = ready and C.positive or C.text,
             detail = ready and "Done - hand it in" or table.concat(lines, "\n"),
@@ -454,7 +462,7 @@ local function RenderHere()
             local side = d.quests[qid]
             Row({ text = ns.QuestTitle(qid), color = C.text, font = F.small, indent = 6, oneLine = true,
                 right = side == 3 and "" or (side == 1 and "Alliance" or "Horde"), rightWidth = 60,
-                tip = { ns.QuestTitle(qid), "Quest " .. qid } })
+                tip = { ns.QuestTitle(qid), ns.HowTo(qid) and ("How: " .. ns.HowTo(qid)) or nil, "Quest " .. qid } })
         end
         if #open > show then
             Row({ text = format("Show %d more", #open - show), color = C.info, font = F.small, indent = 6,

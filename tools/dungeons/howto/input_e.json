@@ -1,0 +1,282 @@
+[
+ {
+  "dungeon": "Blackrock Depths",
+  "guide": "https://www.wowhead.com/forever/guide/35206",
+  "quests": [
+   {
+    "id": 4136,
+    "name": "Ribbly Screwspigot"
+   },
+   {
+    "id": 4324,
+    "name": "Yuka Screwspigot"
+   },
+   {
+    "id": 4123,
+    "name": "The Heart of the Mountain"
+   },
+   {
+    "id": 7848,
+    "name": "?"
+   },
+   {
+    "id": 3802,
+    "name": "Dark Iron Legacy"
+   },
+   {
+    "id": 3801,
+    "name": "Dark Iron Legacy"
+   },
+   {
+    "id": 4201,
+    "name": "?"
+   },
+   {
+    "id": 4024,
+    "name": "A Taste of Flame"
+   },
+   {
+    "id": 3441,
+    "name": "Divine Retribution"
+   },
+   {
+    "id": 4262,
+    "name": "Overmaster Pyron"
+   },
+   {
+    "id": 4263,
+    "name": "Incendius!"
+   },
+   {
+    "id": 4286,
+    "name": "The Good Stuff"
+   },
+   {
+    "id": 4126,
+    "name": "Hurley Blackbreath"
+   },
+   {
+    "id": 4341,
+    "name": "Kharan Mighthammer"
+   },
+   {
+    "id": 3702,
+    "name": "The Smoldering Ruins of Thaurissan"
+   },
+   {
+    "id": 4362,
+    "name": "The Fate of the Kingdom"
+   },
+   {
+    "id": 4241,
+    "name": "Marshal Windsor"
+   },
+   {
+    "id": 4182,
+    "name": "Dragonkin Menace"
+   },
+   {
+    "id": 4322,
+    "name": "?"
+   },
+   {
+    "id": 4282,
+    "name": "?"
+   },
+   {
+    "id": 4081,
+    "name": "KILL ON SIGHT: Dark Iron Dwarves"
+   },
+   {
+    "id": 4134,
+    "name": "Lost Thunderbrew Recipe"
+   },
+   {
+    "id": 4133,
+    "name": "Vivian Lagrave"
+   },
+   {
+    "id": 4082,
+    "name": "KILL ON SIGHT: High Ranking Dark Iron Officials"
+   },
+   {
+    "id": 4063,
+    "name": "The Rise of the Machines"
+   },
+   {
+    "id": 4061,
+    "name": "The Rise of the Machines"
+   },
+   {
+    "id": 3906,
+    "name": "Disharmony of Flame"
+   },
+   {
+    "id": 3907,
+    "name": "Disharmony of Fire"
+   },
+   {
+    "id": 3981,
+    "name": "Commander Gor'shak"
+   },
+   {
+    "id": 7201,
+    "name": "The Last Element"
+   },
+   {
+    "id": 4132,
+    "name": "Operation: Death to Angerforge"
+   },
+   {
+    "id": 4122,
+    "name": "Grark Lorkrub"
+   },
+   {
+    "id": 4003,
+    "name": "The Royal Rescue"
+   },
+   {
+    "id": 3442,
+    "name": "The Flawless Flame"
+   },
+   {
+    "id": 3443,
+    "name": "Forging the Shaft"
+   },
+   {
+    "id": 3452,
+    "name": "The Flame's Casing"
+   },
+   {
+    "id": 3453,
+    "name": "The Torch of Retribution"
+   },
+   {
+    "id": 3454,
+    "name": "The Torch of Retribution"
+   },
+   {
+    "id": 3462,
+    "name": "Squire Maltrake"
+   },
+   {
+    "id": 3463,
+    "name": "Set Them Ablaze!"
+   },
+   {
+    "id": 3481,
+    "name": "Trinkets..."
+   },
+   {
+    "id": 4023,
+    "name": "A Taste of Flame"
+   },
+   {
+    "id": 3701,
+    "name": "The Smoldering Ruins of Thaurissan"
+   },
+   {
+    "id": 4342,
+    "name": "?"
+   },
+   {
+    "id": 4361,
+    "name": "?"
+   },
+   {
+    "id": 4128,
+    "name": "Ragnar Thunderbrew"
+   },
+   {
+    "id": 4363,
+    "name": "?"
+   },
+   {
+    "id": 3982,
+    "name": "?"
+   },
+   {
+    "id": 4001,
+    "name": "?"
+   },
+   {
+    "id": 4002,
+    "name": "The Eastern Kingdom"
+   },
+   {
+    "id": 4121,
+    "name": "Precarious Predicament"
+   },
+   {
+    "id": 4062,
+    "name": "The Rise of the Machines"
+   },
+   {
+    "id": 4004,
+    "name": "?"
+   }
+  ]
+ },
+ {
+  "dungeon": "Blackmaw Hold",
+  "guide": "https://www.wowhead.com/forever/guide/35373",
+  "quests": [
+   {
+    "id": 96246,
+    "name": "Blackmaw Pouches"
+   },
+   {
+    "id": 92065,
+    "name": "Blackmaw Reclamation"
+   },
+   {
+    "id": 86746,
+    "name": "?"
+   },
+   {
+    "id": 92069,
+    "name": "Claws That Rend, Tusks that Gore"
+   },
+   {
+    "id": 92066,
+    "name": "The Twin Bears"
+   },
+   {
+    "id": 92070,
+    "name": "?"
+   },
+   {
+    "id": 97173,
+    "name": "Blackmaw Magic"
+   },
+   {
+    "id": 92344,
+    "name": "Get to the Roots of It"
+   },
+   {
+    "id": 92345,
+    "name": "Beneath Nordrassil"
+   },
+   {
+    "id": 97198,
+    "name": "Blackmaw Magic"
+   },
+   {
+    "id": 92343,
+    "name": "Get to the Roots of It"
+   },
+   {
+    "id": 92346,
+    "name": "Beneath Nordrassil"
+   },
+   {
+    "id": 92422,
+    "name": "?"
+   },
+   {
+    "id": 92401,
+    "name": "?"
+   }
+  ]
+ }
+]

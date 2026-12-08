@@ -1,0 +1,268 @@
+[
+ {
+  "dungeon": "Lower Blackrock Spire",
+  "guide": "https://www.wowhead.com/forever/guide/35271",
+  "quests": [
+   {
+    "id": 4724,
+    "name": "The Pack Mistress"
+   },
+   {
+    "id": 4981,
+    "name": "Operative Bijou"
+   },
+   {
+    "id": 4982,
+    "name": "?"
+   },
+   {
+    "id": 4903,
+    "name": "Warlord's Command"
+   },
+   {
+    "id": 4701,
+    "name": "Put Her Down"
+   },
+   {
+    "id": 5089,
+    "name": "?"
+   },
+   {
+    "id": 5001,
+    "name": "?"
+   },
+   {
+    "id": 4862,
+    "name": "En-Ay-Es-Tee-Why"
+   },
+   {
+    "id": 4729,
+    "name": "Kibler's Exotic Pets"
+   },
+   {
+    "id": 4866,
+    "name": "Mother's Milk"
+   },
+   {
+    "id": 4742,
+    "name": "?"
+   },
+   {
+    "id": 4867,
+    "name": "?"
+   },
+   {
+    "id": 4788,
+    "name": "The Final Tablets"
+   },
+   {
+    "id": 3520,
+    "name": "Screecher Spirits"
+   },
+   {
+    "id": 5065,
+    "name": "The Lost Tablets of Mosh'aru"
+   },
+   {
+    "id": 3527,
+    "name": "The Prophecy of Mosh'aru"
+   },
+   {
+    "id": 4787,
+    "name": "The Ancient Egg"
+   },
+   {
+    "id": 3528,
+    "name": "The God Hakkar"
+   },
+   {
+    "id": 5081,
+    "name": "Maxwell's Mission"
+   },
+   {
+    "id": 5002,
+    "name": "?"
+   },
+   {
+    "id": 4983,
+    "name": "?"
+   },
+   {
+    "id": 4941,
+    "name": "Eitrigg's Wisdom"
+   },
+   {
+    "id": 4974,
+    "name": "For The Horde!"
+   },
+   {
+    "id": 4743,
+    "name": "?"
+   }
+  ]
+ },
+ {
+  "dungeon": "Shaper's Terrace",
+  "guide": "https://www.wowhead.com/forever/guide/35387",
+  "quests": [
+   {
+    "id": 95924,
+    "name": "Panic at the Digsite"
+   },
+   {
+    "id": 95925,
+    "name": "Mapping the Way Forward"
+   },
+   {
+    "id": 95790,
+    "name": "?"
+   },
+   {
+    "id": 95928,
+    "name": "Crystalline Elements"
+   },
+   {
+    "id": 97049,
+    "name": "Essence of Seeping Slimes"
+   },
+   {
+    "id": 95926,
+    "name": "The Dark Crystal"
+   },
+   {
+    "id": 92422,
+    "name": "?"
+   },
+   {
+    "id": 92401,
+    "name": "?"
+   }
+  ]
+ },
+ {
+  "dungeon": "Upper Blackrock Spire",
+  "guide": "https://www.wowhead.com/forever/guide/35281",
+  "quests": [
+   {
+    "id": 4768,
+    "name": "The Darkstone Tablet"
+   },
+   {
+    "id": 4769,
+    "name": "Vivian Lagrave and the Darkstone Tablet"
+   },
+   {
+    "id": 4974,
+    "name": "For The Horde!"
+   },
+   {
+    "id": 4903,
+    "name": "Warlord's Command"
+   },
+   {
+    "id": 6602,
+    "name": "Blood of the Black Dragon Champion"
+   },
+   {
+    "id": 4764,
+    "name": "Doomrigger's Clasp"
+   },
+   {
+    "id": 4766,
+    "name": "Mayara Brightwing"
+   },
+   {
+    "id": 5102,
+    "name": "General Drakkisath's Demise"
+   },
+   {
+    "id": 5089,
+    "name": "?"
+   },
+   {
+    "id": 6502,
+    "name": "Drakefire Amulet"
+   },
+   {
+    "id": 4182,
+    "name": "Dragonkin Menace"
+   },
+   {
+    "id": 7761,
+    "name": "?"
+   },
+   {
+    "id": 5160,
+    "name": "?"
+   },
+   {
+    "id": 5047,
+    "name": "?"
+   },
+   {
+    "id": 4735,
+    "name": "Egg Collection"
+   },
+   {
+    "id": 4734,
+    "name": "Egg Freezing"
+   },
+   {
+    "id": 4726,
+    "name": "Broodling Essence"
+   },
+   {
+    "id": 6821,
+    "name": "?"
+   },
+   {
+    "id": 6805,
+    "name": "?"
+   },
+   {
+    "id": 6804,
+    "name": "?"
+   },
+   {
+    "id": 5127,
+    "name": "?"
+   },
+   {
+    "id": 5126,
+    "name": "?"
+   },
+   {
+    "id": 5161,
+    "name": "?"
+   },
+   {
+    "id": 5162,
+    "name": "?"
+   },
+   {
+    "id": 5164,
+    "name": "?"
+   },
+   {
+    "id": 5166,
+    "name": "?"
+   },
+   {
+    "id": 5167,
+    "name": "?"
+   },
+   {
+    "id": 4765,
+    "name": "Delivery to Ridgewell"
+   },
+   {
+    "id": 4133,
+    "name": "Vivian Lagrave"
+   },
+   {
+    "id": 4941,
+    "name": "Eitrigg's Wisdom"
+   }
+  ]
+ }
+]

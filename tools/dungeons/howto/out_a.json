@@ -1,0 +1,382 @@
+{
+ "96403": {
+  "name": "Important Heirlooms",
+  "how": "Get it from Thom Filch in Old Ironforge. Dwarven Heirlooms start showing up after the first boss; if you are short, the vaults in the last room (Reliquary of Kings) hold enough for the whole group.",
+  "sure": true
+ },
+ "96394": {
+  "name": "The Restless Dead",
+  "how": "From Afadra Dunwall in Old Ironforge. Kill 15 Enraged Apparitions and 10 Tormented Souls - they fill the first three rooms of the dungeon.",
+  "sure": true
+ },
+ "96393": {
+  "name": "Old Ironforge Incursion",
+  "how": "Unlocked by Underground Map; Earthseer Farsen at Gol'Bolar Quarry gives it. Kill Durgen Dirgehammer, the last boss, and loot his head. Clear the Dark Iron Looters around his room first (or pull him back into the previous room).",
+  "sure": true
+ },
+ "96391": {
+  "name": "Underground Map",
+  "how": "Not a dungeon step: the Dark Iron Map drops from Dark Iron Spies near Helm's Bed Lake in Dun Morogh (around 77,60). Use the map to start the quest and bring it to Earthseer Farsen to unlock Old Ironforge Incursion.",
+  "sure": true
+ },
+ "98423": {
+  "name": "The Treaty of Understanding",
+  "how": "Starts from the Treaty of Understanding item lying in one of the vaults in the final room (Reliquary of Kings), after the last boss. Check every vault.",
+  "sure": true
+ },
+ "96395": {
+  "name": "An Ancient Grudge",
+  "how": "Picked up inside from the Ghostly Attendant in Anvilmar's Rest. Kill Faldrim Anvilmar, who patrols the middle of that room - clear one side and wait for him to walk to you so you don't pull extra trash.",
+  "sure": true
+ },
+ "5761": {
+  "name": "Slaying the Beast",
+  "how": "From Neeru Fireblade in the Cleft of Shadow, Orgrimmar, right by the entrance. Kill Taragaman the Hungerer, the second boss in the middle of the cultist area, and loot his heart.",
+  "sure": true
+ },
+ "5725": {
+  "name": "The Power to Destroy...",
+  "how": "From Varimathras in the Undercity Royal Quarter. Spells of Shadow and Incantations from the Nether drop from Searing Blade Cultists and Warlocks; a full clear almost always gets both.",
+  "sure": true
+ },
+ "5723": {
+  "name": "Testing an Enemy's Strength",
+  "how": "From Rahauro on Elder Rise, Thunder Bluff. Kill 8 Ragefire Troggs and 8 Ragefire Shamans in the first section - the main cavern and both side paths.",
+  "sure": true
+ },
+ "5724": {
+  "name": "Returning the Lost Satchel",
+  "how": "Offered by Maur Grimtotem's corpse (in Oggleflint's room) once you turn in Searching for the Lost Satchel. Carry the Grimtotem Satchel back to Rahauro on Elder Rise, Thunder Bluff.",
+  "sure": true
+ },
+ "5722": {
+  "name": "Searching for the Lost Satchel",
+  "how": "From Rahauro on Elder Rise, Thunder Bluff. Take the right-hand branch early on; Maur Grimtotem's corpse lies in the room with Oggleflint, the first boss. Turn the quest in at the corpse.",
+  "sure": true
+ },
+ "5728": {
+  "name": "Hidden Enemies",
+  "how": "Dungeon step of Thrall's chain (after the Lieutenant's Insignia and the talk with Neeru Fireblade). Kill Jergosh the Invoker and Bazzalan, the last two bosses, then go back to Neeru and Thrall.",
+  "sure": true
+ },
+ "5726": {
+  "name": "Hidden Enemies",
+  "how": "Not a dungeon step: Thrall wants a Lieutenant's Insignia. It is a rare drop from the Burning Blade cultists at Skull Rock in Durotar - keep killing until it drops, then return to Thrall.",
+  "sure": true
+ },
+ "962": {
+  "name": "Serpentbloom",
+  "how": "From Apothecary Zamah in the cave on Spirit Rise, Thunder Bluff. Pick 10 Serpentbloom; the plants spawn both in the outside cave and inside the dungeon. Herbalists can track them.",
+  "sure": true
+ },
+ "1491": {
+  "name": "Smart Drinks",
+  "how": "Needs Raptor Horns first. Mebok Mizzyrix in Ratchet wants 6 Wailing Essences from Evolving Ectoplasms, found both in the cave outside and inside the dungeon.",
+  "sure": true
+ },
+ "865": {
+  "name": "Raptor Horns",
+  "how": "Not a dungeon quest: Mebok Mizzyrix in Ratchet wants 5 Intact Raptor Horns from Sunscale Scytheclaws near Ratchet. Unlocks Smart Drinks.",
+  "sure": true
+ },
+ "959": {
+  "name": "Trouble at the Docks",
+  "how": "From Crane Operator Bigglefuzz at Ratchet. Mad Magglish is stealthed in the cave outside the instance portal, in the narrow tunnels near the entrance; his spot varies. Kill him for the 99-Year-Old Port.",
+  "sure": true
+ },
+ "1486": {
+  "name": "Deviate Hides",
+  "how": "From Nalpak in the hidden alcove above the dungeon entrance (climb the hill by the meeting stone). Collect 20 Deviate Hides from Deviate beasts; slow drop, often needs more than one run.",
+  "sure": true
+ },
+ "1487": {
+  "name": "Deviate Eradication",
+  "how": "From Ebru in the hidden alcove above the entrance, next to Nalpak. Kill 7 each of Deviate Ravagers, Vipers, Shamblers and Dreadfangs inside the dungeon.",
+  "sure": true
+ },
+ "6981": {
+  "name": "The Glowing Shard",
+  "how": "Starts from the Glowing Shard dropped by Mutanus the Devourer, who appears after the Naralex event - loot it before leaving. Talk to Sputtervalve in Ratchet, then Falla Sagewind in the hut on the hill above Wailing Caverns.",
+  "sure": true
+ },
+ "914": {
+  "name": "Leaders of the Fang",
+  "how": "End of Hamuul Runetotem's oasis chain; Nara Wildmane on Elder Rise gives it. Kill the four Fanglords - Lady Anacondra, Lord Cobrahn, Lord Pythas, Lord Serpentis - and loot a gem from each.",
+  "sure": true
+ },
+ "870": {
+  "name": "The Forgotten Pools",
+  "how": "Not inside the dungeon: part of the Leaders of the Fang chain, from Tonga Runetotem at the Crossroads. Swim to the bottom of the north-west oasis pond to explore it, then report back.",
+  "sure": true
+ },
+ "3369": {
+  "name": "In Nightmares",
+  "how": "Horde follow-up to The Glowing Shard. Falla Sagewind, in the hut on the hill above Wailing Caverns, gives you the Nightmare Shard; bring it to Arch Druid Hamuul Runetotem on Elder Rise, Thunder Bluff.",
+  "sure": true
+ },
+ "168": {
+  "name": "Collecting Memories",
+  "how": "From Wilder Thistlenettle in Stormwind's Dwarven District. Loot 4 Miners' Union Cards from the undead miners in the Deadmines.",
+  "sure": true
+ },
+ "167": {
+  "name": "Oh Brother. . .",
+  "how": "From Wilder Thistlenettle in Stormwind's Dwarven District. Kill his brother, Foreman Thistlenettle, an undead foreman in the mines, and bring back his badge.",
+  "sure": true
+ },
+ "2040": {
+  "name": "Underground Assault",
+  "how": "From Shoni the Shilent in Stormwind's Dwarven District. Sneed's Shredder drops the Gnoam Sprecklesprocket; kill it (before Sneed himself) and bring the part back.",
+  "sure": true
+ },
+ "373": {
+  "name": "The Unsent Letter",
+  "how": "Starts from the letter Edwin VanCleef drops. Take it to Baros Alexston in Stormwind (Cathedral Square); it leads on to the Stockade quest about Bazil Thredd.",
+  "sure": true
+ },
+ "391": {
+  "name": "The Stockade Riots",
+  "how": "Late in the Unsent Letter chain: Warden Thelwater at the Stockade entrance gives it. Kill Bazil Thredd, deep in the Stockade, and bring back his head.",
+  "sure": true
+ },
+ "214": {
+  "name": "Red Silk Bandanas",
+  "how": "From Scout Riell at the top of the Sentinel Hill tower in Westfall. Collect 10 Red Silk Bandanas from Defias in the Deadmines.",
+  "sure": true
+ },
+ "166": {
+  "name": "The Defias Brotherhood",
+  "how": "Last part of Gryan Stoutmantle's chain at Sentinel Hill. Kill Edwin VanCleef on his ship at the end of the Deadmines and bring his head to Gryan.",
+  "sure": true
+ },
+ "65": {
+  "name": "The Defias Brotherhood",
+  "how": "First part of the chain, from Gryan Stoutmantle at Sentinel Hill. Find Wiley the Black in the Lakeshire inn (Redridge). The chain ends with killing VanCleef in the Deadmines.",
+  "sure": true
+ },
+ "1654": {
+  "name": "The Test of Righteousness",
+  "how": "Alliance paladin quest from Jordan Stilwell outside Ironforge. Jordan's Smithing Hammer lies on a crate in the Shadowfang Keep stables; Whitestone Oak Lumber drops from goblin woodcarvers in the Deadmines. Also needs ore and a Kor Gem.",
+  "sure": false
+ },
+ "1013": {
+  "name": "The Book of Ur",
+  "how": "From Keeper Bel'dugur in the Undercity Apothecarium. The book stands on a shelf in the round library where Fenrus the Devourer is - grab it on the way through, coming back later is a long walk.",
+  "sure": true
+ },
+ "1098": {
+  "name": "Deathstalkers in Shadowfang",
+  "how": "From High Executor Hadrec at the Sepulcher. Free Deathstalker Adamant from his cell in Rethilgore's room; once he opens the courtyard door, Vincent's body is down and right of the stairs - click it to finish.",
+  "sure": true
+ },
+ "1014": {
+  "name": "Arugal Must Die",
+  "how": "From Dalar Dawnweaver at the Sepulcher. Kill Archmage Arugal, the last boss at the top of the keep, and bring his head back.",
+  "sure": true
+ },
+ "1740": {
+  "name": "The Orb of Soran'ruk",
+  "how": "Warlock quest from Doan Karhan in the Barrens. Collect 3 Soran'ruk Fragments from Twilight Acolytes in Blackfathom Deeps and 1 Large Soran'ruk Fragment from Shadowfang Darksouls in Shadowfang Keep.",
+  "sure": true
+ },
+ "387": {
+  "name": "Quell The Uprising",
+  "how": "From Warden Thelwater at the Stockade entrance. Kill 10 Defias Prisoners, 8 Defias Convicts and 8 Defias Insurgents - they are everywhere in the prison.",
+  "sure": true
+ },
+ "388": {
+  "name": "The Color of Blood",
+  "how": "From Nikova Raskol in Stormwind's Old Town. Collect 10 Red Wool Bandanas from the prisoners in the Stockade.",
+  "sure": true
+ },
+ "377": {
+  "name": "Crime and Punishment",
+  "how": "From Councilman Millstipe in Darkshire. Kill Dextren Ward in the Stockade and bring back his hand.",
+  "sure": true
+ },
+ "386": {
+  "name": "What Comes Around...",
+  "how": "From Guard Berton in Lakeshire. Kill Targorr the Dread in the Stockade and bring back his head.",
+  "sure": true
+ },
+ "378": {
+  "name": "The Fury Runs Deep",
+  "how": "Needs The Dark Iron War first; Motley Garmason at Dun Modr gives it. Kill Kam Deepfury in the Stockade and bring his head back to Motley.",
+  "sure": true
+ },
+ "303": {
+  "name": "The Dark Iron War",
+  "how": "Not a dungeon step: Motley Garmason at Dun Modr (Wetlands) wants Dark Iron dwarves killed around Dun Modr. Finishing it unlocks The Fury Runs Deep.",
+  "sure": true
+ },
+ "484": {
+  "name": "Young Crocolisk Skins",
+  "how": "Not a dungeon step: James Halloran in Menethil Harbor wants 4 Young Crocolisk Skins from young crocolisks along the Wetlands coast. Unlocks Highland Hides.",
+  "sure": true
+ },
+ "92421": {
+  "name": "Light's Justice",
+  "how": "From Morbin Lightbane in the Royal Quarter, Undercity. Loot 25 Intact Limbs from the undead inside the dungeon; mobs often drop several, so loot everything.",
+  "sure": true
+ },
+ "95216": {
+  "name": "The New Plague",
+  "how": "Needs the A Recipe for Death chain from Silverpine first. Theodore Griffs in the lower Apothecarium gives it. Loot the Highly Toxic Strain from Witherfang, the giant spider that is the first boss.",
+  "sure": true
+ },
+ "451": {
+  "name": "A Recipe For Death",
+  "how": "Silverpine quest from Apothecary Renferrel at the Sepulcher, needed to unlock The New Plague. Gather Lake Skulker and Lake Creeper Moss on the Lordamere lake islands, plus a rare Hardened Tumor from Vile Fin murlocs.",
+  "sure": true
+ },
+ "92422": {
+  "name": "The Wrath of Rath'mael",
+  "how": "Unlocked by the Rear Guard Patrol quests; Deathguard Kristof on the road between Brill and Undercity gives it. Kill Rath'mael, the final boss, in the graveyard at the end of the dungeon.",
+  "sure": true
+ },
+ "99156": {
+  "name": "Rear Guard Patrol",
+  "how": "Prerequisite for The Wrath of Rath'mael, picked up from the deathguard next to Deathguard Kristof between Brill and Undercity. Finish it outside before you go in.",
+  "sure": false
+ },
+ "92401": {
+  "name": "A Frightened Request",
+  "how": "From Tabetha Heartweaver in the Sepulcher graveyard, Silverpine. After Rath'mael, go to the west side of his graveyard: Edward's body is by a gravestone with ghouls. Just walk up to it, then go back.",
+  "sure": true
+ },
+ "97288": {
+  "name": "Unending Torment",
+  "how": "Use the Abominable Head that The Baron drops to start it. Long Undercity chain with Master Apothecary Faranell: put the head on Othmar's body, fetch three herbs/poisons (Blisterweed pot, Tawny Grisette, poison vendor), then use the serum.",
+  "sure": true
+ },
+ "95189": {
+  "name": "Crest of Lordaeron",
+  "how": "Horde version. The Crest spawns in one of five random spots (a crypt behind a banshee, tower tops, near where Bjork patrols). Loot it, click it to start the quest, then take it to Oran Snakewrithe in the Magic Quarter, Undercity.",
+  "sure": true
+ },
+ "95204": {
+  "name": "Crest of Lordaeron",
+  "how": "Alliance version. The Crest spawns in one of five random spots (a crypt behind a banshee, tower tops, near where Bjork patrols). Loot it, click it to start the quest, then bring it to Lady Dena Kennedy in Stormwind Keep's Royal Gallery.",
+  "sure": true
+ },
+ "95250": {
+  "name": "Abominable Creatures",
+  "how": "Alliance. Captain Truman stands on your left just inside the entrance. Kill The Baron, loot his head and hand it to Truman on your way out.",
+  "sure": true
+ },
+ "95195": {
+  "name": "Bloodied Insignia",
+  "how": "Alliance. Starts from a Bloodied Insignia dropped by the undead inside. Keep killing until you have 10, then take them to General Marcus Jonathan on his horse near the Valley of Heroes in Stormwind.",
+  "sure": true
+ },
+ "92415": {
+  "name": "Remember That I Love You",
+  "how": "Alliance. Click the Crumpled Paper next to Edward Heartweaver's body on the west side of Rath'mael's graveyard. Bring the letter to Orphan Matron Nightingale in Stormwind; it ends with Avette Fellwood in Darkshire.",
+  "sure": true
+ },
+ "98815": {
+  "name": "Highland Hides",
+  "how": "Needs Young Crocolisk Skins first; James Halloran in Menethil Harbor gives it. Loot 4 Thicket Raptor Hides from the Thicket raptors around Shadetooth (the Stalker's Thicket area). Reported as buggy and low reward.",
+  "sure": true
+ },
+ "95772": {
+  "name": "Songblade Search",
+  "how": "From Dorin Songblade in Lakeshire. After the second boss, Shadetooth, find Daewyn's body in the Dragonmaw orc area and click it; that also offers Fallen in the Fen. Return to Dorin afterwards.",
+  "sure": true
+ },
+ "95646": {
+  "name": "Horrors in the Highland",
+  "how": "Needs Tramping Paws, Fire Taboo and Blisters on The Land from Rethiel the Greenwarden first. Kill the Highland Horror, the third boss, loot the Horrible Rootcore and bring it to Rethiel.",
+  "sure": true
+ },
+ "463": {
+  "name": "The Greenwarden",
+  "how": "Breadcrumb: talk to Rethiel the Greenwarden at his camp in central Wetlands (around 56,40). He starts the chain that unlocks Horrors in the Highland.",
+  "sure": false
+ },
+ "95647": {
+  "name": "Lost in the Thicket Things",
+  "how": "From Caitlin Grassman in Menethil Harbor. Her husband Ardin is on a wooden structure next to the Site of the Guardian (final boss area). Turn the quest in to him; he gives Heartwoven.",
+  "sure": true
+ },
+ "95737": {
+  "name": "Seeking Caitlin",
+  "how": "Optional breadcrumb from Llana, the reagent vendor in Astranaar. Travel to Caitlin Grassman in Menethil Harbor for a little XP; she gives Lost in the Thicket Things.",
+  "sure": true
+ },
+ "95809": {
+  "name": "Heartwoven",
+  "how": "Given by Ardin inside the dungeon after you find him for Lost in the Thicket Things. Bring it back to Caitlin Grassman in Menethil Harbor when you are done.",
+  "sure": true
+ },
+ "95810": {
+  "name": "Lost Relic Carry",
+  "how": "Alliance. Starts from the Titan Relic dropped by the Relic Guardian, the final boss. Take it to Prospector Whelgar at Whelgar's Excavation Site near Menethil (around 38,52) - outside, not in the dungeon.",
+  "sure": true
+ },
+ "98824": {
+  "name": "Prehistoric Prism",
+  "how": "Follows Lost Relic Carry: Prospector Whelgar sends you on. Bring it to High Explorer Magellas in the Hall of Explorers, Ironforge.",
+  "sure": true
+ },
+ "95697": {
+  "name": "Changing Tastes",
+  "how": "Horde. From Borstan on the second floor of the Drag, Orgrimmar. Loot 4 Thicket Raptor Meat from the Thicket raptors in the Stalker's Thicket, right after the first boss.",
+  "sure": true
+ },
+ "95664": {
+  "name": "Elder Knowledge",
+  "how": "Horde. Starts from the Titan Relic dropped by the Relic Guardian, the final boss. Bring it to Bashana Runetotem in a tent on Elder Rise, Thunder Bluff.",
+  "sure": true
+ },
+ "98823": {
+  "name": "Earthen Echo",
+  "how": "Follows Elder Knowledge. Take the relic to Muln Earthfury in the big tent on Skywatcher Plateau, Mulgore - reach it by the mountain path north of Thunder Bluff (around 40,17).",
+  "sure": true
+ },
+ "95682": {
+  "name": "Open the Maw",
+  "how": "Needs Dragonmaw Rumors; the Deathstalker Agent hidden behind a hill in the Wetlands (around 51,59) gives it. Inside, kill 2 Dragonmaw Saboteurs and 4 Warders and loot the Dragonmaw Dispatch from a Thaumaturgist.",
+  "sure": true
+ },
+ "95663": {
+  "name": "Dragonmaw Rumors",
+  "how": "Horde breadcrumb from Zaruk in Hammerfall, Arathi Highlands. Find the Deathstalker Agent hiding behind a small hill in the Wetlands (around 51,59); he gives Open the Maw.",
+  "sure": true
+ },
+ "276": {
+  "name": "Tramping Paws",
+  "how": "Prerequisite chain for Horrors in the Highland, from Rethiel the Greenwarden. Kill 15 Mosshide Gnolls and 10 Mosshide Mongrels, mostly along the river in southern Wetlands.",
+  "sure": true
+ },
+ "277": {
+  "name": "Fire Taboo",
+  "how": "From Rethiel the Greenwarden after Tramping Paws. Collect 9 Crude Flints from the higher-level Mosshide gnolls in central Wetlands; the drop rate is low.",
+  "sure": true
+ },
+ "275": {
+  "name": "Blisters on The Land",
+  "how": "From Rethiel the Greenwarden after Fire Taboo. Kill 12 Fen Creepers - they are stealthed and hide in rivers and pools, so walk the water and listen for them.",
+  "sure": true
+ },
+ "92753": {
+  "name": "Destruction in Deadmines",
+  "how": "End of Alba Fairmoon's Sentinel Hill chain (starts with Testing the Wells). Place the Extra-Destructive Explosives at the forge in Gilnid's chamber inside the Deadmines, then report to Alba.",
+  "sure": true
+ },
+ "92742": {
+  "name": "Testing the Wells",
+  "how": "Westfall quest from Alba Fairmoon at Sentinel Hill. Use her sample kit at the wells of Jansen Stead and Molsen Farm (one kit does both). First step of the chain to Destruction in Deadmines.",
+  "sure": true
+ },
+ "95036": {
+  "name": "A Moon-Kissed Blade",
+  "how": "Undead paladin weapon quest from Lumina Windsinger at the Sepulcher. Whitestone Oak Lumber drops from goblin woodcarvers in the Deadmines; the Enchanted Silver Ingot sits on the table in Arugal's study after the last boss of Shadowfang Keep.",
+  "sure": false
+ },
+ "91858": {
+  "name": "Diplomatic Incident",
+  "how": "Undead paladin chain start: Danitha Morr in western Tirisfal (around 22,44) sends you to Trevan Rol at the Sepulcher in Silverpine. Leads on to the Moonsilver Blade quests that need Shadowfang Keep.",
+  "sure": true
+ }
+}

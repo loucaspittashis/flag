@@ -1,0 +1,367 @@
+{
+ "6563": {
+  "name": "The Essence of Aku'Mai",
+  "how": "Mine 20 Sapphires of Aku'Mai from the blue crystal clusters on the walls of the entrance tunnels, before the first big pool. Needs Trouble in the Deeps done first; turn in to Je'neu Sancrea at Zoram'gar.",
+  "sure": true
+ },
+ "6561": {
+  "name": "Blackfathom Villainy",
+  "how": "Kill Twilight Lord Kelris in the Moonshrine near the end of the dungeon and loot his head. Hand it to Bashana Runetotem in Thunder Bluff. Watch for his Sleep spell.",
+  "sure": true
+ },
+ "6921": {
+  "name": "Amongst the Ruins",
+  "how": "Find the Fathom Stone underwater in the flooded ruins early in the dungeon and loot the Fathom Core from it. Clicking it also spawns Baron Aquanis for Horde. Turn in to Je'neu Sancrea at Zoram'gar.",
+  "sure": false
+ },
+ "6922": {
+  "name": "Baron Aquanis",
+  "how": "Starts from the Strange Water Globe dropped by Baron Aquanis, the water elemental that appears when you use the Fathom Stone (Amongst the Ruins). Bring the globe to Je'neu Sancrea at Zoram'gar.",
+  "sure": true
+ },
+ "1740": {
+  "name": "The Orb of Soran'ruk",
+  "how": "Warlock quest from Doan Karhan in the Barrens. Collect 3 Soran'ruk Fragments from Twilight Acolytes in Blackfathom Deeps and the Large Fragment from Shadowfang Darksouls in Shadowfang Keep.",
+  "sure": false
+ },
+ "6565": {
+  "name": "Allegiance to the Old Gods",
+  "how": "Horde, from Je'neu Sancrea at Zoram'gar; follows the first Allegiance to the Old Gods, which starts from the Damp Note dropped in the dungeon. Kill Lorgus Jett, a Twilight shaman inside Blackfathom Deeps.",
+  "sure": false
+ },
+ "971": {
+  "name": "Knowledge in the Deeps",
+  "how": "Find the Lorgalis Manuscript lying underwater in the flooded area early in the dungeon. Bring it to Gerrig Bonegrip in the Forlorn Cavern, Ironforge.",
+  "sure": false
+ },
+ "1275": {
+  "name": "Researching the Corruption",
+  "how": "Collect 8 Corrupt Brain Stems from the naga in Blackfathom Deeps. Follows The Corruption Abroad; turn in to Gershala Nightwhisper in Auberdine.",
+  "sure": true
+ },
+ "1199": {
+  "name": "Twilight Falls",
+  "how": "Loot 10 Twilight Pendants from Twilight's Hammer cultists in the later part of the dungeon. Turn in to Argent Guard Manados in Darnassus.",
+  "sure": true
+ },
+ "1198": {
+  "name": "In Search of Thaelrid",
+  "how": "Find Argent Guard Thaelrid deeper in the dungeon, past Ghamoo-ra and Lady Sarevess, and talk to him. He then gives Blackfathom Villainy.",
+  "sure": false
+ },
+ "1200": {
+  "name": "Blackfathom Villainy",
+  "how": "From Argent Guard Thaelrid inside the dungeon (after In Search of Thaelrid). Kill Twilight Lord Kelris in the Moonshrine near the end and bring his head to Dawnwatcher Selgorm in Darnassus.",
+  "sure": true
+ },
+ "1654": {
+  "name": "The Test of Righteousness",
+  "how": "Paladin quest from Jordan Stilwell in Ironforge. Needs Whitestone Oak Lumber (Deadmines goblin woodcarvers), Bailor's ore shipment (Loch Modan), Jordan's Smithing Hammer (Shadowfang Keep) and a Kor Gem from BFD naga, purified in Auberdine.",
+  "sure": false
+ },
+ "3765": {
+  "name": "The Corruption Abroad",
+  "how": "Talk to Gershala Nightwhisper in Auberdine, Darkshore. Picked up from Argos Nightwhisper in Stormwind; it unlocks Researching the Corruption.",
+  "sure": true
+ },
+ "6562": {
+  "name": "Trouble in the Deeps",
+  "how": "Travel quest: just go to Zoram'gar Outpost on the Ashenvale coast and talk to Je'neu Sancrea. It unlocks The Essence of Aku'Mai.",
+  "sure": true
+ },
+ "96986": {
+  "name": "The Grave Knight",
+  "how": "Horde, from Melisara in Tarren Mill. Kill Atrexis the Grave Knight, the first boss: he stands in a summoning circle in the sewers with undead around him. Turn in to Melisara after the run.",
+  "sure": true
+ },
+ "96988": {
+  "name": "Source of Power",
+  "how": "Horde, from Doctor Martin Felben in the Undercity Apothecarium. Get 6 Cracked Sentry Cores from Fragmented Sentry golems on the streets; some are already broken and just need a click. Often takes more than one run.",
+  "sure": true
+ },
+ "96987": {
+  "name": "Opportunistic Education",
+  "how": "Horde, from Rexxie Copperclutch right inside the entrance. Go through the Silver Enclave to the Atrium of Fortune, clear the Angry Tomes at the far end and click the book sticking out of the shelves. Hand in to Rexxie on the way out.",
+  "sure": true
+ },
+ "96984": {
+  "name": "Heart of Disruption",
+  "how": "Horde, from the Image of Archmage Modera (end of the key chain). Talk to the real Modera on the Violet Citadel steps for a portal, kill the Shade of the Archmage for the Arcane Mote. Turn in to Magus Wordeen Voidglare.",
+  "sure": true
+ },
+ "544": {
+  "name": "Prison Break In",
+  "how": "Horde, from Magus Wordeen Voidglare in Tarren Mill. At Lordamere Internment Camp kill Dermot and Alina (roofless house), Ricter (yard in front) and Kegan Darkmar (upstairs, house outside the fence). Slow respawns.",
+  "sure": true
+ },
+ "92489": {
+  "name": "Power Overwhelming",
+  "how": "Alliance, from High Sorcerer Andromath at the top of the Wizard's Sanctum, Stormwind. Kill the Arcanic Enigma, a mana elemental boss that patrols the northeast streets near the Path of Renewal.",
+  "sure": true
+ },
+ "92458": {
+  "name": "Heart of Disruption",
+  "how": "Alliance, from the Image of Archmage Modera (after An Alarming Request). Talk to the real Modera on the Violet Citadel steps for a portal, kill the Shade of the Archmage for the Arcane Mote, then hand in to the Image.",
+  "sure": true
+ },
+ "92432": {
+  "name": "An Alarming Request",
+  "how": "Alliance travel quest from Emissary Jaques in Southshore. Go to the Image of Archmage Modera outside the Dalaran sewer entrance and talk to her; she then offers the Dalaran quests and the sewer key.",
+  "sure": true
+ },
+ "92456": {
+  "name": "A Green Sample",
+  "how": "Alliance, from Shylamiir (herbalism trainer, Stormwind park). Pick a Fel Infused Blossom in Runeweaver Square. Magus Fansy Goodbringer (east side) drops the shields, but that also starts the Fel Ancient fight.",
+  "sure": true
+ },
+ "92457": {
+  "name": "Starving Arcane",
+  "how": "Alliance, from the Image of Archmage Modera (needs An Alarming Request). Kill 8 Seeking Remnants, 8 Saturated Remnants and 8 Mana Echoes on the city streets. Usually takes more than one run.",
+  "sure": true
+ },
+ "1048": {
+  "name": "Into The Scarlet Monastery",
+  "how": "Horde, from Varimathras in the Undercity Royal Quarter. Kill Houndmaster Loksey (Library), Herod (Armory), and Scarlet Commander Mograine and High Inquisitor Whitemane (Cathedral) - so you need all three wings.",
+  "sure": true
+ },
+ "1053": {
+  "name": "In the Name of the Light",
+  "how": "Alliance, from Raleigh the Devout in Southshore after the Down the Scarlet Path chain. Kill Houndmaster Loksey (Library), Herod (Armory), and Mograine and Whitemane (Cathedral), then report back to Raleigh.",
+  "sure": true
+ },
+ "6141": {
+  "name": "Brother Anton",
+  "how": "Alliance travel quest from Brother Crowley in Stormwind Cathedral. Talk to Brother Anton at Nijel's Point in Desolace. Starts the chain to In the Name of the Light.",
+  "sure": true
+ },
+ "261": {
+  "name": "Down the Scarlet Path",
+  "how": "Alliance, from Brother Anton at Nijel's Point, Desolace (after Brother Anton). Kill 30 Undead Ravagers, found in the south of Desolace, then go back to Anton. Not done in the dungeon.",
+  "sure": true
+ },
+ "1052": {
+  "name": "Down the Scarlet Path",
+  "how": "Alliance, from Brother Anton in Desolace after killing the Undead Ravagers. Take his Letter of Commendation to Raleigh the Devout in Southshore; he then gives In the Name of the Light.",
+  "sure": true
+ },
+ "95788": {
+  "name": "Magics of the Drowned City",
+  "how": "Alliance, from Loremaster Dibbs in Southshore (unlocked by the Rebel Camp quests in Stranglethorn). Loot 5 I'lalai Fetishes from the trolls inside the Drowned City; one run is usually enough.",
+  "sure": true
+ },
+ "95798": {
+  "name": "The Web of Magic",
+  "how": "Alliance follow-up to Magics of the Drowned City from Loremaster Dibbs. Bring the I'lalai Fetish to Abra Cadabra in the Militant Mystic shop in Dalaran, Alterac Mountains.",
+  "sure": true
+ },
+ "203": {
+  "name": "The Second Rebellion",
+  "how": "Alliance, from Sergeant Yohwa at the Rebel Camp, north Stranglethorn. Kill 15 Kurzen Jungle Fighters in Kurzen's Compound east of the camp. Part of the unlock for the Drowned City quests from Loremaster Dibbs.",
+  "sure": true
+ },
+ "204": {
+  "name": "Bad Medicine",
+  "how": "Alliance, from Sergeant Yohwa at the Rebel Camp. Get 7 Jungle Remedies from Kurzen Headshrinkers, Witch Doctors and Medicine Men in Kurzen's Compound, plus a Venom Fern Extract from the supply crates by the central bonfire.",
+  "sure": true
+ },
+ "205": {
+  "name": "Troll Witchery",
+  "how": "Alliance, from Brother Nimetz at the Rebel Camp. Loot 4 Skullsplitter Fetishes from Skullsplitter Witch Doctors and Mystics in the troll ruins south of the camp (Balia'mah has the most). Poor drop rate.",
+  "sure": false
+ },
+ "95787": {
+  "name": "Take Two With Water",
+  "how": "Alliance, from Loremaster Dibbs in Southshore. Click 4 tablets: near the troll skull statue after the first boss, behind Var'Taka, inside the snake mouth facing the beached ship (Dreadrise area), and behind Min'loth.",
+  "sure": true
+ },
+ "95799": {
+  "name": "Findings for the Explorer's League",
+  "how": "Alliance follow-up to Take Two With Water from Loremaster Dibbs. Bring his I'lalai Translations to Historian Karnik in the Hall of Explorers, Ironforge.",
+  "sure": true
+ },
+ "97130": {
+  "name": "Ancient Gurubashi Secrets",
+  "how": "Alliance, from Archmage Timear in Dalaran (Alterac Mountains). The Ancient Gurubashi Idol drops from Deathless Marrow, the fifth boss; just clear through to him.",
+  "sure": true
+ },
+ "95775": {
+  "name": "The Drowned City",
+  "how": "Horde, from Kin'weelay at Grom'gol after The Vile Reef and his follow-ups. Click 4 tablets: by the troll skull statue after the first boss, behind Var'Taka, in the snake mouth facing the beached ship, and behind Min'loth.",
+  "sure": true
+ },
+ "629": {
+  "name": "The Vile Reef",
+  "how": "Horde, from Kin'weelay at Grom'gol. Swim out to the Vile Reef west of Grom'gol (about 24,22) and click the Gri'lek tablet on the sea floor near the blue glow for the Tablet Shard. You can sneak past the murlocs.",
+  "sure": true
+ },
+ "95776": {
+  "name": "The Only Good Brinescale...",
+  "how": "Horde, from Commander Aggro'gosh at Grom'gol (after The Vile Reef and Enemies in the Water). Kill Var'Taka, the naga boss (second boss); kill or crowd-control her two healing Priestesses first.",
+  "sure": true
+ },
+ "95773": {
+  "name": "Enemies in the Water",
+  "how": "Horde, from Commander Aggro'gosh at Grom'gol. Loot 10 Brinescale Tridents from Brinescale Skirmishers, the naga by the sunken troll ruins on the sea floor off Stranglethorn - outside the dungeon.",
+  "sure": true
+ },
+ "96774": {
+  "name": "Ancient Gurubashi Idol",
+  "how": "Horde, from Mazu'kon on Skywatcher Plateau, Mulgore. The idol drops from Deathless Marrow, the fifth boss; clear through to him and bring it back.",
+  "sure": true
+ },
+ "95789": {
+  "name": "Shady Saltseers",
+  "how": "Both factions, from Krazek in Booty Bay. Loot 10 Voodoo Infused Artifacts from the Saltseer pirates in the northern part of the dungeon around the beached ship. Low drop rate, may take several runs.",
+  "sure": true
+ },
+ "95791": {
+  "name": "The Saltseer Captain",
+  "how": "Both factions, from Krazek in Booty Bay. Kill the 3 Saltseer Coroners around the beached ship and Captain Dreadrise, who patrols the same northern area. Do it together with Shady Saltseers.",
+  "sure": true
+ },
+ "92422": {
+  "name": "The Wrath of Rath'mael",
+  "how": "Not a Drowned City quest: Horde, from Deathguard Kristof in Brill (after Horde Rear Guard Patrol). Kill Rath'mael, a necromancer inside the Ruins of Lordaeron dungeon.",
+  "sure": false
+ },
+ "92401": {
+  "name": "A Frightened Request",
+  "how": "Not a Drowned City quest: Horde, from Tabitha Heartweaver in Silverpine Forest. Find out what happened to Edward Heartweaver inside the Ruins of Lordaeron dungeon, then return to Tabitha.",
+  "sure": false
+ },
+ "2841": {
+  "name": "Rig Wars",
+  "how": "Horde, from Nogg in Orgrimmar. Kill Mekgineer Thermaplugg, the last boss, for his Safe Combination, then take the Rig Blueprints from the safe near him. Bring both to Nogg.",
+  "sure": false
+ },
+ "2842": {
+  "name": "Chief Engineer Scooty",
+  "how": "Horde travel quest from Sovik in Orgrimmar. Take the boat from Ratchet to Booty Bay and talk to Scooty. Leads to Gnomer-gooooone!",
+  "sure": true
+ },
+ "2843": {
+  "name": "Gnomer-gooooone!",
+  "how": "Horde, from Scooty in Booty Bay. Accept it and wait next to him while he calibrates; turn in to get the Goblin Transponder, which lets you use his teleport pad to reach Gnomeregan.",
+  "sure": true
+ },
+ "2922": {
+  "name": "Save Techbot's Brain!",
+  "how": "Alliance, from Tinkmaster Overspark in Ironforge (after Tinkmaster Overspark). Kill Techbot, a robot that wanders the outer Gnomeregan area near the entrance, and loot his Memory Core.",
+  "sure": false
+ },
+ "2928": {
+  "name": "Gyrodrillmatic Excavationators",
+  "how": "Alliance, from Shoni the Shilent in Stormwind. Loot 24 Robo-mechanical Guts from the mechanical enemies throughout Gnomeregan; they come naturally while clearing.",
+  "sure": true
+ },
+ "2924": {
+  "name": "Essential Artificials",
+  "how": "Alliance, from Klockmort Spannerspan in Ironforge (after Klockmort's Essentials). Click the Artificial Extrapolator machines in the deeper parts of Gnomeregan to collect 12 Essential Artificials.",
+  "sure": true
+ },
+ "2930": {
+  "name": "Data Rescue",
+  "how": "Alliance, from Master Mechanic Castpipe in Ironforge (after Castpipe's Task). Get a White Punch Card from mobs, then upgrade it at Matrix Punchograph terminals A, B, C and D in order through the dungeon; D gives the Prismatic card.",
+  "sure": false
+ },
+ "2929": {
+  "name": "The Grand Betrayal",
+  "how": "Alliance, from High Tinker Mekkatorque in Ironforge. Kill Mekgineer Thermaplugg, the final boss of Gnomeregan, and report back.",
+  "sure": true
+ },
+ "2926": {
+  "name": "Gnogaine",
+  "how": "Alliance, from Ozzie Togglevolt in Kharanos (after The Day After). Use the Empty Leaden Collection Phial on Irradiated Invaders or Pillagers outside the Gnomeregan entrance until it is full.",
+  "sure": true
+ },
+ "2962": {
+  "name": "The Only Cure is More Green Glow",
+  "how": "Alliance, from Ozzie Togglevolt after Gnogaine. Use the Heavy Leaden Collection Phial on irradiated slimes, lurkers and horrors inside Gnomeregan. The fallout decays fast, so hand it in quickly; it may take a few tries.",
+  "sure": false
+ },
+ "2951": {
+  "name": "The Sparklematic 5200!",
+  "how": "Click the Sparklematic 5200 machine in the Clean Zone (where the surviving gnomes hold out) with a Grime-Encrusted Item and 3 silver to clean it.",
+  "sure": false
+ },
+ "2904": {
+  "name": "A Fine Mess",
+  "how": "Both factions, from Kernobee, a captive gnome inside Gnomeregan. Escort him to the Clockwerk Run exit, then tell Scooty in Booty Bay. Clear ahead before starting so he doesn't die.",
+  "sure": false
+ },
+ "2945": {
+  "name": "Grime-Encrusted Ring",
+  "how": "Starts from the Grime-Encrusted Ring that drops from Dark Iron dwarves in Gnomeregan. Clean it at the Sparklematic 5200 in the Clean Zone (costs 3 silver).",
+  "sure": true
+ },
+ "2947": {
+  "name": "Return of the Ring",
+  "how": "Alliance, from the Sparklematic 5200 after cleaning the ring. Keep the ring, or take it to Talvash del Kissel in Ironforge to unlock Gnome Improvement.",
+  "sure": true
+ },
+ "2949": {
+  "name": "Return of the Ring",
+  "how": "Horde, from the Sparklematic 5200 after cleaning the ring. Keep the ring, or take it to Nogg in Orgrimmar to unlock Nogg's Ring Redo.",
+  "sure": true
+ },
+ "2948": {
+  "name": "Gnome Improvement",
+  "how": "Alliance, from Talvash del Kissel in Ironforge. Bring the Brilliant Gold Ring, a Silver Bar, a Moss Agate and 30 silver; he upgrades the ring.",
+  "sure": true
+ },
+ "2950": {
+  "name": "Nogg's Ring Redo",
+  "how": "Horde, from Nogg in Orgrimmar. Bring the Brilliant Gold Ring, a Silver Bar, a Moss Agate and 30 silver; he upgrades the ring.",
+  "sure": true
+ },
+ "1102": {
+  "name": "A Vengeful Fate",
+  "how": "Horde, from Auld Stonespire in Thunder Bluff. Kill Charlga Razorflank, the last boss of Razorfen Kraul, and loot Razorflank's Heart.",
+  "sure": true
+ },
+ "1109": {
+  "name": "Going, Going, Guano!",
+  "how": "Horde, from Master Apothecary Faranell in the Undercity. Get 1 Kraul Guano from the bats inside Razorfen Kraul. Unlocks Hearts of Zeal.",
+  "sure": false
+ },
+ "1113": {
+  "name": "Hearts of Zeal",
+  "how": "Horde, from Master Apothecary Faranell after Going, Going, Guano! Collect 20 Hearts of Zeal from Scarlet Crusade members in the Scarlet Monastery (they also drop from Scarlets near it in Tirisfal).",
+  "sure": false
+ },
+ "6522": {
+  "name": "An Unholy Alliance",
+  "how": "Horde. Starts from the Small Scroll dropped by Charlga Razorflank, the last boss of Razorfen Kraul. Take it to Varimathras in the Undercity.",
+  "sure": false
+ },
+ "6521": {
+  "name": "An Unholy Alliance",
+  "how": "Horde, from Varimathras after handing in the Small Scroll. Kill Ambassador Malcin in the southern Barrens, outside the Razorfen instances, and bring back his head.",
+  "sure": false
+ },
+ "1101": {
+  "name": "The Crone of the Kraul",
+  "how": "Alliance, from Falfindel Waywarder in Thalanaar (after Lonebrow's Journal). Kill Charlga Razorflank, the last boss of Razorfen Kraul, and loot Razorflank's Medallion.",
+  "sure": true
+ },
+ "1100": {
+  "name": "Lonebrow's Journal",
+  "how": "Alliance. Starts from Henrig Lonebrow's Journal, found in Razorfen Kraul; read it, then bring it to Falfindel Waywarder in Thalanaar to unlock The Crone of the Kraul.",
+  "sure": false
+ },
+ "1142": {
+  "name": "Mortality Wanes",
+  "how": "Alliance, from Heralath Fallowbrook, a dying elf inside Razorfen Kraul. Find Treshala's Pendant in the dungeon and take it to Treshala Fallowbrook in Darnassus.",
+  "sure": false
+ },
+ "1221": {
+  "name": "Blueleaf Tubers",
+  "how": "From Mebok Mizzyrix in Ratchet; you get a Crate with Holes, Command Stick and manual. In Razorfen Kraul use the crate to call a gopher, then the stick on it near tuber spots to dig up 6 Blueleaf Tubers. Return all items to Mebok.",
+  "sure": true
+ },
+ "1144": {
+  "name": "Willix the Importer",
+  "how": "Both factions, from Willix, a prisoner inside Razorfen Kraul. Escort him out to the entrance; quilboar ambush along the way, so keep him alive and don't run ahead.",
+  "sure": false
+ }
+}

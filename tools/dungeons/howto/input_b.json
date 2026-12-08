@@ -1,0 +1,350 @@
+[
+ {
+  "dungeon": "Blackfathom Deeps",
+  "guide": "https://www.wowhead.com/forever/guide/34933",
+  "quests": [
+   {
+    "id": 6563,
+    "name": "The Essence of Aku'Mai"
+   },
+   {
+    "id": 6561,
+    "name": "?"
+   },
+   {
+    "id": 6921,
+    "name": "Amongst the Ruins"
+   },
+   {
+    "id": 6922,
+    "name": "?"
+   },
+   {
+    "id": 1740,
+    "name": "?"
+   },
+   {
+    "id": 6565,
+    "name": "Allegiance to the Old Gods"
+   },
+   {
+    "id": 971,
+    "name": "Knowledge in the Deeps"
+   },
+   {
+    "id": 1275,
+    "name": "Researching the Corruption"
+   },
+   {
+    "id": 1199,
+    "name": "Twilight Falls"
+   },
+   {
+    "id": 1198,
+    "name": "In Search of Thaelrid"
+   },
+   {
+    "id": 1200,
+    "name": "?"
+   },
+   {
+    "id": 1654,
+    "name": "?"
+   },
+   {
+    "id": 3765,
+    "name": "The Corruption Abroad"
+   },
+   {
+    "id": 6562,
+    "name": "Trouble in the Deeps"
+   }
+  ]
+ },
+ {
+  "dungeon": "City of Dalaran",
+  "guide": "https://www.wowhead.com/forever/guide/34964",
+  "quests": [
+   {
+    "id": 96986,
+    "name": "?"
+   },
+   {
+    "id": 96988,
+    "name": "?"
+   },
+   {
+    "id": 96987,
+    "name": "?"
+   },
+   {
+    "id": 96984,
+    "name": "?"
+   },
+   {
+    "id": 544,
+    "name": "?"
+   },
+   {
+    "id": 92489,
+    "name": "?"
+   },
+   {
+    "id": 92458,
+    "name": "?"
+   },
+   {
+    "id": 92432,
+    "name": "?"
+   },
+   {
+    "id": 92456,
+    "name": "?"
+   },
+   {
+    "id": 92457,
+    "name": "?"
+   },
+   {
+    "id": 1200,
+    "name": "?"
+   },
+   {
+    "id": 6561,
+    "name": "?"
+   },
+   {
+    "id": 971,
+    "name": "Knowledge in the Deeps"
+   },
+   {
+    "id": 6565,
+    "name": "Allegiance to the Old Gods"
+   },
+   {
+    "id": 6922,
+    "name": "?"
+   }
+  ]
+ },
+ {
+  "dungeon": "Scarlet Monastery",
+  "guide": "https://www.wowhead.com/forever/guide/34952",
+  "quests": [
+   {
+    "id": 1048,
+    "name": "Into The Scarlet Monastery"
+   },
+   {
+    "id": 1053,
+    "name": "In the Name of the Light"
+   },
+   {
+    "id": 6141,
+    "name": "Brother Anton"
+   },
+   {
+    "id": 261,
+    "name": "Down the Scarlet Path"
+   },
+   {
+    "id": 1052,
+    "name": "Down the Scarlet Path"
+   }
+  ]
+ },
+ {
+  "dungeon": "Gnomeregan",
+  "guide": "https://www.wowhead.com/forever/guide/34937",
+  "quests": [
+   {
+    "id": 2841,
+    "name": "Rig Wars"
+   },
+   {
+    "id": 2842,
+    "name": "Chief Engineer Scooty"
+   },
+   {
+    "id": 2843,
+    "name": "Gnomer-gooooone!"
+   },
+   {
+    "id": 2922,
+    "name": "Save Techbot's Brain!"
+   },
+   {
+    "id": 2928,
+    "name": "Gyrodrillmatic Excavationators"
+   },
+   {
+    "id": 2924,
+    "name": "Essential Artificials"
+   },
+   {
+    "id": 2930,
+    "name": "Data Rescue"
+   },
+   {
+    "id": 2929,
+    "name": "The Grand Betrayal"
+   },
+   {
+    "id": 2926,
+    "name": "Gnogaine"
+   },
+   {
+    "id": 2962,
+    "name": "The Only Cure is More Green Glow"
+   },
+   {
+    "id": 2951,
+    "name": "?"
+   },
+   {
+    "id": 2904,
+    "name": "?"
+   },
+   {
+    "id": 2945,
+    "name": "?"
+   },
+   {
+    "id": 2947,
+    "name": "?"
+   },
+   {
+    "id": 2949,
+    "name": "?"
+   },
+   {
+    "id": 2948,
+    "name": "?"
+   },
+   {
+    "id": 2950,
+    "name": "?"
+   }
+  ]
+ },
+ {
+  "dungeon": "Razorfen Kraul",
+  "guide": "https://www.wowhead.com/forever/guide/34942",
+  "quests": [
+   {
+    "id": 1102,
+    "name": "A Vengeful Fate"
+   },
+   {
+    "id": 1109,
+    "name": "Going, Going, Guano!"
+   },
+   {
+    "id": 1113,
+    "name": "Hearts of Zeal"
+   },
+   {
+    "id": 6522,
+    "name": "?"
+   },
+   {
+    "id": 6521,
+    "name": "An Unholy Alliance"
+   },
+   {
+    "id": 1101,
+    "name": "The Crone of the Kraul"
+   },
+   {
+    "id": 1100,
+    "name": "?"
+   },
+   {
+    "id": 1142,
+    "name": "?"
+   },
+   {
+    "id": 1221,
+    "name": "Blueleaf Tubers"
+   },
+   {
+    "id": 1144,
+    "name": "?"
+   }
+  ]
+ },
+ {
+  "dungeon": "The Drowned City",
+  "guide": "https://www.wowhead.com/forever/guide/35328",
+  "quests": [
+   {
+    "id": 95788,
+    "name": "Magics of the Drowned City"
+   },
+   {
+    "id": 95798,
+    "name": "?"
+   },
+   {
+    "id": 203,
+    "name": "The Second Rebellion"
+   },
+   {
+    "id": 204,
+    "name": "Bad Medicine"
+   },
+   {
+    "id": 205,
+    "name": "Troll Witchery"
+   },
+   {
+    "id": 95787,
+    "name": "Take Two With Water"
+   },
+   {
+    "id": 95799,
+    "name": "?"
+   },
+   {
+    "id": 97130,
+    "name": "Ancient Gurubashi Secrets"
+   },
+   {
+    "id": 95775,
+    "name": "The Drowned City"
+   },
+   {
+    "id": 629,
+    "name": "The Vile Reef"
+   },
+   {
+    "id": 95776,
+    "name": "The Only Good Brinescale..."
+   },
+   {
+    "id": 95773,
+    "name": "Enemies in the Water"
+   },
+   {
+    "id": 96774,
+    "name": "Ancient Gurubashi Idol"
+   },
+   {
+    "id": 95789,
+    "name": "Shady Saltseers"
+   },
+   {
+    "id": 95791,
+    "name": "The Saltseer Captain"
+   },
+   {
+    "id": 92422,
+    "name": "?"
+   },
+   {
+    "id": 92401,
+    "name": "?"
+   }
+  ]
+ }
+]

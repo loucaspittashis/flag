@@ -1,0 +1,292 @@
+{
+ "4724": {
+  "name": "The Pack Mistress",
+  "how": "Horde, from Galamav the Marksman in Kargath. Kill Halycon, the worg boss in LBRS: after Quartermaster Zigris go back to the fork, take the right path and she is in the room on the left. Gizrul runs in right after her.",
+  "sure": true
+ },
+ "4981": {
+  "name": "Operative Bijou",
+  "how": "Horde, from Lexlort in Kargath. After Shadow Hunter Vosh'gajin, take the big ramp in her room down into the troll room; Bijou is there. Just talk to her.",
+  "sure": true
+ },
+ "4982": {
+  "name": "Bijou's Belongings",
+  "how": "Given by Bijou in LBRS. Clear the troll packs in the lower part of the room below Vosh'gajin and pick up Bijou's Belongings from the floor there, then bring them back to Bijou. Pull packs one at a time, watch for runners.",
+  "sure": true
+ },
+ "4903": {
+  "name": "Warlord's Command",
+  "how": "Horde, from Warlord Goretooth in Kargath. Kill Highlord Omokk, War Master Voone and Overlord Wyrmthalak, and loot Important Blackrock Documents, which spawn by Wyrmthalak, Voone, Omokk or Urok's Tribute Pile. Not shareable.",
+  "sure": true
+ },
+ "4701": {
+  "name": "Put Her Down",
+  "how": "Alliance, from Helendis Riverhorn at Morgan's Vigil. Kill Halycon in LBRS: after Quartermaster Zigris return to the fork, go right, she is in the room on the left. Be ready for Gizrul right after.",
+  "sure": true
+ },
+ "5089": {
+  "name": "General Drakkisath's Command",
+  "how": "Alliance. Starts from General Drakkisath's Command, dropped by Overlord Wyrmthalak (last LBRS boss). Bring it to Marshal Maxwell at Morgan's Vigil, Burning Steppes. Leads to General Drakkisath's Demise.",
+  "sure": true
+ },
+ "5001": {
+  "name": "Bijou's Belongings",
+  "how": "Alliance, from Bijou inside LBRS (down the ramp after Vosh'gajin). Clear the troll room below and grab Bijou's Belongings off the floor, then return to her. She then sends you to Marshal Maxwell.",
+  "sure": true
+ },
+ "4862": {
+  "name": "En-Ay-Es-Tee-Why",
+  "how": "From Kibler at Flame Crest. Collect 15 Spire Spider Eggs: click the egg sacs in the web area leading up to Mother Smolderweb. Looting an egg can spawn spiderlings, so loot with the group ready.",
+  "sure": true
+ },
+ "4729": {
+  "name": "Kibler's Exotic Pets",
+  "how": "From Kibler at Flame Crest, who gives you an empty worg pup cage. Use it on a live Worg Pup in Halycon's room before killing them all, then bring the caged pup back. Not shareable.",
+  "sure": true
+ },
+ "4866": {
+  "name": "Mother's Milk",
+  "how": "From Ragged John at Flame Crest. During the Mother Smolderweb fight let her poison you with Mother's Milk and do not cleanse it, then go back to Ragged John to hand in.",
+  "sure": false
+ },
+ "4742": {
+  "name": "Seal of Ascension",
+  "how": "Starts from an Unadorned Seal of Ascension that drops from LBRS trash; give it to Vaelan at the top of the first rubble ramp. Then collect the three gemstones from Highlord Omokk, War Master Voone and Overlord Wyrmthalak.",
+  "sure": true
+ },
+ "4867": {
+  "name": "Urok Doomhowl",
+  "how": "From Warosh, who patrols near the LBRS start. Loot Omokk's Head from Highlord Omokk and a Roughshod Pike from the bridge area, combine them and place it on the Tribute Pile in the ogre room to summon Urok, then kill him.",
+  "sure": false
+ },
+ "4788": {
+  "name": "The Final Tablets",
+  "how": "Last step of the Mosh'aru chain for Prospector Ironboot in Steamwheedle Port, Tanaris. In LBRS grab the Fifth Mosh'aru Tablet in Vosh'gajin's room and the Sixth in War Master Voone's room.",
+  "sure": true
+ },
+ "3520": {
+  "name": "Screecher Spirits",
+  "how": "From Yeh'kinya in Steamwheedle Port, Tanaris. In Feralas, kill Vale Screechers and use his bramble item on the corpses to catch 3 Screecher Spirits. First step of the long Mosh'aru chain.",
+  "sure": true
+ },
+ "5065": {
+  "name": "The Lost Tablets of Mosh'aru",
+  "how": "Mosh'aru chain step. Pick up the Third and Fourth Mosh'aru Tablets near the troll ruins of Zul'Mashar in north-east Eastern Plaguelands (around 72,13 and 73,16), then bring them to Prospector Ironboot in Tanaris.",
+  "sure": true
+ },
+ "3527": {
+  "name": "The Prophecy of Mosh'aru",
+  "how": "From Yeh'kinya in Tanaris. In Zul'Farrak, loot the First Mosh'aru Tablet from Theka the Martyr and the Second from Hydromancer Velratha, then return to Yeh'kinya.",
+  "sure": true
+ },
+ "4787": {
+  "name": "The Ancient Egg",
+  "how": "From Yeh'kinya in Tanaris. Get the Ancient Egg from a cave at the very top of Jintha'Alor in the Hinterlands (lots of elite trolls on the way), then bring it back to him.",
+  "sure": true
+ },
+ "3528": {
+  "name": "The God Hakkar",
+  "how": "From Yeh'kinya, who gives you the Egg of Hakkar. In the Sunken Temple, summon and kill the Avatar of Hakkar and use the egg to fill it, then return the Filled Egg of Hakkar to Yeh'kinya.",
+  "sure": true
+ },
+ "5081": {
+  "name": "Maxwell's Mission",
+  "how": "Alliance, from Marshal Maxwell at Morgan's Vigil after Message to Maxwell. Kill War Master Voone, Highlord Omokk and Overlord Wyrmthalak in LBRS, then return to him.",
+  "sure": true
+ },
+ "5002": {
+  "name": "Message to Maxwell",
+  "how": "Alliance, from Bijou after Bijou's Belongings. Bring her belongings/report to Marshal Maxwell at Morgan's Vigil, Burning Steppes. Leads to Maxwell's Mission.",
+  "sure": true
+ },
+ "4983": {
+  "name": "Bijou's Reconnaissance Report",
+  "how": "Horde, from Bijou after Bijou's Belongings. Take the report to Lexlort in Kargath, Badlands, for your reward.",
+  "sure": true
+ },
+ "4941": {
+  "name": "Eitrigg's Wisdom",
+  "how": "Horde, after Warlord's Command. Talk to Eitrigg in the Valley of Wisdom, Orgrimmar, then speak to Thrall nearby to finish and get For The Horde!",
+  "sure": true
+ },
+ "4974": {
+  "name": "For The Horde!",
+  "how": "Horde, from Thrall in Orgrimmar after Eitrigg's Wisdom. Kill Warchief Rend Blackhand in Upper Blackrock Spire and bring his head to Thrall. UBRS needs the Seal of Ascension key.",
+  "sure": true
+ },
+ "4743": {
+  "name": "Seal of Ascension",
+  "how": "Follow-up from Vaelan. Fight the elite dragon Emberstrife in Dustwallow Marsh's Wyrmbog with a level 60 group: place the seal near 25%, stop damage at the faltering emote, mind-control him with the orb and use Flames of the Black Flight.",
+  "sure": true
+ },
+ "95924": {
+  "name": "Panic at the Digsite",
+  "how": "Alliance, from Curator Thorius in Ironforge's Hall of Explorers. Kill 6 Ravasaur Matriarchs, 9 Ironhide Ravasaurs and the boss Venomridge inside Shaper's Terrace. Venomridge's poison volley must be dispelled.",
+  "sure": true
+ },
+ "95925": {
+  "name": "Mapping the Way Forward",
+  "how": "Alliance, from Curator Thorius in Ironforge. Use the Cartographer's Kit at 5 spots: final boss area, Achromatic Crystal (south tar pit), Western Gates, Regrowth Vestibule cave, and the Stone Watcher by the waterfall.",
+  "sure": true
+ },
+ "95790": {
+  "name": "Digestible Research",
+  "how": "Alliance. Starts from a Torn Field Journal at an abandoned camp on the shore below the starting balcony (jump into the pool). Collect 15 Partially Digested Journal Pages from the dinosaurs, then hand in to Curator Thorius in Ironforge.",
+  "sure": true
+ },
+ "95928": {
+  "name": "Crystalline Elements",
+  "how": "Horde, from Mayena Earthseeker on Skywatcher Plateau, Mulgore. Get a Fiery, Charged, Noxious and Moist Crystal: each sits where you feed 15 matching Power Crystals to a control panel and fight the boss it summons. Bring Un'Goro power crystals.",
+  "sure": true
+ },
+ "97049": {
+  "name": "Essence of Seeping Slimes",
+  "how": "Horde, from Chemist Fuely in the Undercity Apothecarium. Kill Seeping Slimes around the tar pits in the southern part of Shaper's Terrace for 8 Seeping Slime Essence.",
+  "sure": true
+ },
+ "95926": {
+  "name": "The Dark Crystal",
+  "how": "Horde, from Master Apothecary Faranell in the Undercity Apothecarium. Pick up a colorless Drained Crystal Fragment next to the big Achromatic Crystal in the southern tar pit.",
+  "sure": true
+ },
+ "92422": {
+  "name": "The Wrath of Rath'mael",
+  "how": "Horde, from Deathguard Kristof in Brill, Tirisfal Glades. Kill Rath'mael; Wowhead lists him in the Ruins of Lordaeron area.",
+  "sure": false
+ },
+ "92401": {
+  "name": "A Frightened Request",
+  "how": "Horde, from an NPC at the Sepulcher in Silverpine Forest. Find out what happened to Edward Heartweaver; he is next to Rath'mael (Wowhead places him in the Ruins of Lordaeron).",
+  "sure": false
+ },
+ "4768": {
+  "name": "The Darkstone Tablet",
+  "how": "Horde, from Shadowmage Vivian Lagrave in Kargath. Grab the Darkstone Tablet in the Rookery of Upper Blackrock Spire (the egg room). Touching eggs hatches whelps, so move carefully.",
+  "sure": true
+ },
+ "4769": {
+  "name": "Vivian Lagrave and the Darkstone Tablet",
+  "how": "Optional Horde breadcrumb picked up in the Undercity. Travel to Shadowmage Vivian Lagrave in Kargath, Badlands, to hand in and get The Darkstone Tablet.",
+  "sure": false
+ },
+ "6602": {
+  "name": "Blood of the Black Dragon Champion",
+  "how": "Horde Onyxia attunement step from Rexxar, who patrols Desolace (long chain first, starting with Warlord's Command). Kill General Drakkisath, last boss of UBRS, and loot his blood.",
+  "sure": true
+ },
+ "4764": {
+  "name": "Doomrigger's Clasp",
+  "how": "Alliance, from Mayara Brightwing at Morgan's Vigil. Take Doomrigger's Clasp from the coffer in the Father Flame room of Upper Blackrock Spire, then bring it back to her.",
+  "sure": true
+ },
+ "4766": {
+  "name": "Mayara Brightwing",
+  "how": "Optional Alliance breadcrumb from Count Remington Ridgewell in Stormwind Keep. Go talk to Mayara Brightwing at Morgan's Vigil, Burning Steppes.",
+  "sure": true
+ },
+ "5102": {
+  "name": "General Drakkisath's Demise",
+  "how": "Alliance, from Marshal Maxwell at Morgan's Vigil after General Drakkisath's Command. Kill General Drakkisath, the final boss of Upper Blackrock Spire.",
+  "sure": true
+ },
+ "6502": {
+  "name": "Drakefire Amulet",
+  "how": "Alliance Onyxia attunement, from Haleh in Winterspring (step on the blue rune at the back of Mazthoril cave to reach her). Kill General Drakkisath in UBRS for the Blood of the Black Dragon Champion and bring it to Haleh.",
+  "sure": true
+ },
+ "4182": {
+  "name": "Dragonkin Menace",
+  "how": "Alliance, from Helendis Riverhorn at Morgan's Vigil; first step of the Onyxia attunement. Kill the black dragonkin (broodlings, dragonspawn, wyrmkin) out in Burning Steppes, then report back.",
+  "sure": false
+ },
+ "7761": {
+  "name": "Blackhand's Command",
+  "how": "Starts from Blackhand's Command, dropped by the Scarshield Quartermaster in the side hallway toward Blackwing Lair. After killing General Drakkisath in UBRS, touch Drakkisath's Brand behind him. Blackwing Lair attunement.",
+  "sure": true
+ },
+ "5160": {
+  "name": "The Matron Protectorate",
+  "how": "Talk to Awbee on a small ledge in the room after Warchief Rend in UBRS. Take her scale to Haleh in Winterspring: enter the Mazthoril cave and step on the blue rune at the back.",
+  "sure": true
+ },
+ "5047": {
+  "name": "Pip Quickwit, At Your Service!",
+  "how": "A skinner with 300 skill must skin The Beast in UBRS; Pip Quickwit then appears. Take what he gives you to Malyfous Darkhammer in Everlook, Winterspring.",
+  "sure": true
+ },
+ "4735": {
+  "name": "Egg Collection",
+  "how": "From Tinkee Steamboil at Flame Crest (after Egg Freezing and the follow-ups). Use the device she gives you on the eggs in the UBRS Rookery. Touching eggs hatches whelps and draws guards.",
+  "sure": false
+ },
+ "4734": {
+  "name": "Egg Freezing",
+  "how": "From Tinkee Steamboil at Flame Crest. Use the prototype device on an egg in the Rookery of Upper Blackrock Spire, then return. Disturbing eggs can hatch whelps.",
+  "sure": false
+ },
+ "4726": {
+  "name": "Broodling Essence",
+  "how": "From Tinkee Steamboil at Flame Crest; done outside the dungeon. Use the Draco-Incarcinatrix 900 on broodlings in Burning Steppes, then kill them to gather 15 Broodling Essences.",
+  "sure": false
+ },
+ "6821": {
+  "name": "Eye of the Emberseer",
+  "how": "From Duke Hydraxis in Azshara after Stormers and Rumblers and Poisoned Water. Kill Pyroguard Emberseer, the first UBRS boss, and bring back his eye.",
+  "sure": true
+ },
+ "6805": {
+  "name": "Stormers and Rumblers",
+  "how": "From Duke Hydraxis on an island off Azshara. Kill Dust Stormers and Desert Rumblers (earth/air elementals) in Silithus, then return. Needed for Eye of the Emberseer.",
+  "sure": false
+ },
+ "6804": {
+  "name": "Poisoned Water",
+  "how": "From Duke Hydraxis in Azshara. Use the item he gives you on the poisoned water elementals in Eastern Plaguelands and collect their bracers. Needed for Eye of the Emberseer.",
+  "sure": false
+ },
+ "5127": {
+  "name": "The Demon Forge",
+  "how": "Blacksmiths only, from Lorax in Winterspring after Lorax's Tale. Kill Goraluk Anvilcrack in UBRS and use the provided pike on his corpse, also take the plans behind him. Bring both back to Lorax.",
+  "sure": true
+ },
+ "5126": {
+  "name": "Lorax's Tale",
+  "how": "Blacksmiths only. Find Lorax, a satyr in south-east Winterspring (around 63,73), and listen to his story to unlock The Demon Forge.",
+  "sure": true
+ },
+ "5161": {
+  "name": "Wrath of the Blue Flight",
+  "how": "Given by Haleh after The Matron Protectorate. Keep talking to her; she sends you on to the next step and you end up near Caer Darrow in Western Plaguelands.",
+  "sure": false
+ },
+ "5162": {
+  "name": "Wrath of the Blue Flight",
+  "how": "Second part from Haleh. Speak to her again; she teleports you to the lake by Caer Darrow, from where you head to Jeziba (Wowhead: inn in Andorhal).",
+  "sure": false
+ },
+ "5164": {
+  "name": "Catalogue of the Wayward",
+  "how": "From Jeziba (Wowhead: in the Andorhal inn, Western Plaguelands). Read the Catalogue of the Wayward book next to her to finish, then read it again to choose the breastplate or legplate quest.",
+  "sure": false
+ },
+ "5166": {
+  "name": "Breastplate of the Chromatic Flight",
+  "how": "From Jeziba's catalogue. Bring her a drop from Gyth in UBRS, 10 drops/skins from chromatic dragonkin in UBRS, 10 items from mounds in the Plaguelands, and 10 drops from Stratholme abominations.",
+  "sure": false
+ },
+ "5167": {
+  "name": "Legplates of the Chromatic Defier",
+  "how": "From Jeziba's catalogue. Bring her a drop from Gyth in UBRS, 10 drops/skins from chromatic dragonkin in UBRS, 10 items from mounds in the Plaguelands, and 5 items that spawn near bosses in Scholomance.",
+  "sure": false
+ },
+ "4765": {
+  "name": "Delivery to Ridgewell",
+  "how": "Alliance, from Mayara Brightwing after Doomrigger's Clasp. Take the clasp to Count Remington Ridgewell in Stormwind Keep.",
+  "sure": true
+ },
+ "4133": {
+  "name": "Vivian Lagrave",
+  "how": "Horde breadcrumb from Apothecary Zinge in the Undercity Apothecarium. Go to Shadowmage Vivian Lagrave in Kargath, Badlands; she then gives The Darkstone Tablet.",
+  "sure": true
+ }
+}

@@ -1,0 +1,296 @@
+[
+ {
+  "dungeon": "Razorfen Downs",
+  "guide": "https://www.wowhead.com/forever/guide/34945",
+  "quests": [
+   {
+    "id": 97196,
+    "name": "The Coldbringer's Eye"
+   },
+   {
+    "id": 3341,
+    "name": "Bring the End"
+   },
+   {
+    "id": 6521,
+    "name": "An Unholy Alliance"
+   },
+   {
+    "id": 6522,
+    "name": "?"
+   },
+   {
+    "id": 3636,
+    "name": "Bring the Light"
+   },
+   {
+    "id": 96773,
+    "name": "The Coldbringer's Eye"
+   },
+   {
+    "id": 6626,
+    "name": "A Host of Evil"
+   },
+   {
+    "id": 3523,
+    "name": "?"
+   },
+   {
+    "id": 3525,
+    "name": "?"
+   }
+  ]
+ },
+ {
+  "dungeon": "Krol'dok Stronghold",
+  "guide": "https://www.wowhead.com/forever/guide/35346",
+  "quests": [
+   {
+    "id": 96771,
+    "name": "Vengeance of the Highborne"
+   },
+   {
+    "id": 94983,
+    "name": "Twilight Mementos"
+   },
+   {
+    "id": 94998,
+    "name": "Curios of Curiosity"
+   },
+   {
+    "id": 94881,
+    "name": "Curious Trinkets"
+   },
+   {
+    "id": 94879,
+    "name": "Scraps of Knowledge"
+   },
+   {
+    "id": 94877,
+    "name": "?"
+   },
+   {
+    "id": 94982,
+    "name": "Eye of Mugg"
+   },
+   {
+    "id": 94984,
+    "name": "Tome of Twilight"
+   },
+   {
+    "id": 94980,
+    "name": "?"
+   },
+   {
+    "id": 94981,
+    "name": "Key Ingredients"
+   },
+   {
+    "id": 94975,
+    "name": "A Token of Vengeance"
+   },
+   {
+    "id": 94744,
+    "name": "The Wayward Warrior"
+   },
+   {
+    "id": 94972,
+    "name": "Tome of Twilight"
+   },
+   {
+    "id": 94968,
+    "name": "Eye of Mugg"
+   },
+   {
+    "id": 94973,
+    "name": "?"
+   },
+   {
+    "id": 94974,
+    "name": "Key Ingredients"
+   },
+   {
+    "id": 92422,
+    "name": "?"
+   },
+   {
+    "id": 92401,
+    "name": "?"
+   }
+  ]
+ },
+ {
+  "dungeon": "Uldaman",
+  "guide": "https://www.wowhead.com/forever/guide/34966",
+  "quests": [
+   {
+    "id": 2342,
+    "name": "Reclaimed Treasures"
+   },
+   {
+    "id": 2202,
+    "name": "Uldaman Reagent Run"
+   },
+   {
+    "id": 2258,
+    "name": "Badlands Reagent Run"
+   },
+   {
+    "id": 2283,
+    "name": "Necklace Recovery"
+   },
+   {
+    "id": 1360,
+    "name": "Reclaimed Treasures"
+   },
+   {
+    "id": 2398,
+    "name": "The Lost Dwarves"
+   },
+   {
+    "id": 2240,
+    "name": "?"
+   },
+   {
+    "id": 17,
+    "name": "Uldaman Reagent Run"
+   },
+   {
+    "id": 2500,
+    "name": "Badlands Reagent Run"
+   },
+   {
+    "id": 704,
+    "name": "Agmond's Fate"
+   },
+   {
+    "id": 707,
+    "name": "Ironband Wants You!"
+   },
+   {
+    "id": 1139,
+    "name": "The Lost Tablets of Will"
+   },
+   {
+    "id": 720,
+    "name": "A Sign of Hope"
+   },
+   {
+    "id": 2198,
+    "name": "The Shattered Necklace"
+   },
+   {
+    "id": 2418,
+    "name": "Power Stones"
+   },
+   {
+    "id": 709,
+    "name": "Solution to Doom"
+   },
+   {
+    "id": 2278,
+    "name": "?"
+   },
+   {
+    "id": 1956,
+    "name": "?"
+   },
+   {
+    "id": 1953,
+    "name": "?"
+   },
+   {
+    "id": 2439,
+    "name": "?"
+   },
+   {
+    "id": 2440,
+    "name": "?"
+   },
+   {
+    "id": 1954,
+    "name": "?"
+   },
+   {
+    "id": 1955,
+    "name": "?"
+   },
+   {
+    "id": 722,
+    "name": "Amulet of Secrets"
+   },
+   {
+    "id": 723,
+    "name": "Prospect of Faith"
+   },
+   {
+    "id": 724,
+    "name": "Prospect of Faith"
+   },
+   {
+    "id": 2501,
+    "name": "?"
+   },
+   {
+    "id": 738,
+    "name": "Find Agmond"
+   },
+   {
+    "id": 739,
+    "name": "Murdaloc"
+   },
+   {
+    "id": 725,
+    "name": "Passing Word of a Threat"
+   },
+   {
+    "id": 726,
+    "name": "Passing Word of a Threat"
+   },
+   {
+    "id": 762,
+    "name": "An Ambassador of Evil"
+   },
+   {
+    "id": 2204,
+    "name": "?"
+   },
+   {
+    "id": 2199,
+    "name": "Lore for a Price"
+   },
+   {
+    "id": 2200,
+    "name": "Back to Uldaman"
+   },
+   {
+    "id": 2201,
+    "name": "?"
+   },
+   {
+    "id": 2203,
+    "name": "?"
+   },
+   {
+    "id": 2341,
+    "name": "Necklace Recovery, Take 3"
+   },
+   {
+    "id": 2284,
+    "name": "Necklace Recovery, Take 2"
+   },
+   {
+    "id": 2339,
+    "name": "Find the Gems and Power Source"
+   },
+   {
+    "id": 2340,
+    "name": "Deliver the Gems"
+   },
+   {
+    "id": 2431,
+    "name": "?"
+   }
+  ]
+ }
+]

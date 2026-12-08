@@ -1,0 +1,330 @@
+[
+ {
+  "dungeon": "Zul'Farrak",
+  "guide": "https://www.wowhead.com/forever/guide/35196",
+  "quests": [
+   {
+    "id": 2936,
+    "name": "The Spider God"
+   },
+   {
+    "id": 2933,
+    "name": "Venom Bottles"
+   },
+   {
+    "id": 96775,
+    "name": "Zum'rah's Head"
+   },
+   {
+    "id": 2991,
+    "name": "Nekrum's Medallion"
+   },
+   {
+    "id": 2988,
+    "name": "Witherbark Cages"
+   },
+   {
+    "id": 2768,
+    "name": "Divino-matic Rod"
+   },
+   {
+    "id": 2865,
+    "name": "Scarab Shells"
+   },
+   {
+    "id": 3042,
+    "name": "Troll Temper"
+   },
+   {
+    "id": 2846,
+    "name": "Tiara of the Deep"
+   },
+   {
+    "id": 2770,
+    "name": "Gahz'rilla"
+   },
+   {
+    "id": 3527,
+    "name": "The Prophecy of Mosh'aru"
+   },
+   {
+    "id": 3520,
+    "name": "Screecher Spirits"
+   },
+   {
+    "id": 2864,
+    "name": "Tran'rek"
+   }
+  ]
+ },
+ {
+  "dungeon": "Maraudon",
+  "guide": "https://www.wowhead.com/forever/guide/35197",
+  "quests": [
+   {
+    "id": 96776,
+    "name": "An'she's Radiance"
+   },
+   {
+    "id": 7068,
+    "name": "Shadowshard Fragments"
+   },
+   {
+    "id": 7029,
+    "name": "Vyletongue Corruption"
+   },
+   {
+    "id": 7064,
+    "name": "Corruption of Earth and Seed"
+   },
+   {
+    "id": 7070,
+    "name": "Shadowshard Fragments"
+   },
+   {
+    "id": 7041,
+    "name": "Vyletongue Corruption"
+   },
+   {
+    "id": 7065,
+    "name": "Corruption of Earth and Seed"
+   },
+   {
+    "id": 93404,
+    "name": "Rot and Regret"
+   },
+   {
+    "id": 92914,
+    "name": "Strange Pylons"
+   },
+   {
+    "id": 7028,
+    "name": "Twisted Evils"
+   },
+   {
+    "id": 7067,
+    "name": "The Pariah's Instructions"
+   },
+   {
+    "id": 7044,
+    "name": "Legends of Maraudon"
+   },
+   {
+    "id": 7046,
+    "name": "?"
+   },
+   {
+    "id": 7066,
+    "name": "?"
+   }
+  ]
+ },
+ {
+  "dungeon": "Alcaz Prison",
+  "guide": "https://www.wowhead.com/forever/guide/35355",
+  "quests": [
+   {
+    "id": 96772,
+    "name": "The Dragon's Journal"
+   },
+   {
+    "id": 96381,
+    "name": "A Bit of Wet Work"
+   },
+   {
+    "id": 95263,
+    "name": "?"
+   },
+   {
+    "id": 95194,
+    "name": "Our Man in Theramore"
+   },
+   {
+    "id": 95262,
+    "name": "The Secret Prison"
+   },
+   {
+    "id": 95309,
+    "name": "No Orc Left Behind"
+   },
+   {
+    "id": 95454,
+    "name": "?"
+   },
+   {
+    "id": 95283,
+    "name": "The Missing Kor'kron"
+   },
+   {
+    "id": 96332,
+    "name": "A Little Payback"
+   },
+   {
+    "id": 96334,
+    "name": "Blood Red Bandanas"
+   },
+   {
+    "id": 96335,
+    "name": "?"
+   },
+   {
+    "id": 92422,
+    "name": "?"
+   },
+   {
+    "id": 92401,
+    "name": "?"
+   },
+   {
+    "id": 95264,
+    "name": "Shaw Needs To Know"
+   },
+   {
+    "id": 95483,
+    "name": "?"
+   }
+  ]
+ },
+ {
+  "dungeon": "Sunken Temple",
+  "guide": "https://www.wowhead.com/forever/guide/35200",
+  "quests": [
+   {
+    "id": 1445,
+    "name": "The Temple of Atal'Hakkar"
+   },
+   {
+    "id": 1424,
+    "name": "Pool of Tears"
+   },
+   {
+    "id": 4146,
+    "name": "?"
+   },
+   {
+    "id": 4145,
+    "name": "?"
+   },
+   {
+    "id": 4143,
+    "name": "?"
+   },
+   {
+    "id": 4141,
+    "name": "?"
+   },
+   {
+    "id": 1475,
+    "name": "Into The Temple of Atal'Hakkar"
+   },
+   {
+    "id": 1448,
+    "name": "?"
+   },
+   {
+    "id": 1446,
+    "name": "Jammal'an the Prophet"
+   },
+   {
+    "id": 3373,
+    "name": "?"
+   },
+   {
+    "id": 3446,
+    "name": "Into the Depths"
+   },
+   {
+    "id": 3380,
+    "name": "The Sunken Temple"
+   },
+   {
+    "id": 3445,
+    "name": "The Sunken Temple"
+   },
+   {
+    "id": 3447,
+    "name": "Secret of the Circle"
+   },
+   {
+    "id": 3528,
+    "name": "The God Hakkar"
+   },
+   {
+    "id": 3520,
+    "name": "Screecher Spirits"
+   },
+   {
+    "id": 3444,
+    "name": "The Stone Circle"
+   },
+   {
+    "id": 3527,
+    "name": "The Prophecy of Mosh'aru"
+   },
+   {
+    "id": 4787,
+    "name": "The Ancient Egg"
+   },
+   {
+    "id": 2994,
+    "name": "?"
+   },
+   {
+    "id": 7850,
+    "name": "?"
+   },
+   {
+    "id": 7849,
+    "name": "?"
+   },
+   {
+    "id": 7861,
+    "name": "?"
+   },
+   {
+    "id": 7862,
+    "name": "?"
+   },
+   {
+    "id": 7845,
+    "name": "?"
+   },
+   {
+    "id": 1449,
+    "name": "?"
+   },
+   {
+    "id": 1450,
+    "name": "Gryphon Master Talonaxe"
+   },
+   {
+    "id": 1451,
+    "name": "Rhapsody Shindigger"
+   },
+   {
+    "id": 1452,
+    "name": "Rhapsody's Kalimdor Kocktail"
+   },
+   {
+    "id": 1469,
+    "name": "Rhapsody's Tale"
+   },
+   {
+    "id": 4142,
+    "name": "?"
+   },
+   {
+    "id": 1429,
+    "name": "The Atal'ai Exile"
+   },
+   {
+    "id": 1444,
+    "name": "Return to Fel'Zerul"
+   },
+   {
+    "id": 4147,
+    "name": "?"
+   }
+  ]
+ }
+]

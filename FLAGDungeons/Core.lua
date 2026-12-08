@@ -69,6 +69,14 @@ function ns.InLog(qid)
     return ok and Known(i) and i ~= 0 or false
 end
 
+-- How to do a dungeon quest (Data.lua ns.QuestHow): text, or nil.
+-- Notes not confirmed on Wowhead's Forever pages say so.
+function ns.HowTo(qid)
+    local e = qid and ns.QuestHow and ns.QuestHow[qid]
+    if not e then return nil end
+    return e[1] .. (e.unsure and " (not confirmed for WoW: Forever)" or "")
+end
+
 local asked = {}
 function ns.QuestTitle(qid, fallback)
     if C_QuestLog and C_QuestLog.GetTitleForQuestID then

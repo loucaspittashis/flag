@@ -196,6 +196,17 @@ def load_quest_points():
     return out
 
 
+# Wowhead's guides list some quests under the wrong dungeon (found while
+# writing the how-to notes): questID -> the one dungeon it belongs to
+MISFILED = {
+    92422: "Ruins of Lordaeron", 92401: "Ruins of Lordaeron",   # also on Alcaz, Krol'dok, Blackmaw, Shaper's, Drowned City
+    1200: "Blackfathom Deeps", 6561: "Blackfathom Deeps", 971: "Blackfathom Deeps",   # also on City of Dalaran
+    6565: "Blackfathom Deeps", 6922: "Blackfathom Deeps",
+}
+# how-to notes left out: the quest id was matched to its name only by a guess
+HOW_SKIP = {"86746", "92070"}
+
+
 def main():
     global QUEST_POINTS
     QUEST_POINTS = load_quest_points()
@@ -223,7 +234,7 @@ def main():
         if ent_pt: entrance = f"{{ {ent_pt[0]}, {ent_pt[1]}, {ent_pt[2]} }}"
         elif ent and ent[0] in a2m: entrance = f"{{ {a2m[ent[0]]}, {ent[1]}, {ent[2]} }}"
         else: entrance = "nil"
-        qs = guides.get(name, {}).get("quests", [])
+        qs = [q for q in guides.get(name, {}).get("quests", []) if MISFILED.get(q, name) == name]
         qtxt = ", ".join(f"[{q}] = {sides.get(str(q), 3)}" for q in qs)
         L.append(f"    {{ name = {lua_str(name)}, guide = {d['guide']}, min = {lo}, max = {hi}, levels = {lua_str(d['levels'])},"
                  f" new = {'true' if d.get('new') else 'false'}, entrance = {entrance},")
@@ -286,9 +297,23 @@ def main():
         L.append("      },")
         L.append("    },")
     L.append("}")
+    # How to do each dungeon quest (tools/dungeons/howto/out_*.json, written in
+    # our own words from Wowhead's Forever guides and quest pages)
+    how = {}
+    for f in sorted((HERE / "howto").glob("out_*.json")):
+        for qid, e in json.loads(f.read_text(encoding="utf-8")).items():
+            if qid not in HOW_SKIP and e.get("how") and (qid not in how or (e.get("sure") and not how[qid].get("sure"))):
+                how[qid] = e
+    L.append("")
+    L.append("-- How to do a dungeon quest (short notes). unsure = not confirmed on Wowhead's Forever pages")
+    L.append("ns.QuestHow = {")
+    for qid in sorted(how, key=int):
+        e = how[qid]
+        L.append(f"    [{int(qid)}] = {{ {lua_str(' '.join(e['how'].split()))}" + ("" if e.get("sure") else ", unsure = true") + " },")
+    L.append("}")
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text("\n".join(L) + "\n", encoding="utf-8")
-    print(f"Wrote {OUT}: {len(ov['dungeons'])} dungeons, {sum(len(b[1]) for b in BOSSES.values())} bosses, {len(order)} chains")
+    print(f"Wrote {OUT}: {len(how)} quest notes, {len(ov['dungeons'])} dungeons, {sum(len(b[1]) for b in BOSSES.values())} bosses, {len(order)} chains")
 
 
 if __name__ == "__main__":

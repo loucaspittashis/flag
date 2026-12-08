@@ -1,0 +1,370 @@
+[
+ {
+  "dungeon": "Hall of Thanes",
+  "guide": "https://www.wowhead.com/forever/guide/34887",
+  "quests": [
+   {
+    "id": 96403,
+    "name": "Important Heirlooms"
+   },
+   {
+    "id": 96394,
+    "name": "The Restless Dead"
+   },
+   {
+    "id": 96393,
+    "name": "Old Ironforge Incursion"
+   },
+   {
+    "id": 96391,
+    "name": "?"
+   },
+   {
+    "id": 98423,
+    "name": "?"
+   },
+   {
+    "id": 96395,
+    "name": "?"
+   }
+  ]
+ },
+ {
+  "dungeon": "Ragefire Chasm",
+  "guide": "https://www.wowhead.com/forever/guide/34928",
+  "quests": [
+   {
+    "id": 5761,
+    "name": "Slaying the Beast"
+   },
+   {
+    "id": 5725,
+    "name": "The Power to Destroy..."
+   },
+   {
+    "id": 5723,
+    "name": "Testing an Enemy's Strength"
+   },
+   {
+    "id": 5724,
+    "name": "?"
+   },
+   {
+    "id": 5722,
+    "name": "Searching for the Lost Satchel"
+   },
+   {
+    "id": 5728,
+    "name": "Hidden Enemies"
+   },
+   {
+    "id": 5726,
+    "name": "Hidden Enemies"
+   }
+  ]
+ },
+ {
+  "dungeon": "Ruins of Lordaeron",
+  "guide": "https://www.wowhead.com/forever/guide/34931",
+  "quests": [
+   {
+    "id": 92422,
+    "name": "?"
+   },
+   {
+    "id": 99156,
+    "name": "?"
+   },
+   {
+    "id": 92401,
+    "name": "?"
+   },
+   {
+    "id": 92421,
+    "name": "?"
+   },
+   {
+    "id": 95216,
+    "name": "?"
+   },
+   {
+    "id": 451,
+    "name": "?"
+   },
+   {
+    "id": 97288,
+    "name": "?"
+   },
+   {
+    "id": 95204,
+    "name": "?"
+   },
+   {
+    "id": 95189,
+    "name": "?"
+   },
+   {
+    "id": 95250,
+    "name": "?"
+   },
+   {
+    "id": 95195,
+    "name": "?"
+   },
+   {
+    "id": 92415,
+    "name": "?"
+   }
+  ]
+ },
+ {
+  "dungeon": "Wailing Caverns",
+  "guide": "https://www.wowhead.com/forever/guide/34961",
+  "quests": [
+   {
+    "id": 962,
+    "name": "Serpentbloom"
+   },
+   {
+    "id": 1491,
+    "name": "Smart Drinks"
+   },
+   {
+    "id": 865,
+    "name": "Raptor Horns"
+   },
+   {
+    "id": 959,
+    "name": "Trouble at the Docks"
+   },
+   {
+    "id": 1486,
+    "name": "Deviate Hides"
+   },
+   {
+    "id": 1487,
+    "name": "Deviate Eradication"
+   },
+   {
+    "id": 6981,
+    "name": "?"
+   },
+   {
+    "id": 914,
+    "name": "Leaders of the Fang"
+   },
+   {
+    "id": 870,
+    "name": "The Forgotten Pools"
+   },
+   {
+    "id": 3369,
+    "name": "?"
+   }
+  ]
+ },
+ {
+  "dungeon": "The Deadmines",
+  "guide": "https://www.wowhead.com/forever/guide/34929",
+  "quests": [
+   {
+    "id": 168,
+    "name": "Collecting Memories"
+   },
+   {
+    "id": 167,
+    "name": "Oh Brother. . ."
+   },
+   {
+    "id": 2040,
+    "name": "Underground Assault"
+   },
+   {
+    "id": 373,
+    "name": "?"
+   },
+   {
+    "id": 391,
+    "name": "The Stockade Riots"
+   },
+   {
+    "id": 214,
+    "name": "Red Silk Bandanas"
+   },
+   {
+    "id": 166,
+    "name": "The Defias Brotherhood"
+   },
+   {
+    "id": 92753,
+    "name": "Destruction in Deadmines"
+   },
+   {
+    "id": 92742,
+    "name": "Testing the Wells"
+   },
+   {
+    "id": 1654,
+    "name": "?"
+   },
+   {
+    "id": 95036,
+    "name": "?"
+   },
+   {
+    "id": 65,
+    "name": "The Defias Brotherhood"
+   }
+  ]
+ },
+ {
+  "dungeon": "Shadowfang Keep",
+  "guide": "https://www.wowhead.com/forever/guide/34930",
+  "quests": [
+   {
+    "id": 1013,
+    "name": "The Book of Ur"
+   },
+   {
+    "id": 1098,
+    "name": "Deathstalkers in Shadowfang"
+   },
+   {
+    "id": 1014,
+    "name": "Arugal Must Die"
+   },
+   {
+    "id": 1740,
+    "name": "?"
+   },
+   {
+    "id": 1654,
+    "name": "?"
+   },
+   {
+    "id": 95036,
+    "name": "?"
+   },
+   {
+    "id": 91858,
+    "name": "?"
+   }
+  ]
+ },
+ {
+  "dungeon": "The Stockade",
+  "guide": "https://www.wowhead.com/forever/guide/34935",
+  "quests": [
+   {
+    "id": 387,
+    "name": "Quell The Uprising"
+   },
+   {
+    "id": 388,
+    "name": "The Color of Blood"
+   },
+   {
+    "id": 377,
+    "name": "Crime and Punishment"
+   },
+   {
+    "id": 386,
+    "name": "What Comes Around..."
+   },
+   {
+    "id": 378,
+    "name": "The Fury Runs Deep"
+   },
+   {
+    "id": 303,
+    "name": "The Dark Iron War"
+   },
+   {
+    "id": 391,
+    "name": "The Stockade Riots"
+   },
+   {
+    "id": 373,
+    "name": "?"
+   }
+  ]
+ },
+ {
+  "dungeon": "Excavation Site",
+  "guide": "https://www.wowhead.com/forever/guide/34967",
+  "quests": [
+   {
+    "id": 98815,
+    "name": "Highland Hides"
+   },
+   {
+    "id": 484,
+    "name": "Young Crocolisk Skins"
+   },
+   {
+    "id": 95772,
+    "name": "Songblade Search"
+   },
+   {
+    "id": 95646,
+    "name": "Horrors in the Highland"
+   },
+   {
+    "id": 463,
+    "name": "The Greenwarden"
+   },
+   {
+    "id": 95647,
+    "name": "Lost in the Thicket Things"
+   },
+   {
+    "id": 95737,
+    "name": "Seeking Caitlin"
+   },
+   {
+    "id": 95809,
+    "name": "?"
+   },
+   {
+    "id": 95810,
+    "name": "?"
+   },
+   {
+    "id": 98824,
+    "name": "Prehistoric Prism"
+   },
+   {
+    "id": 95697,
+    "name": "Changing Tastes"
+   },
+   {
+    "id": 95664,
+    "name": "?"
+   },
+   {
+    "id": 98823,
+    "name": "Earthen Echo"
+   },
+   {
+    "id": 95682,
+    "name": "Open the Maw"
+   },
+   {
+    "id": 95663,
+    "name": "Dragonmaw Rumors"
+   },
+   {
+    "id": 276,
+    "name": "Tramping Paws"
+   },
+   {
+    "id": 277,
+    "name": "Fire Taboo"
+   },
+   {
+    "id": 275,
+    "name": "Blisters on The Land"
+   }
+  ]
+ }
+]

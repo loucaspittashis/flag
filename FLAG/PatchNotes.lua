@@ -10,6 +10,13 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.10.4", date = "2026-12-08", title = "Dungeon quests: every one, until you have them",
+        improved = {
+            "Dungeon quest pop-up: it now lists every dungeon quest you can pick up there - up to 12, each on its own line with its giver - and says how many (\"Dungeon quests in Kargath: 9 to pick up\"). Before, a busy town like Kargath showed 6 and \"and N more\", and the rest never came up again that session.",
+            "The pop-up stays until you've picked them up: each quest you take comes off the list with a quiet tick, and Target moves on to the next giver. When you have them all it says so and closes. It also closes when you walk away from the givers or leave the town (or with the X).",
+        },
+    },
+    {
         version = "1.10.3", date = "2026-12-08", title = "Target the quest giver, readable NEW badge",
         fixed = {
             "Dungeon quest pop-up: Target showed a red \"You can't do that right now\" on some quest givers (e.g. Alexi Barov): the target worked, but the game won't put a star on every NPC. That message is gone now. If the giver can't be found (too far, out of view), the star no longer lands on your old target, and chat says to get closer.",

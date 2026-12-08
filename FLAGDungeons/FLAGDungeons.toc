@@ -15,4 +15,5 @@ ThemeKit.lua
 Core.lua
 UI.lua
 Theme.lua
+Tracker.lua
 VersionCheck.lua

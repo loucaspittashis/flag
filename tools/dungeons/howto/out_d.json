@@ -1,0 +1,372 @@
+{
+ "2936": {
+  "name": "The Spider God",
+  "how": "In Zul'Farrak, click the Tablet of Theka in the scarab room where Theka the Martyr waits, then report to Master Gadrin in Sen'jin Village. You need the Hinterlands chain that starts with a Venom Bottle first.",
+  "sure": true
+ },
+ "2933": {
+  "name": "Venom Bottles",
+  "how": "Outdoor start of The Spider God chain: grab a green venom bottle in any Hinterlands troll village and bring it to Apothecary Lydon in Tarren Mill. Nothing to do inside Zul'Farrak yet.",
+  "sure": true
+ },
+ "96775": {
+  "name": "Zum'rah's Head",
+  "how": "Horde, from Mazu'kon on Skywatcher Plateau, Mulgore. Kill Witch Doctor Zum'rah at the Zul'Farrak graveyard and loot his head. He raises zombies from the graves, so kill adds and his totem fast.",
+  "sure": true
+ },
+ "2991": {
+  "name": "Nekrum's Medallion",
+  "how": "Nekrum Gutchewer joins the last wave of the pyramid stairs event (free the prisoners on top to start it). Loot his medallion and return to Thadius Grimshade in Nethergarde Keep. Needs the Witherbark Cages chain first.",
+  "sure": true
+ },
+ "2988": {
+  "name": "Witherbark Cages",
+  "how": "Outdoor first step of the Nekrum's Medallion chain: check the cages in the Witherbark troll villages of the Hinterlands, then report to Gryphon Master Talonaxe in Aerie Peak.",
+  "sure": true
+ },
+ "2768": {
+  "name": "Divino-matic Rod",
+  "how": "Sergeant Bly drops the rod. He is one of the prisoners on top of the pyramid; after the stairs event, talk to him and his crew turns on you. Bring the rod to Chief Engineer Bilgewhizzle in Gadgetzan.",
+  "sure": true
+ },
+ "2865": {
+  "name": "Scarab Shells",
+  "how": "Loot 5 Uncracked Scarab Shells from the scarabs in Zul'Farrak, most of them around Theka the Martyr's room. Finish Tran'rek (from Krazek in Booty Bay) first, then turn in to Tran'rek in Gadgetzan.",
+  "sure": true
+ },
+ "3042": {
+  "name": "Troll Temper",
+  "how": "Collect 20 Troll Temper from Sandfury trolls anywhere in Zul'Farrak; a full clear is usually enough. Turn in to Trenton Lighthammer in Gadgetzan.",
+  "sure": true
+ },
+ "2846": {
+  "name": "Tiara of the Deep",
+  "how": "Hydromancer Velratha drops the tiara; she stands at the sacred pool by the gong where Gahz'rilla is summoned. Bring it to Tabetha in Dustwallow Marsh, north of Stonemaul Ruins.",
+  "sure": true
+ },
+ "2770": {
+  "name": "Gahz'rilla",
+  "how": "Kill Gahz'rilla for its scale and bring it to Wizzle Brassbolts at the Shimmering Flats. Summon it by striking the gong at the pool with the Mallet of Zul'Farrak - one mallet per group is enough.",
+  "sure": true
+ },
+ "3527": {
+  "name": "The Prophecy of Mosh'aru",
+  "how": "Get the first tablet from Theka the Martyr (scarab room) and the second from Hydromancer Velratha (pool by the gong) in Zul'Farrak. Needs Screecher Spirits done; turn in to Yeh'kinya at Steamwheedle Port.",
+  "sure": true
+ },
+ "3520": {
+  "name": "Screecher Spirits",
+  "how": "Outdoor, from Yeh'kinya at Steamwheedle Port, Tanaris. In Feralas, kill Vale Screechers or Rogue Vale Screechers and use Yeh'kinya's Bramble on the corpses to collect their spirits, then return.",
+  "sure": true
+ },
+ "2864": {
+  "name": "Tran'rek",
+  "how": "Talk-only quest: Krazek in Booty Bay sends you to Tran'rek in Gadgetzan. Doing it unlocks Scarab Shells for Zul'Farrak.",
+  "sure": true
+ },
+ "96776": {
+  "name": "An'she's Radiance",
+  "how": "Horde, from Olana Brighthoof on Skywatcher's Plateau, Mulgore. In inner Maraudon go past Earth Song Falls to the white-crystal cave guarded by giants (Landslide) and take the crystal at its highest point.",
+  "sure": true
+ },
+ "7068": {
+  "name": "Shadowshard Fragments",
+  "how": "Collect 10 Shadowshard Fragments from the Shadowshard Rumblers and Smashers outside the purple-side portal - no need to enter the instance. Drops are shared in the party. Turn in to Uthel'nay in Orgrimmar.",
+  "sure": true
+ },
+ "7029": {
+  "name": "Vyletongue Corruption",
+  "how": "Fill Vark Battlescar's Cerulean Vial at the orange pool outside the orange-side portal, then inside the orange side use it on 8 corrupted plants and kill what spawns. Return to Shadowprey Village.",
+  "sure": true
+ },
+ "7064": {
+  "name": "Corruption of Earth and Seed",
+  "how": "Kill Princess Theradras, the last boss of Maraudon, deep in the inner part. Turn in to Selendra just south of Shadowprey Village in Desolace.",
+  "sure": true
+ },
+ "7070": {
+  "name": "Shadowshard Fragments",
+  "how": "Collect 10 Shadowshard Fragments from the Shadowshard Rumblers and Smashers outside the purple-side portal - no need to enter the instance. Drops are shared in the party. Turn in to Archmage Tervosh in Theramore.",
+  "sure": true
+ },
+ "7041": {
+  "name": "Vyletongue Corruption",
+  "how": "Fill Talendria's Cerulean Vial at the orange pool outside the orange-side portal, then inside the orange side use it on 8 corrupted plants and kill what spawns. Return to Nijel's Point.",
+  "sure": true
+ },
+ "7065": {
+  "name": "Corruption of Earth and Seed",
+  "how": "Kill Princess Theradras, the last boss of Maraudon, deep in the inner part. Turn in at Nijel's Point in Desolace.",
+  "sure": true
+ },
+ "93404": {
+  "name": "Rot and Regret",
+  "how": "Last step of Woodwyrd's chain in Shen'dralas (needs Agamaggan's Blood from Razorfen Downs first). Get a Vial of Earth Song Water in inner Maraudon, then use it on Woodwyrd at the Forlorn Gardens.",
+  "sure": false
+ },
+ "92914": {
+  "name": "Strange Pylons",
+  "how": "Shen'dralas zone quest, not a dungeon objective: activate the pylon at the west side, then find the other pylons (east, and at the temple) and report to Mordent Evenshade.",
+  "sure": true
+ },
+ "7028": {
+  "name": "Twisted Evils",
+  "how": "Collect 25 Theradric Crystal Carvings, which drop from many mobs all over Maraudon; one full run usually covers it. Turn in to Willow, southeast of Thunder Axe Fortress in Desolace.",
+  "sure": true
+ },
+ "7067": {
+  "name": "The Pariah's Instructions",
+  "how": "Kill the Nameless Prophet near the big stone door for the Amulet of Spirits, then use it on the 5 Kahn centaur spirits (outside and inside both wings) and kill each for a gem. Combine, return to the Centaur Pariah.",
+  "sure": true
+ },
+ "7044": {
+  "name": "Legends of Maraudon",
+  "how": "Get the Celebrian Rod from Noxxion (orange side) and the Celebrian Diamond from Lord Vyletongue (purple side), then kill Celebras the Cursed. Cavindra gives the quest outside the orange side.",
+  "sure": true
+ },
+ "7046": {
+  "name": "The Scepter of Celebras",
+  "how": "After Legends of Maraudon, talk to Celebras the Redeemed (his spirit, after you kill Celebras the Cursed) and wait for his ritual to finish. The Scepter opens the shortcut portal to inner Maraudon.",
+  "sure": true
+ },
+ "7066": {
+  "name": "Seed of Life",
+  "how": "After killing Princess Theradras, Zaetar's Spirit appears in the middle of her room. Take the Seed of Life to Keeper Remulos in Moonglade (via Timbermaw Hold if you are not a druid).",
+  "sure": true
+ },
+ "96772": {
+  "name": "The Dragon's Journal",
+  "how": "From Archmage Lan'dalock in Dalaran, Alterac Mountains. Kill the last boss: Zarla becomes Blazeroar at 30% and drops Zarla's Journal. No prerequisite.",
+  "sure": true
+ },
+ "96381": {
+  "name": "A Bit of Wet Work",
+  "how": "Alliance, from Sully McCleary at the Theramore graveyard after Our Man in Theramore. Kill 15 Strashaz Soldiers, 8 Strashaz Enchantresses and Tidemistress Ca'zass (first naga boss) for her head. May need 2 runs for the counts.",
+  "sure": true
+ },
+ "95263": {
+  "name": "Somber News",
+  "how": "Starts after The Secret Prison, from the Perfumed Note by Blazeroar's body. Just go back to Sully McCleary at the Theramore graveyard, Dustwallow Marsh.",
+  "sure": true
+ },
+ "95194": {
+  "name": "Our Man in Theramore",
+  "how": "Alliance breadcrumb: Master Mathias Shaw in Stormwind's Old Town sends you to Sully McCleary in Dustwallow Marsh. Do his short chain (Watch Yer Back, The Return of the King?) to unlock the dungeon quests.",
+  "sure": true
+ },
+ "95262": {
+  "name": "The Secret Prison",
+  "how": "Alliance, from Sully McCleary. Clear Alcaz Prison and kill Blazeroar, then click the Perfumed Note that appears on the floor - that completes it and starts the follow-up.",
+  "sure": true
+ },
+ "95309": {
+  "name": "No Orc Left Behind",
+  "how": "Horde, from Sergeant Ulka after The Missing Kor'kron chain. Kill Katerina the Cleaner, the second-to-last boss, then talk to Commander Folkar in her room.",
+  "sure": true
+ },
+ "95454": {
+  "name": "The Honor of the Kor'kron",
+  "how": "Horde, from Commander Folkar after No Orc Left Behind. Kill Blazeroar (final boss) and read the Perfumed Note on the floor, then report back to Folkar in Katerina's room.",
+  "sure": true
+ },
+ "95283": {
+  "name": "The Missing Kor'kron",
+  "how": "Horde breadcrumb from Eitrigg in Orgrimmar to Nazeer Bloodspike in Dustwallow Marsh. Follow on (The Elite of the Elite, Right Place, Wrong Time) to Sergeant Ulka, who gives the dungeon quests.",
+  "sure": true
+ },
+ "96332": {
+  "name": "A Little Payback",
+  "how": "Horde, from Sergeant Ulka. Kill 15 Strashaz Soldiers, 8 Strashaz Enchantresses and Tidemistress Ca'zass (first naga boss) for her head. May need 2 runs for the counts.",
+  "sure": true
+ },
+ "96334": {
+  "name": "Blood Red Bandanas",
+  "how": "Horde, from Sergeant Ulka. Loot 8 Blood Red Bandanas from the human (Defias) enemies all through the prison.",
+  "sure": true
+ },
+ "96335": {
+  "name": "The Man in the Iron Chains",
+  "how": "Only offered if The Questioner is still alive: skip him on the way in. After Blazeroar, talk to Mason Connery in the cell, go back and kill The Questioner for the Ornate Shackle Key, return it to Connery.",
+  "sure": true
+ },
+ "92422": {
+  "name": "The Wrath of Rath'mael",
+  "how": "Ruins of Lordaeron quest, not Alcaz Prison. From Deathguard Kristof on the Brill-Undercity road: kill Rath'mael, the final boss of the Ruins of Lordaeron, then report back.",
+  "sure": false
+ },
+ "92401": {
+  "name": "A Frightened Request",
+  "how": "Ruins of Lordaeron quest, not Alcaz Prison. From Tabitha Heartweaver at the Sepulcher: find Edward Heartweaver's body near Rath'mael (clear the ghouls), then return to Tabitha in Silverpine, not Undercity.",
+  "sure": true
+ },
+ "95264": {
+  "name": "Shaw Needs To Know",
+  "how": "Alliance, after Somber News: Sully McCleary sends you back to Master Mathias Shaw in Stormwind with the news. Talk-only.",
+  "sure": true
+ },
+ "95483": {
+  "name": "Thrall Needs to Know",
+  "how": "Horde, after Bad News for Folkar: Commander Folkar sends you to Thrall in Orgrimmar. Talk-only.",
+  "sure": true
+ },
+ "1445": {
+  "name": "The Temple of Atal'Hakkar",
+  "how": "Horde, from Fel'Zerul in Stonard after the Pool of Tears chain. Collect 20 Fetishes of Hakkar from the elite trolls inside the Sunken Temple.",
+  "sure": true
+ },
+ "1424": {
+  "name": "Pool of Tears",
+  "how": "Outdoor, from Fel'Zerul in Stonard. Pick up 10 Atal'ai Artifacts from the water around the outside of the Sunken Temple in Swamp of Sorrows, then return.",
+  "sure": true
+ },
+ "4146": {
+  "name": "Zapper Fuel",
+  "how": "Horde, from Liv Rizzlefix in Ratchet. Near the entrance, take the stairs on your right and kill Deep Lurkers, Murk Worms and Saturated Oozes for 5 Atal'ai Haze. Turn in to Larion in Un'Goro.",
+  "sure": true
+ },
+ "4145": {
+  "name": "Larion and Muigin",
+  "how": "Outdoor Horde step, from Larion at Marshal's Refuge, Un'Goro. Kill 5 each of the Bloodpetal Lashers, Flailers, Threshers and Trappers around the crater.",
+  "sure": true
+ },
+ "4143": {
+  "name": "Haze of Evil",
+  "how": "Alliance, from Gregan Brewspewer in Feralas. Near the entrance, take the stairs on your right and kill Deep Lurkers, Murk Worms and Saturated Oozes for 5 Atal'ai Haze. Turn in to Muigin in Un'Goro.",
+  "sure": true
+ },
+ "4141": {
+  "name": "Muigin and Larion",
+  "how": "Outdoor Alliance step, from Muigin at Marshal's Refuge, Un'Goro. Collect 15 Bloodpetals from Bloodpetal plant mobs in the crater - the drop rate is low, so expect a while.",
+  "sure": true
+ },
+ "1475": {
+  "name": "Into The Temple of Atal'Hakkar",
+  "how": "Alliance, from Brohann Caskbelly in Stormwind after the Rhapsody chain. Click 10 Atal'ai Tablets (square stone tablets) found both outside and inside the temple, then return.",
+  "sure": true
+ },
+ "1448": {
+  "name": "In Search of The Temple",
+  "how": "Outdoor, from Brohann Caskbelly in Stormwind's Dwarven District. Get close to the Sunken Temple in Swamp of Sorrows for credit, then go back to him.",
+  "sure": true
+ },
+ "1446": {
+  "name": "Jammal'an the Prophet",
+  "how": "From the Atal'ai Exile in the Hinterlands. Kill Jammal'an on the temple's upper level and loot his head. Kill the six troll guardians on the balconies first to drop his barrier.",
+  "sure": true
+ },
+ "3373": {
+  "name": "The Essence of Eranikus",
+  "how": "Starts from the Essence of Eranikus, dropped by the Shade of Eranikus (end boss). Use it at the Essence Font, the brazier in the back corner of his room, to finish right away.",
+  "sure": true
+ },
+ "3446": {
+  "name": "Into the Depths",
+  "how": "From Marvon Rivetseeker south of Gadgetzan. Go to the bottom level (Pit of Refuse) and click the Altar of Hakkar overlooking Atal'alarion's pool.",
+  "sure": true
+ },
+ "3380": {
+  "name": "The Sunken Temple",
+  "how": "Breadcrumb: travel to Marvon Rivetseeker, just south of Gadgetzan in Tanaris. He then sends you for The Stone Circle.",
+  "sure": true
+ },
+ "3445": {
+  "name": "The Sunken Temple",
+  "how": "Breadcrumb: travel to Marvon Rivetseeker, just south of Gadgetzan in Tanaris. He then sends you for The Stone Circle.",
+  "sure": true
+ },
+ "3447": {
+  "name": "Secret of the Circle",
+  "how": "From Marvon Rivetseeker. Click the statues around the bottom pool in the right order (S, N, SW, SE, NW, NE) to summon Atal'alarion, kill him, then click the idol that appears in the pool.",
+  "sure": false
+ },
+ "3528": {
+  "name": "The God Hakkar",
+  "how": "Final step after The Ancient Egg. In the Sanctum of the Fallen God, use the Egg of Hakkar to start the event and kill the Avatar of Hakkar. Combine its essence with the egg, return to Yeh'kinya.",
+  "sure": true
+ },
+ "3444": {
+  "name": "The Stone Circle",
+  "how": "Outdoor: open Marvon's chest just outside his workshop in Ratchet (near Liv Rizzlefix) for the Stone Circle, and bring it back to Marvon south of Gadgetzan.",
+  "sure": true
+ },
+ "4787": {
+  "name": "The Ancient Egg",
+  "how": "Outdoor elite area: climb to the top of Jintha'Alor in the Hinterlands; the egg is in the cave behind the altar at the summit. Bring a group, then return to Yeh'kinya.",
+  "sure": true
+ },
+ "2994": {
+  "name": "Saving Sharpbeak",
+  "how": "Outdoor elite area (Alliance): kill Vile Priestess Hexx atop Jintha'Alor for her key, then open Sharpbeak's cage through the pit's north exit (not the cave behind Hexx). Return to Talonaxe.",
+  "sure": true
+ },
+ "7850": {
+  "name": "Dark Vessels",
+  "how": "Outdoor (Horde), from Primal Torntusk in Revantusk Village. Collect 5 Vessels of Tainted Blood from the cauldrons on the top two levels of Jintha'Alor.",
+  "sure": true
+ },
+ "7849": {
+  "name": "Separation Anxiety",
+  "how": "Outdoor (Horde), from Huntsman Markhor in Revantusk Village. On the top tier of Jintha'Alor, find Malkhor's bones in the sludge pit and his skull nearby, then return.",
+  "sure": true
+ },
+ "7861": {
+  "name": "Wanted: Vile Priestess Hexx and Her Minions",
+  "how": "Outdoor (Horde), turn in to Primal Torntusk in Revantusk Village. Kill Vile Priestess Hexx and 5 Vilebranch Aman'zasi Guards at the top of Jintha'Alor.",
+  "sure": true
+ },
+ "7862": {
+  "name": "Job Opening: Guard Captain of Revantusk Village",
+  "how": "Outdoor (Horde), turn in to Primal Torntusk. Kill 5 Vilebranch Berserkers, 3 Shadow Hunters, 3 Blood Drinkers and 2 Soul Eaters in Jintha'Alor.",
+  "sure": true
+ },
+ "7845": {
+  "name": "Kidnapped Elder Torntusk!",
+  "how": "Outdoor (Horde), from Primal Torntusk in Revantusk Village. Find Elder Torntusk held captive in Jintha'Alor and talk to him; leads to Recover the Key!.",
+  "sure": true
+ },
+ "1449": {
+  "name": "To The Hinterlands",
+  "how": "Breadcrumb from Brohann Caskbelly: talk to Gryphon Master Talonaxe in Aerie Peak, Hinterlands.",
+  "sure": false
+ },
+ "1450": {
+  "name": "Gryphon Master Talonaxe",
+  "how": "Talk-only step of Brohann's chain: speak with Gryphon Master Talonaxe in the Aerie Peak aviary, Hinterlands.",
+  "sure": false
+ },
+ "1451": {
+  "name": "Rhapsody Shindigger",
+  "how": "Talk-only: find the goblin Rhapsody Shindigger at a small camp east of Aerie Peak in the Hinterlands.",
+  "sure": true
+ },
+ "1452": {
+  "name": "Rhapsody's Kalimdor Kocktail",
+  "how": "Outdoor: bring Rhapsody 3 Roc Gizzards (Rocs, Tanaris desert), 3 Ironfur Livers (Ironfur Bears, Feralas) and 3 Groddoc Livers (Groddoc apes, Feralas).",
+  "sure": false
+ },
+ "1469": {
+  "name": "Rhapsody's Tale",
+  "how": "Carry the item Rhapsody gives you back to Brohann Caskbelly in Stormwind's Dwarven District; he then offers Into The Temple of Atal'Hakkar.",
+  "sure": true
+ },
+ "4142": {
+  "name": "A Visit to Gregan",
+  "how": "Outdoor Alliance step: take the Bloodpetal Muigin gives you to Gregan Brewspewer at the Twin Colossals in Feralas.",
+  "sure": true
+ },
+ "1429": {
+  "name": "The Atal'ai Exile",
+  "how": "Outdoor Horde step: bring the Atal'ai artifact from Fel'Zerul to the Atal'ai Exile, southwest of the Altar of Zul in the Hinterlands.",
+  "sure": true
+ },
+ "1444": {
+  "name": "Return to Fel'Zerul",
+  "how": "Talk-only: go back to Fel'Zerul in Stonard, Swamp of Sorrows, who then gives The Temple of Atal'Hakkar.",
+  "sure": true
+ },
+ "4147": {
+  "name": "Marvon's Workshop",
+  "how": "Outdoor Horde step: Larion in Un'Goro sends you to Liv Rizzlefix at Marvon's workshop in Ratchet, who gives Zapper Fuel.",
+  "sure": true
+ }
+}

@@ -1,0 +1,347 @@
+{
+ "97196": {
+  "name": "The Coldbringer's Eye",
+  "how": "Horde version, from Sutara Plainstalker. Kill Amnennar the Coldbringer, the last boss of Razorfen Downs, then loot The Coldbringer's Eye lying next to him.",
+  "sure": true
+ },
+ "3341": {
+  "name": "Bring the End",
+  "how": "From Andrew Brownell in the Undercity Magic Quarter. Kill Amnennar the Coldbringer, the final boss of Razorfen Downs, and loot the Skull of the Coldbringer from him.",
+  "sure": true
+ },
+ "6521": {
+  "name": "An Unholy Alliance",
+  "how": "Horde, from Varimathras in the Undercity Royal Quarter after you hand him the Small Scroll (from Charlga Razorflank, Razorfen Kraul). Kill Ambassador Malcin outside the Razorfen Downs entrance and loot his head; his spawn spot varies.",
+  "sure": true
+ },
+ "6522": {
+  "name": "An Unholy Alliance",
+  "how": "Starts from the Small Scroll that Charlga Razorflank drops in Razorfen Kraul. Take it to Varimathras in the Undercity Royal Quarter; he then sends you after Ambassador Malcin outside Razorfen Downs.",
+  "sure": true
+ },
+ "3636": {
+  "name": "Bring the Light",
+  "how": "From Archbishop Benedictus in the Stormwind Cathedral. Just kill Amnennar the Coldbringer, the final boss of Razorfen Downs.",
+  "sure": true
+ },
+ "96773": {
+  "name": "The Coldbringer's Eye",
+  "how": "Alliance version, from Archmage Lan'dalock in Dalaran. Kill Amnennar the Coldbringer, the last boss of Razorfen Downs, then loot The Coldbringer's Eye lying next to him.",
+  "sure": true
+ },
+ "6626": {
+  "name": "A Host of Evil",
+  "how": "Get it from Myriam Moonsinger right outside the Razorfen Downs portal. Kill Death's Head Cultists, Razorfen Battleguards and Razorfen Thornweavers, which you meet throughout the dungeon.",
+  "sure": true
+ },
+ "3523": {
+  "name": "Scourge of the Downs",
+  "how": "Belnistrasz is inside Razorfen Downs at the Murder Pens. Just talk to him twice. Everyone in the group should finish this before anyone starts the follow-up, or they miss the next quest.",
+  "sure": true
+ },
+ "3525": {
+  "name": "Extinguishing the Idol",
+  "how": "Talk to Belnistrasz a third time after Scourge of the Downs. Follow him to the quillboar idol and guard him during the ritual: waves come one by one, ending with Plaguemaw the Rotting. He must survive; keep adds off him.",
+  "sure": true
+ },
+ "96771": {
+  "name": "Vengeance of the Highborne",
+  "how": "From Ranath Nightstride in Dalaran (Alterac Mountains). Kill Zalfan Moonshadow, an elf warlock who patrols just before Nar'gurk; take the path that branches north before the ogre mages.",
+  "sure": true
+ },
+ "94983": {
+  "name": "Twilight Mementos",
+  "how": "Alliance, from Sergeant Riftan at Twilight's Shroud after Bring Me His Head. Loot 8 Twilight Bangles from Twilight's Hammer cultists in Krol'dok Stronghold. Many cultists can be skipped, so clear them as you go.",
+  "sure": true
+ },
+ "94998": {
+  "name": "Curios of Curiosity",
+  "how": "Alliance. After Twilight Mementos, Riftan sends a satchel to Ashe Amberhall in Farholde Keep (Lingering Essence). She gives this quest, which ends with Melanie Sable in Farholde Keep; reward is a necklace.",
+  "sure": false
+ },
+ "94881": {
+  "name": "Curious Trinkets",
+  "how": "Alliance, from Ashe Amberhall in Farholde Keep. Loot 25 Twilight Charms from Twilight Shadowmancers and Twilight Neophytes in Sunnyglade, north of the keep.",
+  "sure": true
+ },
+ "94879": {
+  "name": "Scraps of Knowledge",
+  "how": "Alliance, from Ashe Amberhall in Farholde Keep. Collect 5 Twilight Pages scattered around the ruined town of Sunnyglade, north of the keep. Leads to The Western Front.",
+  "sure": true
+ },
+ "94877": {
+  "name": "Saving Sunnyglade",
+  "how": "Alliance, from Demar Brant in Farholde Keep. Kill 8 Twilight Raiders, 8 Twilight Shadowmancers and 8 Twilight Neophytes in Sunnyglade.",
+  "sure": true
+ },
+ "94982": {
+  "name": "Eye of Mugg",
+  "how": "Alliance, from Demar Brant in Farholde Keep after his chain (ends with Bring Me His Head and News to Farholde). Kill Overlord Mugg, the last boss, and loot the Eye. The Compound Key shortcut saves time.",
+  "sure": true
+ },
+ "94984": {
+  "name": "Tome of Twilight",
+  "how": "Alliance, from Ashe Amberhall in Farholde Keep (needs Scraps of Knowledge, Curious Trinkets, A Small Favor). Kill Nar'gurk, the fourth boss, and loot the Tome of Twilight.",
+  "sure": true
+ },
+ "94980": {
+  "name": "Krol'dok Moulding",
+  "how": "Alliance. Tunk, the ogre blacksmith at the forge past War Handler Ashka, drops the mould (not every kill). Use it to start the quest and bring it to Alphonse Dumas in Farholde Keep.",
+  "sure": true
+ },
+ "94981": {
+  "name": "Key Ingredients",
+  "how": "Alliance, from Alphonse Dumas in Farholde Keep. Bring him 4 Thick Leather and 12 Iron Bars (cheap on the auction house) for the Krol'dok Compound Key, a shortcut toward the last boss.",
+  "sure": true
+ },
+ "94975": {
+  "name": "A Token of Vengeance",
+  "how": "Horde, from Da'grosh outside the stronghold after Bring Me His Head. Loot 15 Cultist Ears from Twilight's Hammer cultists in Krol'dok Stronghold; kill the ones you'd normally skip.",
+  "sure": true
+ },
+ "94744": {
+  "name": "The Wayward Warrior",
+  "how": "Horde, from Krom'rosh in Rog'mar after Clugfist's Decree. Find his brother Da'grosh in the hills west of Rog'mar; he starts the chain toward the dungeon quests.",
+  "sure": true
+ },
+ "94972": {
+  "name": "Tome of Twilight",
+  "how": "Horde, from Tran'gul in Rog'mar (unlocked by Bring Me His Head and It Is Time, Brother...). Kill Nar'gurk, the fourth boss, and loot the Tome of Twilight.",
+  "sure": true
+ },
+ "94968": {
+  "name": "Eye of Mugg",
+  "how": "Horde, from Krom'rosh in Rog'mar after you deliver It Is Time, Brother... from Da'grosh. Kill Overlord Mugg, the last boss, and loot the Eye.",
+  "sure": true
+ },
+ "94973": {
+  "name": "Krol'dok Moulding",
+  "how": "Horde. Tunk, the ogre blacksmith at the forge past War Handler Ashka, drops the mould (not every kill). Use it to start the quest and bring it to Kreza Darkthorn in Rog'mar.",
+  "sure": true
+ },
+ "94974": {
+  "name": "Key Ingredients",
+  "how": "Horde, from Kreza Darkthorn in Rog'mar. Bring 4 Thick Leather and 12 Iron Bars (cheap on the auction house) for the Krol'dok Compound Key, a shortcut toward the last boss.",
+  "sure": true
+ },
+ "92422": {
+  "name": "The Wrath of Rath'mael",
+  "how": "Horde, from Deathguard Kristof between Brill and Undercity (needs the two Rear Guard Patrol quests from the NPC next to him). Kill Rath'mael, the last boss, in the graveyard at the end of the Ruins of Lordaeron.",
+  "sure": true
+ },
+ "92401": {
+  "name": "A Frightened Request",
+  "how": "Horde, from Tabetha Heartweaver at the Sepulcher, Silverpine. After killing Rath'mael, walk up to Edward's body by the ghouls on the west side of his graveyard; no need to click it.",
+  "sure": true
+ },
+ "2342": {
+  "name": "Reclaimed Treasures",
+  "how": "Horde, from Patrick Garrett in Undercity. The Garrett Family Treasure is a chest in the South Common Hall, outside the instance: facing the portal, it's to your left, guarded by troggs.",
+  "sure": true
+ },
+ "2202": {
+  "name": "Uldaman Reagent Run",
+  "how": "Horde, from Jarkal Mossmeld in Kargath after Badlands Reagent Run. Pick Magenta Fungus Caps, which grow in the caves both outside and inside the Uldaman instance.",
+  "sure": true
+ },
+ "2258": {
+  "name": "Badlands Reagent Run",
+  "how": "Horde, from Jarkal Mossmeld in Kargath. Collect Buzzard Gizzards, Crag Coyote Fangs and Rock Elemental Shards from buzzards, coyotes and rock elementals around the Badlands.",
+  "sure": true
+ },
+ "2283": {
+  "name": "Necklace Recovery",
+  "how": "Horde. Starts from a Shattered Necklace that Shadowforge or Shadowvault dwarves drop in Uldaman. Take it to Dran Droffers in Orgrimmar.",
+  "sure": true
+ },
+ "1360": {
+  "name": "Reclaimed Treasures",
+  "how": "Alliance, from Krom Stoutarm in Ironforge's Hall of Explorers. Krom Stoutarm's Treasure is a chest in the North Common Hall outside the instance (Badlands 53,61), surrounded by troggs.",
+  "sure": true
+ },
+ "2398": {
+  "name": "The Lost Dwarves",
+  "how": "From Prospector Stormpike in Ironforge's Hall of Explorers. Find Baelog inside Uldaman; he and two other dwarves sit in a room early in the dungeon and you have to fight them.",
+  "sure": false
+ },
+ "2240": {
+  "name": "The Hidden Chamber",
+  "how": "Needs The Lost Dwarves. Get the Gni'kiv Medallion from the chest on the table behind Baelog and the Shaft of Tsol from Revelosh; one player must hold both to make the Staff of Prehistoria. Walk into the chamber behind Ironaya.",
+  "sure": true
+ },
+ "17": {
+  "name": "Uldaman Reagent Run",
+  "how": "Alliance, from Ghak Healtouch in Thelsamar after Badlands Reagent Run. Pick Magenta Fungus Caps, which grow in the caves both outside and inside the Uldaman instance.",
+  "sure": true
+ },
+ "2500": {
+  "name": "Badlands Reagent Run",
+  "how": "Alliance, from Ghak Healtouch in Thelsamar. Collect Buzzard Gizzards, Crag Coyote Fangs and Rock Elemental Shards from buzzards, coyotes and rock elementals around the Badlands.",
+  "sure": true
+ },
+ "704": {
+  "name": "Agmond's Fate",
+  "how": "Collect 4 Carved Stone Urns in the Uldaman dig site outside the instance entrance, then return to Prospector Ironband in Loch Modan.",
+  "sure": true
+ },
+ "707": {
+  "name": "Ironband Wants You!",
+  "how": "From Prospector Stormpike in Ironforge's Hall of Explorers. Travel to Prospector Ironband at his excavation site in Loch Modan.",
+  "sure": true
+ },
+ "1139": {
+  "name": "The Lost Tablets of Will",
+  "how": "From Advisor Belgrum after An Ambassador of Evil. Loot the Tablet of Will, which lies in Galgann Firehammer's room inside Uldaman.",
+  "sure": true
+ },
+ "720": {
+  "name": "A Sign of Hope",
+  "how": "Click the Crumpled Map lying in the Badlands to start it, then talk to Prospector Ryedol a short way south.",
+  "sure": false
+ },
+ "2198": {
+  "name": "The Shattered Necklace",
+  "how": "Alliance. Starts from a Shattered Necklace that Shadowforge or Shadowvault dwarves drop in Uldaman. Take it to Talvash del Kissel in Ironforge.",
+  "sure": true
+ },
+ "2418": {
+  "name": "Power Stones",
+  "how": "From Rigglefuzz in central Badlands. Loot 8 Dentrium and 8 An'Alleum Power Stones from Shadowforge dwarves at the Uldaman dig site outside the instance.",
+  "sure": true
+ },
+ "709": {
+  "name": "Solution to Doom",
+  "how": "From Theldurin the Lost in southern Badlands. Loot the Tablet of Ryun'eh from the Ancient Chest in the Sealed Hall, outside the instance. Note: the robe reward has negative Stamina.",
+  "sure": true
+ },
+ "2278": {
+  "name": "The Platinum Discs",
+  "how": "After killing Archaedas, go into the room behind him and talk to the Discs of Norgannon; click through all the dialogue to get the follow-up.",
+  "sure": true
+ },
+ "1956": {
+  "name": "Power in Uldaman",
+  "how": "Mage only. Kill the Obsidian Sentinel, an elite golem inside Uldaman near the back entrance, loot the Obsidian Power Source and return to Tabetha.",
+  "sure": true
+ },
+ "1953": {
+  "name": "Return to the Marsh",
+  "how": "Mage only. A mage trainer sends you to Tabetha in Dustwallow Marsh, north of the Stonemaul Ruins.",
+  "sure": true
+ },
+ "2439": {
+  "name": "The Platinum Discs",
+  "how": "Alliance. After delivering the miniature discs, High Explorer Magellas gives you a Reward Voucher. Take it to Dinita Stonemantle in the Vault of Ironforge for potions and the 14-slot Thawpelt Sack.",
+  "sure": true
+ },
+ "2440": {
+  "name": "The Platinum Discs",
+  "how": "Horde. After delivering the miniature discs, Sage Truthseeker gives you a Reward Voucher. Take it to Bena Winterhoof in Thunder Bluff for potions and the 14-slot Thawpelt Sack.",
+  "sure": true
+ },
+ "1954": {
+  "name": "The Infernal Orb",
+  "how": "Mage only, from Tabetha. Kill Burning Blade Summoners in Desolace until one drops the Infernal Orb, then bring it to her.",
+  "sure": true
+ },
+ "1955": {
+  "name": "The Exorcism",
+  "how": "Mage only. Talk to Tabetha; the Demon of the Orb appears just outside her house. Kill it, then talk to her again.",
+  "sure": true
+ },
+ "722": {
+  "name": "Amulet of Secrets",
+  "how": "Hammertoe Grez sits at a small barricaded camp in the cave outside the Uldaman portal. Kill Magregan Deepshadow (Dark Iron dwarves in the outer caves) for Hammertoe's Amulet and bring it back to Hammertoe.",
+  "sure": false
+ },
+ "723": {
+  "name": "Prospect of Faith",
+  "how": "Take Hammertoe's news back to Prospector Ryedol in the Badlands.",
+  "sure": true
+ },
+ "724": {
+  "name": "Prospect of Faith",
+  "how": "Bring Hammertoe's Amulet from Prospector Ryedol to Historian Karnik in Ironforge's Hall of Explorers.",
+  "sure": true
+ },
+ "2501": {
+  "name": "Badlands Reagent Run II",
+  "how": "Alliance alchemists only, from Ghak Healtouch in Thelsamar. Use the three empty vessels on Scorched Guardian dragons in the Badlands to fill them with blood (it makes the dragon attack you), then return. Teaches Restorative Potion.",
+  "sure": false
+ },
+ "738": {
+  "name": "Find Agmond",
+  "how": "From Prospector Ironband in Loch Modan. Find Agmond's remains in the Badlands near the Uldaman dig and click them.",
+  "sure": true
+ },
+ "739": {
+  "name": "Murdaloc",
+  "how": "Kill Murdaloc and 12 Stonevault Bonesnappers, the troggs around Agmond's remains in the Badlands.",
+  "sure": true
+ },
+ "725": {
+  "name": "Passing Word of a Threat",
+  "how": "Give the Sealed Note from Historian Karnik to Advisor Belgrum, who stands next to him in Ironforge's Hall of Explorers.",
+  "sure": true
+ },
+ "726": {
+  "name": "Passing Word of a Threat",
+  "how": "Advisor Belgrum sends you straight back to Historian Karnik, right next to him in the Hall of Explorers.",
+  "sure": true
+ },
+ "762": {
+  "name": "An Ambassador of Evil",
+  "how": "Kill Ambassador Infernus, a fire elemental in Angor Fortress (Badlands), and loot his bracer. Hand it to Advisor Belgrum in Ironforge.",
+  "sure": true
+ },
+ "2204": {
+  "name": "Restoring the Necklace",
+  "how": "Kill Archaedas, the final boss of Uldaman, and loot the Shattered Necklace Power Source. Take it to Talvash del Kissel in Ironforge for his necklace.",
+  "sure": true
+ },
+ "2199": {
+  "name": "Lore for a Price",
+  "how": "Bring 5 Silver Bars to Talvash del Kissel in Ironforge (craft them or buy them on the auction house).",
+  "sure": true
+ },
+ "2200": {
+  "name": "Back to Uldaman",
+  "how": "Talvash gives you his Phial of Scrying. In Uldaman, kill Revelosh near the start, find the paladin's remains in the room behind him, and use the phial there.",
+  "sure": true
+ },
+ "2201": {
+  "name": "Find the Gems",
+  "how": "Ruby: cache in Galgann Firehammer's room. Sapphire: drops from Grimlok. Topaz: urn in Baelog's room (Dig Two). Then use Talvash's Phial of Scrying to report.",
+  "sure": true
+ },
+ "2203": {
+  "name": "Badlands Reagent Run II",
+  "how": "Horde alchemists only, from Jarkal Mossmeld in Kargath. Use the three empty vessels on Scorched Guardian dragons in the Badlands to fill them with blood (it makes the dragon attack you), then return. Teaches Restorative Potion.",
+  "sure": false
+ },
+ "2341": {
+  "name": "Necklace Recovery, Take 3",
+  "how": "After searching the paladin's remains behind Revelosh in Uldaman, take his journal to Jarkal Mossmeld in Kargath, Badlands.",
+  "sure": true
+ },
+ "2284": {
+  "name": "Necklace Recovery, Take 2",
+  "how": "From Dran Droffers in Orgrimmar. Go back into Uldaman, kill Revelosh near the start, and search the paladin's remains in the room behind him.",
+  "sure": true
+ },
+ "2339": {
+  "name": "Find the Gems and Power Source",
+  "how": "From Jarkal Mossmeld. Ruby: cache in Galgann Firehammer's room. Sapphire: drops from Grimlok. Topaz: urn in Baelog's room (Dig Two). Power Source: drops from Archaedas, the last boss.",
+  "sure": true
+ },
+ "2340": {
+  "name": "Deliver the Gems",
+  "how": "Bring the gems and power source you collected in Uldaman to Dran Droffers in Orgrimmar.",
+  "sure": true
+ },
+ "2431": {
+  "name": "",
+  "how": "Last step of the Horde necklace chain: after Deliver the Gems, Dran Droffers sends you back to Jarkal Mossmeld in Kargath, who gives you Jarkal's Enhancing Necklace.",
+  "sure": false
+ }
+}

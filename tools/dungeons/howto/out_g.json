@@ -1,0 +1,177 @@
+{
+ "7489": {
+  "name": "Lethtendris's Web",
+  "how": "Horde, from Talo Thornhoof at Camp Mojache. Kill Lethtendris in Dire Maul East (Warpwood Quarter), the blood elf boss after Hydrospawn, and loot her web. Hand it back to Talo.",
+  "sure": true
+ },
+ "7488": {
+  "name": "Lethtendris's Web",
+  "how": "Alliance, from Latronicus Moonspear at Feathermoon Stronghold. Kill Lethtendris in Dire Maul East (Warpwood Quarter), the blood elf boss after Hydrospawn, and loot her web. Hand it back to Latronicus.",
+  "sure": true
+ },
+ "7441": {
+  "name": "Pusillin and the Elder Azj'Tordin",
+  "how": "Pusillin is the imp at the start of Dire Maul East. Talk to him and he runs off; chase him and talk again until he turns and fights near the end of the run. Kill him for the Book of Incantations (and the Crescent Key).",
+  "sure": true
+ },
+ "5526": {
+  "name": "Shards of the Felvine",
+  "how": "Needs A Reliquary of Purity done first. Kill Alzzin the Wildshaper, the last boss of Dire Maul East, loot a Felvine Shard, then use the Reliquary to seal it. Return to Rabine Saturna in Moonglade.",
+  "sure": true
+ },
+ "5527": {
+  "name": "A Reliquary of Purity",
+  "how": "From Rabine Saturna in Nighthaven, Moonglade. The Reliquary is outside the dungeon, in the ruins of Southwind Village in Silithus. Bring it back to Rabine to unlock Shards of the Felvine.",
+  "sure": true
+ },
+ "7463": {
+  "name": "Arcane Refreshment",
+  "how": "Mage quest from Lorekeeper Lydros in the Dire Maul West library. Kill Hydrospawn, the water elemental in Dire Maul East (Warpwood Quarter), loot the essence and return it to Lydros.",
+  "sure": true
+ },
+ "5341": {
+  "name": "Barov Family Fortune",
+  "how": "Alliance, from Weldon Barov at Chillwind Camp. The four deeds are scrolls you click: Southshore on a table in the Reliquary, Tarren Mill past the Chamber of Summoning, Brill in Ras Frostwhisper's lab, Caer Darrow next to Lord Alexei Barov.",
+  "sure": true
+ },
+ "5343": {
+  "name": "Barov Family Fortune",
+  "how": "Horde, from Alexi Barov at The Bulwark. The four deeds are scrolls you click: Southshore on a table in the Reliquary, Tarren Mill past the Chamber of Summoning, Brill in Ras Frostwhisper's lab, Caer Darrow next to Lord Alexei Barov.",
+  "sure": true
+ },
+ "7667": {
+  "name": "Material Assistance",
+  "how": "Horde shaman quest from Sagorne Creststrider in Orgrimmar's Valley of Wisdom. Hand in an Azerothian Diamond and a Pristine Black Diamond (both on the AH) to get the Divination Scryer for The Darkreaver Menace.",
+  "sure": true
+ },
+ "7668": {
+  "name": "The Darkreaver Menace",
+  "how": "Older shaman version from Sagorne Creststrider. Clear Rattlegore's room (Great Ossuary) completely, use the Divination Scryer on the mound in the middle, survive four waves, then kill Death Knight Darkreaver for his head.",
+  "sure": false
+ },
+ "8258": {
+  "name": "The Darkreaver Menace",
+  "how": "Shaman, after Material Assistance. Clear Rattlegore's room (Great Ossuary) fully, use the Divination Scryer on the central mound and wait in a corner through four spirit waves. Kill Death Knight Darkreaver and loot his head.",
+  "sure": true
+ },
+ "5529": {
+  "name": "Plagued Hatchlings",
+  "how": "From Betina Bigglezink at Light's Hope Chapel. Kill 20 Plagued Hatchlings in the whelp room on the lower level, on the way to Rattlegore; there are a few more than 20, so one pass is enough.",
+  "sure": true
+ },
+ "5582": {
+  "name": "Healthy Dragon Scale",
+  "how": "Starts from a Healthy Dragon Scale that can drop from Plagued Hatchlings in Scholomance. Take the scale to Betina Bigglezink at Light's Hope Chapel.",
+  "sure": false
+ },
+ "5382": {
+  "name": "Doctor Theolen Krastinov, the Butcher",
+  "how": "From Eva Sarkhoff outside Scholomance in Caer Darrow. Kill Doctor Theolen Krastinov in his room deep in the dungeon. Click the Remains of Eva and Lucien Sarkhoff in that room before you leave.",
+  "sure": true
+ },
+ "5515": {
+  "name": "Krastinov's Bag of Horrors",
+  "how": "Follow-up from Eva Sarkhoff. Kill Jandice Barov (the boss who splits into illusions) and loot Krastinov's Bag of Horrors, then return to Eva.",
+  "sure": true
+ },
+ "5384": {
+  "name": "Kirtonos the Herald",
+  "how": "Eva gives you the Blood of Innocents. Use it on the Brazier of the Herald on the balcony north of the Chamber of Summoning to summon Kirtonos, kill him and report back to Eva.",
+  "sure": true
+ },
+ "4771": {
+  "name": "Dawn's Gambit",
+  "how": "From Betina Bigglezink after a long chain begun with Tinkee Steamboil (Burning Steppes). Place Dawn's Gambit on the floor of the Viewing Room (the students' room) to turn the students into skeletons, then kill Vectus.",
+  "sure": true
+ },
+ "4726": {
+  "name": "Broodling Essence",
+  "how": "Not done inside Scholomance. From Tinkee Steamboil at Flame Crest, Burning Steppes: use the item she gives you on broodling whelps in Burning Steppes to collect essences, then return. Early step of the Dawn's Gambit chain.",
+  "sure": false
+ },
+ "5466": {
+  "name": "The Lich, Ras Frostwhisper",
+  "how": "End of Magistrate Marduke's chain; you need the Soulbound Keepsake. Don't kill Ras as a lich: use the Keepsake on him (10s channel) to make him human, then kill him and loot his human head.",
+  "sure": true
+ },
+ "5214": {
+  "name": "The Great Ezra Grimm",
+  "how": "From Smokey LaRue at Light's Hope Chapel. Click the tobacco box in the smoke shop just left of Stratholme's Main Gate and Ezra Grimm comes for it. Kill him, loot Grimm's Premium Tobacco and return to Smokey.",
+  "sure": true
+ },
+ "5251": {
+  "name": "The Archivist",
+  "how": "From Duke Nicholas Zverenhoff at Light's Hope. Live side: kill Archivist Galford in the Scarlet Bastion, then click the Scarlet Archive in his room to burn it. Turning this in lets Balnazzar drop his head for the next quest.",
+  "sure": true
+ },
+ "5282": {
+  "name": "The Restless Souls",
+  "how": "Second part, from Egan in Terrordale. Use Egan's Blaster on Ghostly or Spectral Citizens in Stratholme (don't kill them first), then hit the freed Restless Soul to release it. Do it 15 times and go back to Egan.",
+  "sure": true
+ },
+ "5122": {
+  "name": "The Medallion of Faith",
+  "how": "Starts from the Medallion of Faith in Malor's Strongbox, next to Malor the Zealous in the Scarlet Bastion (Live side). Bring it to Aurius on the Undead side to start Aurius' Reckoning.",
+  "sure": true
+ },
+ "5281": {
+  "name": "The Restless Souls",
+  "how": "From Caretaker Alen at Light's Hope Chapel; it just sends you to Egan in Terrordale (Eastern Plaguelands), who gives the part you do in Stratholme.",
+  "sure": true
+ },
+ "5262": {
+  "name": "The Truth Comes Crashing Down",
+  "how": "Only after The Archivist is turned in: Balnazzar (last boss of the Live side, Hall of Lights) drops his head, which starts this. Bring it to Duke Nicholas Zverenhoff at Light's Hope.",
+  "sure": true
+ },
+ "5848": {
+  "name": "Of Love and Family",
+  "how": "Final step of Tirion's chain. In Archivist Galford's room (Live side), the painting hangs behind the Twin Moons painting; click it to take it, then bring it to Tirion Fordring in Eastern Plaguelands.",
+  "sure": true
+ },
+ "5543": {
+  "name": "Blood Tinged Skies",
+  "how": "Outside the dungeon, from Tirion Fordring in Eastern Plaguelands. Kill 30 Plaguebats around Eastern Plaguelands. Can be done alongside Demon Dogs and Carrion Grubbage.",
+  "sure": true
+ },
+ "5544": {
+  "name": "Carrion Grubbage",
+  "how": "Outside the dungeon, from Tirion Fordring in Eastern Plaguelands. Collect 15 Slabs of Carrion Worm Meat from Carrion Grubs and Carrion Devourers in Eastern Plaguelands.",
+  "sure": true
+ },
+ "5542": {
+  "name": "Demon Dogs",
+  "how": "Outside the dungeon, from Tirion Fordring in Eastern Plaguelands. Kill 20 Plaguehound Runts, 5 Plaguehounds and 5 Frenzied Plaguehounds around the zone.",
+  "sure": true
+ },
+ "5263": {
+  "name": "Above and Beyond",
+  "how": "From Duke Nicholas Zverenhoff after The Truth Comes Crashing Down. Undead side: kill Baron Rivendare, the last boss inside the Slaughterhouse, and bring his head to the Duke at Light's Hope.",
+  "sure": true
+ },
+ "5742": {
+  "name": "Redemption",
+  "how": "Outside the dungeon: after Demon Dogs, Blood Tinged Skies and Carrion Grubbage, talk to Tirion Fordring and listen to his story to finish it.",
+  "sure": true
+ },
+ "5781": {
+  "name": "Of Forgotten Memories",
+  "how": "Outside the dungeon, from Tirion Fordring. Go to the Undercroft in southern Eastern Plaguelands and recover Taelan's Hammer; disturbing the grave brings a mini-boss with adds, so bring help.",
+  "sure": false
+ },
+ "5845": {
+  "name": "Of Lost Honor",
+  "how": "Outside the dungeon, from Tirion Fordring. Recover the Symbol of Lost Honor near Northdale in north-east Eastern Plaguelands and return it to Tirion.",
+  "sure": true
+ },
+ "5846": {
+  "name": "Of Love and Family",
+  "how": "Outside the dungeon, from Tirion Fordring. Go to Caer Darrow (Western Plaguelands) and talk to Artist Renfray at about 65.8, 75.4; he points you to the painting inside Stratholme.",
+  "sure": true
+ },
+ "5125": {
+  "name": "Aurius' Reckoning",
+  "how": "Give Aurius (Undead side) the Medallion of Faith from Malor's Strongbox before fighting Baron Rivendare; he joins the Baron fight. After the Baron dies, talk to Aurius to finish and pick a reward.",
+  "sure": true
+ }
+}

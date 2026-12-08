@@ -493,12 +493,15 @@ end
 -- "quests in this town / zone" card (givers further away: no Target button)
 local zoneTold = {}   -- [questID] = true: already on a town / zone card this session
 
-local function Sound()
-    -- a sound you notice while riding (Master channel: heard even with effects turned down)
-    if PlaySound then
-        local id = (SOUNDKIT and SOUNDKIT.RAID_WARNING) or 8959
-        pcall(PlaySound, id, "Master")
+local function Sound(soft)
+    if not PlaySound then return end
+    if soft then   -- picked one up: a quiet tick, on to the next
+        pcall(PlaySound, (SOUNDKIT and SOUNDKIT.IG_QUEST_LIST_SELECT) or 875, "SFX")
+        return
     end
+    -- a sound you notice while riding (Master channel: heard even with effects turned down)
+    local id = (SOUNDKIT and SOUNDKIT.RAID_WARNING) or 8959
+    pcall(PlaySound, id, "Master")
 end
 
 local function Lead(q)
@@ -522,14 +525,35 @@ end
 
 -- The card's lines. Town / zone card: one line per quest with its giver; the
 -- giver you're standing next to (c.here) is lit up green.
+local function NearTitle(c)
+    local givers, first = {}, nil
+    for _, e in ipairs(c.entries) do
+        if not givers[e.spot[4]] then givers[e.spot[4]] = true; first = first or e.spot[4] end
+    end
+    local n = 0
+    for _ in pairs(givers) do n = n + 1 end
+    local count = #c.entries > 1 and format("  |cffffffff%d to pick up|r", #c.entries) or ""
+    c.title:SetText(n > 1 and format("|cffffd100Dungeon quests here:|r %d givers%s", n, count)
+        or format("|cffffd100Dungeon quest here:|r %s%s", first or "?", count))
+end
+local function Title(c)
+    if c.mode == "zone" then
+        c.title:SetText(format("|cffffd100Dungeon quests in %s:|r |cffffffff%d to pick up|r", c.zoneName or "this zone", #c.entries))
+    else
+        NearTitle(c)
+    end
+end
+
 local function Render(c)
+    Title(c)
     c.hide:SetText(#c.entries > 1 and "Hide these" or "Hide quest")
     local givers = {}
     for _, e in ipairs(c.entries) do givers[e.spot[4]] = true end
     local nGivers = 0
     for _ in pairs(givers) do nGivers = nGivers + 1 end
     local listGivers = c.mode == "zone" or nGivers > 1      -- a line per quest says who gives it
-    local lines, MAXL = {}, listGivers and 6 or 3
+    -- every quest on its own line (a busy town like Kargath has 8+)
+    local lines, MAXL = {}, 12
     for i, e in ipairs(c.entries) do
         if i <= MAXL then
             local q = Data()[e.qid]
@@ -555,15 +579,12 @@ end
 -- Town / zone card: shown when you arrive, closes after 20 seconds (or when you leave).
 local function ShowZone(hits, spots, zoneName, map)
     local c = Card()
-    c.mode, c.map, c.here, c.entries = "zone", map, nil, {}
+    c.mode, c.map, c.here, c.entries, c.zoneName = "zone", map, nil, {}, zoneName
     for i, qid in ipairs(hits) do c.entries[i] = { qid = qid, spot = spots[i] } end
-    c.title:SetText(format("|cffffd100Dungeon quests in %s|r", zoneName))
     Aim(c, spots[1], hits[1], false)   -- too far to target yet
     Render(c)
     c:SetAlpha(1); c:Show()
-    c.closeAt = GetTime() + 20
-    local shown = c.entries
-    C_Timer.After(20.2, function() if c.entries == shown and c.closeAt and GetTime() >= c.closeAt then c.Close() end end)
+    -- stays until you've picked them all up, leave the zone, or close it
     Sound()
     for i, qid in ipairs(hits) do
         local q, who = Data()[qid], spots[i]
@@ -574,24 +595,11 @@ end
 -- You're within 70 yards of givers: one close-up card for all of them (a
 -- line per quest with its giver), Target on the nearest. Givers who come in
 -- range later join the same card; only a giver new to the card plays the
--- sound. Closes 20 seconds after the last change.
-local function CloseLater(c)
-    c.closeAt = GetTime() + 20
-    local shown = c.entries
-    C_Timer.After(20.2, function()
-        if c:IsShown() and c.entries == shown and c.closeAt and GetTime() >= c.closeAt then c.Close() end
-    end)
-end
-local function NearTitle(c)
-    local givers, first = {}, nil
-    for _, e in ipairs(c.entries) do
-        if not givers[e.spot[4]] then givers[e.spot[4]] = true; first = first or e.spot[4] end
-    end
-    local n = 0
-    for _ in pairs(givers) do n = n + 1 end
-    c.title:SetText(n > 1 and format("|cffffd100Dungeon quests here:|r %d givers", n)
-        or format("|cffffd100Dungeon quest here:|r %s", first or "?"))
-end
+-- sound.
+-- The card no longer closes on a timer: it stays while you pick the quests
+-- up (each one you take comes off, the next giver gets Target), and closes
+-- when you walk away from the givers or leave the town.
+local function CloseLater(c) end
 local function ShowNear(found, bestSpot, bestQid)
     local c = Card()
     local fresh = not (c:IsShown() and c.mode == "near")
@@ -677,6 +685,15 @@ local function Check()
         end
     end
     local c = card
+    -- walked away from every giver on the near card: it closes
+    if c and c:IsShown() and c.mode == "near" and c.entries and #c.entries > 0 then
+        local close = false
+        for _, e in ipairs(c.entries) do
+            local d = Dist(e.spot, cont, px, py)
+            if d and d <= RANGE * 1.6 then close = true; break end
+        end
+        if not close then c.Close() end
+    end
     -- a card already open: Target follows the nearest giver on it as you walk
     if c and c:IsShown() and (c.mode == "near" or c.mode == "zone") and c.entries then
         for _, e in ipairs(c.entries) do
@@ -706,13 +723,50 @@ local function Check()
             c.here = bestSpot[4]
             Aim(c, bestSpot, bestQid, true)
             Render(c)
-            CloseLater(c)          -- 20 more seconds now that you're at a giver
             return
         end
     end
     ShowNear(found, bestSpot, bestQid)
 end
 ns.CheckDungeonQuests = Check   -- (tests)
+
+-- You took a quest that's on the card: it comes off, a quiet tick, and
+-- Target moves to the next giver. All taken: the card says so and closes.
+local function TitleOf(qid)
+    if C_QuestLog and C_QuestLog.GetTitleForQuestID then
+        local ok, t = pcall(C_QuestLog.GetTitleForQuestID, qid)
+        if ok and type(t) == "string" and not ns.IsSecret(t) then return t:lower() end
+    end
+end
+local function OnAccepted(qid)
+    local c = card
+    if not (c and c:IsShown() and c.entries and #c.entries > 0) then return end
+    local title = TitleOf(qid)
+    local left, removed = {}, false
+    for _, e in ipairs(c.entries) do
+        local q = Data()[e.qid]
+        if e.qid == qid or (title and q and q.n and q.n:lower() == title) then removed = true
+        else left[#left + 1] = e end
+    end
+    if not removed then return end
+    told[qid] = true
+    c.entries = left
+    if #left == 0 then
+        c.title:SetText("|cff4cd964All dungeon quests here picked up|r")
+        c.text:SetText("")
+        C_Timer.After(3, function() if c.entries == left then c.Close() end end)
+        Sound(true)
+        return
+    end
+    -- the next one: same giver if they have more, else the next on the list
+    local nextE = left[1]
+    for _, e in ipairs(left) do if c.here and e.spot[4] == c.here then nextE = e; break end end
+    c.here = nextE.spot[4]
+    if not InCombatLockdown() then Aim(c, nextE.spot, nextE.qid, c.mode == "near") end
+    Render(c)
+    Sound(true)
+end
+ns.DungeonQuestAccepted = OnAccepted   -- (tests)
 
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("QUEST_ACCEPTED")
@@ -721,7 +775,12 @@ ev:RegisterEvent("QUEST_REMOVED")
 -- the quest log loads a moment AFTER login: re-read it when it updates
 ev:RegisterEvent("QUEST_LOG_UPDATE")
 ev:RegisterEvent("PLAYER_LEVEL_UP")
-ev:SetScript("OnEvent", function(_, event, qid)
+ev:SetScript("OnEvent", function(_, event, qid, qid2)
+    if event == "QUEST_ACCEPTED" then
+        -- (questID) or, in older clients, (logIndex, questID)
+        local id = type(qid2) == "number" and qid2 or qid
+        if type(id) == "number" and not ns.IsSecret(id) then OnAccepted(id) end
+    end
     -- remember every quest you hand in (the game's own flag can be missing)
     if event == "QUEST_TURNED_IN" and type(qid) == "number" and not ns.IsSecret(qid) then
         local mine = MyDone()
