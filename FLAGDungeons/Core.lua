@@ -547,8 +547,10 @@ SlashCmdList.FLAGDUNGEONS = function(msg)
             ns.ThemeCycle("next", msg)
             ns.Print((msg == "theme" and "Theme: " or "Effects: ") .. ns.ThemeCycle("label", msg) .. " (also changes FLAG and Talent Compass)")
         end
+    elseif msg == "minimap" then
+        if ns.ToggleMinimapButton then ns.ToggleMinimapButton() end
     elseif msg == "help" then
-        ns.Print("/fd - open or close.  /fd reset - clear boss ticks.  /fd auto - open by itself in dungeons on/off.  /fd tips - suggestions (Cozy Sleeping Bag) on/off.  /fd theme - next window look.  /fd effects - Full / Subtle / Off.  /fd banners - banners (dungeon cleared, attunement steps) on/off.")
+        ns.Print("/fd - open or close.  /fd reset - clear boss ticks.  /fd auto - open by itself in dungeons on/off.  /fd tips - suggestions (Cozy Sleeping Bag) on/off.  /fd theme - next window look.  /fd effects - Full / Subtle / Off.  /fd banners - banners (dungeon cleared, attunement steps) on/off.  /fd minimap - minimap button on/off.")
     else
         if ns.Toggle then ns.Toggle() end
     end

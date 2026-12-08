@@ -4,7 +4,7 @@
 ## Version: 1.0.0
 ## SavedVariables: FLAGDungeonsDB
 ## X-Curse-Project-ID: 1861872
-## IconTexture: Interface\Icons\INV_Misc_Key_14
+## IconTexture: Interface\AddOns\FLAGDungeons\Media\icon
 ## X-Website: https://github.com/loucaspittashis/flag
 ## X-Credits: Dungeon, boss, quest and attunement data from Wowhead's WoW: Forever guides. Quest how-to notes written for this addon from public quest guides.
 ## X-License: GPL-3.0
@@ -17,4 +17,5 @@ Core.lua
 UI.lua
 Theme.lua
 Tracker.lua
+Minimap.lua
 VersionCheck.lua

@@ -13,6 +13,7 @@ as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-08 - Title`).
 - Every attunement and key chain step by step for your faction: Onyxia's Lair (Drakefire Amulet), Upper Blackrock Spire (Seal of Ascension), Molten Core, Scholomance (Skeleton Key), Dalaran Sewers and the Krol'dok Compound Key. Banners for each step and "Attuned!".
 - The Cozy Sleeping Bag chain, suggested at the right level, with where to pick up each piece.
 - Opens by itself when you enter a dungeon (/fd auto to turn off).
+- Minimap button with the FLAG Dungeons key: click to open, drag to move it, hover for the dungeons that fit your level (/fd minimap hides it).
 - Themes shared with FLAG and FLAG Talent Compass: Forsaken, Classic, Ironforged or Clean.
 
 Commands: /fd opens or closes it, /fd help lists the rest.

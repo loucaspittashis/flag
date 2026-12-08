@@ -10,7 +10,7 @@
 - **How to do each quest**: a short note for 429 dungeon quests, in the window and when you hover a quest in the objective tracker. Notes not yet confirmed for WoW: Forever say so.
 - **Attunements and keys, step by step** for your faction: Onyxia's Lair (Drakefire Amulet), Upper Blackrock Spire (Seal of Ascension), Molten Core, Scholomance (Skeleton Key), the Dalaran Sewers and the Krol'dok Compound Key. You see which step is next, and get a banner for each step and for "Attuned!".
 - **The Cozy Sleeping Bag chain**, suggested at the right level, with where to pick up each piece.
-- **Opens by itself** when you enter a dungeon.
+- **Opens by itself** when you enter a dungeon, or from its **minimap button** (hover it for the dungeons that fit your level).
 - **Themes** shared with FLAG and FLAG Talent Compass: Forsaken, Classic, Ironforged or Clean.
 
 ## Getting started
@@ -18,7 +18,7 @@
 1. Install FLAG Dungeons & Attunements.
 2. Type **/fd** to open it, or just walk into a dungeon.
 
-Commands: **/fd** opens or closes it. **/fd auto** turns opening in dungeons on or off, **/fd tips** the suggestions, **/fd banners** the banners, **/fd reset** clears the boss ticks, **/fd help** lists them all.
+Commands: **/fd** opens or closes it. **/fd auto** turns opening in dungeons on or off, **/fd tips** the suggestions, **/fd banners** the banners, **/fd reset** clears the boss ticks, **/fd minimap** hides the minimap button, **/fd help** lists them all.
 
 ## Part of the FLAG family
 
