@@ -268,6 +268,47 @@ function ns.ChainBanner(qid)
     end
 end
 
+-- A fresh copy of the dungeon: clear its boss ticks now, and make the next
+-- visit a new run. d = nil: every dungeon (you changed group).
+local function FreshCopy(d)
+    local c = ns.Char()
+    if d then c.kills[d.name] = {} else c.kills = {} end
+    c.lastInstance = nil
+    if ns.Refresh then ns.Refresh() end
+end
+ns._FreshCopy = FreshCopy   -- (tests)
+
+-- "Deadmines has been reset." (you or your group leader reset the dungeons)
+local RESET_PATTERN
+local function OnSystemMessage(msg)
+    if not Known(msg) or type(msg) ~= "string" then return end
+    if not RESET_PATTERN then
+        local s = INSTANCE_RESET_SUCCESS or "%s has been reset."
+        RESET_PATTERN = "^" .. s:gsub("([%%%(%)%.%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%%%s", "(.+)") .. "$"
+    end
+    local name = msg:match(RESET_PATTERN)
+    if not name then return end
+    local list = byName[Norm(name)]
+    if list then
+        for _, d in ipairs(list) do FreshCopy(d) end
+        ns.Print(name .. " was reset: boss ticks cleared.")
+    end
+end
+ns._OnSystemMessage = OnSystemMessage   -- (tests)
+
+-- Joining someone else's group puts you in THEIR copy of a dungeon, and
+-- leaving a group gives you a fresh one of your own. (Starting a group as its
+-- leader keeps your copy, so that doesn't count.)
+local loginAt = GetTime and GetTime() or 0
+local function OnGroupChange(event)
+    -- the game can announce your existing group again right after a login or
+    -- /reload: that's not a new group
+    if GetTime and GetTime() - loginAt < 15 then return end
+    if event == "GROUP_LEFT" or not (UnitIsGroupLeader and UnitIsGroupLeader("player")) then
+        FreshCopy(nil)
+    end
+end
+
 local function NewRunCheck()
     local here, iname = ns.CurrentDungeons()
     local c = ns.Char()
@@ -492,6 +533,9 @@ f:RegisterEvent("QUEST_DATA_LOAD_RESULT")
 f:RegisterEvent("PLAYER_LEVEL_UP")
 f:RegisterEvent("BOSS_KILL")
 f:RegisterEvent("ENCOUNTER_END")
+f:RegisterEvent("CHAT_MSG_SYSTEM")
+f:RegisterEvent("GROUP_JOINED")
+f:RegisterEvent("GROUP_LEFT")
 f:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
     if event == "ADDON_LOADED" then
         if a1 == ADDON then InitDB(); IndexDungeons() end
@@ -517,6 +561,10 @@ f:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
         if ns.Refresh then ns.Refresh() end
     elseif event == "BOSS_KILL" then
         OnBossDown(a2)
+    elseif event == "CHAT_MSG_SYSTEM" then
+        OnSystemMessage(a1)
+    elseif event == "GROUP_JOINED" or event == "GROUP_LEFT" then
+        OnGroupChange(event)
     elseif event == "ENCOUNTER_END" then
         if a5 == 1 then OnBossDown(a2) end   -- success
     else
