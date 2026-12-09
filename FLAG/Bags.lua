@@ -777,6 +777,7 @@ function View:Button(bag, slot)
     b.fgrBag = bag
     b:SetSize(SLOT, SLOT)
     b.fgrFlagBags = true
+    b.fgrMade = format("%s%s", date and date("%H:%M:%S") or "?", InCombatLockdown and InCombatLockdown() and " in combat" or "")   -- (blocked-action report)
     self.buttons[bag][slot] = b
     return b
 end
@@ -1289,8 +1290,6 @@ local function BankList()
     return list
 end
 
-local hiddenParent = CreateFrame("Frame")
-hiddenParent:Hide()
 
 -- The game's bank window, for what FLAG Bank doesn't do (buying bank tabs or
 -- slots, depositing gold): the "Game bank" button shows it, again hides it.
@@ -1348,20 +1347,39 @@ local bankView = NewView({
 -- ---------------------------------------------------------------------
 local function IsPlayerBag(id) return ns.IsPlayerBag(id) end
 
--- The game puts each bag it opens into the first free ContainerFrameN. Only
--- frames showing one of YOUR bags are hidden; bank bags still open normally.
--- Each game bag window's own home (on newer clients they live inside a
--- container frame that sets their layer and look). FLAG only ever puts a
--- window back where it came from, and only touches windows it hid itself.
-local homeParent = {}
+-- The game's own bag windows stay open (the game shows and hides them), but
+-- see-through and click-through while FLAG Bags is on. FLAG never reparents,
+-- shows or hides them: their show/hide code would then run as FLAG's, and the
+-- game blocks Hearthstone, quest items and the like from FLAG Bags until a
+-- reload. Alpha and mouse are plain widget settings the game's code never
+-- reads or resets. FLAG only undoes what it changed itself.
+local parked, mouseOff = {}, setmetatable({}, { __mode = "k" })
+local function MouseDeep(f, on, depth)
+    if depth > 4 or type(f) ~= "table" or not f.EnableMouse then return end
+    if on then
+        if mouseOff[f] then mouseOff[f] = nil; f:EnableMouse(true) end
+    elseif f.IsMouseEnabled and f:IsMouseEnabled() then
+        mouseOff[f] = true; f:EnableMouse(false)
+    end
+    if f.GetChildren then
+        for _, c in ipairs({ f:GetChildren() }) do MouseDeep(c, on, depth + 1) end
+    end
+end
 local function Park(f)
-    if f:GetParent() == hiddenParent then return end
-    homeParent[f] = f:GetParent()
-    f:SetParent(hiddenParent)
+    parked[f] = true
+    f:SetAlpha(0)
+    MouseDeep(f, false, 0)     -- again each time: the game adds slot buttons as bags change
 end
 local function Unpark(f)
-    if f:GetParent() ~= hiddenParent then return end
-    f:SetParent(homeParent[f] or UIParent)
+    if not parked[f] then return end
+    parked[f] = nil
+    f:SetAlpha(1)
+    MouseDeep(f, true, 0)
+end
+-- new slot buttons in a parked window (a bag changed): click-through too
+function Bags.ReparkMouse()
+    if InCombatLockdown and InCombatLockdown() then return end
+    for f in pairs(parked) do MouseDeep(f, false, 0) end
 end
 
 -- The game puts each bag it opens into the first free ContainerFrameN. Only
@@ -1492,6 +1510,7 @@ ev:SetScript("OnEvent", function(_, event)
     if event == "BANKFRAME_OPENED" then C_Timer.After(0, Bags.OnBankOpened); return end
     if event == "BANKFRAME_CLOSED" then Bags.OnBankClosed(); return end
     if event == "BAG_UPDATE_COOLDOWN" then Bags.UpdateCooldowns(); return end
+    if event == "BAG_UPDATE_DELAYED" or event == "BAG_CONTAINER_UPDATE" then Bags.ReparkMouse() end
     if Bags.tidying then
         if event ~= "PLAYER_MONEY" then Bags.NoteBagEvent() end
         return

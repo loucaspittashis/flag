@@ -1993,6 +1993,13 @@ function ns.TaintReport()
     local focus = GetMouseFoci and GetMouseFoci()
     focus = type(focus) == "table" and focus[1] or (GetMouseFocus and GetMouseFocus())
     if type(focus) == "table" then
+        -- which button, made when, and is its click code itself clean?
+        local okN, nm = pcall(focus.GetName, focus)
+        out[#out + 1] = "clicked=" .. tostring(okN and nm or "?") .. " made " .. tostring(rawget(focus, "fgrMade") or "?")
+        for _, k in ipairs({ "OnClick", "GetBagID", "IsExtended" }) do
+            local ok, secure, by = pcall(issecurevariable, focus, k)
+            if ok and not secure then out[#out + 1] = "button." .. k .. "=" .. tostring(by or "?") .. "(!)" end
+        end
         Fields("button", focus)
         if focus.GetParent then Fields("parent", focus:GetParent()) end
     end
@@ -2007,7 +2014,7 @@ function ns.TaintReport()
         Check(name, nil, name)
     end
     if type(ContainerFrameItemButtonMixin) == "table" then Fields("Mixin", ContainerFrameItemButtonMixin) end
-    return n == 0 and "nothing tainted found" or table.concat(out, ", ")
+    return #out == 0 and "nothing tainted found" or table.concat(out, ", ")
 end
 
 local blockWatch = CreateFrame("Frame")

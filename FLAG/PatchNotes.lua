@@ -10,6 +10,13 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.10.10", date = "2026-12-09", title = "Hearthstone works from FLAG Bags",
+        fixed = {
+            "After a while in game, using an item from FLAG Bags (Hearthstone, quest items) could show 'FLAG has been blocked from an action' until a reload, while the same item still worked from your action bars. FLAG hid the game's own bag windows by moving them, which made the game treat its bag code as FLAG's. They now stay where they are, just see-through and click-through while FLAG Bags is on.",
+            "If the game ever blocks an item again, FLAG's saved report now says which slot was clicked and when it was made, so the cause can be found faster.",
+        },
+    },
+    {
         version = "1.10.9", date = "2026-12-09", title = "Currencies in FLAG Bags",
         new = {
             "FLAG Bags shows every currency you have, under the footer line: icon and amount, with the game's tooltip when you point at one. It updates as you earn or spend, skips anything at 0 or in your Unused section, and keeps showing a currency even after you close its header in the Currency tab.",
