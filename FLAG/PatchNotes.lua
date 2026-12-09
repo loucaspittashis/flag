@@ -10,6 +10,13 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.10.8", date = "2026-12-09", title = "Quest items work from FLAG Bags",
+        fixed = {
+            "Using a quest item from FLAG Bags (one you use on a target, like at Bael'Gar, or one that starts something) could show 'FLAG has been blocked from an action'. Closing FLAG Bank ended the bank visit from addon code, and the game then blocked those items until a reload. FLAG no longer does that.",
+            "Closing FLAG Bank only closes FLAG's window: the bank itself stays open until you walk away or press Esc once more.",
+        },
+    },
+    {
         version = "1.10.7", date = "2026-12-08", title = "Faster live AH check, no self-undercut",
         improved = {
             "Live AH check: faster. It no longer pauses between searches and carries on the moment the auction house allows the next one, so your items to post are priced sooner (the AH's own search limit still sets the top speed).",

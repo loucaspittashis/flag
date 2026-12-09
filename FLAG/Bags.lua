@@ -1167,8 +1167,9 @@ local bagsView = NewView({
         if PlaySound and SOUNDKIT and SOUNDKIT.IG_BACKPACK_OPEN then PlaySound(SOUNDKIT.IG_BACKPACK_OPEN) end
     end,
     onHide = function()
-        -- the game's own (hidden) bag windows close too, so Esc and the bag buttons stay in step
-        if CloseAllBags then C_Timer.After(0, function() pcall(CloseAllBags) end) end
+        -- Never CloseAllBags() from here: the game's bag state would carry FLAG's
+        -- mark, and quest items used from the bags would be blocked. The bag key
+        -- toggles FLAG Bags either way (see Want below).
         if PlaySound and SOUNDKIT and SOUNDKIT.IG_BACKPACK_CLOSE then PlaySound(SOUNDKIT.IG_BACKPACK_CLOSE) end
     end,
 })
@@ -1206,10 +1207,6 @@ local function PlaceGameBank(leaving)
         BankFrame:SetAlpha(1)
     end
 end
-local function CloseBank()
-    local f = (C_Bank and C_Bank.CloseBankFrame) or _G.CloseBankFrame
-    if f then pcall(f) end
-end
 
 local bankView = NewView({
     frameName = "FLAGBankFrame", itemName = "FLAGBankItem%d_%d", title = "FLAG Bank", isBank = true,
@@ -1220,7 +1217,7 @@ local bankView = NewView({
         else f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 60, -120) end
     end,
     buttons = function(v) return {
-        { icon = "Interface\\Buttons\\UI-StopButton", tip = { "Close the bank" }, click = function() v.frame:Hide() end },
+        { icon = "Interface\\Buttons\\UI-StopButton", tip = { "Close FLAG Bank", "The bank itself stays open until you walk away or press Esc." }, click = function() v.frame:Hide() end },
         { icon = "Interface\\Icons\\INV_Misc_Note_01", tip = { "Game bank window", "Shows the game's own bank window too - for buying bank tabs or slots and depositing gold. Click again to hide it." },
           click = function() gameBankShown = not gameBankShown; PlaceGameBank() end },
         { key = "keep", icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_4", tip = KEEP_TIP, click = ToggleKeep },
@@ -1229,9 +1226,14 @@ local bankView = NewView({
     } end,
     onHide = function()
         gameBankShown = false
-        -- closing FLAG Bank ends the bank visit, like the game's window - but not
-        -- when the whole UI is hidden (Alt+Z) or FLAG Bags was just turned off
-        if ns.atBank and active and UIParent:IsShown() then CloseBank() end
+        -- FLAG never ends the bank visit itself: closing the bank from addon code
+        -- marks the game's window handling (bank, merchant, bags) as FLAG's until a
+        -- reload, and quest items used from the bags get blocked. The visit ends
+        -- when you walk away, or with Esc once more (the game closes its window).
+        if ns.atBank and active and UIParent:IsShown() and not Bags.bankHintShown then
+            Bags.bankHintShown = true
+            ns.Print("FLAG Bank closed. The bank stays open until you walk away or press Esc again.")
+        end
     end,
 })
 
