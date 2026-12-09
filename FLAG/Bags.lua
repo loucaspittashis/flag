@@ -430,7 +430,7 @@ local function ReadCurrencies()
     local seen = {}
     for _, id in ipairs(known) do seen[id] = true end
     local okN, n = pcall(CI.GetCurrencyListSize)
-    for i = 1, (okN and type(n) == "number" and min(n, 400) or 0) do
+    for i = 1, (okN and type(n) == "number" and min(n, 400) or 0) do   -- zero-ok: no list from the game = nothing to read
         local ok, info = pcall(CI.GetCurrencyListInfo, i)
         if ok and type(info) == "table" and not info.isHeader then
             local id = info.currencyID
