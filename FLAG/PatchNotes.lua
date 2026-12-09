@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.10.9", date = "2026-12-09", title = "Currencies in FLAG Bags",
+        new = {
+            "FLAG Bags shows every currency you have, under the footer line: icon and amount, with the game's tooltip when you point at one. It updates as you earn or spend, skips anything at 0 or in your Unused section, and keeps showing a currency even after you close its header in the Currency tab.",
+        },
+    },
+    {
         version = "1.10.8", date = "2026-12-09", title = "Quest items work from FLAG Bags",
         fixed = {
             "Using a quest item from FLAG Bags (one you use on a target, like at Bael'Gar, or one that starts something) could show 'FLAG has been blocked from an action'. Closing FLAG Bank ended the bank visit from addon code, and the game then blocked those items until a reload. FLAG no longer does that.",

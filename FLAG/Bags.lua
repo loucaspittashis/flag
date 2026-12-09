@@ -411,6 +411,74 @@ local function ShortMoney(c)
     return floor(c) .. "|cffeda55fc|r"
 end
 
+-- ---------------------------------------------------------------------
+--  Currencies: every one you have, in a row above FLAG Bags' footer
+-- ---------------------------------------------------------------------
+-- The game's currency list only lists what's under an open header, so FLAG
+-- remembers each currency it has seen (by ID) and reads those by ID - a
+-- header you close later doesn't hide them. FLAG never opens or closes
+-- headers itself (that would fight your Currency tab).
+local CUR_LINE = 20
+local function CurrencyIDs()
+    ns.db.currencyIDs = ns.db.currencyIDs or {}
+    return ns.db.currencyIDs
+end
+local function ReadCurrencies()
+    local CI = C_CurrencyInfo
+    if not (CI and CI.GetCurrencyListSize and CI.GetCurrencyListInfo) then return {} end
+    local known = CurrencyIDs()
+    local seen = {}
+    for _, id in ipairs(known) do seen[id] = true end
+    local okN, n = pcall(CI.GetCurrencyListSize)
+    for i = 1, (okN and type(n) == "number" and min(n, 400) or 0) do
+        local ok, info = pcall(CI.GetCurrencyListInfo, i)
+        if ok and type(info) == "table" and not info.isHeader then
+            local id = info.currencyID
+            if not id and CI.GetCurrencyListLink and CI.GetCurrencyIDFromLink then
+                local okL, link = pcall(CI.GetCurrencyListLink, i)
+                if okL and link then id = CI.GetCurrencyIDFromLink(link) end
+            end
+            if type(id) == "number" and not seen[id] then seen[id] = true; known[#known + 1] = id end
+        end
+    end
+    local list = {}
+    for _, id in ipairs(known) do
+        local ok, info = pcall(CI.GetCurrencyInfo, id)
+        -- only what you really have (an unknown amount is never shown as 0)
+        if ok and type(info) == "table" and info.quantity and info.quantity > 0 and not info.isTypeUnused then
+            list[#list + 1] = { id = id, name = info.name, qty = info.quantity, icon = info.iconFileID }
+        end
+    end
+    return list
+end
+Bags.ReadCurrencies = ReadCurrencies   -- (tests)
+
+local function NewCurrencyCell(parent)
+    local c = CreateFrame("Button", nil, parent)
+    c:SetHeight(CUR_LINE - 4)
+    c.icon = c:CreateTexture(nil, "ARTWORK")
+    c.icon:SetSize(14, 14)
+    c.icon:SetPoint("LEFT")
+    c.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    c.text = c:CreateFontString(nil, "OVERLAY")
+    c.text:SetFont(C.font, FS.small, "")
+    c.text:SetTextColor(unpack(T.text))
+    c.text:SetPoint("LEFT", c.icon, "RIGHT", 4, 0)
+    c:SetScript("OnEnter", function(self)
+        local cur = self.cur
+        if not cur then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        local ok = GameTooltip.SetCurrencyByID and pcall(GameTooltip.SetCurrencyByID, GameTooltip, cur.id)
+        if not ok then
+            GameTooltip:AddLine(cur.name or "Currency")
+            GameTooltip:AddLine(tostring(cur.qty), 1, 1, 1)
+        end
+        GameTooltip:Show()
+    end)
+    c:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return c
+end
+
 local HDR_H, BLOCK_GAP, ROW_GAP, MIN_COLS = 20, 14, 8, 3
 
 -- Items of one section. Sort (Customize): "value" = FLAG's order (kind,
@@ -605,14 +673,23 @@ function View:Build()
     local barBg = foot:CreateTexture(nil, "ARTWORK")
     barBg:SetColorTexture(unpack(T.panel))
     barBg:SetSize(120, 6)
-    barBg:SetPoint("LEFT", PAD, -2)
+    barBg:SetPoint("BOTTOMLEFT", PAD, 15)        -- pinned to the bottom: the currency row sits above it
     frame.bar = foot:CreateTexture(nil, "OVERLAY")
     frame.bar:SetPoint("LEFT", barBg, "LEFT")
     frame.bar:SetHeight(6)
     frame.free = Text(foot, FS.small, T.muted)
     frame.free:SetPoint("LEFT", barBg, "RIGHT", 8, 0)
     frame.money = Text(foot, FS.normal, T.text, "RIGHT")
-    frame.money:SetPoint("RIGHT", -PAD, -2)
+    frame.money:SetPoint("RIGHT", foot, "BOTTOMRIGHT", -PAD, 18)
+    -- currencies you have: under the footer line, above free space and gold
+    -- (FLAG Bags only, see LayoutCurrencies - the footer grows to fit them)
+    frame.foot = foot
+    frame.cur = CreateFrame("Frame", nil, foot)
+    frame.cur:SetPoint("TOPLEFT", foot, "TOPLEFT", PAD, -9)
+    frame.cur:SetPoint("TOPRIGHT", foot, "TOPRIGHT", -PAD, -9)
+    frame.cur:SetHeight(1)
+    frame.cur:Hide()
+    frame.curCells = {}
 
     -- "+ Group": drop an item on it for a new group with that item, or click
     -- to open Customize (name groups, order, look)
@@ -941,7 +1018,7 @@ function View:Refresh()
     local y = lastShelf and (lastShelf.y + lastShelf.h) or 0
 
     content:SetSize(width, max(1, y))
-    local h = HEAD_H + 6 + y + FOOT_H
+    local h = HEAD_H + 6 + y + self:LayoutCurrencies(width) + FOOT_H
     frame:SetSize(width + PAD * 2, h)
     -- your size (Customize > Look), but never taller than the screen
     local sc = (St("scale") or 100) / 100
@@ -965,6 +1042,35 @@ function View:Refresh()
     self:ShowKeepMode(ns.Overlays and ns.Overlays.IsKeepMode and ns.Overlays.IsKeepMode())
     self:ApplyLook()
     self:ApplySearch()
+end
+
+-- The currency row: icon + amount for each, wrapping onto more lines when
+-- the window is narrow. Returns the height it takes (0 = none to show).
+function View:LayoutCurrencies(width)
+    local frame = self.frame
+    if not (frame and frame.cur) then return 0 end
+    local list = self.cfg.isBank and {} or ReadCurrencies()
+    local x, line = 0, 0
+    for i, cur in ipairs(list) do
+        local cell = frame.curCells[i] or NewCurrencyCell(frame.cur)
+        frame.curCells[i] = cell
+        cell.cur = cur
+        cell.icon:SetTexture(cur.icon or 134400)
+        cell.text:SetText(BreakUpLargeNumbers and BreakUpLargeNumbers(cur.qty) or tostring(cur.qty))
+        local w = 18 + (cell.text:GetStringWidth() or 20)
+        cell:SetWidth(w)
+        if x > 0 and x + w > width then x, line = 0, line + 1 end
+        cell:ClearAllPoints()
+        cell:SetPoint("TOPLEFT", frame.cur, "TOPLEFT", x, -line * CUR_LINE)
+        cell:Show()
+        x = x + w + 12
+    end
+    for i = #list + 1, #frame.curCells do frame.curCells[i]:Hide() end
+    local h = #list > 0 and (line + 1) * CUR_LINE + 6 or 0
+    frame.cur:SetHeight(max(1, h))
+    frame.cur:SetShown(#list > 0)
+    if frame.foot then frame.foot:SetHeight(FOOT_H + h) end
+    return h
 end
 
 -- Keep mode on: the Keep button lights up gold and the header says what to do
@@ -1373,7 +1479,7 @@ end
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BAG_UPDATE_COOLDOWN", "PLAYER_MONEY", "PLAYER_REGEN_ENABLED",
                      "BAG_CONTAINER_UPDATE", "PLAYERBANKSLOTS_CHANGED", "PLAYERBANKBAGSLOTS_CHANGED", "BANK_TABS_CHANGED",
-                     "BANKFRAME_OPENED", "BANKFRAME_CLOSED" }) do
+                     "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "CURRENCY_DISPLAY_UPDATE" }) do
     pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, event)
