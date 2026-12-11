@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.10.11", date = "2026-12-11", title = "Upgrade check compares both rings",
+        improved = {
+            "Upgrade check: rings, trinkets and dual-wield weapons are now compared with BOTH of the ones you wear. The main line still names the one it would replace (the weaker one for your spec), and a second line shows how it does against the other one.",
+        },
+    },
+    {
         version = "1.10.10", date = "2026-12-09", title = "Hearthstone works from FLAG Bags",
         fixed = {
             "After a while in game, using an item from FLAG Bags (Hearthstone, quest items) could show 'FLAG has been blocked from an action' until a reload, while the same item still worked from your action bars. FLAG hid the game's own bag windows by moving them, which made the game treat its bag code as FLAG's. They now stay where they are, just see-through and click-through while FLAG Bags is on.",

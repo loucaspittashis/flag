@@ -920,6 +920,7 @@ function ns.UpgradeInfo(link)
             end
             local eqScore, vs
             local replaced = {}
+            local others = {}    -- rings / trinkets / dual wield: the other slot too ({ vs, pct })
             if equipLoc == "INVTYPE_2HWEAPON" then
                 -- a two-hander replaces main hand AND off hand
                 local offHand = GetInventoryItemLink("player", 17)
@@ -936,6 +937,7 @@ function ns.UpgradeInfo(link)
                 -- the slot where it gains the most (rings: the weakest one; dual
                 -- wield: an off-hand weapon's damage only counts half there)
                 local best, newScore
+                local each = {}
                 for _, slot in ipairs(candidates) do
                     local eq = GetInventoryItemLink("player", slot)
                     local s = 0
@@ -944,16 +946,23 @@ function ns.UpgradeInfo(link)
                         if s == nil then return nil, true end   -- worn item not loaded yet: don't cache, ask again
                     end
                     local n = SlotScore(link, slot, score)
+                    each[#each + 1] = { eq = eq, s = s, n = n }
                     if not best or n - s > best then best, eqScore, vs, newScore = n - s, s, eq, n end
                 end
                 score = newScore or score
                 replaced = { vs }
+                for _, e in ipairs(each) do
+                    if e.eq and e.eq ~= vs and e.s > 0 then
+                        others[#others + 1] = { vs = e.eq, pct = (e.n - e.s) / e.s * 100 }
+                    end
+                end
             end
             if eqScore then
                 local pct = eqScore > 0 and (score - eqScore) / eqScore * 100 or 100
                 local level = UnitLevel("player")
                 result = { pct = pct, score = score, eqScore = eqScore, vs = vs, levelReq = reqLevel,
-                           later = (reqLevel or 0) > level, diff = StatDiff(link, replaced), replaced = replaced }
+                           later = (reqLevel or 0) > level, diff = StatDiff(link, replaced), replaced = replaced,
+                           others = others }
             end
         end
     end
@@ -1079,6 +1088,13 @@ local function AddUpgradeLine(tooltip)
     if specName then text = text .. "  |cff888888(" .. specName .. ")|r" end
     tooltip:AddLine(" ")
     tooltip:AddLine(text, r, g, b)
+    -- your other ring / trinket / weapon: how it does against that one too
+    for _, o in ipairs(u.others or {}) do
+        local oName = ns.GetItemInfo(o.vs) or "your other one"
+        local p = math.floor(o.pct + 0.5)
+        local word = p > (C.upgradeMinPct or 1) and format("+%d%%", p) or p < -(C.upgradeMinPct or 1) and format("%d%%", p) or "about the same"
+        tooltip:AddLine(format("  %s vs %s", word, oName), 0.7, 0.7, 0.7)
+    end
     if ns.TooltipFull and not ns.TooltipFull() then return end   -- short tooltip: the verdict only (Shift for why)
     -- How much: score for your spec, this item vs what you wear
     if u.eqScore > 0 then
