@@ -531,6 +531,14 @@ def item_value(item_id, market, cache):
     return max(ah, vendor)
 
 
+def is_rare(n):
+    """A rare spawn, or a mob with one single spawn point in the world (a named
+    mob such as Baron Charr, a world boss or a quest target): never a farm spot."""
+    if n.get("rare"):
+        return True
+    return not n.get("instance") and len(n.get("spawns") or []) == 1
+
+
 def farm_spots(farm_db, market, cache):
     """farm_db = output of build_farm_db.py. Returns the best mobs to farm,
     a dozen per 5-level bracket plus the best dungeon/raid mobs."""
@@ -551,7 +559,7 @@ def farm_spots(farm_db, market, cache):
             "npcID": int(npc_id), "name": n.get("name"), "zoneName": n.get("zoneName"),
             "uiMapID": n.get("uiMapID"), "x": spawn[0], "y": spawn[1],
             "minLevel": n.get("minLevel"), "maxLevel": n.get("maxLevel"),
-            "elite": bool(n.get("elite")), "instance": bool(n.get("instance")), "rare": bool(n.get("rare")),
+            "elite": bool(n.get("elite")), "instance": bool(n.get("instance")), "rare": is_rare(n),
             "gold": int(n.get("gold") or 0), "gpk": int(gpk),
             "drops": [{"itemID": i, "chance": round(c, 2)} for _, i, c in drops[:FARM_DROPS_PER_MOB]],
         })
@@ -659,7 +667,7 @@ def item_sources(farm_db, gather_db, recipes, de_db):
                       n.get("uiMapID"), x, y)
 
     for npc_id, n in npcs.items():
-        if n.get("instance") or n.get("rare") or not n.get("spawns"):
+        if n.get("instance") or is_rare(n) or not n.get("spawns"):
             continue
         x, y = n["spawns"][0]
         for item_id, chance in (n.get("drops") or {}).items():
