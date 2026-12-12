@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.11.1", date = "2026-12-12", title = "No more near-tie upgrades",
+        fixed = {
+            "Upgrade check: gear only counts as an upgrade when it's at least 5% better for your spec (it was 1%). A chest that trades 6 mana per 5 and spirit for 5 spell damage is about the same, not \"+2% Upgrade\". Same for the UP arrow in your bags, the quest reward pick and the gear finder.",
+        },
+    },
+    {
         version = "1.11.0", date = "2026-12-12", title = "Finished quest items, boat arrivals",
         new = {
             "FLAG Bags: quest items whose quests are all finished get a skull marked DONE, and the tooltip says which quest it was for and that it's safe to destroy. Only when every quest that uses it is done on this character (quests of the other faction or another class don't count). Anything still in your log, still to do or abandoned is left alone, and so are keys and summoning items that stay useful. Bags full? These are offered first.",

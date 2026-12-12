@@ -328,7 +328,7 @@ ns.Config = {
 
     -- Force a spec instead of reading your talents, e.g. "WARRIOR_3" or "DRUID_2_BEAR" (nil = automatic)
     upgradeSpec = nil,
-    upgradeMinPct      = 1,   -- under this % better counts as "about the same"
+    upgradeMinPct      = 5,   -- under this % better counts as "about the same" (a few points either way is a tie: e.g. +5 spell damage for -6 mana per 5)
     finderLevelsAhead = 0,    -- AH finder / Respec planner: only gear you can wear now
     upgradeLevelsAhead = 3,   -- also keep upgrades you can wear within this many levels
 
