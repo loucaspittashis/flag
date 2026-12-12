@@ -10,6 +10,13 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.12.1", date = "2026-12-13", title = "No false missing buffs in battlegrounds",
+        fixed = {
+            "Missing buffs: in battlegrounds the game doesn't let addons see your buffs, so the reminder showed buffs you had (Mark of the Wild, Thorns...) as missing. It's now off inside battlegrounds and works as before everywhere else.",
+            "Missing buffs: a higher rank of a buff, or one whose name the game hides, is recognised by its spell. /flag buffs shows what the game lets FLAG see.",
+        },
+    },
+    {
         version = "1.12.0", date = "2026-12-12", title = "Cleaner FLAG Bags",
         new = {
             "FLAG Bags: a calmer look. Every slot shows the item's rarity (the game's own quality border), and FLAG only adds a small corner mark where something needs you: a hot price, a quest to start, a finished quest item (dimmed), an upgrade. The Sell group is split into Auction house, Disenchant and Vendor, each with its gold total, instead of a tag on every item. Want the old look? Settings > Display > Bold bag markers.",
