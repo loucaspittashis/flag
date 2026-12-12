@@ -53,7 +53,7 @@ jobs:
           VERSION: ${{ steps.build.outputs.version }}
           ZIP: ${{ steps.build.outputs.zip }}
         run: |
-          printf '\n---\nDungeon, boss, quest and attunement data from Wowhead's WoW: Forever guides.\n' >> notes.md
+          printf '\n---\nDungeon, boss, quest and attunement data from the WoW: Forever guides on Wowhead.\n' >> notes.md
           if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
             gh release upload "${GITHUB_REF_NAME}" "${ZIP}" --clobber
           else
