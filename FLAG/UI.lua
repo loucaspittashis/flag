@@ -2080,7 +2080,11 @@ do
         { "includeSoulbound", "Sell soulbound gear",    "List soulbound items in Vendor & DE (never your upgrades)." },
     })
     local display = {
-        { "showBadges",       "Bag & bank badges",      "UP green = upgrade for your spec, AH blue, HOT orange, VEND red, DE purple. Hides the game's item-level arrow." },
+        { "showBadges",       "Bag & bank badges",      "Small marks on bag slots where something needs you: an upgrade, a hot price, a quest to start, a finished quest item. Hides the game's item-level arrow." },
+        { "bagItemLevel",     "Item level on gear",     "FLAG Bags and Bank: the item level in the corner of armour and weapons.",
+          function() if ns.Bags and ns.Bags.Refresh then ns.Bags.Refresh() end end },
+        { "boldMarkers",      "Bold bag markers",       "The old look: a coloured frame and a tag (AH, VEND, DE, UP...) on every item. Off = each slot shows its rarity, and FLAG Bags' Sell group has sub-headings instead.",
+          function() if ns.Bags and ns.Bags.Refresh then ns.Bags.Refresh() end end },
         { "saleBanners",      "Sale banners",           "A banner when auctions sold while you were away, and a big one for a 100g+ sale. /flag banner shows them." },
         { "showTooltip",      "Tooltip details",        "Vendor, AH value, profit, trend, upgrade - and who has the item (bags, bank, alts)." },
         { "bagsFullHelper",   "Bags-full helper",       "Skull on your least valuable item when bags are almost full." },

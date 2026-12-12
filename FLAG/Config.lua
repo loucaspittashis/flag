@@ -31,6 +31,8 @@ ns.Config = {
         autoOpenAtAH     = true,
         autoOpenAtVendor = true,
         showBadges       = true,  -- colored markers on bag / bank slots
+        bagItemLevel     = true,  -- item level in the corner of armour and weapons in FLAG Bags
+        boldMarkers      = false, -- old look: coloured frame + tag (AH, VEND, DE...) on every slot; off = rarity + small marks
         bagColumns       = 12,    -- FLAG Bags: slots per row
         restockReminder  = true,  -- at a vendor: offer to buy the class reagents / ammo you're low on
         showTooltip      = true,  -- extra lines on item tooltips

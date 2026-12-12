@@ -304,6 +304,26 @@ local function QuietGameArt(b)
     end
 end
 
+-- the game's cooldown countdown ("45m") is drawn big enough to cover half
+-- the icon: FLAG Bags uses a small outlined font for it
+local cdFont = CreateFont and CreateFont("FLAGBagsCooldownFont")
+if cdFont then cdFont:SetFont(STANDARD_TEXT_FONT or C.font, 11, "OUTLINE") end
+-- item level in the bottom-left corner of armour and weapons (Settings >
+-- Display > Item level on gear); the stack count keeps the bottom right
+local function ItemLevelOf(info)
+    if not (info and info.hyperlink) then return nil end
+    local classID = select(12, ns.GetItemInfo(info.hyperlink))
+    if classID ~= 2 and classID ~= 4 then return nil end
+    local lvl
+    if C_Item and C_Item.GetDetailedItemLevelInfo then
+        local ok, l = pcall(C_Item.GetDetailedItemLevelInfo, info.hyperlink)
+        if ok and type(l) == "number" then lvl = l end
+    end
+    lvl = lvl or select(4, ns.GetItemInfo(info.hyperlink))
+    if type(lvl) ~= "number" or lvl <= 1 then return nil end
+    return lvl
+end
+Bags.ItemLevelOf = ItemLevelOf
 local function UpdateButton(b, bag, slot, freeCount)
     local info = ns.GetSlotInfo(bag, slot)
     -- Only FLAG's own fields on the game's button (fgr...): a field the game's
@@ -316,8 +336,27 @@ local function UpdateButton(b, bag, slot, freeCount)
     local icon = rawget(b, "icon") or _G[b:GetName() .. "IconTexture"]
     if type(icon) == "table" and icon.SetVertexColor then icon:SetVertexColor(1, 1, 1, info and 1 or 0.5) end
     QuietGameArt(b)
+    -- item level (gear only)
+    local lvl = ns.db and ns.db.bagItemLevel ~= false and ItemLevelOf(info) or nil
+    local il = rawget(b, "fgrIlvl")
+    if lvl and not il then
+        il = b:CreateFontString(nil, "OVERLAY")
+        il:SetFont(STANDARD_TEXT_FONT or C.font, 10, "OUTLINE")
+        il:SetPoint("BOTTOMLEFT", 3, 3)
+        b.fgrIlvl = il
+    end
+    if il then
+        il:SetText(lvl and tostring(lvl) or "")
+        local qc = lvl and info.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[info.quality]
+        if qc and qc.r then il:SetTextColor(qc.r, qc.g, qc.b) else il:SetTextColor(1, 1, 1) end
+        il:SetShown(lvl ~= nil)
+    end
     local cd = rawget(b, "Cooldown") or _G[b:GetName() .. "Cooldown"]
     if type(cd) ~= "table" then cd = nil end
+    if cd and cdFont and not rawget(b, "fgrCdFont") and cd.SetCountdownFont then
+        b.fgrCdFont = true
+        pcall(cd.SetCountdownFont, cd, "FLAGBagsCooldownFont")
+    end
     if cd and info and C_Container and C_Container.GetContainerItemCooldown and CooldownFrame_Set then
         local start, duration, enable = C_Container.GetContainerItemCooldown(bag, slot)
         pcall(CooldownFrame_Set, cd, start, duration, enable)
@@ -482,6 +521,15 @@ local function NewCurrencyCell(parent)
 end
 
 local HDR_H, BLOCK_GAP, ROW_GAP, MIN_COLS = 20, 14, 8, 3
+local SUB_H = 15   -- a Sell sub-heading (Auction house / Disenchant / Vendor)
+-- Quiet markers (default): the Sell group is split by what to do with each
+-- item, so the slots themselves only need to show their rarity
+local SELL_SUBS = {
+    { label = "Auction house", kinds = { POST_AH = true, HOLD_TREND = true, BANK_ALERT = true } },
+    { label = "Disenchant",    kinds = { DISENCHANT = true } },
+    { label = "Vendor",        kinds = { VENDOR = true } },
+}
+local function QuietMarkers() return not (ns.db and ns.db.boldMarkers) end
 
 -- Items of one section. Sort (Customize): "value" = FLAG's order (kind,
 -- then most gold first), "name" = A to Z, "quality" = best quality first.
@@ -633,6 +681,8 @@ function View:Build()
         prev = b
     end
 
+    if frame.move then frame.move:Hide() end
+
     -- search
     local search = CreateFrame("EditBox", nil, head, BT)
     Skin(search, T.panel, T.border)
@@ -649,7 +699,16 @@ function View:Build()
     glass:SetVertexColor(unpack(T.muted))
     local ph = Text(search, FS.normal, T.muted)
     ph:SetPoint("LEFT", 24, 0)
-    ph:SetText("Search items or sections...")
+    ph:SetText("Search: name, group, ore | cloth, !bound, boe, green, 50-60...")
+    search:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine("Search")
+        GameTooltip:AddLine("Words must all match (name or group). | = or, ! = not. Numbers = item level: 50-60, >55, <40.", 1, 1, 1, true)
+        GameTooltip:AddLine("Also: boe, bound, junk, green, blue, purple, done (finished quest items), upgrade, hot.", 1, 1, 1, true)
+        GameTooltip:AddLine("e.g.  ore | cloth     !bound green     boe 50-60", 0.6, 0.8, 1, true)
+        GameTooltip:Show()
+    end)
+    search:SetScript("OnLeave", function() GameTooltip:Hide() end)
     search:SetScript("OnTextChanged", function(self)
         v.searchText = (self:GetText() or ""):lower()
         ph:SetShown(v.searchText == "")
@@ -925,7 +984,7 @@ function View:Refresh()
                     end
                 else
                     -- items that begin a quest come first: they need a right-click from you
-                    list[#list + 1] = { bag = bag, slot = slot, worth = w, name = e and e.name, info = info,
+                    list[#list + 1] = { bag = bag, slot = slot, worth = w, name = e and e.name, info = info, kind = kind,
                                         rank = (e and e.startsQuest) and 0 or ((kind == "GEAR" or kind == "GEAR_SELL") and GearOrder(info.itemID)) or k[2] }
                 end
             end
@@ -959,6 +1018,23 @@ function View:Refresh()
         return 0, sy
     end
     for _, sf in pairs(self.sectionFrames) do sf:Hide() end
+    self.subHeads = self.subHeads or {}
+    for _, sh in ipairs(self.subHeads) do sh:Hide() end
+    local subUsed = 0
+    local function SubHead()
+        subUsed = subUsed + 1
+        local sh = self.subHeads[subUsed]
+        if not sh then
+            sh = CreateFrame("Frame", nil, content)
+            sh:SetHeight(SUB_H)
+            sh.label = Text(sh, FS.small, T.muted)
+            sh.label:SetPoint("LEFT", 0, 0)
+            sh.value = Text(sh, FS.small, T.muted, "RIGHT")
+            sh.value:SetPoint("RIGHT", 0, 0)
+            self.subHeads[subUsed] = sh
+        end
+        return sh
+    end
     local hiddenGroups = (ns.db.bagGroups and ns.db.bagGroups.hidden) or {}
     local sortMode = St("sort")
     for _, def in ipairs(St("oneBag") and { ALL_SECTION } or CurrentSections()) do
@@ -971,8 +1047,30 @@ function View:Refresh()
             local shownItems = #list
             local bc = max(MIN_COLS, min(cols, shownItems))
             local bw = bc * SLOT + (bc - 1) * GAP
-            local rows = isFolded and 0 or math.ceil(shownItems / bc)
-            local bh = HDR_H + rows * (SLOT + GAP)
+            -- Sell (quiet markers): one sub-heading + rows per kind, else plain rows
+            local parts
+            if def.key == "SELL" and QuietMarkers() and not St("oneBag") then
+                parts = {}
+                for _, sub in ipairs(SELL_SUBS) do
+                    local pl, psum = {}, 0
+                    for _, it in ipairs(list) do
+                        if sub.kinds[it.kind] then pl[#pl + 1] = it; psum = psum + (it.worth or 0) end
+                    end
+                    if #pl > 0 then parts[#parts + 1] = { label = sub.label, list = pl, sum = psum } end
+                end
+                local placed = 0
+                for _, pt in ipairs(parts) do placed = placed + #pt.list end
+                if placed ~= #list then parts = nil end     -- something else in Sell (your own items): plain rows
+            end
+            local rows = 0
+            if not isFolded then
+                if parts then
+                    for _, pt in ipairs(parts) do rows = rows + math.ceil(#pt.list / bc) end
+                else
+                    rows = math.ceil(shownItems / bc)
+                end
+            end
+            local bh = HDR_H + rows * (SLOT + GAP) + ((parts and not isFolded) and #parts * SUB_H or 0)
             local x, y = Place(bw, bh)
 
             local sum, missing = 0, 0
@@ -997,20 +1095,39 @@ function View:Refresh()
             s:Show()
 
             if not isFolded then
-                for n = 1, shownItems do
-                    local it = list[n]
-                    local b = self:Button(it.bag, it.slot)
-                    local col, row = (n - 1) % bc, floor((n - 1) / bc)
-                    -- the game's slot art is made for 37 px: the slot keeps that size
-                    -- and is scaled, so the quality border and frame fit any icon size
-                    local bs = SLOT / 37
-                    b:ClearAllPoints()
-                    b:SetSize(37, 37)
-                    b:SetScale(bs)
-                    b:SetPoint("TOPLEFT", content, "TOPLEFT", (x + col * (SLOT + GAP)) / bs, -(y + HDR_H + row * (SLOT + GAP)) / bs)
-                    b.fgrFree = (it.isFree and free) or (it.total and it.total > 1 and it.total) or nil
-                    UpdateButton(b, it.bag, it.slot, b.fgrFree)
-                    b:Show()
+                -- the game's slot art is made for 37 px: the slot keeps that size
+                -- and is scaled, so the quality border and frame fit any icon size
+                local bs = SLOT / 37
+                local function Lay(items, top)
+                    for n = 1, #items do
+                        local it = items[n]
+                        local b = self:Button(it.bag, it.slot)
+                        local col, row = (n - 1) % bc, floor((n - 1) / bc)
+                        b:ClearAllPoints()
+                        b:SetSize(37, 37)
+                        b:SetScale(bs)
+                        b:SetPoint("TOPLEFT", content, "TOPLEFT", (x + col * (SLOT + GAP)) / bs, -(top + row * (SLOT + GAP)) / bs)
+                        b.fgrFree = (it.isFree and free) or (it.total and it.total > 1 and it.total) or nil
+                        b.fgrGroup = def.key          -- (quiet markers: what the group already says)
+                        UpdateButton(b, it.bag, it.slot, b.fgrFree)
+                        b:Show()
+                    end
+                    return top + math.ceil(#items / bc) * (SLOT + GAP)
+                end
+                if parts then
+                    local top = y + HDR_H
+                    for _, pt in ipairs(parts) do
+                        local sh = SubHead()
+                        sh:ClearAllPoints()
+                        sh:SetPoint("TOPLEFT", content, "TOPLEFT", x, -top)
+                        sh:SetWidth(bw)
+                        sh.label:SetText(pt.label)
+                        sh.value:SetText(pt.sum > 0 and ShortMoney(pt.sum) or "")
+                        sh:Show()
+                        top = Lay(pt.list, top + SUB_H)
+                    end
+                else
+                    Lay(list, y + HDR_H)
                 end
             end
         else
@@ -1142,6 +1259,105 @@ function View:UpdateCooldowns()
 end
 
 -- Search: dim what doesn't match (name, or a kind like "vendor", "gear")
+-- Search: words must all match (name, group or kind words); "|" = or,
+-- "!" = not, numbers = item level ("50-60", ">55", "<40", "ilvl>55"), and a
+-- few keywords: boe, bound / soulbound, junk, common, green / uncommon,
+-- blue / rare, purple / epic, orange / legendary, done (finished quest
+-- items), upgrade, hot. e.g. "ore | cloth", "!bound green", "boe 50-60"
+local QUALITY_WORDS = { junk = 0, grey = 0, gray = 0, poor = 0, common = 1, white = 1, green = 2, uncommon = 2,
+    blue = 3, rare = 3, purple = 4, epic = 4, orange = 5, legendary = 5 }
+local function TermMatches(t, it)
+    local lo, hi = t:match("^i?l?v?l?(%d+)%-(%d+)$")
+    if lo then return it.ilvl ~= nil and it.ilvl >= tonumber(lo) and it.ilvl <= tonumber(hi) end
+    local op, n = t:match("^i?l?v?l?([<>]=?)(%d+)$")
+    if op then
+        if not it.ilvl then return false end
+        n = tonumber(n)
+        if op == ">" then return it.ilvl > n elseif op == ">=" then return it.ilvl >= n
+        elseif op == "<" then return it.ilvl < n else return it.ilvl <= n end
+    end
+    local qw = QUALITY_WORDS[t]
+    if qw then return it.quality == qw end
+    if t == "boe" then return it.boe == true end
+    if t == "bound" or t == "soulbound" then return it.bound == true end
+    if t == "done" then return it.done == true end
+    if t == "upgrade" or t == "upgrades" then return it.upgrade == true end
+    if t == "hot" then return it.hot == true end
+    return it.text:find(t, 1, true) ~= nil
+end
+function Bags.MatchSearch(q, it)
+    q = (q or ""):lower()
+    if q:match("^%s*$") then return true end
+    it.text = it.text or ((it.name or "") .. " " .. (it.section or "")):lower()
+    for alt in (q .. "|"):gmatch("([^|]*)|") do
+        local ok, any = true, false
+        for term in alt:gsub("&", " "):gmatch("%S+") do
+            any = true
+            local neg = term:sub(1, 1) == "!"
+            if neg then term = term:sub(2) end
+            if term ~= "" then
+                local m = TermMatches(term, it)
+                if neg then m = not m end
+                if not m then ok = false; break end
+            end
+        end
+        if any and ok then return true end
+    end
+    return false
+end
+
+-- Move what you searched for: bags -> bank (at the banker), bank -> bags,
+-- or bags -> the letter you're writing (mailbox, up to its 12 attachments).
+-- One item every 0.2 s; it stops at once if you leave the bank / mailbox or
+-- a fight starts (moving is a right-click on the item, which elsewhere would
+-- USE it - so FLAG checks where you are before every single item).
+local USE = (C_Container and C_Container.UseContainerItem) or _G.UseContainerItem
+local function MailOpen() return SendMailFrame and SendMailFrame.IsShown and SendMailFrame:IsShown() and true or false end
+local function MoveTarget(v)
+    if v.cfg.isBank then return ns.atBank and "your bags" or nil end
+    if ns.atBank then return "your bank" end
+    if MailOpen() then return "the letter" end
+    return nil
+end
+local moving = false
+function View:MoveMatches()
+    if moving then return end
+    local target = MoveTarget(self)
+    if not target or (InCombatLockdown and InCombatLockdown()) then return end
+    local list = {}
+    for bag, perBag in pairs(self.buttons) do
+        for slot, b in pairs(perBag) do
+            if b:IsShown() and rawget(b, "fgrMatch") then list[#list + 1] = { bag, slot } end
+        end
+    end
+    table.sort(list, function(a, b) if a[1] ~= b[1] then return a[1] < b[1] end return a[2] < b[2] end)
+    if target == "the letter" then
+        local room = ATTACHMENTS_MAX_SEND or 12
+        if GetSendMailItem then
+            for i = 1, room do if GetSendMailItem(i) then room = room - 1 end end
+        end
+        for i = #list, room + 1, -1 do list[i] = nil end
+    end
+    if #list == 0 then return end
+    moving = true
+    local i, moved = 0, 0
+    local function Step()
+        i = i + 1
+        local it = list[i]
+        if not it or MoveTarget(self) ~= target or (InCombatLockdown and InCombatLockdown()) then
+            moving = false
+            ns.Print(format("Moved %d item%s to %s.", moved, moved == 1 and "" or "s", target))
+            return
+        end
+        local info = ns.GetSlotInfo(it[1], it[2])
+        if info and not info.isLocked then
+            if pcall(USE, it[1], it[2]) then moved = moved + 1 end
+        end
+        C_Timer.After(0.2, Step)
+    end
+    Step()
+end
+
 function View:ApplySearch()
     if not self.frame then return end
     local q = self.searchText
@@ -1151,12 +1367,14 @@ function View:ApplySearch()
         local s = self.sectionFrames[def.key]
         if s then s:SetAlpha((q == "" or def.label:lower():find(q, 1, true)) and 1 or 0.55) end
     end
+    local anyMatch = false
     for bag, perBag in pairs(self.buttons) do
         for slot, b in pairs(perBag) do
             if b:IsShown() then
                 local match = true
+                local info
                 if q ~= "" then
-                    local info = ns.GetSlotInfo(bag, slot)
+                    info = ns.GetSlotInfo(bag, slot)
                     local e = info and ns.results[ns.Key(bag, slot)]
                     local name = (e and e.name) or (info and info.hyperlink and info.hyperlink:match("%[(.-)%]")) or ""
                     local kindKey = info and SectionOf(e, info)
@@ -1166,16 +1384,30 @@ function View:ApplySearch()
                         local gk = GroupKeyFor(e, info, kindKey)
                         section = (labels[gk] or "") .. " " .. kind[3]
                     end
-                    match = name:lower():find(q, 1, true) ~= nil or (section and section:lower():find(q, 1, true) ~= nil) or false
+                    local bindType = info and info.hyperlink and select(14, ns.GetItemInfo(info.hyperlink))
+                    match = info ~= nil and Bags.MatchSearch(q, {
+                        name = name, section = section, ilvl = ItemLevelOf(info), quality = info.quality,
+                        bound = info.isBound and true or false, boe = (bindType == 2 and not info.isBound) or false,
+                        done = e and e.questDone and true or false, upgrade = e and e.bucket == "UPGRADE" or false,
+                        hot = e and e.bucket == "HOLD_TREND" or false,
+                    }) or false
                 end
+                b.fgrMatch = (q ~= "" and match and info ~= nil) or nil
+                if b.fgrMatch then anyMatch = true end
                 b:SetAlpha(match and 1 or 0.2)
             end
         end
+    end
+    if self.frame.move then
+        local target = q ~= "" and anyMatch and MoveTarget(self) or nil
+        self.frame.move:SetShown(target ~= nil)
+        self.frame.move.target = target
     end
 end
 
 -- every view at once (both windows show the same items' advice)
 function Bags.Refresh() for _, v in ipairs(views) do v:Refresh() end end
+function Bags._SubHeads() return views[1] and views[1].subHeads end   -- (tests)
 -- after a Customize change: the new look at once, the layout once per 0.1 s
 -- (a slider being dragged changes the setting many times a second)
 local restyleQueued = false
@@ -1256,6 +1488,8 @@ function Bags.NoteBagEvent() tidyLastEvent = GetTime() end
 local function ToggleKeep()
     if ns.Overlays and ns.Overlays.SetKeepMode then ns.Overlays.SetKeepMode(not ns.Overlays.IsKeepMode()) end
 end
+local MOVE_TIP = { "Move what you searched for",
+    "Moves every item that matches your search: from your bags to the bank (at the banker), from the bank to your bags, or onto the letter you're writing at a mailbox. Shows up when you search there." }
 local KEEP_TIP = { "Keep / unkeep items",
     "Click, then click items to keep them - they're never posted, sold or disenchanted. Click a kept item again to unkeep it." }
 
@@ -1271,6 +1505,7 @@ local bagsView = NewView({
         { key = "keep", icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_4", tip = KEEP_TIP, click = ToggleKeep },
         { icon = "Interface\\Icons\\INV_Pet_Broom", tip = { "Tidy up bags", "Lets the game stack and tidy your bags. FLAG's groups stay sorted either way." },
           click = function() Tidy((C_Container and C_Container.SortBags) or SortBags) end },
+        { key = "move", icon = "Interface\\Icons\\INV_Misc_Bag_10_Blue", tip = MOVE_TIP, click = function() v:MoveMatches() end },
     } end,
     onShow = function()
         if PlaySound and SOUNDKIT and SOUNDKIT.IG_BACKPACK_OPEN then PlaySound(SOUNDKIT.IG_BACKPACK_OPEN) end
@@ -1330,6 +1565,7 @@ local bankView = NewView({
         { key = "keep", icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_4", tip = KEEP_TIP, click = ToggleKeep },
         { icon = "Interface\\Icons\\INV_Pet_Broom", tip = { "Tidy up bank", "Lets the game stack and tidy your bank." },
           click = function() Tidy((C_Container and C_Container.SortBankBags) or SortBankBags) end },
+        { key = "move", icon = "Interface\\Icons\\INV_Misc_Bag_10_Blue", tip = MOVE_TIP, click = function() v:MoveMatches() end },
     } end,
     onHide = function()
         gameBankShown = false

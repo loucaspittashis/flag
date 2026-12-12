@@ -10,6 +10,18 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.12.0", date = "2026-12-12", title = "Cleaner FLAG Bags",
+        new = {
+            "FLAG Bags: a calmer look. Every slot shows the item's rarity (the game's own quality border), and FLAG only adds a small corner mark where something needs you: a hot price, a quest to start, a finished quest item (dimmed), an upgrade. The Sell group is split into Auction house, Disenchant and Vendor, each with its gold total, instead of a tag on every item. Want the old look? Settings > Display > Bold bag markers.",
+            "FLAG Bags: item level in the corner of armour and weapons (Settings > Display > Item level on gear).",
+            "FLAG Bags: smarter search. | = or, ! = not, numbers = item level (50-60, >55, <40), plus boe, bound, junk, green, blue, purple, done, upgrade and hot. e.g. \"ore | cloth\", \"!bound green\", \"boe 50-60\". Hover the search box for help.",
+            "FLAG Bags and Bank: move what you searched for. Search at the bank or a mailbox and a new button moves every match: bags to bank, bank to bags, or onto the letter you're writing.",
+        },
+        improved = {
+            "FLAG Bags: the cooldown countdown on items (\"45m\") is small now instead of covering half the icon.",
+        },
+    },
+    {
         version = "1.11.1", date = "2026-12-12", title = "No more near-tie upgrades",
         fixed = {
             "Upgrade check: gear only counts as an upgrade when it's at least 5% better for your spec (it was 1%). A chest that trades 6 mana per 5 and spirit for 5 spell damage is about the same, not \"+2% Upgrade\". Same for the UP arrow in your bags, the quest reward pick and the gear finder.",

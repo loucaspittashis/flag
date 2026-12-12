@@ -67,6 +67,12 @@ local function GetBadge(button)
     b.tag2Bg:SetPoint("TOPLEFT", b.tag2, "TOPLEFT", -2, 1)
     b.tag2Bg:SetPoint("BOTTOMRIGHT", b.tag2, "BOTTOMRIGHT", 2, -1)
 
+    -- finished quest items (quiet markers): the slot is dimmed - "this can go"
+    b.dim = b:CreateTexture(nil, "OVERLAY", nil, 4)
+    b.dim:SetColorTexture(0, 0, 0, 0.55)
+    b.dim:SetAllPoints()
+    b.dim:Hide()
+
     -- pulsing glow: the items the bags-full card says to toss
     b.glow = b:CreateTexture(nil, "OVERLAY", nil, 5)
     b.glow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
@@ -167,7 +173,37 @@ function Overlays.Apply(button, bag, slot)
     end
     if not bucket then HideBadge(button); return end
 
+    -- Quiet markers (default): the slot shows the item's rarity (the game's
+    -- own quality border) and nothing else, unless it needs you: an upgrade,
+    -- a hot price, a quest to start, a finished quest item (dimmed), or an
+    -- item whose group doesn't already say what to do with it (gear to sell
+    -- in Gear, anything in the game's own bags). In FLAG Bags the Sell group's
+    -- sub-headings (Auction house / Disenchant / Vendor) say the rest.
+    if not (ns.db and ns.db.boldMarkers) then
+        local group = rawget(button, "fgrGroup")       -- FLAG Bags: the group this slot is in
+        local icon
+        if toss or key == ns.lowestKey then icon = C.bagsFullIcon
+        elseif e and e.startsQuest then icon = C.markers.START.icon
+        elseif e and e.questDone then icon = C.markers.DONE.icon
+        elseif e and e.bucket == "UPGRADE" then icon = group ~= "UPGRADE" and bucket.icon or nil
+        elseif e and e.bucket == "HOLD_TREND" then icon = bucket.icon
+        elseif e and e.bucket then icon = group ~= "SELL" and bucket.icon or nil
+        elseif e and e.learn then icon = C.markers.LEARN.icon end
+        local dim = e and e.questDone and not toss
+        if not icon and not dim then HideBadge(button); return end
+        local badge = GetBadge(button)
+        SetGlow(badge, toss and true or false, "toss")
+        for _, edge in ipairs(badge.edges) do edge:Hide() end
+        badge.tag:Hide(); badge.tagBg:Hide(); badge.tag2:Hide(); badge.tag2Bg:Hide()
+        badge.icon:SetTexture(icon)
+        badge.icon:SetShown(icon ~= nil)
+        badge.dim:SetShown(dim and true or false)
+        badge:Show()
+        return
+    end
+
     local badge = GetBadge(button)
+    badge.dim:Hide()
     -- toss (bags full) wins over the quest glow; quest starters pulse gold
     local startsQuest = e and e.startsQuest
     SetGlow(badge, (toss or startsQuest) and true or false, toss and "toss" or "quest")
