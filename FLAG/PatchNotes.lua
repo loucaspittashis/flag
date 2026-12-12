@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.12.2", date = "2026-12-13", title = "Kept items marked again",
+        fixed = {
+            "FLAG Bags: items you chose to keep lost their KEEP mark with the new calmer look. They now have a small green KEEP mark in the corner again (a little smaller and softer than the other marks).",
+        },
+    },
+    {
         version = "1.12.1", date = "2026-12-13", title = "No false missing buffs in battlegrounds",
         fixed = {
             "Missing buffs: in battlegrounds the game doesn't let addons see your buffs, so the reminder showed buffs you had (Mark of the Wild, Thorns...) as missing. It's now off inside battlegrounds and works as before everywhere else.",

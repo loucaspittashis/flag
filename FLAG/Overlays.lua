@@ -181,14 +181,15 @@ function Overlays.Apply(button, bag, slot)
     -- sub-headings (Auction house / Disenchant / Vendor) say the rest.
     if not (ns.db and ns.db.boldMarkers) then
         local group = rawget(button, "fgrGroup")       -- FLAG Bags: the group this slot is in
-        local icon
+        local icon, soft
         if toss or key == ns.lowestKey then icon = C.bagsFullIcon
         elseif e and e.startsQuest then icon = C.markers.START.icon
         elseif e and e.questDone then icon = C.markers.DONE.icon
         elseif e and e.bucket == "UPGRADE" then icon = group ~= "UPGRADE" and bucket.icon or nil
         elseif e and e.bucket == "HOLD_TREND" then icon = bucket.icon
         elseif e and e.bucket then icon = group ~= "SELL" and bucket.icon or nil
-        elseif e and e.learn then icon = C.markers.LEARN.icon end
+        elseif e and e.learn then icon = C.markers.LEARN.icon
+        elseif e and e.kept then icon, soft = C.markers.KEEP.icon, true end   -- you chose to keep it: a small, faint mark
         local dim = e and e.questDone and not toss
         if not icon and not dim then HideBadge(button); return end
         local badge = GetBadge(button)
@@ -196,6 +197,8 @@ function Overlays.Apply(button, bag, slot)
         for _, edge in ipairs(badge.edges) do edge:Hide() end
         badge.tag:Hide(); badge.tagBg:Hide(); badge.tag2:Hide(); badge.tag2Bg:Hide()
         badge.icon:SetTexture(icon)
+        badge.icon:SetSize(soft and 10 or C.badgeSize, soft and 10 or C.badgeSize)
+        badge.icon:SetAlpha(soft and 0.8 or 1)
         badge.icon:SetShown(icon ~= nil)
         badge.dim:SetShown(dim and true or false)
         badge:Show()
@@ -204,6 +207,7 @@ function Overlays.Apply(button, bag, slot)
 
     local badge = GetBadge(button)
     badge.dim:Hide()
+    badge.icon:SetSize(C.badgeSize, C.badgeSize); badge.icon:SetAlpha(1)
     -- toss (bags full) wins over the quest glow; quest starters pulse gold
     local startsQuest = e and e.startsQuest
     SetGlow(badge, (toss or startsQuest) and true or false, toss and "toss" or "quest")
