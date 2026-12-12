@@ -1,0 +1,75 @@
+# Build and publish a FLAG Dungeons & Attunements release when you push an fd- tag:
+#   git tag fd-v1.0.0 && git push origin fd-v1.0.0
+# (FLAG uses v* tags, Talent Compass tc-v* - none trigger each other.)
+# Always: attaches FLAGDungeons-<version>.zip to a GitHub Release (never "latest").
+# CurseForge (optional): same CF_API_KEY secret and CF_GAME_VERSION_ID variable as FLAG, plus
+#   variable FD_CF_PROJECT_ID  - the FLAG Dungeons CurseForge project ID
+name: FLAG Dungeons release
+
+on:
+  push:
+    tags: ["fd-v*"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      HAS_CF_KEY: ${{ secrets.CF_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Build the zip
+        id: build
+        run: |
+          VERSION="${GITHUB_REF_NAME#fd-v}"
+          [ "$GITHUB_REF_TYPE" = "tag" ] || VERSION="dev-${GITHUB_SHA::7}"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            python tools/changelog_section.py FLAGDungeons/CHANGELOG.md "${VERSION}" "FLAG Dungeons & Attunements" > notes.md \
+              || { echo "::error::FLAGDungeons/CHANGELOG.md has no section for ${VERSION}"; exit 1; }
+          else
+            echo "Development build" > notes.md
+          fi
+          mkdir -p dist/FLAGDungeons
+          cp FLAGDungeons/*.lua FLAGDungeons/*.toc dist/FLAGDungeons/
+          cp -r FLAGDungeons/Media dist/FLAGDungeons/
+          sed -i "s/^## Version:.*/## Version: ${VERSION}/" dist/FLAGDungeons/FLAGDungeons.toc
+          cp LICENSE dist/FLAGDungeons/LICENSE.txt
+          (cd dist && zip -qr "FLAGDungeons-${VERSION}.zip" FLAGDungeons)
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "zip=dist/FLAGDungeons-${VERSION}.zip" >> "$GITHUB_OUTPUT"
+
+      - name: GitHub Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.build.outputs.version }}
+          ZIP: ${{ steps.build.outputs.zip }}
+        run: |
+          printf '\n---\nDungeon, boss, quest and attunement data from Wowhead's WoW: Forever guides.\n' >> notes.md
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" "${ZIP}" --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" "${ZIP}" --title "FLAG Dungeons & Attunements ${VERSION}" --notes-file notes.md --latest=false
+          fi
+
+      - name: Upload to CurseForge
+        if: github.ref_type == 'tag' && env.HAS_CF_KEY == 'true' && vars.FD_CF_PROJECT_ID != '' && vars.CF_GAME_VERSION_ID != ''
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          ZIP: ${{ steps.build.outputs.zip }}
+          FD_CF_PROJECT_ID: ${{ vars.FD_CF_PROJECT_ID }}
+          CF_GAME_VERSION_ID: ${{ vars.CF_GAME_VERSION_ID }}
+        run: |
+          META=$(python3 -c 'import json, os; print(json.dumps({"changelog": open("notes.md").read(), "changelogType": "markdown", "releaseType": "release", "gameVersions": [int(os.environ["CF_GAME_VERSION_ID"])]}))')
+          curl -sS --fail-with-body -H "X-Api-Token: ${CF_API_KEY}" \
+            --form-string "metadata=${META}" \
+            -F "file=@${ZIP}" \
+            "https://wow.curseforge.com/api/projects/${FD_CF_PROJECT_ID}/upload-file"

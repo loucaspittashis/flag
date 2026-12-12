@@ -3,9 +3,10 @@
 ## Notes: Every WoW: Forever dungeon: which one fits your level, the bosses in order (ticked off as you kill them), your quests for it with their progress, and every attunement and key chain step by step (Onyxia, Upper Blackrock Spire, Scholomance, Dalaran, Krol'dok) - plus the Cozy Sleeping Bag chain.
 ## Version: 1.0.0
 ## SavedVariables: FLAGDungeonsDB
-## IconTexture: Interface\Icons\INV_Misc_Key_14
+## X-Curse-Project-ID: 1861872
+## IconTexture: Interface\AddOns\FLAGDungeons\Media\icon
 ## X-Website: https://github.com/loucaspittashis/flag
-## X-Credits: Dungeon, boss, quest and attunement data from Wowhead's WoW: Forever guides.
+## X-Credits: Dungeon, boss, quest and attunement data from Wowhead's WoW: Forever guides. Quest how-to notes written for this addon from public quest guides.
 ## X-License: GPL-3.0
 
 Data.lua
@@ -16,4 +17,5 @@ Core.lua
 UI.lua
 Theme.lua
 Tracker.lua
+Minimap.lua
 VersionCheck.lua
