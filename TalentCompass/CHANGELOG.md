@@ -3,6 +3,11 @@
 Newest first. The release workflow uses the section of the version being released
 as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-02 - Title`).
 
+## 1.3.2 - 2026-12-12 - NEXT only when you have a point
+
+**Fixed**
+- The green NEXT frame (and the "+N" markers) could show on the talent tree when you had no talent points left. Talent Compass worked out your free points from your level and the talents it could read, and a talent whose name hadn't loaded yet went uncounted. It now uses the game's own count of free points.
+
 ## 1.3.1 - 2026-12-07 - Now FLAG Talent Compass, with themes
 
 **New**

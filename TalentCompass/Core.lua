@@ -72,6 +72,16 @@ local function ReadTree()
         end
     end
     if #list == 0 then return nil, "tree has no talents" end
+    -- the points you can spend right now, as the game itself counts them
+    -- (nil = the game didn't say: then they're worked out from your level)
+    local free
+    if C_Traits.GetTreeCurrencyInfo then
+        for _, treeID in ipairs(cfg.treeIDs) do
+            local okC, cur = pcall(C_Traits.GetTreeCurrencyInfo, configID, treeID, false)
+            local q = okC and type(cur) == "table" and cur[1] and cur[1].quantity
+            if type(q) == "number" and not (issecretvalue and issecretvalue(q)) then free = (free or 0) + q end
+        end
+    end
     -- 3 classic columns by position; rows by position inside each column
     local minX, maxX = math.huge, -math.huge
     for _, n in ipairs(list) do minX, maxX = math.min(minX, n.x), math.max(maxX, n.x) end
@@ -93,7 +103,7 @@ local function ReadTree()
         n.row = rowsOf[n.col][n.y] or 1
         byName[n.name:lower()] = n
     end
-    return { list = list, byName = byName, configID = configID }
+    return { list = list, byName = byName, configID = configID, free = free }
 end
 ns.ReadTree = ReadTree
 
@@ -310,8 +320,14 @@ local function Analyse(tree, plan)
     -- fit get no marker (they'd need a respec) - the numbers always add up.
     local spent = 0
     for _, n in ipairs(tree and tree.list or {}) do spent = spent + n.rank end
+    -- the game's own count of free points wins: counting from your level
+    -- goes wrong when a talent's name isn't loaded yet (its points go uncounted)
     local freeNow = math.max(0, myLevel - 9 - spent)
     local freeAll = math.max(0, 60 - 9 - spent)
+    if tree and tree.free then
+        freeNow = math.max(0, tree.free)
+        freeAll = freeNow + math.max(0, 60 - myLevel)
+    end
     local markNow, markAll, missing = {}, {}, 0
     for _, s in ipairs(usable) do
         local key = s.name:lower()
@@ -473,6 +489,7 @@ end
 -- free talent points right now (level 10 = first point)
 local function FreePoints(tree)
     if not tree then return 0 end
+    if tree.free then return math.max(0, tree.free) end
     local spent = 0
     for _, n in ipairs(tree.list) do spent = spent + n.rank end
     return math.max(0, (UnitLevel("player") or 1) - 9 - spent)
