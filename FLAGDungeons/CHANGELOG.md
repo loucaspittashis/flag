@@ -3,7 +3,7 @@
 Newest first. The release workflow uses the section of the version being released
 as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-08 - Title`).
 
-## 1.0.0 - 2026-12-08 - First release
+## 1.0.0 - 2026-12-12 - First release
 
 **New**
 - Every WoW: Forever dungeon (29), including Forever's new ones: level range, where the entrance is and how to get there, and which ones fit your level right now.
@@ -14,6 +14,7 @@ as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-08 - Title`).
 - Every attunement and key chain step by step for your faction: Onyxia's Lair (Drakefire Amulet), Upper Blackrock Spire (Seal of Ascension), Molten Core, Scholomance (Skeleton Key), Dalaran Sewers and the Krol'dok Compound Key. Banners for each step and "Attuned!".
 - The Cozy Sleeping Bag chain, suggested at the right level, with where to pick up each piece.
 - Opens by itself when you enter a dungeon (/fd auto to turn off).
+- Inside a dungeon a small card shows where you are; close the big window and you are back on the small card.
 - Minimap button with the FLAG Dungeons key: click to open, drag to move it, hover for the dungeons that fit your level (/fd minimap hides it).
 - Themes shared with FLAG and FLAG Talent Compass: Forsaken, Classic, Ironforged or Clean.
 

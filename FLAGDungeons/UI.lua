@@ -155,6 +155,8 @@ local function Build()
     foot:SetTextColor(unpack(C.muted))
     foot:SetText("Data: Wowhead WoW: Forever guides   -   /fd help")
     frame:Hide()
+    -- closing the window inside a dungeon (X, Escape, /fd, minimap): back to the small card
+    frame:SetScript("OnHide", function() if ns.BackToCard then ns.BackToCard() end end)
 end
 
 -- ---------------------------------------------------------------------
@@ -744,6 +746,13 @@ function ns.ShowDungeonCard(d)
     card.d = d
     card:Show()
     RenderCard()
+end
+-- the big window was closed: inside a dungeon, the small card comes back
+function ns.BackToCard()
+    local here = ns.CurrentDungeons and ns.CurrentDungeons()
+    if not (here and here[1] and ns.db.autoShow) then return end
+    if card then card.closedFor = nil end
+    ns.ShowDungeonCard(here[1])
 end
 function ns.HideDungeonCard()
     if card then card:Hide(); card.closedFor = nil end
