@@ -44,6 +44,7 @@ ns.Config = {
         buffReminder     = true,
         dungeonQuestAlert = true, -- tell me when I walk past a dungeon quest (or chain step) I can take
         transportTimers  = true,  -- zeppelin & boat timers near docks (Transport.lua)
+        transportShare   = true,  -- share boat times with FLAG users on the realm (hidden addon channel)
         checkUpgrades    = true,  -- green arrow on gear that's better than what you wear (never sold)  -- icons for your class's missing self-buffs (click to cast)
         replaceXPBar     = true,  -- show the FLAG XP bar instead of Blizzard's
         windowOpacity    = 100,   -- main window background, 15-100 (Settings > Window)
@@ -353,6 +354,7 @@ ns.Config = {
         QUEST = { tag = "QUEST", color = { 1.00, 0.82, 0.10 }, icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1" }, -- yellow star
         START = { tag = "START", color = { 0.20, 0.90, 1.00 }, icon = "Interface\\GossipFrame\\AvailableQuestIcon" },    -- cyan, with the quest "!": begins a quest
         KEEP  = { tag = "KEEP",  color = { 0.55, 0.85, 0.55 }, icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_4" }, -- green triangle
+        DONE  = { tag = "DONE",  color = { 0.75, 0.40, 0.35 }, icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8" }, -- skull: its quests are done, safe to destroy
         LEARN = { tag = "LEARN", color = { 1.00, 0.45, 0.78 }, icon = "Interface\\GossipFrame\\TrainerGossipIcon" },          -- book: a recipe for you
     },
 

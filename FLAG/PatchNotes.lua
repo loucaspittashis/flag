@@ -10,6 +10,22 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.11.0", date = "2026-12-12", title = "Finished quest items, boat arrivals",
+        new = {
+            "FLAG Bags: quest items whose quests are all finished get a skull marked DONE, and the tooltip says which quest it was for and that it's safe to destroy. Only when every quest that uses it is done on this character (quests of the other faction or another class don't count). Anything still in your log, still to do or abandoned is left alone, and so are keys and summoning items that stay useful. Bags full? These are offered first.",
+            "Zeppelin & boat timers show when it ARRIVES: \"arrives in 1:20\", and \"here, leaves in 0:42\" while it waits at the dock (every ship waits 60 seconds, from the game's own data).",
+            "Zeppelin & boat timers: no ride needed. Saw it arrive or leave? Click Arrived or Left on its row and FLAG counts down from there.",
+            "Zeppelin & boat times are now shared with FLAG users on your whole realm, not just your guild and group, through a hidden addon channel (nothing shows in chat). Turn it off in Settings > Helpers > Share boat times on the realm.",
+            "/flag dq lists every dungeon quest in your zone and why it does or doesn't pop up.",
+        },
+        improved = {
+            "Zeppelin & boat timers keep counting (with a \"?\") when the last ride was more than 6 hours ago, instead of asking for a new ride. Rides far apart also make the timetable more exact.",
+        },
+        fixed = {
+            "Post to AH: an item the auction house didn't take while it was slow could drop out of the queue and stay in your bags. FLAG now looks again until the post is settled, and puts it back in the queue.",
+        },
+    },
+    {
         version = "1.10.11", date = "2026-12-11", title = "Upgrade check compares both rings",
         improved = {
             "Upgrade check: rings, trinkets and dual-wield weapons are now compared with BOTH of the ones you wear. The main line still names the one it would replace (the weaker one for your spec), and a second line shows how it does against the other one.",

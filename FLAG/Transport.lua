@@ -10,8 +10,13 @@
 --      was (elevators and the tram stay in one zone: ignored),
 --    * every route leaves on a fixed cycle. Two departures (or one plus a
 --      known cycle) are enough to count down to every later one,
---    * FLAG users in your guild or group share departures silently.
---  Near a dock a small window shows the next departures; /flag boats opens it.
+--    * FLAG users share departures silently: guild, group and a hidden
+--      realm-wide addon channel, so one ride by anyone times it for all,
+--    * no ride yet? "Arrived" / "Left" on a row: you saw it, FLAG counts on,
+--    * every ship waits 60 s at each dock (the ship paths in the game's own
+--      data, TaxiPathNode Delay, WoW: Forever 1.60.1), so it arrives 60 s
+--      before it leaves.
+--  Near a dock a small window shows the next arrivals; /flag boats opens it.
 -- =====================================================================
 local ADDON, ns = ...
 local C = ns.Config
@@ -65,6 +70,7 @@ local function Sides(r) return r.oneWay and { "a" } or { "a", "b" } end
 
 local MIN_PERIOD, MAX_PERIOD, FIT = 120, 1200, 15   -- seconds; FIT = how far a departure may be off the cycle
 local KEEP = 30                                    -- departures kept per route and dock
+local DWELL = 60                                   -- seconds every ship stands at a dock (game data, see top)
 local NEAR_DOCK = 0.03                             -- zone-map distance (0-1) that counts as "at the dock" (ride detection)
 local POPUP_YARDS = 40                             -- the timer window pops up only this close to the boarding spot
 local POPUP_MAP = 0.012                            -- the same in zone-map distance, when the zone's size isn't known
@@ -157,7 +163,23 @@ local function Fits(gaps, p)
             sumG, sumK = sumG + g, sumK + k
         end
     end
-    return sumK > 0 and sumG / sumK or nil
+    if sumK == 0 then return nil end
+    -- the ships run on the server's clock, so a gap of hours or days is a
+    -- whole number of cycles too: each one that lands on the cycle (within
+    -- FIT) sharpens it, nearest first. One that doesn't is left out (a
+    -- server restart can move the timetable).
+    local long = {}
+    for _, g in ipairs(gaps) do if floor(g / p + 0.5) > 10 then long[#long + 1] = g end end
+    table.sort(long)
+    local fit = sumG / sumK
+    for _, g in ipairs(long) do
+        local k = floor(g / fit + 0.5)
+        if abs(g - k * fit) <= FIT then
+            sumG, sumK = sumG + g, sumK + k
+            fit = sumG / sumK
+        end
+    end
+    return fit
 end
 function Transport.Period(routeId)
     local r = BY_ID[routeId]
@@ -197,15 +219,42 @@ end
 -- next departure from one end: seconds from now (nil = not known), and how
 -- sure: "ok", "guess" (one departure + a learned cycle) or "old" (counted on
 -- from a departure long ago: small cycle errors add up)
-local STALE_CYCLES, TOO_OLD = 15, 6 * 3600
+-- Past TOO_OLD it keeps counting, with a "?" (the ships keep their cycle,
+-- but small errors in it add up); past GIVE_UP it's left to a new ride/mark.
+local STALE_CYCLES, TOO_OLD, GIVE_UP = 15, 6 * 3600, 48 * 3600
+
+-- "Arrived" / "Left" marks: a departure you saw (or worked out from the
+-- arrival), not ridden. Only the latest per dock; it counts down from it,
+-- but never teaches FLAG the cycle (a click is a few seconds off).
+local function Marks()
+    local d = DB()
+    d.mark = d.mark or {}
+    return d.mark
+end
+function Transport.Mark(routeId, side, t)
+    local r = BY_ID[routeId]
+    if not r or (side ~= "a" and side ~= "b") or (side == "b" and r.oneWay) or type(t) ~= "number" then return false end
+    if t > Now() + DWELL + 30 or t < Now() - GIVE_UP then return false end
+    local key = routeId .. ":" .. side
+    local old = Marks()[key]
+    if old and abs(old - t) < 10 then return false end
+    if old and old > t then return false end                 -- an older mark than the one we have
+    Marks()[key] = t
+    return true
+end
+
 function Transport.Next(routeId, side)
     local list = Departures(routeId, side)
     local last = list[#list]
+    local mark = Marks()[routeId .. ":" .. side]
+    local marked = false
+    if mark and (not last or mark > last + 30) then last, marked = mark, true end
     if not last then return nil, "never seen" end
     local p, sure = Transport.Period(routeId)
     if not p then return nil, "one ride seen" end
     local now = Now()
-    if now - last > TOO_OLD then return nil, "too old" end
+    if now - last > GIVE_UP then return nil, "too old" end
+    if marked or now - last > TOO_OLD then sure = false end
     local n = math.ceil((now - last) / p)
     local nextT = last + max(0, n) * p
     local how = (now - last > STALE_CYCLES * p) and "old" or (sure and "ok" or "guess")
@@ -213,60 +262,122 @@ function Transport.Next(routeId, side)
 end
 
 -- ---------------------------------------------------------------------
---  Sharing with FLAG users in your guild / group (silent addon messages)
+--  Sharing with other FLAG users (silent addon messages): guild, group,
+--  and a hidden realm-wide channel, so anyone's ride or mark counts
 -- ---------------------------------------------------------------------
 local PREFIX = "FLAGTR"
+local CHANNEL = "FLAGTimers"     -- joined quietly; never shown in a chat window
 local sendOK = false
-local function Send(msg)
+local function ChannelId()
+    if not GetChannelName then return nil end
+    local ok, id = pcall(GetChannelName, CHANNEL)
+    if ok and type(id) == "number" and id > 0 then return id end
+    return nil
+end
+-- to = "CHANNEL" (realm only), "CLOSE" (guild/group only), nil = everywhere
+local function Send(msg, to)
     if not (sendOK and C_ChatInfo and C_ChatInfo.SendAddonMessage) then return end
-    if IsInGuild and IsInGuild() then pcall(C_ChatInfo.SendAddonMessage, PREFIX, msg, "GUILD") end
-    if IsInRaid and IsInRaid() then pcall(C_ChatInfo.SendAddonMessage, PREFIX, msg, "RAID")
-    elseif IsInGroup and IsInGroup() then pcall(C_ChatInfo.SendAddonMessage, PREFIX, msg, "PARTY") end
+    if to ~= "CHANNEL" then
+        if IsInGuild and IsInGuild() then pcall(C_ChatInfo.SendAddonMessage, PREFIX, msg, "GUILD") end
+        if IsInRaid and IsInRaid() then pcall(C_ChatInfo.SendAddonMessage, PREFIX, msg, "RAID")
+        elseif IsInGroup and IsInGroup() then pcall(C_ChatInfo.SendAddonMessage, PREFIX, msg, "PARTY") end
+    end
+    if to ~= "CLOSE" and ns.db and ns.db.transportShare ~= false then
+        local id = ChannelId()
+        if id then pcall(C_ChatInfo.SendAddonMessage, PREFIX, msg, "CHANNEL", id) end
+    end
 end
 local function ShareDeparture(routeId, side, t) Send(format("D1:%s:%s:%d", routeId, side, t)) end
+local function ShareMark(routeId, side, t) Send(format("M1:%s:%s:%d", routeId, side, t)) end
 
--- when you log in: ask the others for what they know. Answers are packed
--- into a few messages ("D2:ROUTE:a:time;ROUTE:b:time;..."), one second
--- apart, at most once a minute - the game drops bursts of addon messages.
-local lastAnswer = 0
-local function Answer()
-    if GetTime() - lastAnswer < 60 then return end
-    lastAnswer = GetTime()
-    local parts = {}
+-- Asked what we know (someone logged in): answers are packed into a few
+-- messages ("D2:ROUTE:a:time;..." for rides, "M2:..." for marks), one
+-- second apart, at most once a minute - the game drops bursts of addon
+-- messages. On the realm channel only one FLAG user needs to answer: each
+-- waits a random moment and stays quiet if someone else answered first.
+local lastAnswer = {}
+local function Pack(kind, parts)
+    local msgs, cur = {}, ""
+    for _, part in ipairs(parts) do
+        if #cur + #part + 4 > 240 then msgs[#msgs + 1] = kind .. cur; cur = "" end
+        cur = cur == "" and part or (cur .. ";" .. part)
+    end
+    if cur ~= "" then msgs[#msgs + 1] = kind .. cur end
+    return msgs
+end
+local function Answer(to)
+    local key = to or "CLOSE"
+    if GetTime() - (lastAnswer[key] or -999) < 60 then return end
+    lastAnswer[key] = GetTime()
+    local deps, marks = {}, {}
     for _, r in ipairs(ROUTES) do
         for _, side in ipairs(Sides(r)) do
             local list = Departures(r.id, side)
             local t = list[#list]
-            if t and Now() - t < TOO_OLD then parts[#parts + 1] = format("%s:%s:%d", r.id, side, t) end
+            if t and Now() - t < GIVE_UP then deps[#deps + 1] = format("%s:%s:%d", r.id, side, t) end
+            local m = Marks()[r.id .. ":" .. side]
+            if m and Now() - m < GIVE_UP and (not t or m > t + 30) then marks[#marks + 1] = format("%s:%s:%d", r.id, side, m) end
         end
     end
-    local msgs, cur = {}, ""
-    for _, part in ipairs(parts) do
-        if #cur + #part + 4 > 240 then msgs[#msgs + 1] = cur; cur = "" end
-        cur = cur == "" and part or (cur .. ";" .. part)
-    end
-    if cur ~= "" then msgs[#msgs + 1] = cur end
-    for i, m in ipairs(msgs) do C_Timer.After(i - 1, function() Send("D2:" .. m) end) end
+    local msgs = Pack("D2:", deps)
+    for _, m in ipairs(Pack("M2:", marks)) do msgs[#msgs + 1] = m end
+    for i, m in ipairs(msgs) do C_Timer.After(i - 1, function() Send(m, to) end) end
 end
+local channelAnswerDue = false
 
 local function OnAddonMessage(prefix, text, channel, sender)
     if prefix ~= PREFIX or type(text) ~= "string" then return end
+    if ns.IsSecret and (ns.IsSecret(text) or ns.IsSecret(sender)) then return end
     local me = UnitName("player")
     if sender and me and (sender == me or sender:match("^([^-]+)") == me) then return end
-    if text == "Q1" then C_Timer.After(1 + math.random() * 8, Answer); return end
+    local onChannel = channel == "CHANNEL"
+    if text == "Q1" then
+        if onChannel then
+            if channelAnswerDue then return end
+            channelAnswerDue = true
+            C_Timer.After(3 + math.random() * 27, function()
+                if channelAnswerDue then channelAnswerDue = false; Answer("CHANNEL") end
+            end)
+        else
+            C_Timer.After(1 + math.random() * 8, function() Answer("CLOSE") end)
+        end
+        return
+    end
+    if onChannel and (text:find("^D2:") or text:find("^M2:")) then channelAnswerDue = false end   -- someone else answered
     local changed = false
     local routeId, side, t = text:match("^D1:([%u_]+):([ab]):(%d+)$")
     if routeId then changed = Transport.AddDeparture(routeId, side, tonumber(t)) end
-    local packed = text:match("^D2:(.+)$")
+    local mr, ms, mt = text:match("^M1:([%u_]+):([ab]):(%d+)$")
+    if mr then changed = Transport.Mark(mr, ms, tonumber(mt)) or changed end
+    local kind, packed = text:match("^([DM])2:(.+)$")
     if packed then
         local n = 0
         for rid, sd, tt in packed:gmatch("([%u_]+):([ab]):(%d+)") do
             n = n + 1
             if n > 40 then break end                       -- one message never fills the timetable
-            if Transport.AddDeparture(rid, sd, tonumber(tt)) then changed = true end
+            local ok
+            if kind == "D" then ok = Transport.AddDeparture(rid, sd, tonumber(tt)) else ok = Transport.Mark(rid, sd, tonumber(tt)) end
+            if ok then changed = true end
         end
     end
     if changed and Transport.Refresh then Transport.Refresh() end
+end
+
+-- the realm channel: joined quietly at login; its join/leave lines are
+-- kept out of the chat windows
+local function HideChannelNotice(_, _, _, _, _, chanString, _, _, _, _, chanName)   -- (self, event, arg1.. : arg4 "5. Name", arg9 base name)
+    for _, v in ipairs({ chanString, chanName }) do
+        if type(v) == "string" and not (ns.IsSecret and ns.IsSecret(v)) and v:find(CHANNEL, 1, true) then return true end
+    end
+    return false
+end
+local function JoinChannel()
+    if not (JoinTemporaryChannel and ns.db and ns.db.transportTimers ~= false and ns.db.transportShare ~= false) then return end
+    if ChannelId() then return end
+    pcall(JoinTemporaryChannel, CHANNEL)
+end
+function Transport.LeaveChannel()
+    if LeaveChannelByName and ChannelId() then pcall(LeaveChannelByName, CHANNEL) end
 end
 
 -- ---------------------------------------------------------------------
@@ -417,7 +528,7 @@ local function Build()
     win:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
     win:SetBackdropColor(T.background[1], T.background[2], T.background[3], 0.9)
     win:SetBackdropBorderColor(unpack(T.border))
-    win:SetSize(310, 60)
+    win:SetSize(400, 60)
     win:SetFrameStrata("MEDIUM")
     win:SetClampedToScreen(true)
     win:SetMovable(true)
@@ -467,7 +578,7 @@ local function Build()
     win.hint:SetTextColor(unpack(T.muted))
     win.hint:SetJustifyH("LEFT"); win.hint:SetWordWrap(true)
     win.hint:SetPoint("LEFT", 10, 0); win.hint:SetPoint("RIGHT", -10, 0)
-    win.hint:SetText("The game doesn't tell addons when boats leave, so FLAG times your rides (and those of FLAG users in your guild or group). After one ride it counts down here - with a \"?\" until a second ride confirms the time.")
+    win.hint:SetText("No time yet? When you see it arrive or leave, click Arrived or Left: FLAG counts down from there and tells FLAG users on your realm. One ride (yours or any FLAG user's) times it to the second. The game itself doesn't tell addons where ships are.")
     win.hint:Hide()
     close:SetScript("OnClick", function()
         if not showAll then win.closedAt = Transport.dockKey end    -- stays closed at this dock until you leave it
@@ -493,6 +604,30 @@ local function Row(i)
     r.right = win:CreateFontString(nil, "OVERLAY")
     r.right:SetFont(C.font, FS.small + 1, "")
     r.right:SetJustifyH("RIGHT")
+    -- "Arrived" / "Left": you saw it, FLAG counts on from there (and shares it)
+    local function MarkButton(label, tip, offset)
+        local b = CreateFrame("Button", nil, win)
+        b:SetSize(48, 16)
+        local t = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        t:SetAllPoints(); t:SetText(label); b.text = t
+        b:SetScript("OnEnter", function(self)
+            t:SetFontObject("GameFontHighlightSmall")
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText(tip, 1, 1, 1)
+            GameTooltip:AddLine("FLAG counts down from it and tells other FLAG users on your realm. A ride times it more exactly.", 0.7, 0.7, 0.7, true)
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() t:SetFontObject("GameFontNormalSmall"); GameTooltip:Hide() end)
+        b:SetScript("OnClick", function(self)
+            if not self.rid then return end
+            local t0 = Now() + offset
+            if Transport.Mark(self.rid, self.side, t0) then ShareMark(self.rid, self.side, t0) end
+            Transport.Refresh()
+        end)
+        return b
+    end
+    r.markA = MarkButton("Arrived", "It just arrived here", DWELL)
+    r.markL = MarkButton("Left", "It just left here", -2)
     winRows[i] = r
     return r
 end
@@ -544,34 +679,45 @@ function Transport.Refresh()
     else
         list = DockRoutes()
     end
-    for _, r in ipairs(winRows) do r.left:Hide(); r.right:Hide() end
+    for _, r in ipairs(winRows) do r.left:Hide(); r.right:Hide(); r.markA:Hide(); r.markL:Hide() end
     for i, it in ipairs(list) do
         local row = Row(i)
         local from, to = it.r[it.side], it.r[it.side == "a" and "b" or "a"]
         row.left:SetText(showAll and format("%s > %s", from.name, to.name) or format("%s to %s", it.r.kind, to.name))
         local secs, how = Transport.Next(it.r.id, it.side)
         local text, color
+        local unsure = (how == "guess" or how == "old") and "?" or ""
         if secs then
-            local unsure = (how == "guess" or how == "old") and "?" or ""
-            if secs <= 20 then text, color = "now", T.positive
+            -- it stands DWELL seconds at the dock before it leaves
+            if secs <= 20 then text, color = "leaving now", T.positive
             elseif showAll then text, color = "leaves in " .. Clock(secs) .. unsure, T.text
-            else text, color = Clock(secs) .. unsure, T.text end
+            elseif secs <= DWELL then text, color = "here, leaves in " .. Clock(secs) .. unsure, T.positive
+            else text, color = "arrives in " .. Clock(secs - DWELL) .. unsure, T.text end
         elseif how == "one ride seen" then text, color = "after 1 more ride", T.muted
-        elseif how == "too old" then text, color = "ride to update", T.muted
-        else
-            -- a route with a known cycle counts down after one ride; else two
-            text, color = (it.r.period and "after 1 ride" or "after 2 rides"), T.muted
-        end
+        else text, color = "not timed yet", T.muted end
         row.right:SetText(text)
         row.right:SetTextColor(unpack(color))
         row.left:SetTextColor(unpack(T.text))
         row.left:ClearAllPoints(); row.right:ClearAllPoints()
-        row.left:SetPoint("TOPLEFT", 10, -28 - (i - 1) * 18)
-        row.right:SetPoint("TOPRIGHT", -10, -28 - (i - 1) * 18)
+        local y = -28 - (i - 1) * 18
+        row.left:SetPoint("TOPLEFT", 10, y)
+        -- marks at the dock while the time isn't sure: you can see the ship
+        if not showAll and (not secs or unsure ~= "") then
+            row.markA.rid, row.markA.side, row.markL.rid, row.markL.side = it.r.id, it.side, it.r.id, it.side
+            row.markL:ClearAllPoints(); row.markL:SetPoint("TOPRIGHT", -8, y + 1)
+            row.markA:ClearAllPoints(); row.markA:SetPoint("RIGHT", row.markL, "LEFT", -2, 0)
+            row.right:SetPoint("TOPRIGHT", -112, y)
+            row.markA:Show(); row.markL:Show()
+        else
+            row.right:SetPoint("TOPRIGHT", -10, y)
+        end
         row.left:Show(); row.right:Show()
     end
     local unknown = false
-    for _, it in ipairs(list) do if not Transport.Next(it.r.id, it.side) then unknown = true end end
+    for _, it in ipairs(list) do
+        local s2, h2 = Transport.Next(it.r.id, it.side)
+        if not s2 or h2 == "guess" or h2 == "old" then unknown = true end
+    end
     local rowsH = 36 + max(1, #list) * 18
     if unknown and not showAll then
         win.hint:ClearAllPoints()
@@ -587,6 +733,9 @@ end
 
 -- every few seconds: at a dock, show the window (until you close it there)
 local function CheckDock()
+    if not (ns.db and ns.db.transportTimers ~= false and ns.db.transportShare ~= false) then
+        Transport.LeaveChannel()                                          -- sharing turned off
+    end
     if not (ns.db and ns.db.transportTimers ~= false) then
         if win and win:IsShown() and not showAll then win:Hide() end      -- turned off in Settings
         return
@@ -637,5 +786,12 @@ ns.On("READY", function()
         C_Timer.NewTicker(TICK, function() local ok, err = pcall(Tick); if not ok and ns.ReportError then ns.ReportError("Transport", err) end end)
         C_Timer.NewTicker(3, function() pcall(CheckDock) end)
     end
-    C_Timer.After(10, function() Send("Q1") end)
+    if ChatFrame_AddMessageEventFilter then
+        pcall(ChatFrame_AddMessageEventFilter, "CHAT_MSG_CHANNEL_NOTICE", HideChannelNotice)
+        pcall(ChatFrame_AddMessageEventFilter, "CHAT_MSG_CHANNEL_NOTICE_USER", HideChannelNotice)
+    end
+    -- after the game's own channels (General, Trade...) so their numbers stay the same
+    C_Timer.After(10, JoinChannel)
+    C_Timer.After(12, function() Send("Q1") end)
+    ns.On("SETTINGS_CHANGED", function() if ns.db.transportTimers ~= false and ns.db.transportShare ~= false then JoinChannel() end end)
 end)

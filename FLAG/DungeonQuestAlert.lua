@@ -746,6 +746,50 @@ local function Check()
 end
 ns.CheckDungeonQuests = Check   -- (tests)
 
+-- /flag dq: every dungeon quest with a giver in this zone, and why it does
+-- or doesn't pop up (for bug reports: "no card in Azshara")
+function ns.DungeonQuestWhy()
+    local data = Data()
+    local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+    if not data or not map or ns.IsSecret(map) then ns.Print("Dungeon quests: no quest list or no map right now."); return end
+    ReadLog()
+    local level = UnitLevel("player") or 1
+    local race = select(3, UnitRace("player"))
+    local class = select(3, UnitClass("player"))
+    local info = C_Map.GetMapInfo and C_Map.GetMapInfo(map)
+    ns.Print(format("Dungeon quests in %s (map %d, list from %s, alert %s, last map %s, %d to show):", info and info.name or "?", map,
+        tostring(source), ns.db.dungeonQuestAlert and "on" or "off", tostring(lastMap), candidates and #candidates or -1))
+    local n = 0
+    for qid, q in pairs(data) do
+        local here
+        for _, s in ipairs(q.at or {}) do if s[1] == map then here = s; break end end
+        if here then
+            n = n + 1
+            local why
+            if Hidden()[qid] then why = "hidden (Hide quest)"
+            elseif Done(qid) then why = "done"
+            elseif InLog(qid, q.n) then why = "in your quest log"
+            elseif q.crumbFor and (Done(q.crumbFor) or InLog(q.crumbFor)) then why = "lead-in to a quest you have/did"
+            elseif level < (q.req or 0) then why = "needs level " .. q.req
+            elseif q.max and q.max > 0 and level > q.max then why = "max level " .. q.max
+            elseif q.lvl and q.lvl > 0 and level - q.lvl > BELOW then why = "too low (level " .. q.lvl .. ")"
+            elseif not MaskOK(q.r, race) then why = "other faction/race"
+            elseif not MaskOK(q.c, class) then why = "other class"
+            else
+                for _, p in ipairs(q.preAll or {}) do if not Done(p) then why = "needs quest " .. p .. " first" end end
+                if not why and q.pre and #q.pre > 0 then
+                    local any = false
+                    for _, p in ipairs(q.pre) do if Done(p) then any = true end end
+                    if not any then why = "needs quest " .. table.concat(q.pre, " or ") .. " first" end
+                end
+            end
+            why = why or ((told[qid] and "shown (close-up) this session") or (zoneTold[qid] and "shown (zone card) this session") or "will show")
+            ns.Print(format("  %d %s - %s (%.1f, %.1f): %s", qid, q.n or "?", here[4] or "?", here[2], here[3], why))
+        end
+    end
+    if n == 0 then ns.Print("  none with a giver on this map.") end
+end
+
 -- You took a quest that's on the card: it comes off, a quiet tick, and
 -- Target moves to the next giver. All taken: the card says so and closes.
 local function TitleOf(qid)

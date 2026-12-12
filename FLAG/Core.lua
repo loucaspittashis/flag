@@ -297,6 +297,61 @@ function ns.QuestStartOf(bag, slot)
     return qi.questID
 end
 
+-- A quest item whose quests are all finished on this character: safe to
+-- destroy. ns.QuestItemQuests (QuestItems.lua, from QuestieDB) lists every
+-- quest that uses the item; quests for another faction or class don't count,
+-- and a quest you did the alternative of is as good as done. Returns the
+-- finished quests' names, or nil: not a quest item FLAG knows, a quest still
+-- to do or in your log - unknown is never "done".
+local function QuestDoneFlag(q)
+    local f = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
+    if f then
+        local ok, v = pcall(f, q)
+        if ok and v == true then return true end
+    end
+    local key = ns.CharKey and ns.CharKey()
+    local mine = key and ns.db and ns.db.questsDone and ns.db.questsDone[key]
+    return mine and mine[q] and true or false
+end
+local function QuestInLog(q)
+    if C_QuestLog and C_QuestLog.GetLogIndexForQuestID then
+        local ok, i = pcall(C_QuestLog.GetLogIndexForQuestID, q)
+        if ok and i and i ~= 0 then return true end
+    end
+    if C_QuestLog and C_QuestLog.IsOnQuest then
+        local ok, on = pcall(C_QuestLog.IsOnQuest, q)
+        if ok and on == true then return true end
+    end
+    return false
+end
+local function MaskFits(mask, id)
+    if not mask or mask == 0 or not id then return true end
+    return floor(mask / 2 ^ (id - 1)) % 2 == 1
+end
+function ns.QuestItemDone(itemID)
+    local qs = itemID and ns.QuestItemQuests and ns.QuestItemQuests[itemID]
+    if not qs then return nil end
+    local info = ns.QuestItemQuestInfo or {}
+    local race = select(3, UnitRace("player"))
+    local class = select(3, UnitClass("player"))
+    local names = {}
+    for _, q in ipairs(qs) do
+        local qi = info[q]
+        if not qi or (MaskFits(qi[2], race) and MaskFits(qi[3], class)) then
+            if QuestInLog(q) then return nil end
+            local done = QuestDoneFlag(q)
+            if not done then
+                for _, alt in ipairs(qi and qi[4] or {}) do
+                    if QuestDoneFlag(alt) then done = true; break end
+                end
+            end
+            if not done then return nil end
+            names[#names + 1] = (qi and qi[1]) or ("quest " .. q)
+        end
+    end
+    return #names > 0 and names or nil
+end
+
 function ns.QuestNeed(name)
     if not name then return nil end
     if questNeedsAt ~= ns.questLogStamp then
@@ -713,6 +768,20 @@ function ns.EvaluateItem(itemID, opts)
     -- (Some "Quest" type items ARE tradeable, e.g. the Green Hills of
     -- Stranglethorn pages, so only the quest binding counts.)
     local classID, subClassID, bindType = select(12, GetItemInfo(itemID))
+    -- a quest item whose quests are all finished: safe to destroy (DONE marker)
+    if classID == 12 then
+        local done = ns.QuestItemDone(itemID)
+        if done then
+            local names = table.concat(done, ", ", 1, math.min(#done, 2)) .. (#done > 2 and format(" and %d more", #done - 2) or "")
+            return {
+                itemID = itemID, name = name, link = opts.link or link, icon = icon, quality = opts.quality or q or 1,
+                count = opts.count or 1, bag = opts.bag, slot = opts.slot, inBank = opts.inBank, bound = opts.isBound,
+                vendorUnit = sellPrice or 0, vendorTotal = (sellPrice or 0) * (opts.count or 1),
+                questDone = done,
+                reason = format("Quest done (%s) - no quest needs it, safe to destroy", names),
+            }
+        end
+    end
     if bindType == 4 then return nil end
 
     sellPrice = sellPrice or 0
@@ -1135,6 +1204,11 @@ function ns.Scan()
     -- ...or the SAME item still sitting there, unlocked, a few seconds after the
     -- click: the AH dropped the post (it does that silently when busy, e.g.
     -- during live price checks), so it goes back on the list.
+    -- A post still unsettled (the item is still there, locked or just clicked)
+    -- is looked at again every 2 s while you're at the AH: a slow AH can keep
+    -- the item locked past the first check, and its unlocking changes nothing
+    -- in your bags - without this the item was left out of the queue.
+    local unsettled = false
     for key, posted in pairs(ns.session.posted) do
         local r = ns.results[key]
         local id, count, at = posted, nil, nil
@@ -1144,7 +1218,13 @@ function ns.Scan()
         elseif at and not r.locked and GetTime() - at > 4 then
             ns.session.posted[key] = nil
             ns.Print(format("%s wasn't posted (the auction house didn't take it) - it's back in Post to AH.", r.link or r.name or "An item"))
+        elseif at and GetTime() - at < 60 then
+            unsettled = true
         end
+    end
+    if unsettled and ns.atAH and not ns.postRecheck then
+        ns.postRecheck = true
+        C_Timer.After(2, function() ns.postRecheck = false; if ns.atAH then ns.RequestScan() end end)
     end
 
     -- Build the lists the UI shows ------------------------------------
@@ -1713,6 +1793,10 @@ end
 handlers.AUCTION_HOUSE_THROTTLED_SYSTEM_READY = PostConfirmed
 handlers.AUCTION_MULTISELL_UPDATE = PostConfirmed
 handlers.AUCTION_HOUSE_AUCTION_CREATED = PostConfirmed
+-- an item unlocking at the AH (a post the AH dropped): look again
+function handlers.ITEM_LOCK_CHANGED()
+    if ns.atAH and next(ns.session.posted) then ns.RequestScan() end
+end
 
 function handlers.MERCHANT_SHOW()
     ns.atMerchant = true
@@ -1869,6 +1953,8 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         ns.AskPrint(raw)
     elseif cmd == "goal" or cmd == "goals" then
         ns.ShowGoal()
+    elseif cmd == "dq" then
+        if ns.DungeonQuestWhy then ns.DungeonQuestWhy() end
     elseif cmd == "questrewards" or cmd == "quest" then
         ns.SetOption("questRewards", ns.db.questRewards == false)
         ns.Print("Quest reward picker: " .. (ns.db.questRewards == false and "off" or "on") .. ".")

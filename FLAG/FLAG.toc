@@ -14,6 +14,7 @@ Houses.lua
 GearInfo.lua
 DungeonLoot.lua
 DungeonQuests.lua
+QuestItems.lua
 Core.lua
 House.lua
 LivePrices.lua

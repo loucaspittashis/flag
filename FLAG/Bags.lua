@@ -37,7 +37,7 @@ local HEAD_H, SECTION_H, FOOT_H = 64, 26, 40
 -- Section order and look. key = FLAG bucket, or a marker / group of our own.
 local SECTIONS = {
     { key = "UPGRADE", label = "Upgrades",        hint = "Better for your spec - never sold" },
-    { key = "QUEST",   label = "Quest",           hint = "Quest items - and items your active quests still need" },
+    { key = "QUEST",   label = "Quest",           hint = "Quest items - and items your active quests still need. A skull (DONE): every quest that uses it is finished - safe to destroy." },
     { key = "CLASS",   label = "Class reagents",  hint = "What your class's spells use - always kept" },   -- renamed per class below
     { key = "SELL",    label = "Sell",            hint = "Post on the AH, disenchant or vendor - each item's marker says which (AH, HOT, SELL, DE, VEND). Gear to sell is in Gear." },
     { key = "GEAR",    label = "Gear",            hint = "All your armour and weapons (except upgrades), by slot: head first, then down to weapons. Gear to sell keeps its marker (AH, DE, VEND...). Gear kept for your second spec is here too." },
@@ -48,6 +48,7 @@ local SECTIONS = {
 local KINDS = {
     UPGRADE    = { "UPGRADE", 1,  "upgrade" },
     QUEST      = { "QUEST",   2,  "quest" },
+    QUEST_DONE = { "QUEST",   3,  "quest done finished toss destroy delete" },
     CLASS      = { "CLASS",   2,  "class reagents soul shards ammo arrows bullets poisons" },
     POST_AH    = { "SELL",    3,  "post auction ah sell" },
     HOLD_TREND = { "SELL",    4,  "trending hot sell" },
@@ -376,6 +377,7 @@ local function SectionOf(e, info)
         return e.bucket
     end
     if e and (e.questNeed or e.startsQuest) then return "QUEST" end
+    if e and e.questDone then return "QUEST_DONE" end
     if e and e.learn then return "LEARN" end
     local classID = GetItemClass(info.itemID)
     if e and e.kept then return (classID == 2 or classID == 4) and "GEAR" or "KEEP" end

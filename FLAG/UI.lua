@@ -2103,7 +2103,8 @@ do
         { "buffReminder",     "Missing buff reminder",  "Icons for your missing self-buffs. Click to cast." },
         { "dungeonQuestAlert", "Dungeon quests nearby", "Tells you when you walk past a dungeon quest - or a quest earlier in its chain - that you can take now." },
         { "restockReminder",  "Restock reminder",       "At a vendor: offer to buy the class reagents and ammo you're low on. Nothing is bought until you click Buy." },
-        { "transportTimers",  "Zeppelin & boat timers", "Near a dock: when the next zeppelin or boat leaves. Learned from rides (yours and your guild's). /flag boats shows every route." },
+        { "transportTimers",  "Zeppelin & boat timers", "Near a dock: when the next zeppelin or boat arrives and leaves. Learned from rides and Arrived/Left clicks - yours and other FLAG users'. /flag boats shows every route." },
+        { "transportShare",   "Share boat times on the realm", "Swap zeppelin & boat times with FLAG users on your realm (not just guild and group), through a hidden addon channel. Nothing shows in chat." },
     })
 
     -- Hourly prices + your auction house

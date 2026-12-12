@@ -17,6 +17,7 @@ local format, max = string.format, math.max
 -- disenchant price: its vendor price alone would make a BoE blue look like 8c.
 local function Worth(e)
     if not e then return nil, "unknown" end
+    if e.questDone then return 0, "quest done" end   -- zero-ok: its quests are finished, it can't be sold
     if e.quality == 0 then return e.vendorTotal, "vendor" end
     local ah, de, vendor = e.netAH, e.deValue, e.vendorTotal or 0
     if not e.bound and not ah and not de then return nil, "no AH price" end
@@ -36,7 +37,7 @@ function ns.TossCandidates(n)
             or e.questNeed or e.learn or e.upgradePending or e.startsQuest   -- quest items, recipes to learn, gear still being checked
         -- only items with a known value (an unknown price is not "worth nothing")
         local value, how = Worth(e)
-        if not protected and value and (e.quality == 0 or not e.bound) then
+        if not protected and value and (e.quality == 0 or not e.bound or e.questDone) then
             local bag, slot = key:match("^(%-?%d+):(%d+)$")
             list[#list + 1] = { e = e, value = value, how = how, bag = e.bag or tonumber(bag), slot = e.slot or tonumber(slot) }
         end
