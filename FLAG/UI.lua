@@ -1019,7 +1019,11 @@ local TABS = {
     { "My Gold",    "This session's gold per hour, gold waiting in mail, and your auctions (sold, expired, undercut). The number = your auctions that got undercut." },
     { "Settings",   "Every option in one place: selling, prices, display, reminders, gear and the XP bar." },
     { "Patch notes", "What's new in each version of FLAG, with dates." },
+    { "Battlegrounds", "Your battleground history from the game's own scoreboard: wins, top healer / top damage, your place on your team, per battleground and per game." },
 }
+-- 9 and 10 are the header buttons (Settings, What's new); 11 is a real tab, shown after My Gold
+local function IsTab(i) return i <= 8 or i == 11 end
+local TAB_ORDER = { 1, 2, 3, 4, 5, 6, 7, 8, 11 }
 local tabButtons, pages = {}, {}
 UI.activeTab = 1
 
@@ -1035,7 +1039,7 @@ local tabHover = setmetatable({}, { __mode = "k" })
 function UI.PaintTabs()
     local K = ns.ThemeKit
     for i, tab in ipairs(tabButtons) do
-      if i <= 8 and rawget(tab, "sep") then   -- 9 and 10 are header buttons, not tabs
+      if IsTab(i) and rawget(tab, "sep") then   -- 9 and 10 are header buttons, not tabs
         local active = (i == UI.activeTab)
         local art = K and K.Name() and K.PaintTab(tab, active, tabHover[tab])
         if not art and K then K.ClearButton(tab) end   -- flat tabs: no plates
@@ -1051,9 +1055,9 @@ function UI.SelectTab(index)
         local active = (i == index)
         tab.label:SetTextColor(unpack(active and T.text or T.muted))
         -- header buttons (cog, What's new) show "chosen" through their art in a theme
-        tab.underline:SetShown(active and not (i > 8 and ns.ThemeKit and ns.ThemeKit.Name()))
+        tab.underline:SetShown(active and not (not IsTab(i) and ns.ThemeKit and ns.ThemeKit.Name()))
         if tab.SetSelected then tab:SetSelected(active) end
-        pages[i]:SetShown(active)
+        if pages[i] then pages[i]:SetShown(active) end
     end
     UI.PaintTabs()
     UI.Refresh()
@@ -1096,7 +1100,7 @@ if tabBar.SetClipsChildren then tabBar:SetClipsChildren(true) end   -- a tab can
 -- padding shrinks first, then the font, so tabs never touch each other.
 local function LayoutTabs()
     local shown = {}
-    for i = 1, 8 do if tabButtons[i] and tabButtons[i]:IsShown() ~= false then shown[#shown + 1] = tabButtons[i] end end
+    for _, i in ipairs(TAB_ORDER) do if tabButtons[i] and tabButtons[i]:IsShown() ~= false then shown[#shown + 1] = tabButtons[i] end end
     local avail = (frame:GetWidth() or W) - PAD * 2
     local fonts = { FS.normal + 1, FS.normal, FS.small + 1 }
     local pad, size
@@ -1178,7 +1182,7 @@ end
 function UI.SetTabBadge(index, text)
     local tab = tabButtons[index]
     if tab then tab.count:SetText(text or "") end
-    if index <= 8 and UI.LayoutTabs then UI.LayoutTabs() end
+    if IsTab(index) and UI.LayoutTabs then UI.LayoutTabs() end
     if tab and tab.badge then tab.badge:SetShown(text ~= nil and text ~= "") end
 end
 

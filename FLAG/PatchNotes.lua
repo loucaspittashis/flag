@@ -10,6 +10,13 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.13.0", date = "2026-12-13", title = "Your battlegrounds",
+        new = {
+            "Battlegrounds tab: every battleground you play is saved from the game's own end-of-game scoreboard - win or loss, length, honor, your damage, healing, killing blows and deaths, and your place on your team and in the whole game. A line in chat after each game tells you how you did.",
+            "Battlegrounds tab: win rate, how often you were top damage / top healer on your team, your average place and per-minute numbers, your best game, a table per battleground and your last games (hover one for everything the scoreboard said). Switch between Damage and Healing, and between All and one battleground. /flag bg opens it.",
+        },
+    },
+    {
         version = "1.12.2", date = "2026-12-13", title = "Kept items marked again",
         fixed = {
             "FLAG Bags: items you chose to keep lost their KEEP mark with the new calmer look. They now have a small green KEEP mark in the corner again (a little smaller and softer than the other marks).",

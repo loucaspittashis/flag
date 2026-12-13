@@ -41,6 +41,7 @@ LootHelper.lua
 Restock.lua
 DungeonQuestAlert.lua
 Transport.lua
+Battlegrounds.lua
 MeleeRange.lua
 VersionCheck.lua
 Effects.lua
