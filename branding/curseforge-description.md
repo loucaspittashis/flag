@@ -8,6 +8,30 @@ Made for **WoW: Forever**. Works for Horde and Alliance on every realm - FLAG fi
 
 ![FLAG Bags](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/09-bags.png)
 
+**New in 1.13 - Your battlegrounds**
+
+- **Battlegrounds tab** - every battleground you play is saved from the game's own end-of-game scoreboard: win or loss, length, honor, your damage, healing, killing blows and deaths, and your place on your team and in the whole game. A line in chat after each game tells you how you did.
+- **Your stats at a glance** - win rate, how often you were top damage or top healer on your team, your average place, damage or healing per minute, and your best game. Switch between **Damage** and **Healing**, and between **All** and **one battleground** (Warsong Gulch, Arathi Basin, Alterac Valley). Hover any game for everything the scoreboard said. `/flag bg` opens it.
+
+**New in 1.12 - A calmer FLAG Bags**
+
+- **Rarity first** - every slot shows the item's quality border; FLAG only adds a small corner mark where something needs you: a hot price, a quest to start, a finished quest item, an upgrade, an item you keep. The Sell group is split into **Auction house, Disenchant and Vendor**, each with its gold total. Prefer the old look? Settings > Display > Bold bag markers.
+- **Item level** in the corner of armour and weapons.
+- **Smarter search** - `ore | cloth` (or), `!bound` (not), item level ranges (`50-60`, `>55`), and `boe`, `junk`, `green`, `blue`, `purple`, `done`, `upgrade`, `hot`.
+- **Move what you searched for** - search at the bank or a mailbox and one button moves every match: bags to bank, bank to bags, or onto the letter you're writing.
+- **Upgrades that matter** - gear only counts as an upgrade when it's at least 5% better for your spec, and rings, trinkets and dual-wield weapons are compared with both of the ones you wear.
+
+**New in 1.11 - Finished quest items, boat arrivals**
+
+- **Finished quest items** get a skull in FLAG Bags: the tooltip says which quest they were for and that they're safe to destroy. Only when every quest that uses the item is done on this character - keys and summoning items that stay useful are never marked. Bags full? These are offered first.
+- **Zeppelins & boats: when it arrives** - "arrives in 1:20", and "here, leaves in 0:42" while it waits at the dock. No ride needed: click **Arrived** or **Left** when you see it, and times are shared with FLAG users on your whole realm (Settings > Helpers turns sharing off).
+
+**New in 1.10 - Themes**
+
+- **Pick how FLAG looks** - Forsaken (dark thorns, violet glow), Classic (stone and gold with sapphires), Ironforged (steel and bronze with amber gems) or Clean. Each has its own window frame, title plate and glowing buttons. **Effects**: Full, Subtle or Off - information always shows at once.
+- **Sale banners** when auctions sold while you were away (a big one with a coin sound for 100g+), and a see-through window option.
+- FLAG Talent Compass and FLAG Dungeons & Attunements follow the same theme.
+
 **New in 1.9 - Customize FLAG Bags, zeppelin & boat timers**
 
 - **Your own groups in FLAG Bags and FLAG Bank** - drag an item onto "+ Group" for a new group, or onto any group's name to put it there. Name your groups and give them words to match ("potion, elixir") so items join by themselves. Every item keeps its AH / DE / VEND marker and gold value.
@@ -91,7 +115,8 @@ FLAG Bags is optional: Settings > Display > FLAG Bags (or `/flag bags off`) brin
 - **XP bar** - quest XP ready to turn in, rested XP and time to level.
 - **Buff reminders** - your class's missing self-buffs, one click to cast.
 - **Dungeon quests nearby** - a card when you reach a town or quest giver with a dungeon quest (or an earlier step of its chain) you can take, with Target and Map pin buttons.
-- **Zeppelin & boat timers** - when the next one leaves, at every dock.
+- **Zeppelin & boat timers** - when the next one arrives and leaves, at every dock.
+- **Battlegrounds** - your history from the scoreboard: wins, top damage / top healer, your place, per battleground.
 
 ![Professions](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/05-professions.png)
 
@@ -109,7 +134,7 @@ FLAG Bags is optional: Settings > Display > FLAG Bags (or `/flag bags off`) brin
 
 1. **Install FLAG** and log in. Type **/flag** (or click the minimap button) to open it.
 2. **Open your auction house once.** FLAG recognises which auction house you're on and checks live prices.
-3. **That's it.** Press B for FLAG Bags (its gear button customizes it), hover items for tooltips, and use the tabs: Post to AH, Vendor & DE, Market, Farming, Professions, Gear, XP and My Gold. Settings is the cog in the header.
+3. **That's it.** Press B for FLAG Bags (its gear button customizes it), hover items for tooltips, and use the tabs: Post to AH, Vendor & DE, Market, Farming, Professions, Gear, XP, My Gold and Battlegrounds. Settings is the cog in the header.
 
 FLAG ships with recent prices for every auction house. For **new prices every hour**, open **Settings > Hourly prices** in game - it explains everything step by step.
 
@@ -125,7 +150,7 @@ No, it's optional. Without it FLAG uses the prices that come with each update, p
 When you open the AH, it compares a few listings with the price data of every auction house. You'll see "confirmed" at the top of the window.
 
 **Will it sell my good gear by accident?**
-No. Upgrades for your spec, quest items, class reagents, profession tools and items you keep are never in the sell lists. To keep an item, click the green triangle (FLAG Keep) on your bags, then click the item. Selling to a vendor always asks first.
+No. Upgrades for your spec, quest items, class reagents, profession tools and items you keep are never in the sell lists. To keep an item, click the green triangle (FLAG Keep) on your bags, then click the item - it gets a small green KEEP mark. Selling to a vendor always asks first.
 
 **I use Baganator / Bagnon / BetterBags. Does FLAG work?**
 Yes. FLAG's markers show in your bag addon, and FLAG Bags stays off so you don't get two bag windows.
