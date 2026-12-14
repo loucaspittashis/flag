@@ -8,6 +8,19 @@ Made for **WoW: Forever**. Works for Horde and Alliance on every realm - FLAG fi
 
 ![FLAG Bags](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/09-bags.png)
 
+**New in 1.16 - Item level everywhere**
+
+- **Item level on every item** - in every tooltip (compare tooltips and chat links too), on each slot of your character sheet and when you inspect someone, with the average item level under the name, and in the corner of armour and weapons in the game's own bags and bank. Settings > Gear > Item level everywhere.
+- **Clearer choice buttons** in Settings: the picked one has a tick and gold text, the others are faded.
+- Picking Everything (or another setup) after Quiet now turns the small panel at the auction house and vendors back on.
+
+**New in 1.15 - A cleaner, calmer look**
+
+- **Tiles for every tab's numbers** - big, centred values that count up to their new value, like the Battlegrounds board.
+- **Trends** - My Gold's gold per hour and the XP tab's XP per hour say how you're doing against your usual ("+12% vs usual").
+- **Icons on the tabs**, rarity-coloured item icons and lighter every-other rows in lists.
+- **Empty pages say why** and what to do, with a button where it helps. A calmer header: one price line and one status chip (Auction House, Vendor or Bank).
+
 **New in 1.14 - Clear settings, a small panel at the auction house**
 
 - **Settings that guide you** - sections down the left (Start here, Selling, Bags, Gear, Leveling & quests, Travel & PvP, Look, Messages, Hourly prices), a short intro for each, and every setting explains what it does and when you'd want it. A search box finds any setting.
@@ -147,6 +160,14 @@ FLAG Bags is optional: Settings > Display > FLAG Bags (or `/flag bags off`) brin
 3. **That's it.** Press B for FLAG Bags (its gear button customizes it), hover items for tooltips, and use the tabs: Post to AH, Vendor & DE, Market, Farming, Professions, Gear, XP, My Gold and Battlegrounds. Settings is the cog in the header.
 
 FLAG ships with recent prices for every auction house. For **new prices every hour**, open **Settings > Hourly prices** in game - it explains everything step by step.
+
+## More FLAG addons
+
+Free addons made for WoW: Forever by the same author. Each one works on its own; installed together they share one theme - change it in one and the others follow.
+
+- **[FLAG Talent Compass](https://www.curseforge.com/wow/addons/talent-compass)** - the next talent to pick, right on the talent tree. 136 builds for every class and spec, and a respec planner for your other spec.
+- **[FLAG Dungeons & Attunements](https://www.curseforge.com/wow/addons/flag-dungeons-attunements)** - every WoW: Forever dungeon and attunement in one window: which dungeons fit your level, bosses in order, your dungeon quests and how to do them, every key chain step by step.
+- **[FLAG Heal](https://www.curseforge.com/wow/addons/flag-heal)** - healer bars made for battlegrounds: who you can reach stands out, your HoTs with timers, mana under every player, and a layout for each battleground size.
 
 ![FAQ](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/08-faq.png)
 

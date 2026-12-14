@@ -20,9 +20,13 @@
 
 Commands: **/fd** opens or closes it. **/fd auto** turns opening in dungeons on or off, **/fd tips** the suggestions, **/fd banners** the banners, **/fd reset** clears the boss ticks, **/fd minimap** hides the minimap button, **/fd help** lists them all.
 
-## Part of the FLAG family
+## More FLAG addons
 
-Works on its own. With **FLAG** (auction house, gear and gold helper) and **FLAG Talent Compass** (your next talent point) installed, all three share one theme: change it in one and the others follow.
+Free addons made for WoW: Forever by the same author. Each one works on its own; installed together they share one theme - change it in one and the others follow.
+
+- **[FLAG](https://www.curseforge.com/wow/addons/flag)** - what to do with every item in your bags, using real prices from your auction house: sell, vendor, disenchant or keep. Plus AH upgrades, farming spots, professions, your gold and your battlegrounds.
+- **[FLAG Talent Compass](https://www.curseforge.com/wow/addons/talent-compass)** - the next talent to pick, right on the talent tree. 136 builds for every class and spec, and a respec planner for your other spec.
+- **[FLAG Heal](https://www.curseforge.com/wow/addons/flag-heal)** - healer bars made for battlegrounds: who you can reach stands out, your HoTs with timers, mana under every player, and a layout for each battleground size.
 
 ## FAQ
 

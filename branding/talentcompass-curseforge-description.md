@@ -1,4 +1,4 @@
-# Talent Compass
+# FLAG Talent Compass
 
 **Always know your next talent point.** Talent Compass shows the next talent to pick right on WoW: Forever's talent tree, with a Compass tab beside it that explains your build. No alt-tabbing to guides.
 
@@ -65,6 +65,14 @@ FLAG also keeps the gear you own for your other spec, so it's never offered for 
 Commands: **/tc** or **/compass** opens or closes the Compass tab. **/tc kit** opens the respec planner.
 
 ![Share your talents as a code](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/talentcompass-screens/06-share-codes.png)
+
+## More FLAG addons
+
+Free addons made for WoW: Forever by the same author. Each one works on its own; installed together they share one theme - change it in one and the others follow.
+
+- **[FLAG](https://www.curseforge.com/wow/addons/flag)** - what to do with every item in your bags, using real prices from your auction house: sell, vendor, disenchant or keep. Plus AH upgrades, farming spots, professions, your gold and your battlegrounds.
+- **[FLAG Dungeons & Attunements](https://www.curseforge.com/wow/addons/flag-dungeons-attunements)** - every WoW: Forever dungeon and attunement in one window: which dungeons fit your level, bosses in order, your dungeon quests and how to do them, every key chain step by step.
+- **[FLAG Heal](https://www.curseforge.com/wow/addons/flag-heal)** - healer bars made for battlegrounds: who you can reach stands out, your HoTs with timers, mana under every player, and a layout for each battleground size.
 
 ## FAQ
 

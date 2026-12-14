@@ -33,9 +33,13 @@
 
 Commands: **/fh** options, **/fh on** / **/fh off**, **/fh test 10 | 15 | 40** preview without a group, **/fh lock**, **/fh hide <buff>**, **/fh reset**, **/fh help**.
 
-## Part of the FLAG family
+## More FLAG addons
 
-Works on its own. With **FLAG**, **FLAG Talent Compass** and **FLAG Dungeons & Attunements** installed, they all share one theme: change it in one and the others follow.
+Free addons made for WoW: Forever by the same author. Each one works on its own; installed together they share one theme - change it in one and the others follow.
+
+- **[FLAG](https://www.curseforge.com/wow/addons/flag)** - what to do with every item in your bags, using real prices from your auction house: sell, vendor, disenchant or keep. Plus AH upgrades, farming spots, professions, your gold and your battlegrounds.
+- **[FLAG Talent Compass](https://www.curseforge.com/wow/addons/talent-compass)** - the next talent to pick, right on the talent tree. 136 builds for every class and spec, and a respec planner for your other spec.
+- **[FLAG Dungeons & Attunements](https://www.curseforge.com/wow/addons/flag-dungeons-attunements)** - every WoW: Forever dungeon and attunement in one window: which dungeons fit your level, bosses in order, your dungeon quests and how to do them, every key chain step by step.
 
 ## FAQ
 
