@@ -164,6 +164,12 @@ function UI.Button(parent, text, w, h, kind, onClick)
         self.label:SetTextColor(unpack(self.enabled and T.text or T.muted))
         -- a theme with button art (Theme.lua) draws over the flat look
         if ns.Theme and ns.Theme.PaintButton then ns.Theme.PaintButton(self, hover) end
+        -- choice buttons: the picked one bright with a tick, the others faded
+        -- (in themes with button art all three looked alike)
+        if rawget(self, "segment") then
+            self:SetAlpha(self.selected and 1 or (hover and 0.85 or 0.5))
+            if self.selected then self.label:SetTextColor(unpack(T.accent)) end
+        end
     end
     function b:SetLabel(t) self.label:SetText(t) end
     function b:SetActive(on)
@@ -295,8 +301,12 @@ function UI.Trend(now, usual, lowerIsBetter)
     if math.abs(pct) < 5 then return nil end
     local up = pct > 0
     local good = up ~= (lowerIsBetter and true or false)
-    local arrow = up and "|TInterface\\Buttons\\Arrow-Up-Up:10:10:0:-1|t" or "|TInterface\\Buttons\\Arrow-Down-Up:10:10:0:2|t"
-    return ns.ColorText(format("%s%d%%", arrow, math.floor(math.abs(pct) + 0.5)), good and T.positive or T.negative)
+    -- plain text: the game's arrow art draws as a speck at this size.
+    -- Far below (a short or quiet session) says "usual" instead of "-96%".
+    local text
+    if pct <= -75 then text = "below usual"
+    else text = format("%s%d%% vs usual", up and "+" or "-", math.floor(math.abs(pct) + 0.5)) end
+    return ns.ColorText(text, good and T.positive or T.negative)
 end
 
 -- Row of N stat cards spread across the page
@@ -664,13 +674,17 @@ function UI.Segmented(parent, options, get, set, width)
     width = width or 74
     holder:SetSize(#options * (width + 6), 28)
     function holder:Refresh()
-        for _, btn in ipairs(self.buttons) do btn:SetSelected(get() == btn.value) end
+        for _, btn in ipairs(self.buttons) do
+            local on = get() == btn.value
+            btn:SetLabel(on and ("|TInterface\\Buttons\\UI-CheckBox-Check:14:14:0:0|t" .. btn.text) or btn.text)
+            btn:SetSelected(on)
+        end
     end
     for i, opt in ipairs(options) do
         local btn = UI.Button(holder, opt.label, width, 28, "ghost", function(self)
             set(self.value); holder:Refresh()
         end)
-        btn.value = opt.value
+        btn.value, btn.text, btn.segment = opt.value, opt.label, true
         btn:SetPoint("LEFT", (i - 1) * (width + 6), 0)
         holder.buttons[i] = btn
     end
@@ -2104,7 +2118,7 @@ do
               function() if ns.Bags then ns.Bags.Apply() end end, function() return ns.Bags and ns.Bags.WantOn() end } or nil,
             { "showBadges", "Marks on bag slots", "Small marks where something needs you: an upgrade, a hot price, a quest to start, a finished quest item, an item you keep. Also hides the game's item-level arrow." },
             { "boldMarkers", "Bold bag markers (old look)", "A coloured frame and a tag (AH, VEND, DE, UP...) on every item. Off = each slot shows its rarity, and the Sell group has sub-headings instead.", Rescan },
-            { "bagItemLevel", "Item level on gear", "The item level in the corner of armour and weapons in FLAG Bags and Bank.", Rescan },
+            { "bagItemLevel", "Item level on gear", "The item level in the corner of armour and weapons in your bags and bank - FLAG Bags and the game's own bags.", Rescan },
             { "bagsFullHelper", "Bags-full helper", "When your bags are almost full, a skull marks your least valuable item - and while looting, a card says what to toss for the loot." },
             { "showTooltip", "FLAG in item tooltips", "What an item is worth (AH and vendor), the advice, the upgrade verdict - and who has it (bags, bank, alts). Hold Shift for every detail." },
           } },
@@ -2113,6 +2127,7 @@ do
           rows = {
             { "checkUpgrades", "Upgrade check", "A green arrow on gear that's at least 5% better for your spec, with the reason in the tooltip. Upgrades are never put on a sell list.",
               function() if ns.ResetUpgradeCache then ns.ResetUpgradeCache() end end },
+            { "itemLevelEverywhere", "Item level everywhere", "The item level in every item tooltip (also the compare tooltips), on each slot of your character sheet and when you inspect someone, with the average item level at the top." },
             { "questRewards", "Quest reward pick", "At a quest turn-in, FLAG marks the best reward: the upgrade for you, or the one worth the most gold.", nil,
               function() return DB().questRewards ~= false end },
           } },
@@ -2177,7 +2192,7 @@ do
           on = { "replaceXPBar", "buffReminder", "dungeonQuestAlert", "questRewards", "checkUpgrades", "bagsFullHelper", "transportTimers", "showTooltip" } },
         { key = "pvp", label = "PvP", tip = "Fights and battlegrounds: melee range brackets, upgrade check, missing buffs; FLAG doesn't open by itself at the AH or vendors.",
           on = { "meleeRange", "checkUpgrades", "buffReminder", "showTooltip" } },
-        { key = "all", label = "Everything", tip = "Every helper on.", all = true, alone = true },
+        { key = "all", label = "Everything", tip = "Every helper on, FLAG at the AH and vendors, normal chat messages.", all = true, alone = true, chat = "normal", open = "panel" },
         { key = "quiet", alone = true, label = "Quiet", tip = "Only the essentials: no pop-ups, banners or panels opening by themselves, fewer chat messages. Bags, tooltips and upgrades stay.",
           off = { "saleBanners", "dungeonQuestAlert", "restockReminder", "meleeRange", "transportTimers", "buffReminder" }, chat = "few", open = "off" },
     }
@@ -2202,7 +2217,13 @@ do
             ns.Print(format("%s un-picked. Your settings stay as they are - change any of them in the sections on the left.", pr.label))
             return
         end
+        -- leaving Quiet undoes what only Quiet changed (chat and the AH / vendor panel)
+        local wasQuiet = picked.quiet and pr.key ~= "quiet"
         if pr.alone then wipe(picked) else picked.all, picked.quiet = nil, nil end
+        if wasQuiet then
+            if not pr.chat then ns.SetOption("chatLevel", "normal") end
+            if not pr.open and pr.key ~= "pvp" then ns.SetOption("ahOpen", "panel"); ns.SetOption("vendorOpen", "panel") end
+        end
         picked[pr.key] = true
         for _, row in ipairs(ALL_TOGGLES) do
             local k = row[1]

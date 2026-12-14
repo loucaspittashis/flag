@@ -10,6 +10,19 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.16.0", date = "2026-12-14", title = "Item level everywhere",
+        new = {
+            "Item level everywhere: in every item tooltip (also the compare tooltips and chat links), on each slot of your character sheet and when you inspect someone - with the average item level under the name - and in the corner of armour and weapons in the game's own bags and bank. Settings > Gear > Item level everywhere, and Settings > Bags > Item level on gear.",
+        },
+        improved = {
+            "Choice buttons in Settings (At the auction house, At vendors, Messages, Effects...) show clearly which one is picked: a tick and gold text, the others faded. In some themes all of them looked alike.",
+            "The trend next to Gold per hour and XP per hour is plain text now (\"+12% vs usual\", or \"below usual\" when far under) - the arrow drew as a speck.",
+        },
+        fixed = {
+            "Picking Everything (or another setup) after Quiet left the small panel at the auction house and vendors switched off and chat on Few. Leaving Quiet now undoes what only Quiet changed.",
+        },
+    },
+    {
         version = "1.15.0", date = "2026-12-14", title = "A cleaner, calmer look",
         new = {
             "Trend arrows: My Gold's gold per hour and the XP tab's XP per hour show a green or red arrow with how far you are above or below your usual (updated each time you log out after 15 minutes or more of play).",

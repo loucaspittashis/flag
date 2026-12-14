@@ -388,6 +388,7 @@ function Overlays.RefreshAll()
                 pcall(Overlays.ApplyForeign, b)   -- checks it's the live item, not an alt's
             else
                 pcall(Overlays.Apply, b, bag, slot)
+                if Overlays.ItemLevelOnButton then pcall(Overlays.ItemLevelOnButton, b, bag, slot) end
                 if Overlays.UpdateCatcher then pcall(Overlays.UpdateCatcher, b, bag, slot) end
             end
         end)
@@ -1003,4 +1004,189 @@ else
     end
     GameTooltip:HookScript("OnTooltipSetItem", OnSetItem)
     ItemRefTooltip:HookScript("OnTooltipSetItem", OnSetItem)
+end
+
+-- =====================================================================
+--  Item level where it helps: item tooltips (and the compare tooltips),
+--  the character sheet and inspect (each slot + your average), and the
+--  game's own bags. FLAG Bags draws its own (Bags.lua).
+--  Settings > Gear > "Item level everywhere" (ns.db.itemLevelEverywhere)
+--  and Settings > Bags > "Item level on gear" (ns.db.bagItemLevel).
+--  Only text is added on the game's frames, kept in FLAG's own table:
+--  no fields on the game's buttons, nothing moved or hidden.
+-- =====================================================================
+do
+    local ilvlText = setmetatable({}, { __mode = "k" })
+    local function On() return ns.db and ns.db.itemLevelEverywhere ~= false end
+
+    -- item level of armour or a weapon (nil for anything else, shirts and tabards)
+    local function LevelOf(link)
+        if type(link) ~= "string" then return nil end
+        local _, _, quality, baseLvl, _, _, _, _, equipLoc, _, _, classID = ns.GetItemInfo(link)
+        if classID ~= 2 and classID ~= 4 then return nil end
+        if equipLoc == "INVTYPE_BODY" or equipLoc == "INVTYPE_TABARD" or equipLoc == "" then return nil end
+        local lvl
+        if C_Item and C_Item.GetDetailedItemLevelInfo then
+            local ok, l = pcall(C_Item.GetDetailedItemLevelInfo, link)
+            if ok and type(l) == "number" then lvl = l end
+        end
+        lvl = lvl or baseLvl
+        if type(lvl) ~= "number" or lvl <= 1 then return nil end
+        return lvl, quality
+    end
+    ns.ItemLevelOfLink = LevelOf
+
+    -- the number in a slot's corner, coloured by rarity
+    local function Show(button, lvl, quality, size)
+        local fs = ilvlText[button]
+        if not lvl then if fs then fs:Hide() end; return end
+        if not fs then
+            fs = button:CreateFontString(nil, "OVERLAY")
+            fs:SetFont(STANDARD_TEXT_FONT or C.font, size or 10, "OUTLINE")
+            fs:SetPoint("BOTTOMLEFT", 3, 3)
+            ilvlText[button] = fs
+        end
+        fs:SetText(tostring(lvl))
+        local qc = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
+        if qc and qc.r then fs:SetTextColor(qc.r, qc.g, qc.b) else fs:SetTextColor(1, 1, 1) end
+        fs:Show()
+    end
+
+    -- game bags and bank (called for each of the game's item buttons)
+    function Overlays.ItemLevelOnButton(button, bag, slot)
+        if rawget(button, "fgrFlagBags") then return end   -- FLAG Bags draws its own
+        local link
+        if ns.db and ns.db.bagItemLevel ~= false and bag and slot and C_Container and C_Container.GetContainerItemLink then
+            link = C_Container.GetContainerItemLink(bag, slot)
+        end
+        local lvl, q = LevelOf(link)
+        Show(button, lvl, q)
+    end
+
+    -- tooltips: "Item Level 62" when the game's tooltip doesn't say it already
+    local LABEL = (ITEM_LEVEL and ITEM_LEVEL:gsub("%s*%%d.*$", "")) or "Item Level"
+    local function AddLevel(tooltip)
+        if not On() or not tooltip.GetItem then return end
+        local _, link = tooltip:GetItem()
+        local lvl = LevelOf(link)
+        if not lvl then return end
+        local name = tooltip:GetName()
+        for i = 1, math.min(tooltip:NumLines() or 0, 6) do
+            local fs = name and _G[name .. "TextLeft" .. i]
+            local t = fs and fs:GetText()
+            if type(t) == "string" and t:find(LABEL, 1, true) then return end   -- the game shows it already
+        end
+        tooltip:AddLine(format("%s %d", LABEL, lvl), 1, 0.82, 0)
+        tooltip:Show()
+    end
+    local wanted = {}
+    for _, n in ipairs({ "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2", "ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2" }) do
+        if _G[n] then wanted[_G[n]] = true end
+    end
+    if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
+        TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip)
+            if wanted[tooltip] then pcall(AddLevel, tooltip) end   -- a hidden (secret) item in a battleground just shows nothing
+        end)
+    else
+        for tip in pairs(wanted) do tip:HookScript("OnTooltipSetItem", function(t) pcall(AddLevel, t) end) end
+    end
+
+    -- character sheet and inspect: each slot, and the average at the top
+    local SLOTS = { Head = 1, Neck = 2, Shoulder = 3, Chest = 5, Waist = 6, Legs = 7, Feet = 8, Wrist = 9, Hands = 10,
+        Finger0 = 11, Finger1 = 12, Trinket0 = 13, Trinket1 = 14, Back = 15, MainHand = 16, SecondaryHand = 17, Ranged = 18 }
+    local averages = {}
+
+    -- average over the 16 main slots (the 2nd hand counts as the two-hander
+    -- when you wear one; the ranged/relic slot is left out, like the game does)
+    local function Average(unit)
+        local total, count, twoHand = 0, 0, false
+        for _, id in pairs(SLOTS) do
+            if id ~= 18 then
+                local link = GetInventoryItemLink(unit, id)
+                local lvl = LevelOf(link)
+                if id == 16 and link and select(9, ns.GetItemInfo(link)) == "INVTYPE_2HWEAPON" then twoHand = lvl end
+                if lvl then total = total + lvl end
+                count = count + 1
+            end
+        end
+        if twoHand and not GetInventoryItemLink(unit, 17) then total = total + twoHand end
+        if total <= 0 then return nil end   -- zero-ok: nothing worn (or not loaded yet) shows no average
+        return total / count
+    end
+
+    local function Paint(prefix, unit, anchor, parent)
+        if not unit or not UnitExists(unit) then return end
+        for name, id in pairs(SLOTS) do
+            local b = _G[prefix .. name .. "Slot"]
+            if b then
+                local lvl, q
+                if On() then lvl, q = LevelOf(GetInventoryItemLink(unit, id)) end
+                Show(b, lvl, q, 11)
+            end
+        end
+        local fs = averages[prefix]
+        if not fs and parent then
+            fs = parent:CreateFontString(nil, "OVERLAY")
+            fs:SetFont(STANDARD_TEXT_FONT or C.font, 11, "OUTLINE")
+            averages[prefix] = fs
+        end
+        if not fs then return end
+        fs:ClearAllPoints()
+        if anchor then fs:SetPoint("TOP", anchor, "BOTTOM", 0, -2) else fs:SetPoint("TOP", parent, "TOP", 0, -52) end
+        local avg = On() and Average(unit)
+        if avg then
+            fs:SetText(format("Item level  |cffffd100%.1f|r", avg))
+            fs:SetTextColor(0.8, 0.8, 0.8)
+            fs:Show()
+        else
+            fs:Hide()
+        end
+    end
+
+    local function PaintCharacter()
+        if CharacterFrame and CharacterFrame:IsShown() then
+            pcall(Paint, "Character", "player", _G.CharacterLevelText, _G.PaperDollFrame or CharacterFrame)
+        end
+    end
+    local function PaintInspect()
+        local f = _G.InspectFrame
+        if f and f:IsShown() then
+            pcall(Paint, "Inspect", f.unit or "target", _G.InspectLevelText, _G.InspectPaperDollFrame or f)
+        end
+    end
+    Overlays.RefreshItemLevels = function() PaintCharacter(); PaintInspect() end
+
+    local hookedInspect = false
+    local function HookInspect()
+        if hookedInspect or not _G.InspectFrame then return end
+        hookedInspect = true
+        InspectFrame:HookScript("OnShow", function() C_Timer.After(0.2, PaintInspect) end)
+    end
+
+    local pending = false
+    local function Soon()
+        if pending then return end
+        pending = true
+        C_Timer.After(0.3, function() pending = false; PaintCharacter(); PaintInspect() end)
+    end
+
+    local ev = CreateFrame("Frame")
+    ev:RegisterEvent("PLAYER_LOGIN")
+    ev:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+    ev:RegisterEvent("INSPECT_READY")
+    ev:RegisterEvent("ADDON_LOADED")
+    ev:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+    ev:SetScript("OnEvent", function(_, event, arg1)
+        if event == "PLAYER_LOGIN" then
+            if CharacterFrame then CharacterFrame:HookScript("OnShow", function() C_Timer.After(0.05, PaintCharacter) end) end
+            HookInspect()
+        elseif event == "ADDON_LOADED" then
+            if arg1 == "Blizzard_InspectUI" then HookInspect() end
+        elseif event == "GET_ITEM_INFO_RECEIVED" then
+            if (CharacterFrame and CharacterFrame:IsShown()) or (_G.InspectFrame and InspectFrame:IsShown()) then Soon() end
+        else
+            Soon()
+        end
+    end)
+    ns.On("SETTINGS_CHANGED", function() Soon(); if Overlays.RefreshAll then Overlays.RefreshAll() end end)
 end
