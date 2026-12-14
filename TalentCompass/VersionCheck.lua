@@ -89,9 +89,12 @@ local function SendAll()
     elseif IsInGroup and IsInGroup() then Send("PARTY") end
 end
 
+-- In instances and combat the game can hand addons "secret" values that may
+-- not be compared: checked first, before anything looks at them
+local function Secret(v) return issecretvalue ~= nil and issecretvalue(v) and true or false end
 local function OnMessage(prefix, text, channel, sender)
+    if Secret(prefix) or Secret(text) or Secret(channel) or Secret(sender) then return end
     if prefix ~= PREFIX or type(text) ~= "string" then return end
-    if ns.IsSecret and (ns.IsSecret(text) or ns.IsSecret(sender)) then return end
     local addon, v = text:match("^V1:([%w]+):([%d%.]+)$")
     if addon ~= ADDON or not v then return end
     if Newer(v, mine) then

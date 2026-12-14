@@ -336,7 +336,7 @@ local function MainSpec()
     local mine, have = { 0, 0, 0 }, {}
     for _, n in ipairs(tree.list) do
         mine[n.col] = mine[n.col] + n.rank
-        if n.rank > 0 then have[n.name:lower()] = n.rank end
+        if n.rank > 0 and n.name then have[n.name:lower()] = n.rank end   -- (a name still loading: not matched yet)
     end
     local spent = mine[1] + mine[2] + mine[3]
     if spent == 0 then return picked end
@@ -363,10 +363,11 @@ end
 ns.KitMainSpec = MainSpec
 
 -- the chosen second spec build (default: the first build in another tree than your current one)
-local function SecondPlan()
+-- cur = your main spec when the caller already has it (saves reading it twice)
+local function SecondPlan(cur)
     local plans = Plans()
     local want = ns.Char().secondPlan
-    local cur = MainSpec()
+    cur = cur or MainSpec()
     for _, p in ipairs(plans) do if p.key == want and p ~= cur then return p end end
     local curTree = cur and ns.MainTree(cur)
     for _, p in ipairs(plans) do if ns.MainTree(p) ~= curTree then return p end end
@@ -402,13 +403,20 @@ keepBox:SetScript("OnEnter", function(self)
 end)
 keepBox:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
+-- "Next build": steps over your main build (picking it as the second spec
+-- would make the planner fall back to another one, so the stepping got stuck)
 function ns.KitStep(dir)
     local plans = Plans()
     if #plans == 0 then return end
-    local cur = SecondPlan()
+    local main = MainSpec()
+    local cur = SecondPlan(main)
     local i = 1
     for n, p in ipairs(plans) do if p == cur then i = n end end
-    i = ((i - 1 + dir) % #plans) + 1
+    for _ = 1, #plans do
+        i = ((i - 1 + dir) % #plans) + 1
+        if plans[i] ~= main then break end
+    end
+    if plans[i] == main then return end   -- your main build is the only one
     TalentCompassDB = TalentCompassDB or {}
     ns.Char().secondPlan = plans[i].key
     ns.KitRefresh()
@@ -418,7 +426,8 @@ local WHERE = { worn = "worn", bags = "in your bags", bank = "in your bank" }
 
 function ns.KitRefresh()
     if not win:IsShown() then return end
-    local plan = SecondPlan()
+    local main = MainSpec()
+    local plan = SecondPlan(main)
     for _, r in ipairs(rows) do r:Hide(); r.haveLink, r.buyLink = nil, nil end
     noFlag:SetText("")
     -- (hidden only when there's no budget to show: hiding it every refresh -
@@ -432,7 +441,6 @@ function ns.KitRefresh()
         return
     end
     local trees = ns.TreeNames and ns.TreeNames() or {}
-    local main = MainSpec()
     mainName:SetText(main and PlanLabel(main) or "?")
     mainSub:SetText(main and format("%s%s", trees[ns.MainTree(main)] or "", main.mode and ("  -  " .. main.mode) or "") or "")
     buildName:SetText(PlanLabel(plan))
@@ -528,19 +536,28 @@ function ns.KitRefresh()
     end
 
     -- ready / fill the empty slots / all upgrades
-    local fill, empty = 0, 0
+    -- A price nobody knows yet is "?", never 0: "?" when no price is known,
+    -- "12g + ?" when only some are (the auction house check still running)
+    local fill, priced, unpriced, empty = 0, 0, 0, 0
     for _, s in ipairs(kit.slots) do
         if not s.owned then
             empty = empty + 1
-            if s.buy and s.buy.price then fill = fill + s.buy.price end
+            if s.buy and s.buy.price then fill = fill + s.buy.price; priced = priced + 1
+            elseif s.buy or not kit.scanDone then unpriced = unpriced + 1 end
         end
     end
     statReady.value:SetText(format("%d / %d", kit.ready, kit.total))
     statReady.value:SetTextColor(unpack(kit.ready == kit.total and C.green or C.text))
-    statFill.value:SetText(empty > 0 and Money(fill) or "|cff4cd964none empty|r")
+    local fillText
+    if empty == 0 then fillText = "|cff4cd964none empty|r"
+    elseif priced == 0 and unpriced == 0 then fillText = "|cff8c94a3nothing on your AH|r"
+    elseif priced == 0 then fillText = "?"
+    elseif unpriced > 0 then fillText = Money(fill) .. " + ?"
+    else fillText = Money(fill) end
+    statFill.value:SetText(fillText)
     if useBudget then
         statAll.label:SetText("YOUR BUDGET")
-        statAll.value:SetText(format("%s  |cff8c94a3of %s|r", Money(kit.spent or 0), Money(kit.budget)))
+        statAll.value:SetText(format("%s  |cff8c94a3of %s|r", Money(kit.spent), Money(kit.budget)))
     else
         statAll.label:SetText("ALL UPGRADES ON YOUR AH")
         statAll.value:SetText(Money(kit.cost))

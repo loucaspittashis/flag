@@ -15,7 +15,7 @@
 
 ## New in 1.1: plan your respec
 
-**See every talent point of your other build while you play this one.** Playing Feral? Pick Restoration in the Compass and the tree shows every Restoration talent, with the points each one needs, right on top of your Feral talents. You can plan your healing spec before you ever pay the trainer to respec.
+**See every talent point of your other build while you play this one.** Playing Feral? Pick Restoration in the Compass and the tree shows every Restoration talent, with the points each one needs, right on top of your Feral talents, in grey-blue ("after a respec"). You can plan your healing spec before you ever pay the trainer to respec.
 
 ![Playing Feral with Restoration PvP picked: every Restoration talent and its points shown on the tree](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/talentcompass-screens/09-other-build-on-the-tree.png)
 
@@ -32,7 +32,7 @@ FLAG also keeps the gear you own for your other spec, so it's never offered for 
 
 - **Hints on the talent tree** – a green frame on the talent to pick now, and "+N" on every talent of your build showing how many points it still needs (green = due at your level, grey = later). Switch between **Off**, **Next** and **Build**.
 - **The Compass tab** – next point with the reason why, the talents coming up with their levels, optional talents, the stats to look for on gear, and notes for your build.
-- **64 builds: PvE and PvP for every spec of all 9 classes**, plus a leveling build for each class. Every build is checked against WoW: Forever's own talent data: every talent, row and prerequisite, so it always fits the real tree.
+- **136 builds: PvE and PvP for every spec of all 9 classes**, a leveling build for each class, and 72 more from Wowhead under "More builds". Every build is checked against WoW: Forever's own talent data: every talent, row and prerequisite, so it always fits the real tree.
 - **Optional talents** (blue) – good alternatives you can swap in. Take one and the Compass adapts, instead of telling you you're off-plan.
 - **Talent tooltips** – hover a talent to see when to take it and why.
 - **Level-up reminder** – a small card when you have a talent point to spend; click it to open your talents.

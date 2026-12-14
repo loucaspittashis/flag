@@ -14,6 +14,7 @@ local format, floor = string.format, math.floor
 local GREEN = { 0.30, 0.85, 0.45 }
 local BLUE = { 0.40, 0.70, 1.00 }   -- optional talents
 local C_muted = { 0.58, 0.61, 0.68 }
+local RESPEC_HEX = "|cff7f99bf"       -- grey-blue: points you'd spend after a respec
 
 local function Print(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffffc840FLAG|r |cff4cd964Talent Compass:|r " .. tostring(msg)) end
 
@@ -44,15 +45,26 @@ local function SpellText(spellID)
     end
 end
 
--- { byName = { [lower name] = node }, list = { node... } }
+-- talents whose name the game hasn't loaded yet: [spellID] = true
+-- (asked for once; SPELL_DATA_LOAD_RESULT then refreshes the Compass)
+local pendingNames = {}
+local function RequestName(spellID)
+    if not spellID or pendingNames[spellID] then return end
+    pendingNames[spellID] = true
+    if C_Spell and C_Spell.RequestLoadSpellData then pcall(C_Spell.RequestLoadSpellData, spellID) end
+end
+
+-- { byName = { [lower name] = node }, list = { node... }, unnamed = count }
 -- node = { nodeID, name, spellID, rank, max, x, y, col (1-3), row }
-local function ReadTree()
+-- name is nil while the game hasn't loaded it: the node still counts (ranks,
+-- position, share codes), it just can't be matched to a build by name yet.
+local function ReadTreeNow()
     if not (C_ClassTalents and C_ClassTalents.GetActiveConfigID and C_Traits) then return nil, "no talent API" end
     local okID, configID = pcall(C_ClassTalents.GetActiveConfigID)
     if not okID or not configID then return nil, "no active talent config" end
     local okCfg, cfg = pcall(C_Traits.GetConfigInfo, configID)
     if not okCfg or not cfg or not cfg.treeIDs then return nil, "no talent tree" end
-    local list = {}
+    local list, unnamed = {}, 0
     for _, treeID in ipairs(cfg.treeIDs) do
         local okN, nodeIDs = pcall(C_Traits.GetTreeNodes, treeID)
         for _, nodeID in ipairs(okN and nodeIDs or {}) do
@@ -63,11 +75,10 @@ local function ReadTree()
                 local okD, def = pcall(C_Traits.GetDefinitionInfo, defID)
                 local spellID = okD and def and (def.spellID or def.overriddenSpellID)
                 local name = (okD and def and def.overrideName) or SpellName(spellID)
-                if name then
-                    list[#list + 1] = { nodeID = nodeID, name = name, spellID = spellID,
-                        rank = ni.ranksPurchased or ni.currentRank or ni.activeRank or 0,
-                        max = ni.maxRanks or 1, x = ni.posX or 0, y = ni.posY or 0 }
-                end
+                if not name then unnamed = unnamed + 1; RequestName(spellID) end
+                list[#list + 1] = { nodeID = nodeID, name = name, spellID = spellID,
+                    rank = ni.ranksPurchased or ni.currentRank or ni.activeRank or 0,   -- zero-ok: no rank bought yet
+                    max = ni.maxRanks or 1, x = ni.posX or 0, y = ni.posY or 0 }
             end
         end
     end
@@ -101,11 +112,36 @@ local function ReadTree()
     local byName = {}
     for _, n in ipairs(list) do
         n.row = rowsOf[n.col][n.y] or 1
-        byName[n.name:lower()] = n
+        if n.name then byName[n.name:lower()] = n end
     end
-    return { list = list, byName = byName, configID = configID, free = free }
+    return { list = list, byName = byName, configID = configID, free = free, unnamed = unnamed }
 end
-ns.ReadTree = ReadTree
+
+-- One read of the tree, kept until the talents, the points or your level
+-- change (the events below). FLAG asks for your build per item it scores and
+-- the respec planner refreshes every second: they all share this read.
+-- A failed read isn't kept, and a kept one is re-read after 10 s anyway in
+-- case the game skipped an event.
+local cachedTree, cachedAt
+local function ReadTree()
+    local now = GetTime and GetTime()
+    if cachedTree and not (now and cachedAt and now - cachedAt > 10) then return cachedTree end
+    local tree, err = ReadTreeNow()
+    cachedTree, cachedAt = tree, now
+    return tree, err
+end
+local function InvalidateTree() cachedTree = nil end
+ns.ReadTree, ns.InvalidateTree = ReadTree, InvalidateTree
+-- a talent name the game just loaded: was it one we were waiting for?
+-- (a failed load stays "asked", so it isn't asked again and again)
+function ns.NameLoaded(spellID, success)
+    if success == false then return false end
+    if spellID == nil or pendingNames[spellID] then
+        if spellID then pendingNames[spellID] = nil end
+        return true
+    end
+    return false
+end
 
 -- ---------------------------------------------------------------------
 --  The plan vs. your tree
@@ -135,10 +171,14 @@ ns.AllPlans = AllPlans
 
 -- Build choices are per character (they used to be one account-wide key, so
 -- picking a build on one character changed every other one). The old
--- account-wide pick is adopted once by a character whose class has that build.
+-- account-wide pick is adopted once by an existing character (level 10+, so
+-- it had talents back then) whose class has that build - a new character
+-- starts with no pick of its own.
 function ns.Char()
     TalentCompassDB = TalentCompassDB or {}
     TalentCompassDB.chars = TalentCompassDB.chars or {}
+    -- before login the name and level aren't known yet: a throwaway entry
+    if IsLoggedIn and not IsLoggedIn() then return {} end
     local key = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
     local c = TalentCompassDB.chars[key]
     if not c then
@@ -149,7 +189,10 @@ function ns.Char()
             for _, p in ipairs(ns.Plans[class] or {}) do if p.key == k then return k end end
             if k == "custom_shared" and TalentCompassDB.custom and TalentCompassDB.custom[class] then return k end
         end
-        c.plan, c.secondPlan = Mine(TalentCompassDB.plan), Mine(TalentCompassDB.secondPlan)
+        local level = UnitLevel and UnitLevel("player")
+        if type(level) == "number" and level >= 10 then
+            c.plan, c.secondPlan = Mine(TalentCompassDB.plan), Mine(TalentCompassDB.secondPlan)
+        end
         TalentCompassDB.chars[key] = c
     end
     return c
@@ -190,7 +233,7 @@ local function FitScore(p, tree)
     end
     local fit = 0
     for _, n in ipairs(tree and tree.list or {}) do
-        if n.rank > 0 then fit = fit + math.min(n.rank, want[n.name:lower()] or 0) end
+        if n.rank > 0 and n.name then fit = fit + math.min(n.rank, want[n.name:lower()] or 0) end   -- zero-ok: a talent the build doesn't want
     end
     return fit
 end
@@ -245,9 +288,11 @@ local function PointsFor(plan, tree)
         -- optionally 5"): only ranks beyond the build's own count as "you chose the swap"
         local base = 0
         for _, pt in ipairs(points) do if pt[1] == o[1] then base = base + pt[2] end end
-        local extra = node and (node.rank - base) or 0
+        local extra = node and (node.rank - base) or 0   -- zero-ok: talent not in the tree = not taken
+        -- one rank taken = you chose it: all its ranks replace the other talent
+        -- (rank 1 of 3 must not send you back to the talent it replaces)
         if extra > 0 and o.instead then
-            swaps[o.instead] = (swaps[o.instead] or 0) + math.min(extra, o[2])
+            swaps[o.instead] = (swaps[o.instead] or 0) + o[2]
             swaps[o.instead .. "#opt"] = o
         end
     end
@@ -258,7 +303,7 @@ local function PointsFor(plan, tree)
     for k, v in pairs(swaps) do if type(v) == "number" then left[k] = v end end
     for i = #points, 1, -1 do
         local p = points[i]
-        local cut = left[p[1]] and math.min(left[p[1]], p[2]) or 0
+        local cut = left[p[1]] and math.min(left[p[1]], p[2]) or 0   -- zero-ok: no optional replaces this talent
         if cut > 0 then
             left[p[1]] = left[p[1]] - cut
             local o = swaps[p[1] .. "#opt"]
@@ -290,10 +335,16 @@ local function Analyse(tree, plan)
     -- Planned talents the game's tree doesn't have (removed or renamed by a game
     -- update, or a non-English client) or has fewer ranks of: skipped, so the
     -- guide never freezes on a point you can't take. Listed in "outdated".
+    -- While some talent names are still loading, a talent we can't find may
+    -- just be one of those: skipped for now, never called out of date.
     local outdated, outSeen, usable = {}, {}, {}
+    local loading = tree and (tree.unnamed or 0) > 0   -- zero-ok: no count = every name read
+    local waiting = false
     for _, s in ipairs(steps) do
         local node = tree and tree.byName[s.name:lower()]
-        if tree and (not node or s.want > node.max) then
+        if tree and not node and loading then
+            waiting = true
+        elseif tree and (not node or s.want > node.max) then
             if not outSeen[s.name] then outSeen[s.name] = true; outdated[#outdated + 1] = s.name end
         else
             usable[#usable + 1] = s
@@ -312,7 +363,7 @@ local function Analyse(tree, plan)
     end
     local offPlan = {}
     for _, n in ipairs(tree and tree.list or {}) do
-        if n.rank > 0 and not planned[n.name:lower()] then offPlan[#offPlan + 1] = n end
+        if n.rank > 0 and n.name and not planned[n.name:lower()] then offPlan[#offPlan + 1] = n end
     end
     -- What the tree markers may show: only points you really have. "now" =
     -- points free right now, "all" = every point you still get up to level 60.
@@ -328,15 +379,34 @@ local function Analyse(tree, plan)
         freeNow = math.max(0, tree.free)
         freeAll = freeNow + math.max(0, 60 - myLevel)
     end
-    local markNow, markAll, missing = {}, {}, 0
+    local markNow, markAll, markRespec, missing = {}, {}, {}, 0
     for _, s in ipairs(usable) do
         local key = s.name:lower()
         local node = tree and tree.byName[key]
         if node and node.rank < s.want then
             missing = missing + 1
-            if missing <= freeAll then markAll[key] = (markAll[key] or 0) + 1 end
+            if missing <= freeAll then markAll[key] = (markAll[key] or 0) + 1
+            else markRespec[key] = (markRespec[key] or 0) + 1 end   -- only after a respec
             if missing <= freeNow then markNow[key] = (markNow[key] or 0) + 1 end
         end
+    end
+    -- Respec preview (picking another spec's build to plan a respec): when
+    -- your talents mostly follow something else, the tree shows the WHOLE
+    -- build - every talent with all its points - in the "after a respec"
+    -- colour instead of the few points that still fit. When you follow the
+    -- build but some points no longer fit, only those get that colour.
+    local spentAll, fits = 0, 0
+    for _, n in ipairs(tree and tree.list or {}) do
+        spentAll = spentAll + n.rank
+        if n.name then fits = fits + math.min(n.rank, planned[n.name:lower()] or 0) end   -- zero-ok: not in the build
+    end
+    local respec = nil
+    if tree and spentAll - fits >= 5 and fits < spentAll * 0.7 then
+        respec = "full"
+        markNow, markAll, markRespec = {}, {}, {}
+        for key, want in pairs(planned) do markRespec[key] = want end
+    elseif missing > freeAll then
+        respec = "rest"
     end
     -- final split from the plan itself (not from the guide's claim)
     local split = { 0, 0, 0 }
@@ -356,24 +426,27 @@ local function Analyse(tree, plan)
     end
     return { steps = usable, nextStep = nextStep, firstLevel = firstLevel, offPlan = offPlan, split = split,
              planned = planned, dueNow = dueNow, entryEnd = entryEnd, optional = optional, outdated = outdated,
-             markNow = markNow, markAll = markAll, freeNow = freeNow, freeAll = freeAll, missing = missing }
+             markNow = markNow, markAll = markAll, freeNow = freeNow, freeAll = freeAll, missing = missing,
+             markRespec = markRespec, respec = respec, spent = spentAll, fits = fits, waiting = waiting }
 end
 
 ns.PointsFor, ns.Analyse = PointsFor, Analyse   -- (tests)
 
--- Does the plan fit the real tree? names, ranks, columns, row unlocks
-function ns.CheckPlan(silent)
-    local tree, err = ReadTree()
-    local plan = CurrentPlan()
-    if not plan then if not silent then Print("No builds for your class yet.") end return {} end
-    if not tree then if not silent then Print("Can't read your talents: " .. tostring(err)) end return {} end
-    local problems, seen, spentIn = {}, {}, { 0, 0, 0 }
+-- Does a plan fit the real tree? names, ranks, columns, row unlocks.
+-- Returns every problem as a line, and the row-unlock ones also as
+-- { name, need, tree, have } (share codes are checked with these).
+local function PlanProblems(plan, tree)
+    local problems, rowProblems, seen, spentIn = {}, {}, {}, { 0, 0, 0 }
     local TREE_SHORT = TreeNames()
     local TREE = { "left (" .. TREE_SHORT[1] .. ")", "middle (" .. TREE_SHORT[2] .. ")", "right (" .. TREE_SHORT[3] .. ")" }
+    local loading = (tree.unnamed or 0) > 0   -- zero-ok: no count = every name read
     for _, s in ipairs(Steps(plan, tree)) do
         local node = tree.byName[s.name:lower()]
         if not node then
-            if not seen[s.name] then problems[#problems + 1] = format("'%s' isn't in your talent tree.", s.name) end
+            if not seen[s.name] then
+                problems[#problems + 1] = loading and format("'%s' not found yet - some talent names are still loading, try again in a moment.", s.name)
+                    or format("'%s' isn't in your talent tree.", s.name)
+            end
             seen[s.name] = true
         else
             if s.want > node.max and not seen[s.name .. "rank"] then
@@ -389,11 +462,21 @@ function ns.CheckPlan(silent)
             if spentIn[node.col] < need and not seen[s.name .. "row"] then
                 problems[#problems + 1] = format("Level %d: %s needs %d points in %s first - the plan has %d there by then.",
                     s.level, s.name, need, TREE_SHORT[node.col], spentIn[node.col])
+                rowProblems[#rowProblems + 1] = { name = s.name, need = need, tree = TREE_SHORT[node.col], have = spentIn[node.col] }
                 seen[s.name .. "row"] = true
             end
             spentIn[node.col] = spentIn[node.col] + 1
         end
     end
+    return problems, rowProblems
+end
+
+function ns.CheckPlan(silent)
+    local tree, err = ReadTree()
+    local plan = CurrentPlan()
+    if not plan then if not silent then Print("No builds for your class yet.") end return {} end
+    if not tree then if not silent then Print("Can't read your talents: " .. tostring(err)) end return {} end
+    local problems = PlanProblems(plan, tree)
     if not silent then
         if #problems == 0 then
             Print(format("Plan '%s' fits your real talent tree: every talent found, ranks and tree positions OK.", plan.name))
@@ -440,25 +523,39 @@ end
 -- a code becomes a build: biggest tree first, top row down (always a legal order)
 function ns.ImportCode(code)
     code = (code or ""):gsub("%s+", "")
-    local ver, class, rest = code:match("^(TC1)%-(%u+)%-(.+)$")
+    -- any case works ("tc1-druid-..." from a chat that lowered it)
+    local ver, class, rest = code:match("^([Tt][Cc]1)%-(%a+)%-(.+)$")
     if not ver then return nil, "That isn't a Talent Compass code." end
+    class = class:upper()
     if class ~= MyClass() then return nil, "That code is for a " .. class:lower() .. ", you are a " .. MyClass():lower() .. "." end
     local tree, err = ReadTree()
     if not tree then return nil, "Can't read your talents: " .. tostring(err) end
     local byID = {}
     for _, n in ipairs(tree.list) do byID[n.nodeID] = n end
-    local picks, perTree, total = {}, { 0, 0, 0 }, 0
+    -- the same talent twice in a code counts once (its highest rank)
+    local picks, pickOf, perTree, total = {}, {}, { 0, 0, 0 }, 0
     for id, r in rest:gmatch("(%d+)%.(%d+)") do
         local n = byID[tonumber(id)]
         r = tonumber(r)
         if n and r > 0 then
             r = math.min(r, n.max)
-            picks[#picks + 1] = { n = n, r = r }
-            perTree[n.col] = perTree[n.col] + r
-            total = total + r
+            local p = pickOf[n]
+            if not p then
+                p = { n = n, r = 0 }
+                pickOf[n] = p
+                picks[#picks + 1] = p
+            end
+            if r > p.r then
+                perTree[n.col] = perTree[n.col] + (r - p.r)
+                total = total + (r - p.r)
+                p.r = r
+            end
         end
     end
     if #picks == 0 then return nil, "No talents in that code match your tree." end
+    for _, p in ipairs(picks) do
+        if not p.n.name then return nil, "Some talent names are still loading - try again in a moment." end
+    end
     if total > 51 then return nil, "That code has more than 51 points." end
     local order = { 1, 2, 3 }
     table.sort(order, function(a, b) return perTree[a] > perTree[b] end)
@@ -479,6 +576,14 @@ function ns.ImportCode(code)
         notes = { format("Loaded from a code: %d points (%s %d, %s %d, %s %d).", total,
             names[1], perTree[1], names[2], perTree[2], names[3], perTree[3]) },
     }
+    -- the classic row rule (row N needs 5 x (N-1) points in that tree): a
+    -- code that breaks it can't be taken in any order, so it isn't loaded
+    local _, rowProblems = PlanProblems(plan, tree)
+    if #rowProblems > 0 then
+        local r = rowProblems[1]
+        return nil, format("That build breaks the talent rules: %s needs %d points in %s first, the code has only %d there.",
+            r.name, r.need, r.tree, r.have)
+    end
     TalentCompassDB = TalentCompassDB or {}
     TalentCompassDB.custom = TalentCompassDB.custom or {}
     TalentCompassDB.custom[class] = plan
@@ -587,19 +692,27 @@ local function DrawOverlay(tree, a, window)
     local buttons = FindButtons(window)
     for _, n in ipairs(tree.list) do
         local b = buttons[n.nodeID]
-        local key = n.name:lower()
-        if b then
-            -- NEXT only when you have a point to spend now; the counts never add
-            -- up to more points than you have (now) or will get by level 60
-            local isNext = a.nextStep and a.nextStep.name:lower() == key and (a.freeNow or 0) > 0
-            local needNow = a.markNow and a.markNow[key] or 0
-            local needAll = a.markAll and a.markAll[key] or 0
-            local showBadge = mode == "build" and needAll > 0
-            local opt = mode == "build" and a.optional[key] and (a.freeAll or 0) > 0
+        local key = n.name and n.name:lower()
+        if b and key then
+            -- NEXT only when you have a point to spend now; the green/grey counts
+            -- never add up to more points than you have (now) or will get by 60.
+            -- Points that only fit after a respec get their own grey-blue colour.
+            local isNext = a.nextStep and a.nextStep.name:lower() == key and (a.freeNow or 0) > 0   -- zero-ok: no count = no free point
+            local needNow = a.markNow and a.markNow[key] or 0     -- zero-ok: not marked
+            local needAll = a.markAll and a.markAll[key] or 0     -- zero-ok: not marked
+            local needRespec = a.markRespec and a.markRespec[key] or 0   -- zero-ok: not marked
+            local showBadge = mode == "build" and (needAll > 0 or needRespec > 0)
+            local opt = mode == "build" and a.optional[key] and ((a.freeAll or 0) > 0 or a.respec == "full")   -- zero-ok: no count = no point left
+            -- the badge's colour and count: due now (green), later (grey),
+            -- after a respec (grey-blue)
+            local color, count
+            if needNow > 0 then color, count = "|cff4cd964", needNow
+            elseif needAll > 0 then color, count = "|cffaaaaaa", needAll
+            else color, count = RESPEC_HEX, needRespec end
             if opt and n.rank == 0 then
                 local m = Mark(b)
                 m.glow:Hide(); m.tag:SetText("")
-                m.badge:SetText("|cff66b3ffopt|r")
+                m.badge:SetText((a.respec == "full" and RESPEC_HEX or "|cff66b3ff") .. "opt|r")
                 m.badge:Show(); m.badgeBg:Show()
                 m:Show()
             elseif isNext or showBadge then
@@ -609,12 +722,10 @@ local function DrawOverlay(tree, a, window)
                 if isNext and showBadge then
                     -- one label above the frame ("NEXT +2"): the corner badge would
                     -- sit on the green frame and the NEXT text
-                    local c = needNow > 0 and "|cff4cd964" or "|cffaaaaaa"
-                    m.tag:SetText("|cff4cd964NEXT|r " .. c .. "+" .. (needNow > 0 and needNow or needAll) .. "|r")
+                    m.tag:SetText("|cff4cd964NEXT|r " .. color .. "+" .. count .. "|r")
                     m.badge:Hide(); m.badgeBg:Hide()
                 elseif showBadge then
-                    local c = needNow > 0 and "|cff4cd964" or "|cffaaaaaa"
-                    m.badge:SetText(c .. "+" .. (needNow > 0 and needNow or needAll) .. "|r")
+                    m.badge:SetText(color .. "+" .. count .. "|r")
                     m.badge:Show(); m.badgeBg:Show()
                 else
                     m.badge:Hide(); m.badgeBg:Hide()
@@ -644,6 +755,7 @@ local function BuildTips(tree, a, plan)
         end
     end
     for _, n in ipairs(tree.list) do
+      if n.name then   -- a name still loading: no tip yet
         local key = n.name:lower()
         local want = a.planned[key]
         local t = {}
@@ -669,6 +781,7 @@ local function BuildTips(tree, a, plan)
             end
         end
         tips[n.nodeID] = t
+      end
     end
 end
 
@@ -738,7 +851,7 @@ local function BuildSwitch(parent, top)
             GameTooltip:SetText(m[2], 1, 1, 1)
             GameTooltip:AddLine(({ off = "No hints on the talent tree.",
                 next = "Only the talent to pick now.",
-                build = "The whole build: +points still to add on each talent (green = due at your level, grey = later)." })[m[1]], 0.9, 0.9, 0.9, true)
+                build = "The whole build: +points still to add on each talent (green = due at your level, grey = later, grey-blue = after a respec)." })[m[1]], 0.9, 0.9, 0.9, true)
             GameTooltip:Show()
         end)
         btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -987,12 +1100,21 @@ local sourceLabel = Text(footer, 10, C.muted); sourceLabel:SetPoint("LEFT", PAD,
 sourceLabel:SetWordWrap(false)
 BuildSwitch(tab, -86)
 
--- building blocks inside the scroll area (pooled, re-laid out on refresh)
-local pool, used = {}, 0
+-- building blocks inside the scroll area (re-laid out on refresh): one pool
+-- per kind, so a block is always reused for the same kind and never remade
+local pools = {}   -- [kind] = { used = n, blocks... }
+local function ResetBlocks()
+    for _, p in pairs(pools) do
+        for i = 1, #p do p[i]:Hide() end
+        p.used = 0
+    end
+end
 local function Block(kind)
-    used = used + 1
+    local pool = pools[kind]
+    if not pool then pool = { used = 0 }; pools[kind] = pool end
+    pool.used = pool.used + 1
+    local used = pool.used
     local b = pool[used]
-    if b and b.kind ~= kind then b:Hide(); b = nil end
     if not b then
         b = CreateFrame("Frame", nil, content, BackdropTemplateMixin and "BackdropTemplate" or nil)
         b.kind = kind
@@ -1143,8 +1265,8 @@ function ns.Refresh()
     local plan = CurrentPlan()
     local tree, err = ReadTree()
     local window = TalentWindow()
-    for i = 1, #pool do pool[i]:Hide() end
-    used, y = 0, 10
+    ResetBlocks()
+    y = 10
     content:SetWidth(W)
     local coords = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[MyClass()]
     if coords then
@@ -1211,10 +1333,11 @@ function ns.Refresh()
         b:SetHeight(h)
         y = y + h + 14
         -- points spent outside the build are gone: say how much of it no longer fits
-        local short = (a.missing or 0) - (a.freeAll or 0)
-        if short > 0 then
-            Note(format("%d planned point%s no longer fit%s: some of your points went to talents outside this build. The tree shows only what your %d remaining point%s can still buy - respec at your class trainer to follow the build fully.",
-                short, short == 1 and "" or "s", short == 1 and "s" or "", a.freeAll or 0, (a.freeAll or 0) == 1 and "" or "s"), C.muted)
+        -- (a respec preview says so under "Switching to this build")
+        local short = (a.missing or 0) - (a.freeAll or 0)   -- zero-ok: Analyse always sets both
+        if short > 0 and a.respec == "rest" then
+            Note(format("%d planned point%s no longer fit%s: some of your points went to talents outside this build. Those show in grey-blue on the tree - respec at your class trainer to follow the build fully.",
+                short, short == 1 and "" or "s", short == 1 and "s" or ""), C.muted)
             y = y + 6
         end
     else
@@ -1286,19 +1409,13 @@ function ns.Refresh()
     end
 
     -- SWITCHING BUILDS: how much of what you have already fits this build
-    if tree then
-        local spent, fits = 0, 0
-        for _, n in ipairs(tree.list) do
-            spent = spent + n.rank
-            fits = fits + math.min(n.rank, a.planned[n.name:lower()] or 0)
-        end
-        local move = spent - fits
-        if move >= 5 and fits < spent * 0.7 then   -- only when it's really a different build
-            Heading("Switching to this build")
-            Note(format("%d of your %d points already fit. To switch, reset your talents at your class trainer " ..
-                "(costs a little gold, more each time), then follow the green hints.", fits, spent))
-            y = y + 4
-        end
+    -- (worked out in Analyse: only when it's really a different build)
+    if tree and a.respec == "full" then
+        Heading("Switching to this build")
+        Note(format("%d of your %d points already fit. To switch, reset your talents at your class trainer " ..
+            "(costs a little gold, more each time), then follow the green hints.", a.fits, a.spent))
+        Note("Until then the tree shows the whole build in grey-blue: every talent with its points after the respec.", C.muted)
+        y = y + 4
     end
 
     -- STATS: best first
@@ -1407,6 +1524,11 @@ toast.line:SetWordWrap(false)
 toast.hint = Text(toast, 10, C.muted); toast.hint:SetPoint("TOPLEFT", toast.line, "BOTTOMLEFT", 0, -3)
 toast.hint:SetText("Click to open your talents")
 local toastClose = CreateFrame("Button", nil, toast, "UIPanelCloseButton"); toastClose:SetSize(22, 22); toastClose:SetPoint("TOPRIGHT", 0, 0)
+-- closed with the X: stays away until your next level
+toastClose:SetScript("OnClick", function()
+    toast:Hide()
+    ns.Char().nudgeClosedAt = UnitLevel("player")
+end)
 toast:SetScript("OnClick", function(self) self:Hide(); OpenTalents() end)
 toast:SetScript("OnEnter", function(self) self:SetBackdropColor(C.panel[1], C.panel[2], C.panel[3], 0.98) end)
 toast:SetScript("OnLeave", function(self) self:SetBackdropColor(C.bg[1], C.bg[2], C.bg[3], 0.96) end)
@@ -1414,6 +1536,8 @@ toast:SetScript("OnLeave", function(self) self:SetBackdropColor(C.bg[1], C.bg[2]
 function ns.Nudge()
     local w = TalentWindow()
     if (TalentCompassDB and TalentCompassDB.nudge == false) or (w and w:IsShown() and TalentsShown()) then toast:Hide(); return end
+    local closedAt = ns.Char().nudgeClosedAt
+    if closedAt and closedAt == UnitLevel("player") then toast:Hide(); return end
     local plan, tree = CurrentPlan(), ReadTree()
     local free = FreePoints(tree)
     if not plan or free <= 0 then toast:Hide(); return end
@@ -1434,12 +1558,17 @@ end
 function ns.HideNudge() toast:Hide() end
 
 -- for other addons (FLAG reads the stat order of your chosen build)
+-- FLAG calls this for every item it scores, and only uses a build you picked
+-- yourself: no pick = a quick answer, without reading the talent tree.
 function TalentCompass_GetBuild()
-    local p = CurrentPlan()
-    if not p then return nil end
+    local want = ns.Char().plan
+    if not want then return { picked = false } end
+    local p
+    for _, plan in ipairs(AllPlans()) do if plan.key == want then p = plan; break end end
+    if not p then return { picked = false } end
     -- picked = you chose it in the Compass tab (not just our default guess)
     return { key = p.key, name = p.name, mode = p.mode, stats = p.stats, tree = ns.MainTree(p),
-             tank = p.key:find("_tank_") ~= nil, picked = ns.Char().plan == p.key }
+             tank = p.key:find("_tank_") ~= nil, picked = true }
 end
 TalentCoach_GetBuild = TalentCompass_GetBuild   -- older FLAG versions look for this name
 
@@ -1447,11 +1576,41 @@ TalentCoach_GetBuild = TalentCompass_GetBuild   -- older FLAG versions look for 
 --  Events and slash commands
 -- ---------------------------------------------------------------------
 local ev = CreateFrame("Frame")
+-- only events this game client has (some talent events differ between versions)
+local function Listen(event)
+    if C_EventUtils and C_EventUtils.IsEventValid then
+        local ok, valid = pcall(C_EventUtils.IsEventValid, event)
+        if ok and not valid then return false end
+    end
+    return pcall(ev.RegisterEvent, ev, event)
+end
 ev:RegisterEvent("PLAYER_LOGIN")
 ev:RegisterEvent("ADDON_LOADED")
-ev:RegisterEvent("TRAIT_CONFIG_UPDATED")
-ev:RegisterEvent("PLAYER_LEVEL_UP")
-ev:SetScript("OnEvent", function(_, event, arg)
+-- anything that changes your talents, your points or a talent's name:
+-- forget the kept tree read, and refresh once a moment later
+for _, e in ipairs({ "TRAIT_CONFIG_UPDATED", "TRAIT_NODE_CHANGED", "TRAIT_TREE_CURRENCY_INFO_UPDATED",
+                     "PLAYER_LEVEL_UP", "PLAYER_TALENT_UPDATE", "SPELL_DATA_LOAD_RESULT" }) do
+    Listen(e)
+end
+
+-- several of these events come in a burst: one refresh (and one level-up
+-- card check) for the whole burst
+local refreshQueued, nudgeQueued = false, false
+local function QueueRefresh(nudge)
+    InvalidateTree()
+    if nudge then nudgeQueued = true end
+    if refreshQueued then return end
+    refreshQueued = true
+    C_Timer.After(0.3, function()
+        refreshQueued = false
+        InvalidateTree()
+        if tab:IsShown() then ns.Refresh() end
+        if nudgeQueued then nudgeQueued = false; ns.Nudge() end
+    end)
+end
+ns.QueueRefresh = QueueRefresh   -- (tests)
+
+ev:SetScript("OnEvent", function(_, event, arg, arg2)
     if event == "ADDON_LOADED" then
         if arg == ADDON then TalentCompassDB = TalentCompassDB or {} end
         HookWindow()       -- the talent UI loads the first time you open it
@@ -1459,15 +1618,24 @@ ev:SetScript("OnEvent", function(_, event, arg)
         HookWindow()
         C_Timer.After(5, function()
             if CurrentPlan() then
-                Print("Ready - open your talents (N) to see the Compass tab.")
+                -- the "Ready" line once per character, not every login
+                local c = ns.Char()
+                if not c.readyShown then
+                    c.readyShown = true
+                    Print("Ready - open your talents (N) to see the Compass tab.")
+                end
                 ns.Nudge()
             end
         end)
-    else
-        if tab:IsShown() then C_Timer.After(0.2, ns.Refresh) end
+    elseif event == "SPELL_DATA_LOAD_RESULT" then
+        -- fires for every spell any addon asks about: only the talent names we wait for
+        if ns.NameLoaded(arg, arg2) then QueueRefresh(false) end
+    elseif event == "PLAYER_LEVEL_UP" then
         -- the level-up event fires before the new level is readable: wait a moment
-        if event == "PLAYER_LEVEL_UP" then C_Timer.After(1, ns.Nudge)
-        elseif event == "TRAIT_CONFIG_UPDATED" then C_Timer.After(0.3, ns.Nudge) end
+        InvalidateTree()
+        C_Timer.After(1, function() QueueRefresh(true) end)
+    else
+        QueueRefresh(event == "TRAIT_CONFIG_UPDATED")
     end
 end)
 

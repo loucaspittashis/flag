@@ -3,6 +3,24 @@
 Newest first. The release workflow uses the section of the version being released
 as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-02 - Title`).
 
+## 1.3.3 - 2026-12-14 - Respec preview is back
+
+**Fixed**
+- Planning a respec works again: pick a build from another tree (for example Restoration while you play Feral) and the talent tree shows the whole build, every talent with its points, in grey-blue - "after a respec". When you follow a build and a few points no longer fit, only those show in grey-blue. NEXT still only shows when you have a point to spend.
+- "Build out of date" no longer shows by mistake right after logging in, while the game is still loading talent names. Those talents also stay in your share codes now.
+- Taking the first rank of an optional talent no longer sends you back to the talent it replaces.
+- The respec planner shows "?" for prices it doesn't know yet (and "12g + ?" when it knows only some) instead of 0.
+- "Next build" in the respec planner no longer gets stuck: it skips your main build and reaches every build.
+- Share codes: a code pasted in lower case now loads, a talent listed twice counts once, and a code that breaks the talent row rules says so instead of loading.
+- A new character no longer starts with the build an older Talent Compass version saved for your whole account.
+- The level-up card stays closed after you close it, until your next level.
+- The "Ready" line in chat shows once per character instead of every login.
+- The update check ignores protected messages in instances and combat safely.
+
+**Improved**
+- Faster: your talent tree is read once and kept until your talents, points or level change, instead of again for every item FLAG scores and every second in the respec planner.
+- The Compass refreshes once when your talents change (including points spent one by one), not several times.
+
 ## 1.3.2 - 2026-12-12 - NEXT only when you have a point
 
 **Fixed**
