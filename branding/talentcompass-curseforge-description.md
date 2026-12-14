@@ -4,6 +4,15 @@
 
 ![Talent Compass on the talent tree: green frame on the next talent, +N points to add on every talent of your build](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/talentcompass-screens/01-talent-tree-build-hints.png)
 
+## New in 1.3: 136 builds, themes
+
+- **72 more builds from Wowhead** - open the build menu and click "More builds": Soul Link PvP, Frostfire, Shockadin, Mutilate PvP, Survival melee, Restoration raid and dungeon builds and many more - each one with Wowhead's talents exactly.
+- **"Another build fits you better"** - when your talents match a different build clearly better, the Compass says so and offers to switch.
+- **Honest hints** - NEXT and the "+N" points only show when you really have a point to spend (the game's own count), and never add up to more points than you'll get by level 60.
+- **Themes** - Forsaken, Classic, Ironforged or Clean, with Full, Subtle or Off effects. With FLAG installed, both follow the same theme.
+- **Respec planner budget** - type how much gold you want to spend and the planner picks the upgrades that help your other spec most for that money.
+- Now called **FLAG Talent Compass**, part of the FLAG family. Your builds and settings stay, and /tc still opens it.
+
 ## New in 1.1: plan your respec
 
 **See every talent point of your other build while you play this one.** Playing Feral? Pick Restoration in the Compass and the tree shows every Restoration talent, with the points each one needs, right on top of your Feral talents. You can plan your healing spec before you ever pay the trainer to respec.
