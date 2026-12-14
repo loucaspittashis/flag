@@ -1,0 +1,42 @@
+# FLAG Heal
+
+**Healer bars made for battlegrounds.** See at a glance who you can reach, who's dying and where your HoTs are ticking - and heal them by hovering their bar and pressing your usual keys. No click-casting to set up.
+
+## What it does
+
+- **Who you can heal stands out.** Players near enough to heal are bright with a green frame; players too far away fade and show **"40+ yd"** in place of their health (the exact yards outside instances).
+- **Your HoTs and buffs on every player**, with the seconds left - Rejuvenation, Regrowth, Wild Growth, Renew, Power Word: Shield, Prayer of Mending, Blessings and more, for every class. **Inside battlegrounds**, where WoW: Forever won't let addons read buffs, FLAG Heal remembers your own casts, group spells included (Wild Growth lands on the whole party, Greater Blessings on the whole class). Choose **HoTs only**, **All mine**, **All** or **None**, and hide any buff with /fh hide.
+- **Health your way**: the full number in the middle (like the game's raid frames), %, or what's missing. **Incoming heals** - yours bright green, other healers' darker - and **shields** as white stripes.
+- **Mana, energy and rage** under each player (all, or casters only).
+- **Your target** gets a thin, bright, glowing white border - clear on every class colour, even on far players.
+- **Line of sight**: when a heal fails behind a pillar, that player's bar says **LINE OF SIGHT** until a heal lands.
+- **Debuffs** framed in red (outside battlegrounds - the game hides them inside).
+- **A layout for each battleground**: party, 10 (Warsong Gulch), 15 (Arathi Basin) and 40 (Alterac Valley) each have their own bar size, growth (down or right), groups per line, spacing and **place on your screen** - FLAG Heal switches by itself when your group changes.
+- **Looks**: class colour, dark (missing health in colour) or by health (green to red); flat, smooth or glossy bars; bars that glide; raid marks; class icons; "Group 1, 2..." titles; skull and resurrection icon; an optional red pulse when someone drops low.
+- **Themes** shared with FLAG: Forsaken, Classic, Ironforged or Clean - on the bars, the settings, or both.
+
+## Getting started
+
+1. Install FLAG Heal. The bars start **off**.
+2. Type **/fh** and click **Bars: ON**. Every change shows at once on preview bars.
+3. In the game's options turn on **Combat > Mouseover Cast**, so hovering a bar and pressing a heal key heals that player. Left-click a bar to target, right-click for the menu.
+
+Commands: **/fh** options, **/fh on** / **/fh off**, **/fh test 10 | 15 | 40** preview without a group, **/fh lock**, **/fh hide <buff>**, **/fh reset**, **/fh help**.
+
+## Part of the FLAG family
+
+Works on its own. With **FLAG**, **FLAG Talent Compass** and **FLAG Dungeons & Attunements** installed, they all share one theme: change it in one and the others follow.
+
+## FAQ
+
+**Does it work inside battlegrounds and during fights?**
+Yes - that's what it's built for. The bars use the game's own secure group frames, so players can join and leave mid-fight. WoW: Forever hides some numbers from addons in battlegrounds; FLAG Heal passes them straight to the game's bars, which accept them.
+
+**Why "40+ yd" and not the exact distance in battlegrounds?**
+The game doesn't tell addons where players are inside instances. It does say whether someone is within healing range, so far players are marked "40+ yd". Outside instances you see the exact yards.
+
+**Why don't other healers' HoTs show in battlegrounds?**
+The game blocks addons from reading buffs there. FLAG Heal shows the ones you cast yourself, which it knows from your casts.
+
+**Can it click-cast?**
+Not needed: hover a bar and press your heal keys with the game's Mouseover Cast option.

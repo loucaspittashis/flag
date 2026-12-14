@@ -2,7 +2,7 @@
 
 Newest first.
 
-## 0.1.0 - 2026-12-14 - First version (not released yet)
+## 1.0.0 - 2026-12-14 - First release
 
 **New**
 - Looks: class colour, dark (missing health in colour) or by health (green to red); flat, smooth or glossy bars with a soft shade; smooth gliding bars; optional red pulse under a chosen health % (off by default); raid marks; class icons; shields as white stripes; skull and resurrection icon; "Group N" titles; space between bars.
