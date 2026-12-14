@@ -2,6 +2,8 @@
 
 **Healer bars made for battlegrounds.** See at a glance who you can reach, who's dying and where your HoTs are ticking - and heal them by hovering their bar and pressing your usual keys. No click-casting to set up.
 
+![FLAG Heal in the Forsaken theme: 15-player bars by group, far players faded with "40+ yd", HoTs with timers, and the settings](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/flagheal-screens/01-forsaken-bars-and-settings.png)
+
 ## What it does
 
 - **Who you can heal stands out.** Players near enough to heal are bright with a green frame; players too far away fade and show **"40+ yd"** in place of their health (the exact yards outside instances).
@@ -14,6 +16,14 @@
 - **A layout for each battleground**: party, 10 (Warsong Gulch), 15 (Arathi Basin) and 40 (Alterac Valley) each have their own bar size, growth (down or right), groups per line, spacing and **place on your screen** - FLAG Heal switches by itself when your group changes.
 - **Looks**: class colour, dark (missing health in colour) or by health (green to red); flat, smooth or glossy bars; bars that glide; raid marks; class icons; "Group 1, 2..." titles; skull and resurrection icon; an optional red pulse when someone drops low.
 - **Themes** shared with FLAG: Forsaken, Classic, Ironforged or Clean - on the bars, the settings, or both.
+
+**A layout for each battleground** - set Warsong Gulch, Arathi Basin and Alterac Valley once; each keeps its own size and place on your screen.
+
+![Classic theme on the bars and the settings](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/flagheal-screens/02-classic-bars-and-settings.png) ![Forsaken on the settings, plain bars (Theme on: Settings only)](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/flagheal-screens/03-settings-only-theme.png)
+
+**Your style** - class colour, dark or by health; flat, smooth or glossy.
+
+![Class colour](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/flagheal-screens/10-style-class-colour.png) ![Dark: missing health in colour](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/flagheal-screens/09-style-dark.png) ![By health: green to red](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/flagheal-screens/08-style-by-health.png)
 
 ## Getting started
 
