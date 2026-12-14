@@ -5,6 +5,7 @@ Newest first.
 ## 0.1.0 - 2026-12-14 - First version (not released yet)
 
 **New**
+- Off by default for new players: /fh (Bars: ON) or /fh on turns the bars on. Players who already used it stay on.
 - Healer bars for battlegrounds in the game's own secure group frames: one column per raid group, party bars in a party. Hover a bar and press your heal keys (Mouseover Cast), left-click targets (also with Shift, Ctrl or Alt), right-click opens the menu.
 - Near enough to heal: bright with a green frame. Too far: dark, faded, with "40+ yd" (exact yards where the game allows it).
 - Health as a full number, %, or missing; incoming heals (yours bright, others' darker); a mana / energy / rage strip.

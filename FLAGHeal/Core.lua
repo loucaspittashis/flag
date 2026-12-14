@@ -50,6 +50,9 @@ local DEFAULTS = {
 local function DB()
     FLAGHealDB = FLAGHealDB or {}
     local d = FLAGHealDB
+    -- the bars are off until a player turns them on (/fh). Anyone who already
+    -- used FLAG Heal (settings saved before this) keeps them on.
+    if d.enabled == nil then d.enabled = (d.v ~= nil) end
     for k, v in pairs(DEFAULTS) do if d[k] == nil then d[k] = v end end
     if (d.v or 0) < 2 then d.v = 2; d.iconSize = max(d.iconSize, 18); d.maxBuffs = max(d.maxBuffs, 5) end   -- bigger icons
     if (d.v or 0) < 3 then d.v = 3; d.debuffIcons = true end   -- debuff icons back on
@@ -187,7 +190,9 @@ function FH.SlotSpot(k, l)
 end
 -- the game shows/hides them itself (works in combat): party bars only in a
 -- party, group columns only in a raid - never both (they'd overlap)
-local function ShowHeaders(on)
+local ShowHeadersRaw
+local function ShowHeaders(on) ShowHeadersRaw(on and FLAGHealDB and FLAGHealDB.enabled) end
+ShowHeadersRaw = function(on)
     for i, h in ipairs(headers) do
         if on then
             RegisterAttributeDriver(h, "state-visibility", i == 1 and "[group:raid] hide; [group:party] show; hide" or "[group:raid] show; hide")
@@ -1046,7 +1051,7 @@ function FH.HideTest()
     FH.testShown = false
     if was and FH.layout then FH.PlaceHolder(FH.layout.key) end
     if test then test:Hide() end
-    if InCombatLockdown() then FH.showHeaderAfterCombat = true else ShowHeaders(true); FH.MapSoon() end
+    if InCombatLockdown() then FH.showHeaderAfterCombat = true else ShowHeaders(true); FH.MapSoon(); FH.ApplyEnabled() end
 end
 
 -- ---------------------------------------------------------------------
@@ -1153,6 +1158,15 @@ local function BuildOptions()
     local title = Text(opt, 16, 1, 0.78, 0.25); title:SetPoint("TOPLEFT", 16, -12); title:SetText("FLAG Heal")
     local sub = Text(opt, 11, 0.7, 0.7, 0.75); sub:SetPoint("TOPLEFT", 16, -32)
     sub:SetText("Changes show at once on the preview bars.")
+    local power = Button(opt, "", 110, function() FH.SetEnabled(not DB().enabled) end)
+    power:SetPoint("TOPRIGHT", -40, -10)
+    local function PaintPower()
+        local on = DB().enabled
+        power.label = on and "Bars: ON" or "Bars: OFF"
+        power:SetPicked(on)
+    end
+    FH.RefreshOptions = PaintPower
+    PaintPower()
     local close = Button(opt, "X", 24, function() opt:Hide() end)
     close:SetPoint("TOPRIGHT", -8, -8)
     local refreshers = {}
@@ -1167,7 +1181,8 @@ local function BuildOptions()
     -- solo): sample bars, clearly labelled.
     local function CurrentKey() local n = GetNumGroupMembers() or 0; return n > 0 and SizeFor(n).key or nil end
     local function Preview()
-        if opt.editing == CurrentKey() then FH.HideTest() else FH.ShowTest(Editing().max) end
+        -- bars off, or another size: sample bars; your own size with bars on: the real ones
+        if DB().enabled and opt.editing == CurrentKey() then FH.HideTest() else FH.ShowTest(Editing().max) end
     end
     opt.Preview = Preview
     local function Changed() FH.ApplyLayout(); Preview() end
@@ -1241,13 +1256,31 @@ local function BuildOptions()
     opt:SetScript("OnShow", function()
         opt.editing = SizeFor(max(1, GetNumGroupMembers() or 1)).key
         for _, r in ipairs(refreshers) do r() end
-        Preview()
+        holder:Show()
+        PaintPower()
+        if not DB().enabled then FH.ShowTest(Editing().max) else Preview() end
     end)
-    opt:SetScript("OnHide", function() FH.HideTest() end)
+    opt:SetScript("OnHide", function() FH.HideTest(); FH.ApplyEnabled() end)
 end
 function FH.ToggleOptions()
     if not opt then BuildOptions() end
     if opt:IsShown() then opt:Hide() else opt:Show() end
+end
+
+-- on/off: off hides the bars and the handle (the options preview still works)
+function FH.ApplyEnabled()
+    if InCombatLockdown() then FH.showHeaderAfterCombat = true; return end
+    local on = DB().enabled
+    local optOpen = FLAGHealOptions and FLAGHealOptions:IsShown()
+    holder:SetShown(on or optOpen)
+    if not FH.testShown then ShowHeaders(true) end
+end
+function FH.SetEnabled(on)
+    if InCombatLockdown() then Say("not in combat."); return end
+    DB().enabled = on and true or false
+    FH.ApplyEnabled()
+    Say(on and "bars on." or "bars off (/fh on to turn them back on).")
+    if FH.RefreshOptions then FH.RefreshOptions() end
 end
 
 -- ---------------------------------------------------------------------
@@ -1283,6 +1316,11 @@ ev:SetScript("OnEvent", function(_, event, unit, info)
         end
         ShowHeaders(true)
         FH.ApplyLayout()
+        FH.ApplyEnabled()
+        if not d.enabled and not d.toldOff then
+            d.toldOff = true
+            Say("installed - the bars are off. Type /fh to turn them on and set them up.")
+        end
         -- range changes without an event: check a few times a second
         C_Timer.NewTicker(0.2, function()
             for u, b in pairs(byUnit) do if UnitExists(u) then pcall(UpdateRange, b, u) end end
@@ -1297,7 +1335,7 @@ ev:SetScript("OnEvent", function(_, event, unit, info)
         FH.ApplyLayout(); FH.MapSoon()
     elseif event == "PLAYER_REGEN_ENABLED" then
         if wantLayout then FH.ApplyLayout() end
-        if FH.showHeaderAfterCombat and not FH.testShown then FH.showHeaderAfterCombat = false; ShowHeaders(true); FH.MapSoon() end
+        if FH.showHeaderAfterCombat and not FH.testShown then FH.showHeaderAfterCombat = false; ShowHeaders(true); FH.MapSoon(); FH.ApplyEnabled() end
     elseif event == "PLAYER_TARGET_CHANGED" then
         for u, b in pairs(byUnit) do pcall(UpdateTarget, b, u) end
     else
@@ -1318,7 +1356,9 @@ SLASH_FLAGHEAL1, SLASH_FLAGHEAL2 = "/fh", "/flagheal"
 SlashCmdList.FLAGHEAL = function(msg)
     local cmd, arg = strsplit(" ", strtrim((msg or ""):lower()), 2)
     local d = DB()
-    if cmd == "lock" then
+    if cmd == "on" or cmd == "off" then
+        FH.SetEnabled(cmd == "on")
+    elseif cmd == "lock" then
         d.locked = not d.locked
         handle:SetShown(not d.locked)
         Say(d.locked and "locked (/fh lock to move again)." or "unlocked - drag the handle to move.")
