@@ -12,7 +12,8 @@
 --  values). They go straight to the game's bars, text and alpha, which
 --  accept them; FLAG Heal never does maths on them.
 -- =====================================================================
-local ADDON = ...
+local ADDON, ns = ...
+local K = ns.ThemeKit   -- FLAG's themes (Forsaken, Classic, Ironforged, Clean), shared with FLAG
 local FH = {}
 _G.FLAGHeal = FH
 
@@ -41,6 +42,17 @@ local DEFAULTS = {
     incoming = "all",        -- incoming heals: all (yours bright, others darker) / mine / off
     debuffBarBorder = false, -- a red frame around the whole bar too (off: only the icon is framed)
     debuffIcons = true,      -- debuffs: their icons and the red border (false = just the border)
+    barStyle = "class",      -- class: bar in class colour / dark: dark bar, missing health in class colour
+    texture = "smooth",      -- flat / smooth / glossy
+    smooth = true,           -- bars glide to a new value
+    lowHealth = 0,           -- red pulse under this % (0 = off)
+    raidMarks = true,        -- skull, star... on the bars
+    gap = 3,                 -- space between bars
+    groupTitles = true,      -- "Group 1" above each raid group
+    classIcons = true,       -- a small class icon before the name
+    shields = true,          -- absorbs (Power Word: Shield...) as a striped strip
+    themeFrame = true,       -- (old setting, kept for older saves)
+    themeOn = "both",        -- where the theme shows: both / bars / options (the /fh window)
     power = "all",           -- mana/energy/rage strip: all / mana (healers and casters) / off
     powerH = 5,
     buffs = "hots",          -- hots (your heals over time) / mine (all yours) / all / none
@@ -59,6 +71,7 @@ local function DB()
     if (d.v or 0) < 4 then d.v = 4; d.debuffBarBorder = false end   -- red on the icon, not the bar
     if (d.v or 0) < 5 then d.v = 5; if d.buffs == "mine" then d.buffs = "hots" end end   -- HoTs only
     if (d.v or 0) < 6 then d.v = 6; d.power = "all" end   -- energy and rage strips too
+    if (d.v or 0) < 7 then d.v = 7; if d.themeFrame == false then d.themeOn = "options" end end
     d.sizes = d.sizes or {}
     -- buffs never shown on the bars (by name): /fh hide <name>, /fh unhide <name>
     if not d.hiddenBuffs then d.hiddenBuffs = { ["poised"] = true } end
@@ -88,6 +101,10 @@ end
 --  The holder: drag the handle (when unlocked) to move all bars
 -- ---------------------------------------------------------------------
 local holder = CreateFrame("Frame", "FLAGHealHolder", UIParent)
+-- the theme's frame goes around this: sized to the bars on screen
+local block = CreateFrame("Frame", "FLAGHealBlock", holder)
+block:SetFrameLevel(1)
+block:Hide()
 holder:SetSize(170, 18)
 holder:SetMovable(true)
 holder:SetClampedToScreen(true)
@@ -161,7 +178,15 @@ local function NewHeader(name, raidGroup)
     return h
 end
 local headers = { NewHeader("FLAGHealParty") }
-for g = 1, 8 do headers[#headers + 1] = NewHeader("FLAGHealGroup" .. g, g) end
+for g = 1, 8 do
+    local h = NewHeader("FLAGHealGroup" .. g, g)
+    h.title = h:CreateFontString(nil, "OVERLAY")
+    h.title:SetFont(FONT, 10, "OUTLINE")
+    h.title:SetTextColor(1, 0.82, 0.3)
+    h.title:SetPoint("BOTTOMLEFT", h, "TOPLEFT", 2, 2)
+    h.title:SetText("Group " .. g)
+    headers[#headers + 1] = h
+end
 headers[1]:SetPoint("TOPLEFT", holder, "BOTTOMLEFT", 0, -3)
 -- raid group g goes in column (g-1) % perRow, row floor((g-1) / perRow)
 local function PlaceGroups(l)
@@ -169,24 +194,28 @@ local function PlaceGroups(l)
         local h = headers[g + 1]
         local x, y = FH.GroupSpot(g, l)
         h:ClearAllPoints()
-        h:SetPoint("TOPLEFT", holder, "BOTTOMLEFT", x, -3 + y)
+        h:SetPoint("TOPLEFT", holder, "BOTTOMLEFT", x, -3 - FH.TitleH(l) + y)
     end
 end
 -- where group g starts. Down: groups side by side ("groups per line"),
 -- then a new line below. Right: groups under each other, then a new column.
+local function Gap() return DB().gap end
+local function TitleH(l) return (DB().groupTitles and l.key ~= "party") and 14 or 0 end
+FH.TitleH = TitleH
 function FH.GroupSpot(g, l)
-    local per = max(1, l.cols)
+    local per, G, T = max(1, l.cols), Gap(), TitleH(l)
     if l.growth == "right" then
         local row, col = (g - 1) % per, floor((g - 1) / per)
-        return col * (5 * (l.w + 3) + 8), -row * (l.h + 6)
+        return col * (5 * (l.w + G) + 8), -row * (l.h + 6 + T)
     end
     local col, row = (g - 1) % per, floor((g - 1) / per)
-    return col * (l.w + 3), -row * (5 * (l.h + 3) + 8)
+    return col * (l.w + G), -row * (5 * (l.h + G) + 8 + T)
 end
 -- where player k (0-4) of a group sits inside it
 function FH.SlotSpot(k, l)
-    if l.growth == "right" then return k * (l.w + 3), 0 end
-    return 0, -k * (l.h + 3)
+    local G = Gap()
+    if l.growth == "right" then return k * (l.w + G), 0 end
+    return 0, -k * (l.h + G)
 end
 -- the game shows/hides them itself (works in combat): party bars only in a
 -- party, group columns only in a raid - never both (they'd overlap)
@@ -276,6 +305,64 @@ local function NewIcon(parent)
     return f
 end
 
+local TEXTURES = {
+    flat = WHITE,
+    smooth = "Interface\\RaidFrame\\Raid-Bar-Hp-Fill",
+    glossy = "Interface\\TargetingFrame\\UI-StatusBar",
+}
+-- a bar's new value: gliding there (when the game supports it and it's on)
+local function SetBar(bar, v)
+    if DB().smooth and Enum and Enum.StatusBarInterpolation and Enum.StatusBarInterpolation.ExponentialEaseOut then
+        if pcall(bar.SetValue, bar, v, Enum.StatusBarInterpolation.ExponentialEaseOut) then return end
+    end
+    bar:SetValue(v)
+end
+FH.SetBar = SetBar
+-- class colour on the bar, or (dark mode) a dark bar with the missing part coloured
+local function ColorBar(a, r, g, b)
+    if DB().barStyle == "health" then
+        a.hpbg:SetColorTexture(0.13, 0.13, 0.15, 1)
+        return
+    end
+    if DB().barStyle == "dark" then
+        a.hp:SetStatusBarColor(0.16, 0.16, 0.18)
+        a.hpbg:SetColorTexture(r * 0.75, g * 0.75, b * 0.75, 1)
+    else
+        a.hp:SetStatusBarColor(r * 0.9, g * 0.9, b * 0.9)
+        a.hpbg:SetColorTexture(0.13, 0.13, 0.15, 1)
+    end
+end
+FH.ColorBar = ColorBar
+-- the low-health pulse: the game's curve says 1 under the % and 0 above
+local lowCurve, lowAt
+local function LowCurve()
+    local pct = DB().lowHealth / 100
+    if lowCurve and lowAt == pct then return lowCurve end
+    if not (C_CurveUtil and C_CurveUtil.CreateCurve and Enum and Enum.LuaCurveType) then return nil end
+    lowCurve = C_CurveUtil.CreateCurve()
+    lowCurve:SetType(Enum.LuaCurveType.Linear)
+    lowCurve:AddPoint(0, 1); lowCurve:AddPoint(pct, 1); lowCurve:AddPoint(math.min(1, pct + 0.001), 0); lowCurve:AddPoint(1, 0)
+    lowAt = pct
+    return lowCurve
+end
+
+-- green -> yellow -> red by health (the "By health" bar style)
+local colorCurve
+local function HealthColorCurve()
+    if colorCurve or not (C_CurveUtil and C_CurveUtil.CreateColorCurve and CreateColor) then return colorCurve end
+    colorCurve = C_CurveUtil.CreateColorCurve()
+    colorCurve:SetType(Enum.LuaCurveType.Linear)
+    colorCurve:AddPoint(0, CreateColor(0.9, 0.15, 0.1, 1))
+    colorCurve:AddPoint(0.5, CreateColor(0.95, 0.8, 0.1, 1))
+    colorCurve:AddPoint(1, CreateColor(0.2, 0.8, 0.3, 1))
+    return colorCurve
+end
+local function HealthColorAt(frac)   -- the same colours, for numbers we can read (preview)
+    if frac < 0.5 then local t = frac / 0.5; return 0.9 + 0.05 * t, 0.15 + 0.65 * t, 0.1 end
+    local t = (frac - 0.5) / 0.5; return 0.95 - 0.75 * t, 0.8, 0.1 + 0.2 * t
+end
+FH.HealthColorAt = HealthColorAt
+
 local function Dress(b)
     if buttons[b] then return buttons[b] end
     local a = CreateFrame("Frame", nil, b)
@@ -314,9 +401,33 @@ local function Dress(b)
     end
     a.healAll = HealBar(0.15, 0.55, 0.2, 0.85, 1)
     a.healMine = HealBar(0.4, 1, 0.45, 0.95, 2)
+    -- shields (absorbs): white stripes from where the health ends
+    a.absorb = HealBar(1, 1, 1, 0.85, 3)
+    a.absorb:GetStatusBarTexture():SetTexture("Interface\\RaidFrame\\Shield-Fill")
     a.hp:HookScript("OnSizeChanged", function(_, w) if w and w > 0 then a.healAll:SetWidth(w); a.healMine:SetWidth(w) end end)
     a.hpbg = a.hp:CreateTexture(nil, "BACKGROUND")
     a.hpbg:SetAllPoints(); a.hpbg:SetColorTexture(0.13, 0.13, 0.15, 1)
+    -- a soft top-to-bottom shade over the bar: depth instead of flat colour
+    a.shade = a.hp:CreateTexture(nil, "ARTWORK", nil, 1)
+    a.shade:SetAllPoints(); a.shade:SetTexture(WHITE)
+    if a.shade.SetGradient and CreateColor then
+        pcall(a.shade.SetGradient, a.shade, "VERTICAL", CreateColor(0, 0, 0, 0.28), CreateColor(1, 1, 1, 0.06))
+    else a.shade:SetColorTexture(0, 0, 0, 0.1) end
+    -- low health: red frame + tint, pulsing (alpha set from the health curve)
+    a.low = CreateFrame("Frame", nil, a)
+    a.low:SetAllPoints(); a.low:SetFrameLevel(a:GetFrameLevel() + 8)
+    a.low.pulse = CreateFrame("Frame", nil, a.low); a.low.pulse:SetAllPoints()
+    Edges(a.low.pulse, "OVERLAY", 1, 0.1, 0.1, 1, 2)
+    local tint = a.low.pulse:CreateTexture(nil, "ARTWORK"); tint:SetAllPoints(); tint:SetColorTexture(1, 0, 0, 0.18)
+    local pg = a.low.pulse:CreateAnimationGroup(); pg:SetLooping("BOUNCE")
+    local pa = pg:CreateAnimation("Alpha"); pa:SetFromAlpha(1); pa:SetToAlpha(0.25); pa:SetDuration(0.45)
+    pg:Play()
+    a.low:SetAlpha(0)
+    -- raid mark (skull, star...)
+    a.mark = a.hp:CreateTexture(nil, "OVERLAY", nil, 4)
+    a.mark:SetSize(16, 16); a.mark:SetPoint("TOP", a.hp, "TOP", 0, 1)
+    a.mark:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcons")
+    a.mark:Hide()
     a.shine = a.hp:CreateTexture(nil, "ARTWORK", nil, 2)
     a.shine:SetPoint("TOPLEFT"); a.shine:SetPoint("TOPRIGHT"); a.shine:SetHeight(1)
     a.shine:SetColorTexture(1, 1, 1, 0.2)
@@ -330,6 +441,14 @@ local function Dress(b)
     a.name = a.texts:CreateFontString(nil, "OVERLAY")
     a.name:SetFontObject(GameFontHighlightSmallOutline or GameFontHighlightSmall)   -- every alphabet (Korean, Chinese, Russian...)
     a.name:SetPoint("TOPLEFT", 5, -4); a.name:SetPoint("RIGHT", -5, 0)
+    a.cls = a.texts:CreateTexture(nil, "OVERLAY")
+    a.cls:SetSize(12, 12); a.cls:SetPoint("TOPLEFT", 4, -4)
+    a.cls:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
+    a.cls:Hide()
+    a.res = a.texts:CreateTexture(nil, "OVERLAY")
+    a.res:SetSize(22, 22); a.res:SetPoint("CENTER", 0, 8)
+    a.res:SetTexture("Interface\\RaidFrame\\Raid-Icon-Rez")
+    a.res:Hide()
     a.name:SetJustifyH("LEFT"); a.name:SetWordWrap(false)
     a.value = a.texts:CreateFontString(nil, "OVERLAY")
     a.value:SetFont(FONT, 12, "OUTLINE")
@@ -414,6 +533,11 @@ end
 -- fonts and icon places follow the bar size
 function FH.StyleArt(a)
     local d, l = DB(), FH.layout
+    local tex = TEXTURES[d.texture] or WHITE
+    for _, bar in ipairs({ a.hp, a.healAll, a.healMine, a.pw }) do
+        local t = bar:GetStatusBarTexture()
+        if t then t:SetTexture(tex) end   -- same texture object: the heal bars stay anchored to it
+    end
     local small = l.h < 36
     a.name:SetFontObject(small and (SystemFont_Outline_Small or GameFontHighlightSmall) or (GameFontHighlightSmallOutline or GameFontHighlightSmall))
     a.value:SetFont(FONT, small and 11 or 14, "OUTLINE")
@@ -478,15 +602,38 @@ end
 local function UpdateHealth(b, unit)
     local a = buttons[b]; if not a then return end
     a.hp:SetMinMaxValues(0, UnitHealthMax(unit))   -- secret numbers go straight to the bar
-    a.hp:SetValue(UnitHealth(unit))
+    SetBar(a.hp, UnitHealth(unit))
     local dead, online = UnitIsDeadOrGhost(unit), UnitIsConnected(unit)
     local r, g, bl = ClassColor(unit)
-    a.hp:SetStatusBarColor(r * 0.9, g * 0.9, bl * 0.9)
+    ColorBar(a, r, g, bl)
+    if DB().barStyle == "health" then
+        local curve = HealthColorCurve()
+        local ok = curve and UnitHealthPercent and pcall(function() a.hp:SetStatusBarColor(UnitHealthPercent(unit, true, curve):GetRGB()) end)
+        if not ok then
+            local h, m = UnitHealth(unit), UnitHealthMax(unit)
+            if not IsSecret(h) and not IsSecret(m) and m and m > 0 then a.hp:SetStatusBarColor(HealthColorAt(h / m)) end
+        end
+    end
+    -- being resurrected by someone
+    local okR, rez = pcall(UnitHasIncomingResurrection, unit)
+    a.res:SetShown(okR and not IsSecret(rez) and rez and true or false)
+    -- low-health pulse (off at 0%)
+    local low = DB().lowHealth
+    if low <= 0 then a.low:SetAlpha(0)
+    else
+        local curve = LowCurve()
+        local ok = curve and UnitHealthPercent and pcall(function() a.low:SetAlpha(UnitHealthPercent(unit, true, curve)) end)
+        if not ok then
+            local h, m = UnitHealth(unit), UnitHealthMax(unit)
+            if not IsSecret(h) and not IsSecret(m) and m and m > 0 then a.low:SetAlpha(h / m * 100 < low and 1 or 0) else a.low:SetAlpha(0) end
+        end
+    end
     if IsSecret(dead) or IsSecret(online) then a.status:SetText(""); UpdateValue(a, unit); return end
     if not online or dead then
-        a.status:SetText(online and "Dead" or "Offline")
+        a.status:SetText(online and "|TInterface\\TargetingFrame\\UI-TargetingFrame-Skull:14:14:0:0|t Dead" or "Offline")
         a.value:SetText("")
-        a.hp:SetStatusBarColor(0.3, 0.3, 0.3)
+        a.hp:SetStatusBarColor(0.3, 0.3, 0.3); a.hpbg:SetColorTexture(0.13, 0.13, 0.15, 1)
+        a.low:SetAlpha(0)
     else
         a.status:SetText("")
         UpdateValue(a, unit)
@@ -495,6 +642,15 @@ end
 
 local function UpdateName(b, unit)
     local a = buttons[b]; if not a then return end
+    local okC, _, class = pcall(UnitClass, unit)
+    local coords = okC and class and not IsSecret(class) and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
+    if DB().classIcons and coords then
+        a.cls:SetTexCoord(unpack(coords)); a.cls:Show()
+        a.name:SetPoint("TOPLEFT", 19, -4)
+    else
+        a.cls:Hide()
+        a.name:SetPoint("TOPLEFT", 5, -4)
+    end
     local n = UnitName(unit)
     if IsSecret(n) then a.name:SetText(n) else a.name:SetText(n and n:gsub("%-.*", "") or "") end
 end
@@ -884,18 +1040,35 @@ local function UpdatePower(b, unit)
     if c and c.r then a.pw:SetStatusBarColor(c.r, c.g, c.b) else a.pw:SetStatusBarColor(unpack(MANA_BLUE)) end
     if c and token == "MANA" then a.pw:SetStatusBarColor(unpack(MANA_BLUE)) end   -- a clearer blue than the game's
     a.pw:SetMinMaxValues(0, UnitPowerMax(unit))   -- hidden numbers go straight to the bar
-    a.pw:SetValue(UnitPower(unit))
+    SetBar(a.pw, UnitPower(unit))
     SetPowerShown(a, true)
+end
+
+local function UpdateShield(a, unit)
+    if not DB().shields or not UnitGetTotalAbsorbs then a.absorb:SetValue(0); return end
+    a.absorb:SetMinMaxValues(0, UnitHealthMax(unit))
+    a.absorb:SetValue(UnitGetTotalAbsorbs(unit) or 0)
 end
 
 local function UpdateHeals(b, unit)
     local a = buttons[b]; if not a or not UnitGetIncomingHeals then return end
+    pcall(UpdateShield, a, unit)
     local mode = DB().incoming
     local maxHp = UnitHealthMax(unit)
     a.healAll:SetMinMaxValues(0, maxHp); a.healMine:SetMinMaxValues(0, maxHp)
     if mode == "off" then a.healAll:SetValue(0); a.healMine:SetValue(0); return end
     a.healMine:SetValue(UnitGetIncomingHeals(unit, "player") or 0)
     a.healAll:SetValue(mode == "all" and (UnitGetIncomingHeals(unit) or 0) or 0)
+end
+
+local function UpdateMark(b, unit)
+    local a = buttons[b]; if not a then return end
+    if not DB().raidMarks then a.mark:Hide(); return end
+    local i = GetRaidTargetIndex(unit)
+    if i == nil then a.mark:Hide(); return end
+    if IsSecret(i) then a.mark:Hide(); return end
+    SetRaidTargetIconTexture(a.mark, i)
+    a.mark:Show()
 end
 
 local function UpdateTarget(b, unit)
@@ -986,7 +1159,7 @@ end
 local function UpdateAll(b)
     local unit = b:GetAttribute("unit")
     if not unit or not UnitExists(unit) then return end
-    for _, fn in ipairs({ UpdateName, UpdateHealth, UpdatePower, UpdateHeals, UpdateAuras, UpdateTarget, UpdateRange }) do
+    for _, fn in ipairs({ UpdateName, UpdateHealth, UpdatePower, UpdateHeals, UpdateAuras, UpdateTarget, UpdateMark, UpdateRange }) do
         local ok, err = pcall(fn, b, unit)
         if not ok then FH.lastError = err end
     end
@@ -1003,6 +1176,11 @@ local mapPending = false
 function FH.Map()
     mapPending = false
     wipe(byUnit)
+    for i = 2, #headers do
+        local h = headers[i]
+        local first = h:GetAttribute("child1")
+        h.title:SetShown(DB().groupTitles and first and first:IsShown() and first:GetAttribute("unit") ~= nil or false)
+    end
     for _, h in ipairs(headers) do
         local i = 1
         while true do
@@ -1018,7 +1196,33 @@ end
 function FH.MapSoon()
     if mapPending then return end
     mapPending = true
-    C_Timer.After(0.1, FH.Map)
+    C_Timer.After(0.1, function() FH.Map(); FH.UpdateBlock() end)
+end
+
+-- fit the theme frame around the bars that are showing (real or preview)
+function FH.UpdateBlock()
+    local d = DB()
+    local themed = K and K.Name and K.Name() ~= nil
+    if not (themed and d.themeOn ~= "options" and holder:IsShown()) then block:Hide(); return end
+    local hl, hb = holder:GetLeft(), holder:GetBottom()
+    if not (hl and hb) then block:Hide(); return end
+    local minX, maxX, maxY, minY
+    local function Take(f)
+        if not (f and f:IsVisible()) then return end
+        local l, r, t, b = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
+        if not (l and r and t and b) then return end
+        minX = minX and min(minX, l) or l; maxX = maxX and max(maxX, r) or r
+        maxY = maxY and max(maxY, t) or t; minY = minY and min(minY, b) or b
+    end
+    if FH.testShown and FH.testBars then for _, f in ipairs(FH.testBars) do Take(f) end
+    else for _, b in pairs(byUnit) do Take(b) end end
+    if not minX then block:Hide(); return end
+    local pad, top = 6, (FH.layout and FH.TitleH(FH.layout) or 0)
+    block:ClearAllPoints()
+    block:SetPoint("TOPLEFT", holder, "BOTTOMLEFT", minX - hl - pad, maxY - hb + pad + top)
+    block:SetSize(maxX - minX + pad * 2, maxY - minY + pad * 2 + top)
+    block:Show()
+    if K and K.Dress then K.Dress(block, {}) end
 end
 function FH.RefreshAll()
     for _, a in pairs(buttons) do FH.StyleArt(a) end
@@ -1040,9 +1244,9 @@ function FH.ApplyLayout()
     for _, h in ipairs(headers) do
         h:SetAttribute("fhW", l.w); h:SetAttribute("fhH", l.h)
         if l.growth == "right" then
-            h:SetAttribute("point", "LEFT"); h:SetAttribute("xOffset", 3); h:SetAttribute("yOffset", 0)
+            h:SetAttribute("point", "LEFT"); h:SetAttribute("xOffset", Gap()); h:SetAttribute("yOffset", 0)
         else
-            h:SetAttribute("point", "TOP"); h:SetAttribute("xOffset", 0); h:SetAttribute("yOffset", -3)
+            h:SetAttribute("point", "TOP"); h:SetAttribute("xOffset", 0); h:SetAttribute("yOffset", -Gap())
         end
         local i = 1
         while true do
@@ -1086,6 +1290,7 @@ function FH.ShowTest(size)
     local classes = { "DRUID", "WARRIOR", "PRIEST", "ROGUE", "MAGE", "WARLOCK", "HUNTER", "SHAMAN", "PALADIN" }
     local names = { "Cerdin", "Thrall", "Varok", "Zuljin", "Rokhan", "Nazgrel", "Gazlowe", "Drekthar", "Saurfang", "Garona" }
     local d = DB()
+    for _, t in pairs(test.titles or {}) do t:Hide() end
     for i = 1, 40 do
         local f = test.bars[i]
         if not f then f = CreateFrame("Frame", nil, test); Dress(f); test.bars[i] = f end
@@ -1096,11 +1301,32 @@ function FH.ShowTest(size)
             local sx, sy = FH.SlotSpot((i - 1) % 5, l)
             f:SetSize(l.w, l.h)
             f:ClearAllPoints()
-            f:SetPoint("TOPLEFT", gx + sx, gy + sy)
+            f:SetPoint("TOPLEFT", gx + sx, gy + sy - FH.TitleH(l))
+            -- "Group N" titles, like the real raid bars
+            local g = floor((i - 1) / 5) + 1
+            test.titles = test.titles or {}
+            local t = test.titles[g]
+            if not t then
+                t = test:CreateFontString(nil, "OVERLAY"); t:SetFont(FONT, 10, "OUTLINE"); t:SetTextColor(1, 0.82, 0.3)
+                t:SetText("Group " .. g); test.titles[g] = t
+            end
+            if (i - 1) % 5 == 0 then
+                t:ClearAllPoints(); t:SetPoint("BOTTOMLEFT", test, "TOPLEFT", gx + 2, gy - FH.TitleH(l) + 2)
+                t:SetShown(FH.TitleH(l) > 0)
+            end
             local c = RAID_CLASS_COLORS[classes[(i - 1) % #classes + 1]]
-            a.hp:SetStatusBarColor(c.r * 0.9, c.g * 0.9, c.b * 0.9)
+            ColorBar(a, c.r, c.g, c.b)
             local frac = ({ 1, 0.35, 0.8, 0.6, 1, 0.15, 0.9 })[(i - 1) % 7 + 1]
+            if d.barStyle == "health" then a.hp:SetStatusBarColor(FH.HealthColorAt(frac)) end
+            local cls0 = classes[(i - 1) % #classes + 1]
+            if d.classIcons and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[cls0] then
+                a.cls:SetTexCoord(unpack(CLASS_ICON_TCOORDS[cls0])); a.cls:Show(); a.name:SetPoint("TOPLEFT", 19, -4)
+            else a.cls:Hide(); a.name:SetPoint("TOPLEFT", 5, -4) end
+            a.absorb:SetMinMaxValues(0, 1); a.absorb:SetValue((d.shields and i % 3 == 0 and frac < 1) and 0.12 or 0)
+            a.res:SetShown(false)
             a.hp:SetMinMaxValues(0, 1); a.hp:SetValue(frac)
+            a.low:SetAlpha((d.lowHealth > 0 and frac * 100 < d.lowHealth) and 1 or 0)
+            if d.raidMarks and (i == 1 or i == 5) then SetRaidTargetIconTexture(a.mark, i == 1 and 8 or 1); a.mark:Show() else a.mark:Hide() end
             local cls = classes[(i - 1) % #classes + 1]
             local isMana = not (cls == "WARRIOR" or cls == "ROGUE")
             if d.power == "off" or (d.power == "mana" and not isMana) then SetPowerShown(a, false)
@@ -1138,9 +1364,12 @@ function FH.ShowTest(size)
         end
     end
     test:Show()
+    FH.testBars = test.bars
     FH.layout = keep
+    C_Timer.After(0.05, function() FH.UpdateBlock() end)
 end
 function FH.HideTest()
+    C_Timer.After(0.15, function() FH.UpdateBlock() end)
     local was = FH.testShown
     FH.testShown = false
     if was and FH.layout then FH.PlaceHolder(FH.layout.key) end
@@ -1235,14 +1464,31 @@ local function Check(parent, y, label, get, set)
     return Refresh
 end
 
+-- the theme on the /fh window: on (its art, see-through background) or off (plain)
+function FH.ApplyOptTheme()
+    local opt = _G.FLAGHealOptions
+    if not (opt and opt.skin) then return end
+    local on = K and K.Name and K.Name() ~= nil and DB().themeOn ~= "bars"
+    opt.skin:SetShown(on and true or false)
+    if opt.SetBackdropColor then
+        if on then opt:SetBackdropColor(0, 0, 0, 0); opt:SetBackdropBorderColor(0, 0, 0, 0)
+        else opt:SetBackdropColor(0.05, 0.05, 0.07, 0.96); opt:SetBackdropBorderColor(0.85, 0.65, 0.2, 1) end
+    end
+end
+
 local function BuildOptions()
     OX = 16
     opt = CreateFrame("Frame", "FLAGHealOptions", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-    opt:SetSize(780, 650)
+    opt:SetSize(780, 750)
     opt:SetPoint("CENTER", 220, 0)
     opt:SetFrameStrata("DIALOG")
     opt:EnableMouse(true); opt:SetMovable(true); opt:RegisterForDrag("LeftButton")
     opt:SetScript("OnDragStart", opt.StartMoving); opt:SetScript("OnDragStop", opt.StopMovingOrSizing)
+    -- the theme's frame for this window lives on its own layer, so it can be
+    -- switched off here while the bars keep theirs (and the other way round)
+    opt.skin = CreateFrame("Frame", nil, opt)
+    opt.skin:SetAllPoints(); opt.skin:SetFrameLevel(opt:GetFrameLevel())
+    if K and K.Register then K.Register(opt.skin, { title = "FLAG Heal" }) end
     if opt.SetBackdrop then
         opt:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
         opt:SetBackdropColor(0.05, 0.05, 0.07, 0.96)
@@ -1298,6 +1544,8 @@ local function BuildOptions()
     y = y - 44
     Add(Slider(opt, y, "Groups per line", 1, 8, 1, function() return E().cols end, function(v) E().cols = v; Changed() end))
     y = y - 44
+    Add(Slider(opt, y, "Space between bars", 0, 12, 1, function() return d.gap end, function(v) d.gap = v; Changed() end))
+    y = y - 44
     Add(Slider(opt, y, "Overall size", 0.5, 2, 0.05, function() return d.scale end,
         function(v) d.scale = v; if not InCombatLockdown() then holder:SetScale(v) end end, function(v) return format("%d%%", v * 100) end))
     y = y - 58
@@ -1314,6 +1562,36 @@ local function BuildOptions()
         Changed()
     end)
     reset:SetPoint("LEFT", lock, "RIGHT", 8, 0)
+    -- the look
+    y = y - 40
+    Add(Choice(opt, y, "Bar style", { { label = "Class colour", value = "class", w = 100 }, { label = "Dark", value = "dark", w = 60 },
+        { label = "By health (green to red)", value = "health", w = 170 } },
+        function() return d.barStyle end, function(v) d.barStyle = v end))
+    y = y - 50
+    Add(Choice(opt, y, "Bar texture", { { label = "Flat", value = "flat", w = 70 }, { label = "Smooth", value = "smooth", w = 80 }, { label = "Glossy", value = "glossy", w = 80 } },
+        function() return d.texture end, function(v) d.texture = v end))
+    y = y - 50
+    Add(Slider(opt, y, "Red pulse under (0 = off)", 0, 60, 5, function() return d.lowHealth end,
+        function(v) d.lowHealth = v; FH.RefreshAll() end, function(v) return v == 0 and "off" or (v .. "% health") end))
+    y = y - 46
+    Add(Check(opt, y, "Smooth bars", function() return d.smooth end, function(v) d.smooth = v end))
+    OX = OX + 190
+    Add(Check(opt, y, "Raid marks", function() return d.raidMarks end, function(v) d.raidMarks = v end))
+    OX = OX - 190; y = y - 24
+    Add(Check(opt, y, "Class icons", function() return d.classIcons end, function(v) d.classIcons = v end))
+    OX = OX + 190
+    Add(Check(opt, y, "Group titles", function() return d.groupTitles end, function(v) d.groupTitles = v; FH.ApplyLayout() end))
+    OX = OX - 190; y = y - 24
+    Add(Check(opt, y, "Shields (absorbs)", function() return d.shields end, function(v) d.shields = v end))
+    local THEME_ON = { both = "Both", bars = "Bars only", options = "Settings only" }
+    local NEXT_ON = { both = "bars", bars = "options", options = "both" }
+    local themeBtn = Button(opt, "", 170, function(self)
+        d.themeOn = NEXT_ON[d.themeOn] or "both"
+        self.label = "Theme on: " .. THEME_ON[d.themeOn]; self:SetPicked(false)
+        FH.UpdateBlock(); FH.ApplyOptTheme()
+    end)
+    themeBtn:SetPoint("TOPLEFT", OX + 190, y + 2)
+    Add(function() themeBtn.label = "Theme on: " .. (THEME_ON[d.themeOn] or "Both"); themeBtn:SetPicked(false) end)
     -- right column: what each bar shows
     OX, y = 400, -56
     Add(Choice(opt, y, "Health text", { { label = "%", value = "pct", w = 60 }, { label = "Number", value = "num", w = 80 },
@@ -1347,11 +1625,18 @@ local function BuildOptions()
     y = y - 44
     Add(Slider(opt, y, "Debuff icon size", 8, 32, 1, function() return d.debuffSize end, function(v) d.debuffSize = v; FH.RefreshAll() end))
     y = y - 50
+    if K and K.LIST then
+        Add(Choice(opt, y, "Theme (shared with FLAG)", (function()
+            local o = {} for _, t in ipairs(K.LIST) do o[#o + 1] = { label = t.label, value = t.value, w = 86 } end return o
+        end)(), function() return K.Current() end, function(v) K.Set(v) end))
+        y = y - 50
+    end
     opt:SetScript("OnShow", function()
         opt.editing = SizeFor(max(1, GetNumGroupMembers() or 1)).key
         for _, r in ipairs(refreshers) do r() end
         holder:Show()
         PaintPower()
+        FH.ApplyOptTheme()
         if not DB().enabled then FH.ShowTest(Editing().max) else Preview() end
     end)
     opt:SetScript("OnHide", function() FH.HideTest(); FH.ApplyEnabled() end)
@@ -1385,6 +1670,24 @@ ev:RegisterEvent("PLAYER_LOGIN")
 ev:SetScript("OnEvent", function(_, event, unit, info)
     if event == "PLAYER_LOGIN" then
         BuildTrack()
+        if K then
+            -- the theme is shared with FLAG, Talent Compass and FLAG Dungeons
+            local function Other(key)
+                for _, db in ipairs({ _G.ForeverGoldRouterDB, _G.FLAGDungeonsDB, _G.TalentCompassDB }) do
+                    if type(db) == "table" and db[key] then return db[key] end
+                end
+            end
+            K.Setup({
+                get = function()
+                    local dd = FLAGHealDB or {}
+                    return dd.theme or Other("theme") or "clean", dd.effects or Other("effects") or "subtle", 100
+                end,
+                save = function(theme, effects) FLAGHealDB = FLAGHealDB or {}; FLAGHealDB.theme, FLAGHealDB.effects = theme, effects end,
+                onApply = function() C_Timer.After(0.05, function() FH.UpdateBlock(); FH.ApplyOptTheme() end) end,
+            })
+            K.Register(block, {})
+            K.Apply()
+        end
         local casts = CreateFrame("Frame")
         casts:RegisterUnitEvent("UNIT_SPELLCAST_SENT", "player")
         casts:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
@@ -1405,7 +1708,7 @@ ev:SetScript("OnEvent", function(_, event, unit, info)
         FH.PlaceHolder(SizeFor(max(1, GetNumGroupMembers() or 1)).key)
         handle:SetShown(not d.locked)
         for _, e in ipairs({ "GROUP_ROSTER_UPDATE", "PLAYER_REGEN_ENABLED", "PLAYER_TARGET_CHANGED", "UNIT_HEALTH", "UNIT_MAXHEALTH",
-            "UNIT_AURA", "UNIT_CONNECTION", "UNIT_NAME_UPDATE", "UNIT_HEAL_PREDICTION", "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER", "PLAYER_ENTERING_WORLD", "UNIT_FLAGS", "PLAYER_REGEN_DISABLED" }) do
+            "UNIT_AURA", "UNIT_CONNECTION", "UNIT_NAME_UPDATE", "UNIT_HEAL_PREDICTION", "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER", "PLAYER_ENTERING_WORLD", "UNIT_FLAGS", "PLAYER_REGEN_DISABLED", "RAID_TARGET_UPDATE", "UNIT_ABSORB_AMOUNT_CHANGED", "INCOMING_RESURRECT_CHANGED" }) do
             ev:RegisterEvent(e)
         end
         ShowHeaders(true)
@@ -1430,13 +1733,15 @@ ev:SetScript("OnEvent", function(_, event, unit, info)
     elseif event == "PLAYER_REGEN_ENABLED" then
         if wantLayout then FH.ApplyLayout() end
         if FH.showHeaderAfterCombat and not FH.testShown then FH.showHeaderAfterCombat = false; ShowHeaders(true); FH.MapSoon(); FH.ApplyEnabled() end
+    elseif event == "RAID_TARGET_UPDATE" then
+        for u, b in pairs(byUnit) do pcall(UpdateMark, b, u) end
     elseif event == "PLAYER_TARGET_CHANGED" then
         for u, b in pairs(byUnit) do pcall(UpdateTarget, b, u) end
     else
         local b = unit and byUnit[unit]
         if not b then return end
         if event == "UNIT_AURA" then pcall(FH.NoteAuras, unit, info); pcall(UpdateAuras, b, unit)
-        elseif event == "UNIT_HEAL_PREDICTION" then pcall(UpdateHeals, b, unit)
+        elseif event == "UNIT_HEAL_PREDICTION" or event == "UNIT_ABSORB_AMOUNT_CHANGED" then pcall(UpdateHeals, b, unit)
         elseif event == "UNIT_POWER_UPDATE" or event == "UNIT_MAXPOWER" or event == "UNIT_DISPLAYPOWER" then pcall(UpdatePower, b, unit)
         elseif event == "UNIT_NAME_UPDATE" then pcall(UpdateName, b, unit)
         else pcall(UpdateHealth, b, unit); pcall(UpdateHeals, b, unit) end

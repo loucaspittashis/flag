@@ -6,4 +6,7 @@
 ## X-Website: https://github.com/loucaspittashis/flag
 ## X-License: GPL-3.0
 
+ThemeData.lua
+ThemeWidgets.lua
+ThemeKit.lua
 Core.lua
