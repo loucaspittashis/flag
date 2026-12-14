@@ -316,7 +316,7 @@ function ns.CheckLivePrices()
     if detecting then
         local fpFirst = #queue + 8
         for _, id in ipairs(ns.FingerprintItems(8)) do Add({ itemID = id }, fpFirst) end
-        if #queue > 0 then ns.Print("checking which auction house this is...") end
+        if #queue > 0 then ns.Print("checking which auction house this is...", "detail") end
     end
     -- 1) Your active auctions: are you still the cheapest? (own budget)
     wipe(keyOf)

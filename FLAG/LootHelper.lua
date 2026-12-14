@@ -34,7 +34,7 @@ function ns.TossCandidates(n)
     local list = {}
     for key, e in pairs(ns.results or {}) do
         local protected = e.upgrade or e.kept or e.reagent or e.tool or e.inBank
-            or e.questNeed or e.learn or e.upgradePending or e.startsQuest   -- quest items, recipes to learn, gear still being checked
+            or e.questNeed or e.questTool or e.learn or e.upgradePending or e.startsQuest   -- quest items, recipes to learn, gear still being checked
         -- only items with a known value (an unknown price is not "worth nothing")
         local value, how = Worth(e)
         if not protected and value and (e.quality == 0 or not e.bound or e.questDone) then

@@ -268,13 +268,23 @@ end
 -- addon's files while you play). Its age keeps growing while you play, so
 -- "late" is judged by how old it was when it was LOADED, not by play time.
 local loadedAt = time()
+-- "on" / "late" = the helper's prices are loaded; "updated" = the helper is
+-- installed (FLAG saw its prices in the last 2 weeks) but a FLAG update just
+-- replaced its price file with the one that comes with FLAG - the helper puts
+-- new prices back at its next run, nothing to reinstall; "off" = no helper.
+local HELPER_MEMORY = 14 * 86400
 function ns.HourlyStatus()
     local h = ns.CurrentHouse()
-    if not (fullData and h and fullData.house == h.id and fullData.source == "sync") then return "off" end
-    local at = fullData.dataTime or fullData.lastSync or 0
-    local hours = (time() - at) / 3600
-    local atLoad = (loadedAt - at) / 3600
-    return atLoad < 3 and "on" or "late", hours
+    if fullData and h and fullData.house == h.id and fullData.source == "sync" then
+        if ns.db then ns.db.helperSeen = time() end
+        local at = fullData.dataTime or fullData.lastSync or 0
+        local hours = (time() - at) / 3600
+        local atLoad = (loadedAt - at) / 3600
+        return atLoad < 3 and "on" or "late", hours
+    end
+    local seen = ns.db and ns.db.helperSeen
+    if type(seen) == "number" and time() - seen < HELPER_MEMORY then return "updated", (time() - seen) / 3600 end
+    return "off"
 end
 
 -- With the hourly helper installed, prices an hour old or more may already
@@ -283,7 +293,9 @@ end
 -- whenever the loaded prices are 1 hour+ old (a reload may change nothing if
 -- the helper hasn't downloaded newer ones yet; the button says so).
 function ns.NewerPricesWaiting()
-    if ns.HourlyStatus() == "off" then return false end
+    local hs = ns.HourlyStatus()
+    if hs == "off" then return false end
+    if hs == "updated" then return true end   -- the helper's next run brings them back: /reload then
     local at = fullData.dataTime or fullData.lastSync or 0
     return time() - at >= 60 * 60
 end

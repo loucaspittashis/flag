@@ -10,6 +10,24 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.14.0", date = "2026-12-14", title = "Guided settings, a small panel at the AH",
+        new = {
+            "Settings, made clear: sections down the left (Start here, Selling, Bags, Gear, Leveling & quests, Travel & PvP, Look, Messages, Hourly prices), a short intro for each, and every setting explains in full what it does and when you'd want it. A search box finds any setting.",
+            "Start here: pick how you play - Making gold, Leveling, PvP (they add up), Everything or Quiet - and FLAG switches on what helps. Picked ones light up. Plus buttons to set up hourly prices and to report a bug.",
+            "A small FLAG panel at the auction house: how many items are ready and what they're worth, the next item with its price, Post next and Skip. At a vendor: your junk with Sell all - only when there's something to sell, so buying never gets in the way. Settings > Selling: Small panel, Full window or Nothing.",
+            "Messages (Settings): Few, Normal or All - how much FLAG writes in chat. Each item you post is now only listed with All.",
+            "Report a bug: /flag bug (or Settings > Start here) opens a ready-to-copy report with FLAG's recent errors - without your character's name or realm - to paste into a GitHub issue or a CurseForge comment.",
+        },
+        improved = {
+            "Restock suggests only the reagent your best rank uses (read from your spell's own tooltip): Wild Thornroot for Gift of the Wild rank 2, the right Rebirth seed - no old-rank reagents. The card has room for everything now.",
+            "The game's own bags: FLAG Keep is a small round icon inside the bag's title bar, next to the X - it no longer sits outside the bag, over the next one.",
+        },
+        fixed = {
+            "Items a quest in your log uses (a tool like Draco-Incarcinatrix 900, an item you hand in) were offered for the auction house. They're kept now, with a quest mark, until the quest is done.",
+            "After a FLAG update, Hourly prices could say OFF and show the setup steps, as if the helper needed installing again. FLAG now remembers the helper: \"FLAG was just updated - nothing to reinstall\", and the helper brings new prices back within the hour.",
+        },
+    },
+    {
         version = "1.13.0", date = "2026-12-13", title = "Your battlegrounds",
         new = {
             "Battlegrounds tab: every battleground you play is saved from the game's own end-of-game scoreboard - win or loss, length, honor, your damage, healing, killing blows and deaths, and your place on your team and in the whole game. A line in chat after each game tells you how you did.",

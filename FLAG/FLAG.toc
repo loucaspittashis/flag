@@ -16,6 +16,7 @@ DungeonLoot.lua
 DungeonQuests.lua
 QuestItems.lua
 Core.lua
+BugReport.lua
 House.lua
 LivePrices.lua
 Overlays.lua
@@ -26,6 +27,7 @@ ThemeKit.lua
 UI.lua
 Theme.lua
 BagsPanel.lua
+QuickPanel.lua
 Farming.lua
 XP.lua
 Alerts.lua

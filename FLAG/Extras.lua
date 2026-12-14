@@ -485,7 +485,7 @@ function ns.PickQuestReward()
         ns.Print(format("Quest reward: %s is an upgrade (+%d%% for your spec).%s", bestUp.link, floor(bestUp.pct + 0.5),
             (bestGold and bestGold.i ~= bestUp.i) and format(" Most gold: %s (%s).", bestGold.link, G(bestGold.gold)) or ""))
     elseif bestGold and bestGold.gold > 0 then
-        ns.Print(format("Quest reward: no upgrade for you - take %s for the most gold (%s).", bestGold.link, G(bestGold.gold)))
+        ns.Print(format("Quest reward: no upgrade for you - take %s for the most gold (%s).", bestGold.link, G(bestGold.gold)), "info")
     end
     return true
 end

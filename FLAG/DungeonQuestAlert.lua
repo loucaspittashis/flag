@@ -490,7 +490,7 @@ local function Card()
         ns.db.dungeonQuestAlert = false
         if ns.Fire then ns.Fire("SETTINGS_CHANGED") end
         card.Close()
-        ns.Print("Dungeon quest pop-ups are off. Turn them back on in /flag settings > Helpers > Dungeon quests nearby.")
+        ns.Print("Dungeon quest pop-ups are off. Turn them back on in Settings > Leveling & quests.")
     end)
     pin:SetScript("OnClick", function()
         local s = lastSpot
@@ -604,7 +604,7 @@ local function ShowZone(hits, spots, zoneName, map)
     Sound()
     for i, qid in ipairs(hits) do
         local q, who = Data()[qid], spots[i]
-        ns.Print(format("|cffffd100Dungeon quest in %s:|r %s from %s (%.0f, %.0f) %s", zoneName, q.n, who[4], who[2], who[3], Lead(q)))
+        ns.Print(format("|cffffd100Dungeon quest in %s:|r %s from %s (%.0f, %.0f) %s", zoneName, q.n, who[4], who[2], who[3], Lead(q)), "detail")   -- (the card shows it)
     end
 end
 
@@ -628,7 +628,7 @@ local function ShowNear(found, bestSpot, bestQid)
             c.entries[#c.entries + 1] = { qid = f.qid, spot = f.spot }
             if not giversOnCard[f.spot[4]] then newGiver = true; giversOnCard[f.spot[4]] = true end
             local q = Data()[f.qid]
-            ns.Print(format("|cffffd100Dungeon quest nearby:|r %s from %s %s", q.n, f.spot[4], Lead(q)))
+            ns.Print(format("|cffffd100Dungeon quest nearby:|r %s from %s %s", q.n, f.spot[4], Lead(q)), "detail")
         end
     end
     c.here = bestSpot[4]

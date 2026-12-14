@@ -857,6 +857,9 @@ subtitleHit:SetPoint("BOTTOMRIGHT", subtitle, "BOTTOMRIGHT", 0, -2)
 local function PriceHelp()
     local hs = ns.Feature("hourlyStatus") and ns.HourlyStatus and ns.HourlyStatus()
     local live = "At the Auction House FLAG always checks live prices of your items, price gaps, flips and your own auctions."
+    if hs == "updated" then
+        return "FLAG was just updated", "Updating FLAG replaces its price file with the prices that come with the update. Your hourly helper is still installed - nothing to download again: it puts the hourly prices back at its next run (within the hour). Then click \"Load new prices\" or /reload. " .. live
+    end
     if ns.NewerPricesWaiting and ns.NewerPricesWaiting() then
         return "Newer prices may be ready", "These prices are an hour old or more, so the hourly helper has probably downloaded newer ones. WoW only loads an addon's files when you log in or /reload: click the green \"Load new prices\" button (or here). If nothing changes, the helper hasn't fetched new ones yet - try again later. " .. live
     elseif hs == "on" then
@@ -1916,227 +1919,402 @@ do
 end
 
 -- ---------------------------------------------------------------------
---  PAGE 4: SETTINGS
+--  PAGE 4: SETTINGS - a guided page
+--  Sections down the left ("Start here" first), each opening with what it's
+--  for; every setting says in full what it does and when you'd want it.
+--  A search box finds any setting. "Start here" has one-click setups for
+--  how you play (Making gold, Leveling, PvP, Everything, Quiet).
 -- ---------------------------------------------------------------------
 do
     local pageFrame = NewPage(9)
-    local colW = (W - PAD * 3) / 2
-    local widgets = {}
+    local NAV_W = 176
+    local function Rescan() if ns.Bags and ns.Bags.Refresh then ns.Bags.Refresh() end end
 
-    -- Everything sits on a scrolling sheet: at the normal window size the
-    -- cards are taller than the page, and nothing may spill out of the window.
-    local CONTENT_H = PAD + 526 + 28 + PAD     -- grows below once the cards are placed (BUTTONS_Y)
-    local scroll = CreateFrame("ScrollFrame", nil, pageFrame)
-    scroll:SetAllPoints(pageFrame)
-    local page = CreateFrame("Frame", nil, scroll)
-    page:SetSize(W, CONTENT_H)
-    scroll:SetScrollChild(page)
-    local function MaxScroll() return math.max(0, CONTENT_H - (scroll:GetHeight() or 0)) end
-    local function Scrolled() return scroll:GetVerticalScroll() or 0 end   -- zero-ok: no offset yet = at the top
-    local bar
-    local function Clamp()
-        scroll:SetVerticalScroll(math.max(0, math.min(MaxScroll(), Scrolled())))
-        if bar then bar.Update() end
+    -- the sections and their settings --------------------------------
+    -- row kinds: toggle (key, label, help, extra, getter), choice (label, help, options, get, set),
+    -- slider (label, help, min, max, get, set, fmt), action (label, help, button, onClick), presets
+    local SECTIONS = {
+        { key = "start", label = "Start here", icon = "Interface\\Icons\\INV_Misc_Book_09",
+          intro = "New to FLAG? Pick how you play below: FLAG switches on what helps with that. Every setting in the other sections says what it does - change anything, anytime.",
+          rows = {
+            { kind = "presets" },
+            { kind = "action", label = "Hourly prices", help = "FLAG comes with recent prices. For fresh auction house prices every hour, a tiny free helper on your PC fetches them. Two minutes to set up, once.",
+              button = "Set up hourly prices", onClick = function() if UI.ShowHourlyWindow then UI.ShowHourlyWindow() end end },
+            { kind = "action", label = "Something wrong?", help = "Opens a ready-made report with FLAG's recent errors (no character name or realm). Copy it into a GitHub issue or a CurseForge comment and it gets fixed.",
+              button = "Report a bug", onClick = function() if ns.BugReport then ns.BugReport.Toggle() end end },
+          } },
+        { key = "selling", label = "Selling", icon = "Interface\\Icons\\INV_Misc_Coin_02",
+          intro = "How FLAG prices your items and helps you post them at the auction house and sell at vendors.",
+          rows = {
+            { kind = "slider", label = "Minimum profit over a vendor", help = "FLAG only suggests the auction house when it pays at least this much more than a vendor would, after the AH cut and the deposit. Higher = fewer, surer auctions.",
+              min = 5, max = 100, get = function() return DB().minProfitPct end, set = function(v) ns.SetOption("minProfitPct", v) end, fmt = function(v) return v .. "%" end },
+            { kind = "choice", label = "Auction duration", help = "How long your auctions run. Longer costs a bigger deposit but gives slow items more time to sell.",
+              options = (function() local o = {} for k, l in ipairs(C.durationLabels) do o[k] = { label = l, value = k } end return o end)(),
+              get = function() return DB().duration end, set = function(v) ns.SetOption("duration", v) end },
+            { kind = "choice", label = "Undercut gear", help = "Post gear 1 copper under the cheapest one, or at the same price. Stackable items (cloth, herbs...) always match the cheapest.",
+              options = { { label = "Off", value = 0 }, { label = "1c", value = 1 } }, get = function() return DB().undercutCopper end, set = function(v) ns.SetOption("undercutCopper", v) end },
+            { "smartPricing", "Smart pricing", "Items that sell fast are posted 10% higher, slow sellers 5% lower - so you earn more without waiting longer." },
+            { "liveCheck", "Live price checks at the auction house", "When you open the auction house, FLAG checks what your items really sell for right now and whether someone undercut your auctions." },
+            { "suggestDisenchant", "Suggest disenchanting", "Marks gear whose enchanting materials are worth more than the item itself." },
+            { "includeSoulbound", "Sell soulbound gear", "Lists your soulbound gear in Vendor & DE too. Never your upgrades or gear for your second spec." },
+            { kind = "choice", label = "At the auction house", help = "Small panel: a little FLAG panel next to the auction house with the next item to post and a Post next button - only when you have something to post. Full window: the whole FLAG window opens. Nothing: FLAG stays closed (open it with /flag).",
+              options = { { label = "Small panel", value = "panel" }, { label = "Full window", value = "window" }, { label = "Nothing", value = "off" } }, width = 96,
+              get = function() return ns.QuickPanel and ns.QuickPanel.Mode("ah") or "panel" end, set = function(v) ns.SetOption("ahOpen", v) end },
+            { kind = "choice", label = "At vendors", help = "Small panel: a little panel with your junk and a Sell all button - only when there's something to sell, so buying never gets in the way. Full window: the whole FLAG window (also only with something to sell). Nothing: FLAG stays closed.",
+              options = { { label = "Small panel", value = "panel" }, { label = "Full window", value = "window" }, { label = "Nothing", value = "off" } }, width = 96,
+              get = function() return ns.QuickPanel and ns.QuickPanel.Mode("vendor") or "panel" end, set = function(v) ns.SetOption("vendorOpen", v) end },
+            { "restockReminder", "Restock reminder", "At a vendor, offers to buy the reagents and ammo your class is low on. Nothing is bought until you click Buy." },
+            { "saleBanners", "Sale banners", "A banner when auctions sold while you were away, and a big one with a coin sound for a 100g+ sale. /flag banner shows an example." },
+            { kind = "action", label = "Skipped items", help = "Items you skipped or already posted this visit stay off the Post list until you leave the auction house. This brings them back now.",
+              button = "Bring them back", onClick = function() ns.ResetSkips() end },
+          } },
+        { key = "bags", label = "Bags", icon = "Interface\\Icons\\INV_Misc_Bag_08",
+          intro = "FLAG Bags is one bag window sorted by what to do with each item. These settings change what it shows and how much it marks.",
+          rows = {
+            C.features.flagBags and { "flagBags", "FLAG Bags", "Press B for FLAG's bag window, grouped into Upgrades, Quest, Sell, Gear and more. Off = the game's own bags. (Another bag addon? FLAG Bags stays off unless you turn it on here.)",
+              function() if ns.Bags then ns.Bags.Apply() end end, function() return ns.Bags and ns.Bags.WantOn() end } or nil,
+            { "showBadges", "Marks on bag slots", "Small marks where something needs you: an upgrade, a hot price, a quest to start, a finished quest item, an item you keep. Also hides the game's item-level arrow." },
+            { "boldMarkers", "Bold bag markers (old look)", "A coloured frame and a tag (AH, VEND, DE, UP...) on every item. Off = each slot shows its rarity, and the Sell group has sub-headings instead.", Rescan },
+            { "bagItemLevel", "Item level on gear", "The item level in the corner of armour and weapons in FLAG Bags and Bank.", Rescan },
+            { "bagsFullHelper", "Bags-full helper", "When your bags are almost full, a skull marks your least valuable item - and while looting, a card says what to toss for the loot." },
+            { "showTooltip", "FLAG in item tooltips", "What an item is worth (AH and vendor), the advice, the upgrade verdict - and who has it (bags, bank, alts). Hold Shift for every detail." },
+          } },
+        { key = "gear", label = "Gear", icon = "Interface\\Icons\\INV_Chest_Chain_05",
+          intro = "FLAG scores gear for your spec (from your talents) so it can tell you what's an upgrade.",
+          rows = {
+            { "checkUpgrades", "Upgrade check", "A green arrow on gear that's at least 5% better for your spec, with the reason in the tooltip. Upgrades are never put on a sell list.",
+              function() if ns.ResetUpgradeCache then ns.ResetUpgradeCache() end end },
+            { "questRewards", "Quest reward pick", "At a quest turn-in, FLAG marks the best reward: the upgrade for you, or the one worth the most gold.", nil,
+              function() return DB().questRewards ~= false end },
+          } },
+        { key = "leveling", label = "Leveling & quests", icon = "Interface\\Icons\\INV_Misc_Map_01",
+          intro = "Help while you level: XP, buffs and dungeon quests you'd otherwise miss.",
+          rows = {
+            { "replaceXPBar", "FLAG XP bar", "Replaces the game's XP bar: quest XP ready to hand in, rested XP and time to level.", function() if ns.ApplyXPBar then ns.ApplyXPBar() end end },
+            { "buffReminder", "Missing buff reminder", "Icons for your class's self-buffs you're missing - click one to cast it. Off in battlegrounds (the game hides buffs from addons there)." },
+            { "dungeonQuestAlert", "Dungeon quests nearby", "When you arrive in a town or walk past a quest giver, a card shows the dungeon quests (or earlier steps of their chain) you can take now." },
+            { kind = "action", label = "Hidden dungeon quests", help = "Quests you hid with \"Hide quest\" on the card never pop up again on this character. This brings them all back.",
+              button = "Show them again", onClick = function() if ns.ShowHiddenDungeonQuests then ns.ShowHiddenDungeonQuests() end end },
+          } },
+        { key = "travel", label = "Travel & PvP", icon = "Interface\\Icons\\INV_BannerPVP_01",
+          intro = "Zeppelin and boat timers, and help in fights and battlegrounds.",
+          rows = {
+            { "transportTimers", "Zeppelin & boat timers", "At a dock, a small window shows when the next zeppelin or boat arrives and leaves. No ride needed: click Arrived or Left when you see it. /flag boats shows every route." },
+            { "transportShare", "Share boat times on your realm", "Swaps zeppelin and boat times with FLAG users on your realm, so a timer often works before you get there. Nothing shows in chat." },
+            { "meleeRange", "Melee range brackets", "In combat, two brackets with IN or OUT that close in when your target is in melee range. /flag melee to move them." },
+            { kind = "action", label = "Your battlegrounds", help = "Every battleground you play is saved from the scoreboard: wins, top damage or healer, your place - per battleground and per game.",
+              button = "Open Battlegrounds", onClick = function() UI.SelectTab(11) end },
+          } },
+        { key = "look", label = "Look", icon = "Interface\\Icons\\INV_Misc_Gem_Sapphire_02",
+          intro = "How FLAG's windows look. FLAG Talent Compass and FLAG Dungeons follow the same theme.",
+          rows = {
+            { kind = "choice", label = "Theme", help = "Forsaken (dark thorns), Classic (stone and gold), Ironforged (steel and bronze) or Clean (flat, no art).",
+              options = ns.ThemeKit and ns.ThemeKit.LIST or { { label = "Clean", value = "clean" } }, width = 92,
+              get = function() return (ns.Theme and ns.Theme.Current()) or DB().theme or "clean" end, set = function(v) if ns.Theme then ns.Theme.Set(v) end end },
+            { kind = "choice", label = "Effects", help = "How much moves: the frame's glow and a quick fade when a window opens. Information always shows at once.",
+              options = ns.ThemeKit and ns.ThemeKit.EFFECTS or { { label = "Subtle", value = "subtle" } }, width = 92,
+              get = function() return DB().effects or "subtle" end, set = function(v) if ns.Theme then ns.Theme.SetEffects(v) end end },
+            { kind = "slider", label = "Window background", help = "100% = solid, lower = see-through so you can see the game behind FLAG. Text and icons stay solid.",
+              min = 15, max = 100, get = function() return DB().windowOpacity or 100 end,
+              set = function(v) ns.SetOption("windowOpacity", v); UI.ApplyWindowOpacity(); if ns.Theme then ns.Theme.Dress(frame) end end,
+              fmt = function(v) return v .. "%" end },
+          } },
+        { key = "messages", label = "Messages", icon = "Interface\\Icons\\INV_Letter_15",
+          intro = "How much FLAG writes in your chat window. Errors and things that need you always show.",
+          rows = {
+            { kind = "choice", label = "Chat messages", help = "Few: only what needs you (errors, a quest item to start, things the game blocked). Normal: also short news like a saved battleground or a finished task. All: every detail, like each item you post.",
+              options = { { label = "Few", value = "few" }, { label = "Normal", value = "normal" }, { label = "All", value = "all" } },
+              get = function() return DB().chatLevel or "normal" end, set = function(v) ns.SetOption("chatLevel", v) end },
+          } },
+        { key = "hourly", label = "Hourly prices", icon = "Interface\\Icons\\INV_Misc_PocketWatch_01",
+          intro = "Which auction house FLAG uses for you, and fresh prices every hour.",
+          rows = {
+            { kind = "action", label = "Auction house and hourly prices", help = "Shows which auction house FLAG found for you (change it if it's wrong), whether hourly prices are on, and how to set them up.",
+              button = "Open", onClick = function() if UI.ShowHourlyWindow then UI.ShowHourlyWindow() end end },
+          } },
+    }
+    -- drop rows that aren't there (a feature not released yet)
+    for _, sec in ipairs(SECTIONS) do
+        local r = {}
+        for k = 1, 30 do local row = sec.rows[k]; if row then r[#r + 1] = row end end
+        sec.rows = r
     end
-    scroll:SetScript("OnSizeChanged", function(self, w)
-        if w and w > 0 then page:SetWidth(w) end
-        Clamp()
-    end)
+
+    -- one-click setups ------------------------------------------------
+    local PRESETS = {
+        { key = "gold", label = "Making gold", tip = "Selling and auction help on: live prices, smart pricing, disenchant tips, FLAG at the AH and vendors, sale banners, bag marks.",
+          on = { "smartPricing", "liveCheck", "suggestDisenchant", "saleBanners", "showBadges", "showTooltip", "bagsFullHelper", "checkUpgrades" }, open = "panel" },
+        { key = "level", label = "Leveling", tip = "Leveling help on: FLAG XP bar, missing buffs, dungeon quests nearby, quest reward pick, upgrades, bags-full helper, boat timers.",
+          on = { "replaceXPBar", "buffReminder", "dungeonQuestAlert", "questRewards", "checkUpgrades", "bagsFullHelper", "transportTimers", "showTooltip" } },
+        { key = "pvp", label = "PvP", tip = "Fights and battlegrounds: melee range brackets, upgrade check, missing buffs; FLAG doesn't open by itself at the AH or vendors.",
+          on = { "meleeRange", "checkUpgrades", "buffReminder", "showTooltip" } },
+        { key = "all", label = "Everything", tip = "Every helper on.", all = true, alone = true },
+        { key = "quiet", alone = true, label = "Quiet", tip = "Only the essentials: no pop-ups, banners or panels opening by themselves, fewer chat messages. Bags, tooltips and upgrades stay.",
+          off = { "saleBanners", "dungeonQuestAlert", "restockReminder", "meleeRange", "transportTimers", "buffReminder" }, chat = "few", open = "off" },
+    }
+    local ALL_TOGGLES = {}
+    for _, sec in ipairs(SECTIONS) do for _, row in ipairs(sec.rows) do if not row.kind then ALL_TOGGLES[#ALL_TOGGLES + 1] = row end end end
+    local function SetToggle(row, v)
+        local key, extra = row[1], row[4]
+        if key == "flagBags" then ns.SetOption(key, v) elseif key == "questRewards" then ns.db.questRewards = v else ns.SetOption(key, v) end
+        if extra then pcall(extra, v) end
+    end
+    -- which setups you picked (several add up; Everything and Quiet stand alone)
+    local function Picked()
+        ns.db.presets = ns.db.presets or {}
+        return ns.db.presets
+    end
+    local function ApplyPreset(pr)
+        local picked = Picked()
+        if picked[pr.key] then
+            -- un-pick: the switches stay as they are (change single ones below)
+            picked[pr.key] = nil
+            if pageFrame.Refresh then pageFrame:Refresh() end
+            ns.Print(format("%s un-picked. Your settings stay as they are - change any of them in the sections on the left.", pr.label))
+            return
+        end
+        if pr.alone then wipe(picked) else picked.all, picked.quiet = nil, nil end
+        picked[pr.key] = true
+        for _, row in ipairs(ALL_TOGGLES) do
+            local k = row[1]
+            if k ~= "flagBags" and k ~= "boldMarkers" and k ~= "transportShare" then
+                if pr.all then SetToggle(row, true) end
+                for _, on in ipairs(pr.on or {}) do if on == k then SetToggle(row, true) end end
+                for _, off in ipairs(pr.off or {}) do if off == k then SetToggle(row, false) end end
+            end
+        end
+        if pr.chat then ns.SetOption("chatLevel", pr.chat) end
+        if pr.open then ns.SetOption("ahOpen", pr.open); ns.SetOption("vendorOpen", pr.open) end
+        ns.Fire("SETTINGS_CHANGED")
+        local names = {}
+        for _, p2 in ipairs(PRESETS) do if picked[p2.key] then names[#names + 1] = p2.label end end
+        ns.Print(format("Set up for |cffffc840%s|r. Fine-tune anything in the other sections.", table.concat(names, " + ")))
+        if pageFrame.Refresh then pageFrame:Refresh() end
+    end
+
+    -- left: the sections ----------------------------------------------
+    local nav = UI.Panel(pageFrame)
+    nav:SetPoint("TOPLEFT", PAD, -PAD)
+    nav:SetPoint("BOTTOMLEFT", PAD, PAD)
+    nav:SetWidth(NAV_W)
+    local navButtons = {}
+    local active = "start"
+    local Layout   -- (below)
+    for k, sec in ipairs(SECTIONS) do
+        local b = CreateFrame("Button", nil, nav)
+        b:SetHeight(30)
+        b:SetPoint("TOPLEFT", 6, -8 - (k - 1) * 32)
+        b:SetPoint("RIGHT", nav, "RIGHT", -6, 0)
+        b.bg = UI.Tex(b, "BACKGROUND", T.panelHover or T.panel); b.bg:SetAllPoints(); b.bg:Hide()
+        b.bar = UI.Tex(b, "ARTWORK", T.accent); b.bar:SetPoint("TOPLEFT"); b.bar:SetPoint("BOTTOMLEFT"); b.bar:SetWidth(3); b.bar:Hide()
+        b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetSize(18, 18); b.icon:SetPoint("LEFT", 10, 0)
+        b.icon:SetTexture(sec.icon); b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        b.text = UI.Text(b, FS.normal, T.muted); b.text:SetPoint("LEFT", b.icon, "RIGHT", 8, 0); b.text:SetText(sec.label)
+        b.key = sec.key
+        b:SetScript("OnClick", function(self) active = self.key; pageFrame.searchBox:SetText(""); Layout() end)
+        b:SetScript("OnEnter", function(self) if active ~= self.key then self.bg:Show() end end)
+        b:SetScript("OnLeave", function(self) if active ~= self.key then self.bg:Hide() end end)
+        navButtons[k] = b
+    end
+    local function PaintNav(searching)
+        for _, b in ipairs(navButtons) do
+            local on = not searching and b.key == active
+            b.bg:SetShown(on); b.bar:SetShown(on)
+            b.text:SetTextColor(unpack(on and T.text or T.muted))
+        end
+    end
+
+    -- right: search + the settings ------------------------------------
+    local search = CreateFrame("EditBox", nil, pageFrame, BT)
+    UI.Skin(search, T.panel, T.border)
+    search:SetHeight(26)
+    search:SetPoint("TOPLEFT", nav, "TOPRIGHT", PAD, 0)
+    search:SetPoint("RIGHT", pageFrame, "RIGHT", -PAD, 0)
+    search:SetAutoFocus(false)
+    search:SetFont(C.font, FS.normal, "")
+    search:SetTextColor(unpack(T.text))
+    search:SetTextInsets(26, 8, 0, 0)
+    local glass = search:CreateTexture(nil, "OVERLAY")
+    glass:SetSize(13, 13); glass:SetPoint("LEFT", 8, 0)
+    glass:SetTexture("Interface\\Common\\UI-Searchbox-Icon"); glass:SetVertexColor(unpack(T.muted))
+    local ph = UI.Text(search, FS.normal, T.muted)
+    ph:SetPoint("LEFT", 26, 0); ph:SetText("Find a setting... (e.g. bags, auction, chat, boats)")
+    search:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus() end)
+    search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    search:SetScript("OnTextChanged", function(self) ph:SetShown((self:GetText() or "") == ""); if Layout then Layout() end end)
+    pageFrame.searchBox = search
+
+    local scroll = CreateFrame("ScrollFrame", nil, pageFrame)
+    scroll:SetPoint("TOPLEFT", search, "BOTTOMLEFT", 0, -10)
+    scroll:SetPoint("BOTTOMRIGHT", pageFrame, "BOTTOMRIGHT", -PAD - 8, PAD)
+    local body = CreateFrame("Frame", nil, scroll)
+    body:SetSize(400, 10)
+    scroll:SetScrollChild(body)
+    local contentH = 10
     scroll:EnableMouseWheel(true)
     scroll:SetScript("OnMouseWheel", function(self, delta)
-        self:SetVerticalScroll(math.max(0, math.min(MaxScroll(), Scrolled() - delta * 60)))
+        local maxS = math.max(0, contentH - (self:GetHeight() or 0))
+        self:SetVerticalScroll(math.max(0, math.min(maxS, (self:GetVerticalScroll() or 0) - delta * 60)))   -- zero-ok: no offset = top
     end)
-    bar = UI.ScrollBar(scroll, function() return CONTENT_H end)
+    local bar = UI.ScrollBar(scroll, function() return contentH end)
 
-    -- invisible line down the middle: the two columns stretch on both sides of it
-    local mid = CreateFrame("Frame", nil, page)
-    mid:SetSize(1, 1)
-    mid:SetPoint("TOP", page, "TOP", 0, 0)
-    local function Card(titleText, height, col, yOffset)
-        local card = UI.Panel(page)
-        card:SetHeight(height)
-        if col == 1 then
-            card:SetPoint("TOPLEFT", PAD, -PAD - yOffset)
-            card:SetPoint("RIGHT", mid, "LEFT", -PAD / 2, 0)
+    -- building the rows (once) -----------------------------------------
+    local widgets = {}
+    local function Help(parent, text)
+        local h = UI.Text(parent, FS.small, T.muted)
+        h:SetJustifyH("LEFT"); h:SetWordWrap(true)
+        h:SetText(text)
+        return h
+    end
+    local function MakeRow(sec, row)
+        local f = CreateFrame("Frame", nil, body)
+        f.sec, f.row = sec, row
+        local kind = row.kind or "toggle"
+        local label = row.label or row[2]
+        local help = row.help or row[3]
+        f.search = ((label or "") .. " " .. (help or "") .. " " .. sec.label):lower()
+        if kind == "toggle" then
+            local key, extra, getter = row[1], row[4], row[5]
+            local get = getter or function() return DB()[key] end
+            local tg = UI.Toggle(f, label, nil, get, function(v)
+                SetToggle(row, v)
+                ns.Fire("SETTINGS_CHANGED")
+            end)
+            tg:SetPoint("TOPLEFT", 0, 0)
+            tg:SetPoint("RIGHT", f, "RIGHT", 0, 0)
+            f.help = Help(f, help)
+            f.help:SetPoint("TOPLEFT", 28, -22)
+            f.controlH = 22
+            widgets[#widgets + 1] = tg
+        elseif kind == "presets" then
+            f.title = UI.Text(f, FS.normal, T.text); f.title:SetPoint("TOPLEFT", 0, 0); f.title:SetText("How do you play?")
+            f.help = Help(f, "Pick one or more - they add up (for example Leveling + PvP). Hover a button to see what it switches on. Quiet turns the extras off. It only changes switches: nothing is bought, sold or deleted.")
+            f.help:SetPoint("TOPLEFT", 0, -20)
+            f.buttons = {}
+            for k, pr in ipairs(PRESETS) do
+                local b = UI.Button(f, pr.label, 112, 30, "ghost", function() ApplyPreset(pr) end)
+                b.tooltip = pr.tip .. (pr.alone and " (Picks only this one.)" or " (Adds to the others you picked.)")
+                b.preset = pr
+                f.buttons[k] = b
+            end
+            -- lit with a tick when picked
+            widgets[#widgets + 1] = { Refresh = function()
+                local picked = Picked()
+                for _, b in ipairs(f.buttons) do
+                    local on = picked[b.preset.key] and true or false
+                    b:SetSelected(on)
+                    if b.SetLabel then b:SetLabel((on and "|cff4cd964+|r " or "") .. b.preset.label) end
+                end
+            end }
+            f.controlH = 20
+            f.afterHelp = 40
         else
-            card:SetPoint("TOPLEFT", mid, "TOPRIGHT", PAD / 2, -PAD - yOffset)
-            card:SetPoint("RIGHT", page, "RIGHT", -PAD, 0)
+            f.title = UI.Text(f, FS.normal, T.text); f.title:SetPoint("TOPLEFT", 0, 0); f.title:SetText(label)
+            f.help = Help(f, help)
+            f.help:SetPoint("TOPLEFT", 0, -20)
+            f.controlH = 20
+            if kind == "choice" then
+                f.ctrl = UI.Segmented(f, row.options, row.get, row.set, row.width)
+                f.afterHelp = 34
+                widgets[#widgets + 1] = f.ctrl
+            elseif kind == "slider" then
+                f.value = UI.Text(f, FS.big, T.positive, "RIGHT"); f.value:SetPoint("TOPRIGHT", -4, 2)
+                local fmt = row.fmt or tostring
+                f.value:SetText(fmt(row.get()))
+                f.ctrl = UI.Slider(f, row.min, row.max, row.get, function(v) row.set(v); f.value:SetText(fmt(v)) end)
+                f.afterHelp = 26
+                f.slider = true
+                local sref = f.ctrl
+                widgets[#widgets + 1] = { Refresh = function() sref:SetValue(row.get()); f.value:SetText(fmt(row.get())) end }
+            elseif kind == "action" then
+                f.ctrl = UI.Button(f, row.button, 170, 26, "ghost", row.onClick)
+                f.afterHelp = 32
+            end
         end
-        local t = UI.Text(card, FS.small, T.accent)
-        t:SetPoint("TOPLEFT", 14, -12)
-        t:SetText(string.upper(titleText))
-        return card
+        f:Hide()
+        return f
+    end
+    for _, sec in ipairs(SECTIONS) do
+        sec.frames = {}
+        for _, row in ipairs(sec.rows) do sec.frames[#sec.frames + 1] = MakeRow(sec, row) end
+        sec.head = UI.Text(body, FS.big - 4, T.accent); sec.head:SetText(sec.label); sec.head:Hide()
+        sec.introFS = Help(body, sec.intro); sec.introFS:SetTextColor(unpack(T.text)); sec.introFS:Hide()
+        sec.line = UI.Tex(body, "ARTWORK", T.border); sec.line:SetHeight(1); sec.line:Hide()
     end
 
-    -- Pricing
-    local pricing = Card("Pricing", 128, 1, 0)
-    local profitLabel = UI.Text(pricing, FS.normal, T.text)
-    profitLabel:SetPoint("TOPLEFT", 14, -34)
-    profitLabel:SetText("Minimum profit over vendor")
-    local profitValue = UI.Text(pricing, FS.big, T.positive, "RIGHT")
-    profitValue:SetPoint("TOPRIGHT", -14, -30)
-    local slider = UI.Slider(pricing, 5, 100,
-        function() return DB().minProfitPct end,
-        function(v)
-            ns.SetOption("minProfitPct", v)
-            profitValue:SetText(v .. "%")
-        end)
-    slider:SetPoint("TOPLEFT", 14, -62)
-    slider:SetPoint("TOPRIGHT", -14, -62)
-    local profitHint = UI.Text(pricing, FS.small, T.muted)
-    profitHint:SetPoint("TOPLEFT", 14, -90)
-    profitHint:SetPoint("RIGHT", -14, 0)
-    profitHint:SetWordWrap(true)
-    profitHint:SetText("Post only if the AH pays this much more than a vendor, after the AH cut and deposit.")
-
-    -- Auctions
-    local auctions = Card("Auctions", 150, 1, 140)
-    local durLabel = UI.Text(auctions, FS.normal, T.text)
-    durLabel:SetPoint("TOPLEFT", 14, -34)
-    durLabel:SetText("Auction duration")
-    local durations = {}
-    for i, label in ipairs(C.durationLabels) do durations[i] = { label = label, value = i } end
-    widgets.duration = UI.Segmented(auctions, durations,
-        function() return DB().duration end,
-        function(v) ns.SetOption("duration", v) end)
-    widgets.duration:SetPoint("TOPLEFT", 14, -54)
-
-    local ucLabel = UI.Text(auctions, FS.normal, T.text)
-    ucLabel:SetPoint("TOPLEFT", 14, -94)
-    ucLabel:SetText("Undercut gear (commodities always match)")
-    widgets.undercut = UI.Segmented(auctions, { { label = "Off", value = 0 }, { label = "1c", value = 1 } },
-        function() return DB().undercutCopper end,
-        function(v) ns.SetOption("undercutCopper", v) end)
-    widgets.undercut:SetPoint("TOPLEFT", 14, -114)
-
-    -- Every on/off option, grouped. extra = what to do right after a change.
-    widgets.toggles = {}
-    local cardBottom = 0                       -- lowest card edge: the buttons go under it
-    local function ToggleCard(title, col, y, list)
-        local card = Card(title, 34 + #list * 36 + 4, col, y)
-        cardBottom = math.max(cardBottom, y + 34 + #list * 36 + 4)
-        for i, t in ipairs(list) do
-            local key, extra, getter = t[1], t[4], t[5]
-            local tg = UI.Toggle(card, t[2], t[3],
-                getter or function() return DB()[key] end,
-                function(v)
-                    ns.SetOption(key, v)
-                    if extra then extra(v) end
-                    ns.Fire("SETTINGS_CHANGED")
-                end)
-            tg:SetPoint("TOPLEFT", 14, -34 - (i - 1) * 36)
-            tg:SetPoint("RIGHT", card, "RIGHT", -14, 0)
-            widgets.toggles[#widgets.toggles + 1] = tg
+    -- laying out the visible rows ---------------------------------------
+    Layout = function()
+        local q = (search:GetText() or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+        local searching = q ~= ""
+        PaintNav(searching)
+        local w = math.max(300, (scroll:GetWidth() or 500) - 14)
+        body:SetWidth(w)
+        local y = 0
+        local shownAny = false
+        for _, sec in ipairs(SECTIONS) do
+            local visible = {}
+            for _, f in ipairs(sec.frames) do
+                local show = (searching and f.search:find(q, 1, true)) or (not searching and sec.key == active)
+                f:SetShown(show and true or false)
+                if show then visible[#visible + 1] = f end
+            end
+            local showHead = #visible > 0
+            sec.head:SetShown(showHead); sec.introFS:SetShown(showHead and not searching); sec.line:SetShown(showHead)
+            if showHead then
+                shownAny = true
+                sec.head:ClearAllPoints(); sec.head:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -y)
+                y = y + 26
+                if not searching then
+                    sec.introFS:ClearAllPoints(); sec.introFS:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -y); sec.introFS:SetWidth(w)
+                    y = y + (sec.introFS:GetStringHeight() or 14) + 8
+                end
+                sec.line:ClearAllPoints(); sec.line:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -y); sec.line:SetWidth(w)
+                y = y + 14
+                for _, f in ipairs(visible) do
+                    f:ClearAllPoints()
+                    f:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -y)
+                    f:SetWidth(w)
+                    f.help:SetWidth(w - (f.row.kind and 4 or 32))
+                    f.help:SetText(f.help:GetText() or "")   -- re-wrap at the new width
+                    local hh = f.help:GetStringHeight() or 14
+                    local top = f.controlH + hh + 6
+                    local ctrl, buttons = rawget(f, "ctrl"), rawget(f, "buttons")
+                    if ctrl then
+                        ctrl:ClearAllPoints()
+                        ctrl:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -top)
+                        if rawget(f, "slider") then ctrl:SetPoint("RIGHT", f, "RIGHT", -8, 0) end
+                    end
+                    if buttons then
+                        for k, b in ipairs(buttons) do
+                            b:ClearAllPoints()
+                            b:SetPoint("TOPLEFT", f, "TOPLEFT", (k - 1) * 118, -top)
+                        end
+                    end
+                    local h = top + (rawget(f, "afterHelp") or 0) + 4
+                    f:SetHeight(h)
+                    y = y + h + 12
+                end
+                y = y + 10
+            end
         end
-        return card
+        pageFrame.empty = rawget(pageFrame, "empty") or UI.Text(body, FS.normal, T.muted)
+        pageFrame.empty:ClearAllPoints(); pageFrame.empty:SetPoint("TOPLEFT", body, "TOPLEFT", 0, 0)
+        pageFrame.empty:SetText(searching and not shownAny and ("No setting matches \"" .. q .. "\". Try fewer letters.") or "")
+        contentH = y + 10
+        body:SetHeight(contentH)
+        scroll:SetVerticalScroll(math.max(0, math.min(math.max(0, contentH - (scroll:GetHeight() or 0)), scroll:GetVerticalScroll() or 0)))   -- zero-ok: no offset = top
+        bar.Update()
     end
-
-    -- Window: background opacity (like FLAG Bags' Customize > Look)
-    local look = Card("Window", 268, 1, 460)
-    cardBottom = math.max(cardBottom, 460 + 268)
-    -- Theme (Theme.lua): the frame art and colors; Effects: how much moves
-    local thLabel = UI.Text(look, FS.normal, T.text)
-    thLabel:SetPoint("TOPLEFT", 14, -34)
-    thLabel:SetText("Theme")
-    widgets.theme = UI.Segmented(look, ns.ThemeKit and ns.ThemeKit.LIST or { { label = "Clean", value = "clean" } },
-        function() return (ns.Theme and ns.Theme.Current()) or DB().theme or "clean" end,
-        function(v) if ns.Theme then ns.Theme.Set(v) end end, 92)
-    widgets.theme:SetPoint("TOPLEFT", 14, -54)
-    local fxLabel = UI.Text(look, FS.normal, T.text)
-    fxLabel:SetPoint("TOPLEFT", 14, -94)
-    fxLabel:SetText("Effects")
-    widgets.effects = UI.Segmented(look, ns.ThemeKit and ns.ThemeKit.EFFECTS or { { label = "Subtle", value = "subtle" } },
-        function() return DB().effects or "subtle" end,
-        function(v) if ns.Theme then ns.Theme.SetEffects(v) end end, 92)
-    widgets.effects:SetPoint("TOPLEFT", 14, -114)
-    local fxHint = UI.Text(look, FS.small, T.muted)
-    fxHint:SetPoint("TOPLEFT", 14, -146)
-    fxHint:SetPoint("RIGHT", -14, 0)
-    fxHint:SetWordWrap(true)
-    fxHint:SetJustifyH("LEFT")
-    fxHint:SetText("Glow and window fade; information always shows at once. Also changes Talent Compass and Dungeons.")
-    local Y = 160   -- the Background slider goes under the theme rows (and the 2-line hint)
-    local opLabel = UI.Text(look, FS.normal, T.text)
-    opLabel:SetPoint("TOPLEFT", 14, -34 - Y)
-    opLabel:SetText("Background")
-    local opValue = UI.Text(look, FS.big, T.positive, "RIGHT")
-    opValue:SetPoint("TOPRIGHT", -14, -30 - Y)
-    opValue:SetText((DB().windowOpacity or 100) .. "%")
-    local opSlider = UI.Slider(look, 15, 100,
-        function() return DB().windowOpacity or 100 end,
-        function(v)
-            ns.SetOption("windowOpacity", v)
-            opValue:SetText(v .. "%")
-            UI.ApplyWindowOpacity()
-            if ns.Theme then ns.Theme.Dress(frame) end
-        end)
-    opSlider:SetPoint("TOPLEFT", 14, -62 - Y)
-    opSlider:SetPoint("TOPRIGHT", -14, -62 - Y)
-    local opHint = UI.Text(look, FS.small, T.muted)
-    opHint:SetPoint("TOPLEFT", 14, -90 - Y)
-    opHint:SetPoint("RIGHT", -14, 0)
-    opHint:SetWordWrap(true)
-    opHint:SetText("100% = solid, lower = see-through. Text and icons stay solid.")
-
-    ToggleCard("Selling", 1, 300, {
-        { "smartPricing",     "Smart pricing",          "Fast sellers +10%, slow sellers -5%." },
-        { "liveCheck",        "Live AH price checks",   "At the AH, check real prices of your items, gaps and flips." },
-        { "includeSoulbound", "Sell soulbound gear",    "List soulbound items in Vendor & DE (never your upgrades)." },
-    })
-    local display = {
-        { "showBadges",       "Bag & bank badges",      "Small marks on bag slots where something needs you: an upgrade, a hot price, a quest to start, a finished quest item. Hides the game's item-level arrow." },
-        { "bagItemLevel",     "Item level on gear",     "FLAG Bags and Bank: the item level in the corner of armour and weapons.",
-          function() if ns.Bags and ns.Bags.Refresh then ns.Bags.Refresh() end end },
-        { "boldMarkers",      "Bold bag markers",       "The old look: a coloured frame and a tag (AH, VEND, DE, UP...) on every item. Off = each slot shows its rarity, and FLAG Bags' Sell group has sub-headings instead.",
-          function() if ns.Bags and ns.Bags.Refresh then ns.Bags.Refresh() end end },
-        { "saleBanners",      "Sale banners",           "A banner when auctions sold while you were away, and a big one for a 100g+ sale. /flag banner shows them." },
-        { "showTooltip",      "Tooltip details",        "Vendor, AH value, profit, trend, upgrade - and who has the item (bags, bank, alts)." },
-        { "bagsFullHelper",   "Bags-full helper",       "Skull on your least valuable item when bags are almost full." },
-        { "meleeRange",       "Melee range brackets",   "In combat: brackets with IN / OUT that close in when your target is in melee range. /flag melee to move them." },
-        { "replaceXPBar",     "FLAG XP bar",         "Replace Blizzard's XP bar (quest XP, rested, time to level).",
-          function() if ns.ApplyXPBar then ns.ApplyXPBar() end end },
-    }
-    if C.features.flagBags then   -- shown once FLAG Bags is released
-        table.insert(display, 1, { "flagBags", "FLAG Bags", "One bag window sorted by what to do with each item. Off = the game's own bags.",
-          function() if ns.Bags then ns.Bags.Apply() end end,
-          function() return ns.Bags and ns.Bags.WantOn() end })   -- ticked = FLAG Bags really on (also when chosen automatically)
-    end
-    ToggleCard("Display", 2, 0, display)
-    ToggleCard("Helpers", 2, 34 + #display * 36 + 14, {
-        { "autoOpenAtAH",     "Open at the Auction House", "Shows the Post queue when you talk to an auctioneer." },
-        { "autoOpenAtVendor", "Open at vendors",        "Shows Vendor & DE when you talk to a merchant." },
-        { "suggestDisenchant", "Suggest disenchanting", "Mark gear whose materials are worth more." },
-        { "checkUpgrades",    "Upgrade check",          "Green arrow on gear better for your spec - never sold.",
-          function() if ns.ResetUpgradeCache then ns.ResetUpgradeCache() end end },
-        { "buffReminder",     "Missing buff reminder",  "Icons for your missing self-buffs. Click to cast." },
-        { "dungeonQuestAlert", "Dungeon quests nearby", "Tells you when you walk past a dungeon quest - or a quest earlier in its chain - that you can take now." },
-        { "restockReminder",  "Restock reminder",       "At a vendor: offer to buy the class reagents and ammo you're low on. Nothing is bought until you click Buy." },
-        { "transportTimers",  "Zeppelin & boat timers", "Near a dock: when the next zeppelin or boat arrives and leaves. Learned from rides and Arrived/Left clicks - yours and other FLAG users'. /flag boats shows every route." },
-        { "transportShare",   "Share boat times on the realm", "Swap zeppelin & boat times with FLAG users on your realm (not just guild and group), through a hidden addon channel. Nothing shows in chat." },
-    })
-
-    -- Hourly prices + your auction house
-    local hourlyBtn = UI.Button(page, "Hourly prices & auction house", colW, 28, "primary", function() UI.ShowHourlyWindow() end)
-    local BUTTONS_Y = math.max(526, cardBottom + 8)
-    CONTENT_H = PAD + BUTTONS_Y + 28 + PAD
-    page:SetHeight(CONTENT_H)
-    bar.Update()
-    hourlyBtn:SetPoint("TOPLEFT", PAD, -PAD - BUTTONS_Y)
-    hourlyBtn:SetPoint("RIGHT", mid, "LEFT", -PAD / 2, 0)
-    hourlyBtn.tooltip = "Which auction house FLAG uses for you, and how to get new prices every hour."
-
-    local reset = UI.Button(page, "Reset Session Skips", colW, 28, "ghost", function() ns.ResetSkips() end)
-    reset:SetPoint("TOPLEFT", mid, "TOPRIGHT", PAD / 2, -PAD - BUTTONS_Y)
-    reset:SetPoint("RIGHT", page, "RIGHT", -PAD, 0)
-    reset.tooltip = "Brings back items you skipped or already posted this session."
+    scroll:SetScript("OnSizeChanged", function() Layout() end)
 
     function pageFrame:Refresh()
-        Clamp()
-        slider:SetValue(ns.db.minProfitPct)
-        profitValue:SetText(ns.db.minProfitPct .. "%")
-        widgets.duration:Refresh()
-        widgets.undercut:Refresh()
-        for _, tg in ipairs(widgets.toggles) do tg:Refresh() end
+        for _, wdg in ipairs(widgets) do if wdg.Refresh then wdg:Refresh() end end
+        Layout()
+    end
+    -- open Settings at a section (e.g. from another window)
+    function UI.ShowSettings(sectionKey)
+        if sectionKey then active = sectionKey; search:SetText("") end
+        UI.Show(9)
     end
 end
 
@@ -2291,6 +2469,8 @@ do
                 hours < 1 and (floor(hours * 60) .. " min") or (floor(hours) .. "h")))
         elseif hs == "late" then
             hourlyValue:SetText(format("|cffffc840INSTALLED - no new prices for %dh|r  |cffaaaaaa- is your PC on? Type /reload to load the newest.|r", floor(hours)))
+        elseif hs == "updated" then
+            hourlyValue:SetText("|cffffc840INSTALLED - FLAG was just updated|r  |cffaaaaaa- nothing to reinstall: the helper puts new prices back within the hour, then /reload.|r")
         else
             hourlyValue:SetText("|cffff7755OFF|r  |cffaaaaaa- daily prices from the last FLAG update. Follow the steps below.|r")
         end
@@ -2391,17 +2571,25 @@ ns.On("LIVE_STATUS", UI.Refresh)
 ns.On("TOGGLE_UI", function() UI.ToggleWindow() end)
 ns.On("SHOW_TAB", function(i) UI.Show(i) end)
 
+-- At the auction house / a vendor: the small panel (QuickPanel.lua), the full
+-- window, or nothing - Settings > Selling. The window, when already open,
+-- just switches to the right tab.
+local function OpenMode(where) return ns.QuickPanel and ns.QuickPanel.Mode(where) or "window" end
 ns.On("AH_SHOW", function()
-    if ns.db.autoOpenAtAH and not frame:IsShown() then UI.autoOpened = true; UI.Show(1)
-    elseif frame:IsShown() then UI.SelectTab(1) end
+    if frame:IsShown() then UI.SelectTab(1)
+    elseif OpenMode("ah") == "window" then UI.autoOpened = true; UI.Show(1)
+    elseif OpenMode("ah") == "panel" then ns.QuickPanel.Show("ah") end
     if ns.neutralAH then
         UI.Confirm("|cffff5544Neutral Auction House|r\n\nThis auction house takes a 15% cut instead of 5% and charges higher deposits. "
             .. "SELL on your faction's auction house - buying here for price gaps is fine.")
     end
 end)
 ns.On("MERCHANT_SHOW", function()
-    if ns.db.autoOpenAtVendor and not frame:IsShown() then UI.autoOpened = true; UI.Show(2)
-    elseif frame:IsShown() then UI.SelectTab(2) end
+    if frame:IsShown() then UI.SelectTab(2)
+    elseif OpenMode("vendor") == "window" then
+        -- the full window only when there's something to sell
+        if (ns.totals and (ns.totals.vendorCount or 0) or 0) > 0 then UI.autoOpened = true; UI.Show(2) end   -- zero-ok: count
+    elseif OpenMode("vendor") == "panel" then ns.QuickPanel.Show("vendor") end
 end)
 local function AutoClose()
     if UI.autoOpened then frame:Hide() end

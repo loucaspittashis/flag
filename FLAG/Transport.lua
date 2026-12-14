@@ -448,7 +448,7 @@ local function Arrived(toZone)
     if r then
         if Transport.AddDeparture(r.id, side, ride.startT) then ShareDeparture(r.id, side, ride.startT) end
         local other = side == "a" and r.b or r.a
-        ns.Print(format("%s to %s noted - FLAG now knows more of its timetable.", r.kind, other.name))
+        ns.Print(format("%s to %s noted - FLAG now knows more of its timetable.", r.kind, other.name), "detail")
         if Transport.Refresh then Transport.Refresh() end
     end
     ride = nil
@@ -569,7 +569,7 @@ local function Build()
         if ns.Fire then ns.Fire("SETTINGS_CHANGED") end
         showAll = false
         win:Hide()
-        ns.Print("Zeppelin & boat timers are off. Turn them back on in /flag settings > Helpers.")
+        ns.Print("Zeppelin & boat timers are off. Turn them back on in Settings > Travel & PvP.")
     end)
     win.off = off
     -- under the rows when a time isn't known yet: how FLAG learns it
@@ -764,7 +764,7 @@ Transport._Tick, Transport._CheckDock, Transport._OnAddonMessage, Transport._row
 -- /flag boats: every route, wherever you are
 function Transport.Toggle()
     if ns.db and ns.db.transportTimers == false then
-        ns.Print("Zeppelin & boat timers are off - turn them on in /flag settings > Helpers.")
+        ns.Print("Zeppelin & boat timers are off - turn them on in Settings > Travel & PvP.")
         return
     end
     Build()

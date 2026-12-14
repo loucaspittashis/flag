@@ -56,7 +56,13 @@ function ns.Fire(event, ...)
     for i = 1, #list do list[i](...) end
 end
 
-function ns.Print(msg)
+-- level (optional): "info" = short news (hidden with Messages: Few),
+-- "detail" = every little thing (only with Messages: All). No level =
+-- always shown (errors, answers to what you just did, things that need you).
+function ns.Print(msg, level)
+    local chat = ns.db and ns.db.chatLevel or "normal"
+    if level == "detail" and chat ~= "all" then return end
+    if level == "info" and chat == "few" then return end
     print("|cffffc840FLAG:|r " .. tostring(msg))
 end
 
@@ -328,6 +334,18 @@ local function MaskFits(mask, id)
     if not mask or mask == 0 or not id then return true end
     return floor(mask / 2 ^ (id - 1)) % 2 == 1
 end
+-- A quest in your log uses this item (an objective, a tool you use, a
+-- provided item): the quest's name, or nil. Such items are never sold.
+function ns.QuestItemInLog(itemID)
+    local qs = itemID and ns.QuestItemQuests and ns.QuestItemQuests[itemID]
+    if not qs then return nil end
+    local info = ns.QuestItemQuestInfo or {}
+    for _, q in ipairs(qs) do
+        if QuestInLog(q) then return (info[q] and info[q][1]) or ("quest " .. q) end
+    end
+    return nil
+end
+
 function ns.QuestItemDone(itemID)
     local qs = itemID and ns.QuestItemQuests and ns.QuestItemQuests[itemID]
     if not qs then return nil end
@@ -996,6 +1014,14 @@ function ns.EvaluateItem(itemID, opts)
         end
     end
 
+    -- A quest in your log uses it (a tool like Draco-Incarcinatrix 900, an
+    -- item you hand in): kept, however well it sells
+    local tool = classID == 12 and ns.QuestItemInLog(itemID)
+    if tool then
+        e.bucket, e.questTool = nil, tool
+        e.reason = format("For %s (in your quest log) - kept", tool)
+    end
+
     -- An active quest still needs it ("2/10"): kept until the quest is done,
     -- however well it sells
     local q = ns.QuestNeed(name)
@@ -1328,7 +1354,7 @@ function ns.UpdateBagsFull()
         if not wasFull and not ns.bagsAnnounced then
             ns.bagsAnnounced = true
             ns.Print(format("Bags almost full (%d free). Least valuable: %s (worth %s).",
-                free, lowest.link or lowest.name, ns.Money(lowestValue)))
+                free, lowest.link or lowest.name, ns.Money(lowestValue)), "info")
         end
     end
 end
@@ -1491,11 +1517,11 @@ function ns.PostNext()
     if isCommodity then
         local unit = RoundPrice(e.ahUnit)
         C_AuctionHouse.PostCommodity(loc, duration, count, unit)
-        ns.Print(format("Posted %s x%d at %s each.", e.link, count, ns.Money(unit)))
+        ns.Print(format("Posted %s x%d at %s each.", e.link, count, ns.Money(unit)), "detail")
     else
         local buyout = RoundPrice((e.ahUnit - ns.db.undercutCopper) * count)
         C_AuctionHouse.PostItem(loc, duration, count, nil, buyout)
-        ns.Print(format("Posted %s x%d for %s.", e.link, count, ns.Money(buyout)))
+        ns.Print(format("Posted %s x%d for %s.", e.link, count, ns.Money(buyout)), "detail")
     end
 
     ns.lastPost = { itemID = e.itemID, name = e.link or e.name, key = e.key, time = GetTime() }
@@ -1828,10 +1854,11 @@ end)
 -- "too many errors" warning never comes from us.
 local reported = {}
 function ns.ReportError(where, err)
+    if ns.LogError then pcall(ns.LogError, where, err, debugstack and debugstack(2, 12, 0)) end   -- kept for /flag bug
     local key = tostring(where) .. tostring(err)
     if reported[key] then return end
     reported[key] = true
-    ns.Print("|cffff5555Error in " .. tostring(where) .. ":|r " .. tostring(err) .. " - please tell the developer.")
+    ns.Print("|cffff5555Error in " .. tostring(where) .. ":|r " .. tostring(err) .. " - type /flag bug to report it.")
 end
 
 -- ---------------------------------------------------------------------
@@ -2015,6 +2042,8 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         ns.ResetSkips()
     elseif cmd == "buffs" then
         if ns.DebugBuffs then ns.DebugBuffs() end
+    elseif cmd == "bug" or cmd == "report" or cmd == "bugs" then
+        if ns.BugReport and ns.BugReport.Toggle then ns.BugReport.Toggle() end
     elseif cmd == "bg" or cmd == "bgs" or cmd == "battlegrounds" or cmd == "pvp" then
         ns.Fire("SHOW_TAB", 11)   -- the Battlegrounds tab
     elseif cmd == "boats" or cmd == "zeppelins" or cmd == "boat" or cmd == "zeppelin" then
@@ -2038,6 +2067,7 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         print("  /fgr showquests  - dungeon quests you hid pop up again")
         print("  /fgr boats  - zeppelin & boat timers for every route")
         print("  /fgr bg  - your battleground history: healing, top healer, wins per map")
+        print("  /fgr bug  - report a bug: a ready-to-copy report with FLAG's recent errors")
         print("  /fgr buffs  - what the missing-buff reminder sees (if it shows a buff you have)")
         print("  /fgr mail  - open all auction house mail (at a mailbox)")
         print("  /fgr unlock / lock  - move and resize the XP bar (also works in Edit Mode)")
@@ -2113,7 +2143,7 @@ blockWatch:SetScript("OnEvent", function(_, event, addon, func)
     if addon ~= ADDON then return end
     local where = InCombatLockdown() and "in combat" or "out of combat"
     local msg = format("%s: %s (%s)", event, tostring(func), where)
-    ns.Print("|cffff5555Blocked by the game:|r " .. msg .. " - please tell the developer.")
+    ns.Print("|cffff5555Blocked by the game:|r " .. msg .. " - type /flag bug to report it.")
     if ns.db then
         ns.db.blockedLog = ns.db.blockedLog or {}
         local ok, tainted = pcall(ns.TaintReport)

@@ -163,7 +163,7 @@ function Overlays.Apply(button, bag, slot)
     local e = ns.results[key]
     local bucket = e and e.bucket and C.buckets[e.bucket]
     if not bucket and e and C.markers then
-        bucket = (e.startsQuest and C.markers.START) or (e.questNeed and C.markers.QUEST) or (e.questDone and C.markers.DONE) or (e.kept and C.markers.KEEP)
+        bucket = (e.startsQuest and C.markers.START) or ((e.questNeed or e.questTool) and C.markers.QUEST) or (e.questDone and C.markers.DONE) or (e.kept and C.markers.KEEP)
             or (e.learn and C.markers.LEARN) or nil
     end
     -- bags full: the items the loot card offers to toss get the skull and glow
@@ -484,7 +484,11 @@ local function ApplyForeign(button)
         while f.GetParent and f:GetParent() and f:GetParent() ~= UIParent and depth < 12 do
             f, depth = f:GetParent(), depth + 1
         end
-        if f ~= button and f ~= BankFrame and f.GetParent and f:GetParent() == UIParent then pcall(Overlays.AddKeepButton, f, true) end
+        -- the game's own bag windows (and their holder ContainerFrameContainer)
+        -- have the icon in their title bar already: never a second button
+        local fname = f.GetName and f:GetName()
+        local gameBags = f == _G.ContainerFrameContainer or (type(fname) == "string" and fname:find("^ContainerFrame"))
+        if f ~= button and f ~= BankFrame and not gameBags and f.GetParent and f:GetParent() == UIParent then pcall(Overlays.AddKeepButton, f, true) end
     end
 end
 Overlays.ApplyForeign = ApplyForeign
@@ -574,7 +578,13 @@ Overlays.UpdateCatcher = UpdateCatcher
 
 local function StyleKeepButtons()
     for _, kb in ipairs(keepButtons) do
-        kb:SetText(keepMode and "|cffffc840FLAG|r |cff4cd964Done|r" or "|cffffc840FLAG|r Keep")
+        if rawget(kb, "fgrIcon") then
+            -- the small icon on the game's bags: lit green while keep mode is on
+            kb.ring:SetVertexColor(keepMode and 0.3 or 1, keepMode and 0.95 or 0.82, keepMode and 0.4 or 0.25, 1)
+            kb.glow:SetShown(keepMode)
+        else
+            kb:SetText(keepMode and "|cffffc840FLAG|r |cff4cd964Done|r" or "|cffffc840FLAG|r Keep")
+        end
     end
 end
 
@@ -613,11 +623,37 @@ function Overlays.SetKeepMode(on)
 end
 function Overlays.IsKeepMode() return keepMode end
 
+-- The game's own bags: a small round Keep icon INSIDE the bag's title bar,
+-- next to its close button - it never sticks out over the bag beside it.
+local function GameBagKeepIcon(frame)
+    local kb = CreateFrame("Button", nil, frame)
+    kb:SetSize(20, 20)
+    kb.fgrIcon = true
+    kb.icon = kb:CreateTexture(nil, "ARTWORK")
+    kb.icon:SetPoint("TOPLEFT", 3, -3); kb.icon:SetPoint("BOTTOMRIGHT", -3, 3)
+    kb.icon:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_4")   -- green triangle (FLAG's KEEP mark)
+    kb.ring = kb:CreateTexture(nil, "OVERLAY")
+    kb.ring:SetAllPoints()
+    kb.ring:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+    kb.ring:SetTexCoord(0, 0.6, 0, 0.6)
+    kb.glow = kb:CreateTexture(nil, "BACKGROUND")
+    kb.glow:SetPoint("TOPLEFT", -3, 3); kb.glow:SetPoint("BOTTOMRIGHT", 3, -3)
+    kb.glow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border"); kb.glow:SetBlendMode("ADD")
+    kb.glow:SetVertexColor(0.3, 1, 0.4, 0.9); kb.glow:Hide()
+    kb:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+    return kb
+end
+
 local function AddKeepButton(frame, fromBagAddon)
     if not frame or rawget(frame, "fgrKeepBtn") then return end
-    local kb = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    kb:SetSize(84, 18)
-    kb:SetText("|cffffc840FLAG|r Keep")
+    local kb
+    if fromBagAddon then
+        kb = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+        kb:SetSize(84, 18)
+        kb:SetText("|cffffc840FLAG|r Keep")
+    else
+        kb = GameBagKeepIcon(frame)
+    end
     -- In the title bar, in the empty space between the bag portrait and the
     -- centred title. A bag too narrow for that (one small bag) gets it just
     -- outside its top-left corner instead.
@@ -631,15 +667,19 @@ local function AddKeepButton(frame, fromBagAddon)
         end
         kb:SetFrameStrata(frame:GetFrameStrata())
         kb:SetFrameLevel(math.min(top + 5, 9000))
-        local title = rawget(frame, "TitleContainer")
         if fromBagAddon then
             -- a bag addon's window has its own buttons on the title bar:
             -- sit just above its top-left corner instead
             kb:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 4, 2)
-        elseif title and (frame:GetWidth() or 0) >= 300 then
-            kb:SetPoint("LEFT", title, "LEFT", 4, 0)
         else
-            kb:SetPoint("TOPRIGHT", frame, "TOPLEFT", -2, -28)
+            -- inside the title bar, just left of the bag's close button
+            local fname = frame.GetName and frame:GetName()
+            local close = rawget(frame, "CloseButton") or (type(fname) == "string" and _G[fname .. "CloseButton"]) or nil
+            if type(close) == "table" and close.GetObjectType then
+                kb:SetPoint("RIGHT", close, "LEFT", 0, 0)
+            else
+                kb:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -26, -4)
+            end
         end
     end
     Place()
@@ -648,7 +688,7 @@ local function AddKeepButton(frame, fromBagAddon)
     kb:SetScript("OnClick", function() Overlays.SetKeepMode(not keepMode) end)
     kb:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:AddLine("FLAG: Keep / unkeep items")
+        GameTooltip:AddLine(keepMode and "FLAG Keep: click when Done" or "FLAG: Keep / unkeep items")
         GameTooltip:AddLine("Click, then click items in your bags or bank to keep them - they're never posted, sold or disenchanted. Click a kept item again to unkeep it.", 1, 1, 1, true)
         GameTooltip:Show()
     end)
@@ -740,6 +780,8 @@ local function AddTooltipLines(tooltip, itemID)
             tooltip:AddLine(e.reason, 0.20, 0.90, 1.00, true)
         elseif e.questDone then
             tooltip:AddLine(e.reason, 0.95, 0.55, 0.45, true)
+        elseif e.questTool then
+            tooltip:AddLine(e.reason, 1, 0.82, 0.1, true)
         elseif e.questNeed then
             local q = e.questNeed
             tooltip:AddLine(format(q.done and "For %s (%d/%d) - kept until you hand it in" or "Needed for %s (%d/%d) - kept",
@@ -909,6 +951,7 @@ local function AddTooltipLines(tooltip, itemID)
     end
     if e.startsQuest then tooltip:AddLine(e.reason, 0.20, 0.90, 1.00, true) end
     if e.questDone then tooltip:AddLine(e.reason, 0.95, 0.55, 0.45, true) end
+    if e.questTool then tooltip:AddLine(e.reason, 1, 0.82, 0.1, true) end
     if e.questNeed then
         local q = e.questNeed
         tooltip:AddLine(format(q.done and "For %s (%d/%d) - kept until you hand the quest in"
@@ -931,7 +974,7 @@ local function AddTooltipLines(tooltip, itemID)
     end
 
     -- no marker: say why ("AH value under 2s - not worth posting"), so an empty slot isn't a mystery
-    if not e.bucket and e.reason and not (e.questNeed or e.startsQuest or e.questDone or e.kept or e.learn or e.tool or e.reagent) then
+    if not e.bucket and e.reason and not (e.questNeed or e.questTool or e.startsQuest or e.questDone or e.kept or e.learn or e.tool or e.reagent) then
         tooltip:AddLine("No advice: " .. e.reason .. ((e.reason:find("not worth posting", 1, true)) and " (/flag minpost to change)" or ""), 0.6, 0.62, 0.68, true)
     end
 

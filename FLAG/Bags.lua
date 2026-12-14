@@ -415,7 +415,7 @@ local function SectionOf(e, info)
         end
         return e.bucket
     end
-    if e and (e.questNeed or e.startsQuest) then return "QUEST" end
+    if e and (e.questNeed or e.startsQuest or e.questTool) then return "QUEST" end
     if e and e.questDone then return "QUEST_DONE" end
     if e and e.learn then return "LEARN" end
     local classID = GetItemClass(info.itemID)

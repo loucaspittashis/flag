@@ -38,14 +38,62 @@ local function Target(itemID)
     return (C.restockDefaults and C.restockDefaults[itemID]) or 10
 end
 
--- What this character restocks: its class reagents it has owned, and its equipped ammo
+-- Spells with ranks that use different reagents (Rebirth: Maple Seed ...
+-- Ironwood Seed). Only the reagent of the rank you have now is wanted: FLAG
+-- reads it from your spell's own tooltip ("Reagents: Wild Thornroot"), so it
+-- follows WoW: Forever's ranks whatever their numbers.
+local FAMILIES = {
+    DRUID  = { { spell = "Rebirth", items = { 17034, 17035, 17036, 17037, 17038 } },
+               { spell = "Gift of the Wild", items = { 17021, 17026 } } },
+    PRIEST = { { spell = "Prayer of Fortitude", items = { 17028, 17029 } } },
+}
+local function ItemName(id)
+    local n = ns.GetItemInfo and ns.GetItemInfo(id)
+    if not n and ns.RequestItem then ns.RequestItem(id) end
+    return n
+end
+-- the reagent your best known rank of this spell uses: item ID, false = you
+-- don't know the spell, nil = can't tell (then the old rule decides)
+local function FamilyReagent(fam)
+    if not (C_Spell and C_Spell.GetSpellInfo) then return nil end
+    local ok, info = pcall(C_Spell.GetSpellInfo, fam.spell)
+    local id = ok and type(info) == "table" and info.spellID
+    if not id or (ns.IsSecret and ns.IsSecret(id)) then return false end
+    if not (C_TooltipInfo and C_TooltipInfo.GetSpellByID) then return nil end
+    local okT, data = pcall(C_TooltipInfo.GetSpellByID, id)
+    if not (okT and type(data) == "table" and data.lines) then return nil end
+    for _, line in ipairs(data.lines) do
+        local text = line.leftText
+        if type(text) == "string" and not (ns.IsSecret and ns.IsSecret(text)) then
+            for _, item in ipairs(fam.items) do
+                local name = ItemName(item)
+                if name and text:find(name, 1, true) then return item end
+            end
+        end
+    end
+    return nil
+end
+Restock._FamilyReagent = FamilyReagent   -- (tests)
+
+-- What this character restocks: its class reagents it has owned (for ranked
+-- spells: the current rank's reagent only), and its equipped ammo
 local function Wanted()
     local want = {}
     local reagents = C.classReagents and C.classReagents[MY_CLASS] or {}
     local seen = ns.db.restockSeen or {}
     local off = ns.db.restockOff or {}
+    local ruled = {}   -- reagents a family decided on (wanted or not)
+    for _, fam in ipairs(FAMILIES[MY_CLASS] or {}) do
+        local cur = FamilyReagent(fam)
+        if cur ~= nil then
+            for _, item in ipairs(fam.items) do ruled[item] = ruled[item] or false end
+            if cur then ruled[cur] = true end
+        end
+    end
     for itemID in pairs(reagents) do
-        if seen[itemID] and not off[itemID] and itemID ~= 6265 then want[itemID] = true end   -- Soul Shards aren't sold
+        local ok
+        if ruled[itemID] ~= nil then ok = ruled[itemID] else ok = seen[itemID] end
+        if ok and not off[itemID] and itemID ~= 6265 then want[itemID] = true end   -- Soul Shards aren't sold
     end
     local ok, ammo = pcall(GetInventoryItemID, "player", AMMO_SLOT)
     Restock.ammoID = ok and ammo or nil
@@ -110,11 +158,15 @@ end
 local card, rows, current = nil, {}, {}
 local dismissed = false
 
+-- layout: room for each part, nothing overlaps
+local CARD_W, PADX, ROW_H, TOP = 380, 14, 42, 50
+local BTN, GAP = 22, 4                -- the -, +, x buttons
+local COST_W = 86                     -- the cost column, right-aligned before the buttons
 local function Build()
     if card then return end
     local UI = ns.UI
     card = UI.Panel(UIParent, T.background, T.border)
-    card:SetSize(290, 80)
+    card:SetSize(CARD_W, 80)
     card:SetFrameStrata("HIGH")
     card:EnableMouse(true)
     card:Hide()
@@ -122,42 +174,53 @@ local function Build()
     line:SetColorTexture(unpack(T.accent))
     line:SetPoint("TOPLEFT", 1, -1); line:SetPoint("TOPRIGHT", -1, -1); line:SetHeight(2)
 
-    card.title = UI.Text(card, FS.normal + 1, T.accent)
-    card.title:SetPoint("TOPLEFT", 12, -10)
-    card.title:SetText("FLAG  Restock")
+    card.title = UI.Text(card, FS.normal + 2, T.accent)
+    card.title:SetPoint("TOPLEFT", PADX, -12)
+    card.title:SetText("Restock")
     card.sub = UI.Text(card, FS.small, T.muted)
-    card.sub:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -3)
-    card.sub:SetText("You're low on:")
+    card.sub:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -4)
+    card.sub:SetText("You're low on these. Nothing is bought until you click Buy.")
 
     for r = 1, ROWS do
         local row = CreateFrame("Frame", nil, card)
-        row:SetSize(266, 22)
-        row:SetPoint("TOPLEFT", 12, -44 - (r - 1) * 24)
+        row:SetHeight(ROW_H - 4)
+        row:SetPoint("TOPLEFT", PADX, -TOP - (r - 1) * ROW_H)
+        row:SetPoint("RIGHT", card, "RIGHT", -PADX, 0)
+        row.bg = row:CreateTexture(nil, "BACKGROUND")
+        row.bg:SetAllPoints(); row.bg:SetColorTexture(1, 1, 1, r % 2 == 1 and 0.04 or 0)
         row.icon = row:CreateTexture(nil, "ARTWORK")
-        row.icon:SetSize(20, 20); row.icon:SetPoint("LEFT")
-        row.name = UI.Text(row, FS.small, T.text)
-        row.name:SetPoint("LEFT", row.icon, "RIGHT", 6, 4)
-        row.name:SetWidth(120)
+        row.icon:SetSize(30, 30); row.icon:SetPoint("LEFT", 4, 0)
+        row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        local textRight = -(3 * BTN + 2 * GAP + 10 + COST_W + 10)   -- name and counts stop before the cost
+        row.name = UI.Text(row, FS.normal, T.text)
+        row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 10, -1)
+        row.name:SetPoint("RIGHT", row, "RIGHT", textRight, 0)
         row.counts = UI.Text(row, FS.small, T.muted)
-        row.counts:SetPoint("LEFT", row.icon, "RIGHT", 6, -6)
-        row.cost = UI.Text(row, FS.small, T.text, "RIGHT")
-        row.cost:SetPoint("RIGHT", -58, 0)
-        local function Small(text, x, tip, onClick)
-            local b = UI.Button(row, text, 16, 16, "ghost", onClick)
-            b:SetPoint("RIGHT", x, 0)
+        row.counts:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 10, 1)
+        row.counts:SetPoint("RIGHT", row, "RIGHT", textRight, 0)
+        row.cost = UI.Text(row, FS.normal, T.text, "RIGHT")
+        row.cost:SetWidth(COST_W)
+        row.cost:SetPoint("RIGHT", row, "RIGHT", -(3 * BTN + 2 * GAP + 10), 0)
+        local function Small(text, n, tip, onClick)
+            local b = UI.Button(row, text, BTN, BTN, "ghost", onClick)
+            b:SetPoint("RIGHT", row, "RIGHT", -(n * (BTN + GAP)), 0)
             b.tooltip = tip
             return b
         end
-        row.minus = Small("-", -38, "Keep fewer", function() Restock.Adjust(r, -1) end)
-        row.plus  = Small("+", -20, "Keep more", function() Restock.Adjust(r, 1) end)
+        row.minus = Small("-", 2, "Keep fewer", function() Restock.Adjust(r, -1) end)
+        row.plus  = Small("+", 1, "Keep more", function() Restock.Adjust(r, 1) end)
         row.off   = Small("x", 0, "Stop suggesting this item (/flag restock reset brings it back)", function() Restock.Stop(r) end)
         rows[r] = row
     end
 
-    card.total = UI.Text(card, FS.normal, T.text)
-    card.buy = UI.Button(card, "Buy", 80, 24, "primary", function() Restock.BuyAll() end)
+    card.sep = card:CreateTexture(nil, "ARTWORK")
+    card.sep:SetColorTexture(T.border[1], T.border[2], T.border[3], 1); card.sep:SetHeight(1)
+    card.totalLabel = UI.Text(card, FS.small, T.muted)
+    card.totalLabel:SetText("Total")
+    card.total = UI.Text(card, FS.normal + 1, T.text)
+    card.buy = UI.Button(card, "Buy", 96, 28, "primary", function() Restock.BuyAll() end)
     card.buy.tooltip = "Buys everything listed. Nothing is bought until you click."
-    card.later = UI.Button(card, "Not now", 74, 24, "ghost", function() dismissed = true; card:Hide() end)
+    card.later = UI.Button(card, "Not now", 96, 28, "ghost", function() dismissed = true; card:Hide() end)
 end
 
 local function Step(itemID)
@@ -199,7 +262,7 @@ function Restock.Update()
             row.icon:SetTexture(p.icon)
             row.name:SetText(p.name)
             local amount = p.buys * p.perBuy
-            row.counts:SetText(format("have %d  ->  keep %d   (buy %d)", p.have, p.target, amount))
+            row.counts:SetText(format("have %d, keep %d  -  buy %d", p.have, p.target, amount))
             row.cost:SetText(ns.Money(p.cost, true))
             row:Show()
             total = total + p.cost
@@ -209,17 +272,22 @@ function Restock.Update()
     end
     local shown = min(#current, ROWS)
     local money = GetMoney and GetMoney() or 0   -- zero-ok: GetMoney always exists in the game
+    local footY = -TOP - shown * ROW_H - 6
+    card.sep:ClearAllPoints()
+    card.sep:SetPoint("TOPLEFT", PADX, footY); card.sep:SetPoint("TOPRIGHT", -PADX, footY)
+    card.totalLabel:ClearAllPoints()
+    card.totalLabel:SetPoint("TOPLEFT", PADX, footY - 12)
     card.total:ClearAllPoints()
-    card.total:SetPoint("TOPLEFT", 12, -44 - shown * 24 - 8)
-    card.total:SetText("Total  " .. ns.Money(total))
+    card.total:SetPoint("TOPLEFT", card.totalLabel, "BOTTOMLEFT", 0, -3)
+    card.total:SetText(ns.Money(total))
     card.total:SetTextColor(unpack(total > money and T.negative or T.text))
     card.buy:ClearAllPoints()
-    card.buy:SetPoint("TOPRIGHT", -12, -44 - shown * 24 - 4)
+    card.buy:SetPoint("TOPRIGHT", -PADX, footY - 12)
     card.later:ClearAllPoints()
-    card.later:SetPoint("RIGHT", card.buy, "LEFT", -6, 0)
+    card.later:SetPoint("RIGHT", card.buy, "LEFT", -10, 0)
     card.buy:SetActive(total <= money and not buying)
     card.buy.tooltip = total <= money and "Buys everything listed. Nothing is bought until you click." or "Not enough gold for all of it - lower a target with -"
-    card:SetHeight(44 + shown * 24 + 40)
+    card:SetHeight(TOP + shown * ROW_H + 6 + 52)
     card:ClearAllPoints()
     card:SetPoint("TOPLEFT", MerchantFrame, "TOPRIGHT", 6, -10)
     card:Show()

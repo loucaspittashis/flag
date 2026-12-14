@@ -148,7 +148,7 @@ local function Save(left)
             rec.dmgTeamRank == 1 and rec.dmg > 0 and "|cff4cd964top on your team|r" or format("%s on your team", BG.Ordinal(rec.dmgTeamRank)))
     end
     ns.Print(format("Battleground saved: %s - %s - healing %s (%s, %s of %d in the game)%s. /flag bg for your history.",
-        rec.map, result, BreakUpLargeNumbers and BreakUpLargeNumbers(rec.heal) or rec.heal, place, BG.Ordinal(rec.allRank), rec.players or 0, dmgPart))
+        rec.map, result, BreakUpLargeNumbers and BreakUpLargeNumbers(rec.heal) or rec.heal, place, BG.Ordinal(rec.allRank), rec.players or 0, dmgPart), "info")
     if BG.Refresh then BG.Refresh() end
 end
 
