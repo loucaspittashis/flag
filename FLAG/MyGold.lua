@@ -439,7 +439,7 @@ local list = UI.PageList(page, {
     row.cols[1]:SetText(e.itemID and UI.ItemName(e) or (e.name or ""))
     row.cols[2]:SetText(ns.ColorText(e.detail or "", T.muted))
     row.cols[3]:SetText(e.value and ns.ColorText(e.value, e.color or T.text) or "")
-end, "Nothing yet.", nil, nil, L.PAD + L.STATS_H + 48)
+end, "Nothing yet - loot, sell or post something and it shows up here.", nil, nil, L.PAD + L.STATS_H + 48)
 
 local chips = UI.Segmented(page, {
     { label = "This session", value = "session" },
@@ -467,9 +467,10 @@ local function Header(text, color) return { isHeader = true, text = text, color 
 function page:Refresh()
     local s = ns.SessionSummary()
     stats[1]:Set("Session time", format("%dh %02dm", floor(s.minutes / 60), s.minutes % 60))
-    stats[2]:Set("Gold earned", ns.Money(s.earned, true), T.accent)
-    stats[3]:Set("Loot value", ns.Money(s.lootValue, true), T.positive)
-    if s.perHour then stats[4]:Set("Gold per hour", ns.Money(s.perHour, true), T.positive)
+    stats[2]:SetMoney("Gold earned", s.earned, T.accent)
+    stats[3]:SetMoney("Loot value", s.lootValue, T.positive)
+    -- arrow: this session against your usual (blended at each logout)
+    if s.perHour then stats[4]:SetMoney("Gold per hour", s.perHour, T.positive, nil, UI.Trend(s.perHour, ns.db and ns.db.goldRate))
     else stats[4]:Set("Gold per hour", format("after %d min", ns.GPH_MIN_MINUTES), T.muted) end
 
     local rows = {}

@@ -284,8 +284,9 @@ local list = UI.PageList(page, {
     else
         row.cols[5]:SetText("")
     end
-end, "No farming data yet. It appears after the next price sync.", nil,
+end, "No farming data yet. It comes with FLAG's prices - turn on hourly prices to keep it fresh.", nil,
 function(e) ns.SetWaypoint(e.name, e.uiMapID, e.x, e.y, e.zoneName) end)
+list:SetEmptyAction("Hourly prices", function() if UI.ShowSettings then UI.ShowSettings("hourly") end end, "Interface\\Icons\\INV_Misc_PocketWatch_01")
 
 -- Filter chips
 local CHIPS = {
@@ -371,7 +372,7 @@ local gatherList = UI.PageList(page, {
     row.cols[5]:SetText(ns.ColorText(ns.Money(g.value, true), T.accent))
     local best = g.drops and g.drops[1]
     row.cols[6]:SetText(best and ItemWithIcon(best.itemID) or "")
-end, "No gathering data yet. Run build_gather_db.py once, then sync.", nil,
+end, "No gathering spots yet. They come with FLAG updates.", nil,
 function(g) ns.SetWaypoint(g.name, g.uiMapID, g.x, g.y, g.zoneName) end)
 gatherList:Hide()
 gatherList.sortKey, gatherList.sortDesc = "value", true
@@ -490,7 +491,7 @@ local dungeonList = UI.PageList(page, {
         or ns.ColorText("none", T.muted))
     row.cols[4]:SetText(ns.ColorText(ns.Money(d.value, true), T.accent))
     row.cols[5]:SetText(n > 0 and ItemWithIcon(d.upgrades[1].itemID) or "")
-end, "No dungeons near your level.", nil, nil)
+end, "No dungeons near your level - check again in a level or two.", nil, nil)
 dungeonList:Hide()
 
 -- lets other code (and slash commands) switch the filter

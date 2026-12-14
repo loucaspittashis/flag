@@ -816,6 +816,14 @@ rateFrame:SetScript("OnEvent", function()
     if s and s.minutes >= 15 and (s.perHour or 0) > 0 then   -- zero-ok: unknown rate is skipped
         ns.db.goldRate = max(floor((ns.db.goldRate or s.perHour) * 0.7 + s.perHour * 0.3), 1)
     end
+    -- the same for XP per hour, per character (for the XP tab's arrow); not at max level
+    local x = ns.db and ns.XPInfo and ns.XPInfo()
+    if x and (x.sessionTime or 0) >= 900 and (x.perHour or 0) > 0 then   -- zero-ok: unknown rate is skipped
+        local key = (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?")
+        ns.db.xpRate = ns.db.xpRate or {}
+        local old = ns.db.xpRate[key]
+        ns.db.xpRate[key] = max(floor((old or x.perHour) * 0.7 + x.perHour * 0.3), 1)
+    end
 end)
 
 -- =====================================================================

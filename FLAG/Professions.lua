@@ -94,7 +94,7 @@ local list = UI.PageList(page, {
     row.cols[2]:SetText(e.a or "")
     row.cols[3]:SetText(e.b or "")
     row.cols[4]:SetText(e.value or "")
-end, "No route for this profession yet - run the sync (sync_trends.py).", nil, nil, L.PAD + L.STATS_H + 48)
+end, "No route for this profession yet. It comes with FLAG's price data.", nil, nil, L.PAD + L.STATS_H + 48)
 
 local chips = UI.Segmented(page, {
     { label = "Steps", value = "steps" },

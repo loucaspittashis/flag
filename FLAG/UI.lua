@@ -213,20 +213,90 @@ function UI.Pill(parent)
     return p
 end
 
--- Stat card: small title + big value
+-- Stat tile (the same look as the Battlegrounds board): a coloured strip and
+-- a soft glow in the value's colour, the title small on top, the value big
+-- in the middle. A new value fades in (Effects: Full / Subtle; Off = instant).
+local function EffectsLevel() return (ns.ThemeKit and ns.ThemeKit.Effects and ns.ThemeKit.Effects()) or "subtle" end
 function UI.StatCard(parent)
     local card = UI.Panel(parent)
-    card.title = UI.Text(card, FS.small, T.muted)
-    card.title:SetPoint("TOPLEFT", 12, -10)
-    card.value = UI.Text(card, FS.big, T.text)
-    card.value:SetPoint("BOTTOMLEFT", 12, 10)
-    card.value:SetPoint("RIGHT", -10, 0)
-    function card:Set(title, value, color)
-        self.title:SetText(string.upper(title))
+    card.glow = card:CreateTexture(nil, "BORDER")
+    card.glow:SetPoint("TOPLEFT", 1, -1); card.glow:SetPoint("TOPRIGHT", -1, -1); card.glow:SetHeight(24)
+    card.strip = card:CreateTexture(nil, "ARTWORK")
+    card.strip:SetPoint("TOPLEFT", 1, -1); card.strip:SetPoint("TOPRIGHT", -1, -1); card.strip:SetHeight(2)
+    card.title = UI.Text(card, FS.small - 1, T.muted, "CENTER")
+    card.title:SetPoint("TOPLEFT", 8, -9); card.title:SetPoint("RIGHT", -8, 0)
+    card.value = UI.Text(card, FS.big, T.text, "CENTER")
+    card.value:SetPoint("BOTTOMLEFT", 8, 9)
+    card.value:SetPoint("RIGHT", -8, 0)
+    card.fade = card.value:CreateAnimationGroup()
+    local a = card.fade:CreateAnimation("Alpha")
+    a:SetFromAlpha(0.15); a:SetToAlpha(1); a:SetDuration(0.35); a:SetSmoothing("OUT")
+    card.fadeAnim = a
+    -- numbers (and gold) count up to their new value, like the Battlegrounds board
+    local function CountTo(self, target, fmt)
+        local from = rawget(self, "num") or 0
+        self.num, self.fmt = target, fmt
+        local level = EffectsLevel()
+        if from == target or level == "off" or not self:IsVisible() then
+            self:SetScript("OnUpdate", nil); self.value:SetText(fmt(target)); return
+        end
+        local t0, dur = GetTime(), level == "full" and 0.7 or 0.45
+        self:SetScript("OnUpdate", function(f)
+            local p = math.min(1, (GetTime() - t0) / dur)
+            p = 1 - (1 - p) ^ 3
+            f.value:SetText(fmt(from + (target - from) * p))
+            if p >= 1 then f:SetScript("OnUpdate", nil) end
+        end)
+    end
+    local function Paint(self, title, color, trend)
+        local c = color or T.accent
+        self.title:SetText(string.upper(title) .. (trend and ("  " .. trend) or ""))
+        self.value:SetTextColor(unpack(color or T.text))
+        self.strip:SetColorTexture(c[1], c[2], c[3], 0.9)
+        self.glow:SetColorTexture(c[1], c[2], c[3], 0.07)
+    end
+    local function Whole(n) n = math.floor(n + 0.5); return BreakUpLargeNumbers and BreakUpLargeNumbers(n) or tostring(n) end
+    -- card:SetMoney("Gold per hour", copper, color, prefix, trend)
+    function card:SetMoney(title, copper, color, prefix, trend)
+        self.lastValue = nil
+        Paint(self, title, color, trend)
+        CountTo(self, copper or 0, function(x) return (prefix or "") .. ns.Money(x, true) end)
+    end
+    function card:Set(title, value, color, trend)
+        if type(value) == "number" then
+            self.lastValue = nil
+            Paint(self, title, color, trend)
+            CountTo(self, value, Whole)
+            return
+        end
+        self:SetScript("OnUpdate", nil); self.num = nil
+        local c = color or T.accent
+        self.title:SetText(string.upper(title) .. (trend and ("  " .. trend) or ""))
+        local text = tostring(value)
+        local last = rawget(self, "lastValue")
+        if last ~= text and last ~= nil and EffectsLevel() ~= "off" then
+            self.fadeAnim:SetDuration(EffectsLevel() == "full" and 0.45 or 0.3)
+            self.fade:Stop(); self.fade:Play()
+        end
+        self.lastValue = text
         self.value:SetText(value)
         self.value:SetTextColor(unpack(color or T.text))
+        self.strip:SetColorTexture(c[1], c[2], c[3], 0.9)
+        self.glow:SetColorTexture(c[1], c[2], c[3], 0.07)
     end
     return card
+end
+
+-- "12% above your usual" as a small green/red arrow for a tile's title.
+-- nil when there's nothing to compare with, or it's within 5% (no noise).
+function UI.Trend(now, usual, lowerIsBetter)
+    if not now or not usual or usual <= 0 or now <= 0 then return nil end   -- zero-ok: unknown, no arrow
+    local pct = (now - usual) / usual * 100
+    if math.abs(pct) < 5 then return nil end
+    local up = pct > 0
+    local good = up ~= (lowerIsBetter and true or false)
+    local arrow = up and "|TInterface\\Buttons\\Arrow-Up-Up:10:10:0:-1|t" or "|TInterface\\Buttons\\Arrow-Down-Up:10:10:0:2|t"
+    return ns.ColorText(format("%s%d%%", arrow, math.floor(math.abs(pct) + 0.5)), good and T.positive or T.negative)
 end
 
 -- Row of N stat cards spread across the page
@@ -436,6 +506,11 @@ function UI.List(parent, columns, render, emptyText, onClick)
             row.icon:SetSize(ROW_H - 8, ROW_H - 8)
             row.icon:SetPoint("LEFT", 10, 0)
             row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            -- the item's rarity as a thin frame around its icon
+            row.iconEdge = row:CreateTexture(nil, "BORDER")
+            row.iconEdge:SetPoint("TOPLEFT", row.icon, "TOPLEFT", -1, 1)
+            row.iconEdge:SetPoint("BOTTOMRIGHT", row.icon, "BOTTOMRIGHT", 1, -1)
+            row.iconEdge:Hide()
             row.cols = {}
             for c = 1, #columns do row.cols[c] = UI.Text(row, FS.normal, T.text) end
             LayoutColumns(row, columns, row.cols, 44)
@@ -459,11 +534,29 @@ function UI.List(parent, columns, render, emptyText, onClick)
         self.thumb:SetWidth(4)
     end
 
+    -- an empty list: a friendly line (and, where a page sets one, a button)
+    list.emptyIcon = list:CreateTexture(nil, "ARTWORK")
+    list.emptyIcon:SetSize(36, 36)
+    list.emptyIcon:SetPoint("CENTER", 0, 26)
+    list.emptyIcon:SetTexture("Interface\\Icons\\INV_Misc_Bag_10_Blue")
+    list.emptyIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    list.emptyIcon:SetAlpha(0.6)
     list.empty = UI.Text(list, FS.normal, T.muted, "CENTER")
-    list.empty:SetPoint("CENTER", 0, -10)
+    list.empty:SetPoint("TOP", list.emptyIcon, "BOTTOM", 0, -10)
     list.empty:SetWordWrap(true)
-    list.empty:SetWidth(W - 120)
+    list.empty:SetWidth(W - 160)
     list.empty:SetText(emptyText or "Nothing here.")
+    -- list:SetEmptyAction("Open Vendor & DE", fn): a button under the empty text
+    function list:SetEmptyAction(label, fn, icon)
+        if icon then self.emptyIcon:SetTexture(icon) end
+        if not label then if rawget(self, "emptyBtn") then self.emptyBtn:Hide() end; self.emptyAction = nil; return end
+        if not rawget(self, "emptyBtn") then
+            self.emptyBtn = UI.Button(self, label, 170, 26, "ghost", function() if rawget(self, "emptyAction") then self.emptyAction() end end)
+            self.emptyBtn:SetPoint("TOP", self.empty, "BOTTOM", 0, -12)
+        end
+        if self.emptyBtn.SetLabel then self.emptyBtn:SetLabel(label) end
+        self.emptyAction = fn
+    end
 
     function list:SetData(data)
         self.data = data or {}
@@ -479,9 +572,13 @@ function UI.List(parent, columns, render, emptyText, onClick)
             row.entry = entry
             if entry then
                 local header = entry.isHeader
-                row.bg:SetColorTexture(unpack(header and T.background or T.panel))
+                -- striped rows: every other one a touch lighter
+                local base = header and T.background or T.panel
+                local lift = (not header and ((self.offset + i) % 2 == 0)) and 0.025 or 0
+                row.bg:SetColorTexture(math.min(1, base[1] + lift), math.min(1, base[2] + lift), math.min(1, base[3] + lift), base[4] or 1)
                 row.accent:SetShown(entry.highlight and true or false)
                 row.icon:SetShown(not header)
+                if header then row.iconEdge:Hide() end
                 if header then
                     for c = 2, #row.cols do row.cols[c]:SetText("") end
                     row.cols[1]:SetText(ns.ColorText(entry.text, entry.color or T.accent))
@@ -493,6 +590,10 @@ function UI.List(parent, columns, render, emptyText, onClick)
                     row.cols[1]:SetPoint("LEFT", row, "LEFT", hasIcon and 44 or 12, 0)   -- no icon: no gap
                     row.icon:SetShown(hasIcon and true or false)
                     if hasIcon then row.icon:SetTexture(entry.icon or GetIcon(entry.itemID) or 134400) end
+                    local q = entry.quality
+                    if q == nil and entry.itemID then q = select(3, ns.GetItemInfo(entry.itemID)) end
+                    local qc = hasIcon and type(q) == "number" and q >= 2 and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
+                    if qc and qc.r then row.iconEdge:SetColorTexture(qc.r, qc.g, qc.b, 1); row.iconEdge:Show() else row.iconEdge:Hide() end
                     render(row, entry)
                 end
                 row:Show()
@@ -501,6 +602,8 @@ function UI.List(parent, columns, render, emptyText, onClick)
             end
         end
         self.empty:SetShown(total == 0)
+        self.emptyIcon:SetShown(total == 0)
+        if rawget(self, "emptyBtn") then self.emptyBtn:SetShown(total == 0 and rawget(self, "emptyAction") ~= nil) end
         -- scrollbar
         if hasScrollbar then
             local show = total > self.numRows
@@ -845,6 +948,7 @@ title:SetText(ns.ColorText("FLAG", T.accent))
 local tagline = UI.Text(frame, FS.small, T.muted)
 tagline:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 10, 3)
 tagline:SetText("Farming  -  Leveling  -  Auctions  -  Gear")
+tagline:Hide()   -- a calmer header: the name's meaning is on CurseForge and in the addon list
 
 local subtitle = UI.Text(frame, FS.small, T.muted)
 subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
@@ -944,51 +1048,44 @@ local function DataAgeText()
     end
     if not d.lastSync then return "No market data loaded" end
     -- age of Blizzard's own snapshot (what really matters), else of our sync
+    -- one short status line; hover it for the whole story (PriceHelp)
     local hours = (time() - (d.dataTime or d.lastSync)) / 3600
     local age
-    if hours < 1 then age = floor(hours * 60) .. " min ago"
-    elseif hours < 48 then age = floor(hours) .. "h ago"
-    else age = floor(hours / 24) .. " days ago" end
+    if hours < 1 then age = floor(hours * 60) .. " min"
+    elseif hours < 48 then age = floor(hours) .. "h"
+    else age = floor(hours / 24) .. " days" end
     local house = ns.HouseStatusText and ns.HouseStatusText()
     local where = format("%s %s", string.upper(d.region or "?"), house or (d.faction or ""))
     local hs = ns.Feature("hourlyStatus") and ns.HourlyStatus and ns.HourlyStatus()
-    local text = format("AH prices from %s  -  %s", age, where)
-    local waiting = ns.NewerPricesWaiting and ns.NewerPricesWaiting()
-    if waiting then
-        -- the file only loads on /reload: say so instead of just looking old
-        local live = ns.atAH and ns.ColorText("  -  live checks on", T.positive) or ""
-        return ns.ColorText(format("AH prices from %s  -  newer may be ready", age), T.accent) .. live
-            .. ns.ColorText("  (?)", T.info)
-    end
+    local live = ns.atAH and ns.ColorText("  -  live", T.positive) or ""
+    local text = format("Prices %s old  -  %s", age, where)
     local mine = UnitFactionGroup and UnitFactionGroup("player")
     if d.faction and mine and (mine == "Alliance" or mine == "Horde") and mine ~= d.faction then
-        return ns.ColorText(format("These prices are for the %s AH - you're %s. Get the %s file for your realm.", d.faction, mine, mine), T.negative)
+        return ns.ColorText(format("These prices are for the %s AH - you're %s", d.faction, mine), T.negative)
     end
-    local live = ns.atAH and ns.ColorText("  -  live checks on", T.positive) or ""
+    if ns.NewerPricesWaiting and ns.NewerPricesWaiting() then
+        -- the file only loads on /reload: the green button next to this says so
+        return ns.ColorText(text .. "  -  newer ones ready", T.accent) .. live
+    end
     if hs == "on" then
-        text = text .. ns.ColorText("  -  hourly prices on", T.positive)
-        return (hours > 6 and ns.ColorText(text, T.negative) or text) .. live .. ns.ColorText("  (?)", T.info)
+        return (hours > 6 and ns.ColorText(text, T.negative) or text) .. ns.ColorText("  -  hourly", T.positive) .. live
     end
-    -- old prices aren't an error: say where they come from, first (the line
-    -- gets cut on narrow windows), in yellow rather than red
     if hs == "late" then
-        text = format("AH prices from %s  -  hourly helper hasn't updated yet (PC asleep?)  -  /reload in a few min", age)
-    else
-        text = format("AH prices from %s  -  from your FLAG update  -  want hourly prices? Click here", age)
+        return ns.ColorText(text .. "  -  helper hasn't updated yet", T.accent) .. live
     end
-    return ns.ColorText(text, hours > 3 and T.accent or T.muted) .. live .. ns.ColorText("  (?)", T.info)
+    -- no helper: prices from the FLAG update - not an error, so muted
+    return ns.ColorText(text, hours > 3 and T.accent or T.muted) .. ns.ColorText("  -  hourly prices?", T.info) .. live
 end
 
 function UI.UpdateHeader()
     subtitle:SetText(DataAgeText())
-    if ns.atAH then placePill:Set("AUCTION HOUSE", T.positive)
+    -- one status chip: where you are (and the neutral AH's bigger cut in the same chip)
+    if ns.atAH and ns.neutralAH then placePill:Set("NEUTRAL AH  -  15% CUT", T.negative)
+    elseif ns.atAH then placePill:Set("AUCTION HOUSE", T.positive)
     elseif ns.atMerchant then placePill:Set("VENDOR", T.accent)
     elseif ns.atBank then placePill:Set("BANK", T.info)
     else placePill:Set(nil) end
-    neutralPill:ClearAllPoints()
-    if placePill:IsShown() then neutralPill:SetPoint("RIGHT", placePill, "LEFT", -8, 0)
-    else neutralPill:SetPoint("RIGHT", UI.settingsBtn or UI.notesBtn or sizeBtn, "LEFT", -10, 0) end
-    neutralPill:Set(ns.neutralAH and "NEUTRAL AH - 15% CUT" or nil, T.negative)
+    neutralPill:Set(nil)
 
     -- "Load new prices" goes left of the pills (or of the header buttons)
     local waiting = ns.NewerPricesWaiting and ns.NewerPricesWaiting()
@@ -1024,6 +1121,14 @@ local TABS = {
     { "Patch notes", "What's new in each version of FLAG, with dates." },
     { "Battlegrounds", "Your battleground history from the game's own scoreboard: wins, top healer / top damage, your place on your team, per battleground and per game." },
 }
+-- a small picture on each tab: quicker to find than the word
+local TAB_ICONS = {
+    [1] = "Interface\\Icons\\INV_Misc_Coin_17", [2] = "Interface\\Icons\\INV_Enchant_DustArcane",
+    [3] = "Interface\\Icons\\INV_Misc_Spyglass_02", [4] = "Interface\\Icons\\INV_Misc_Pelt_Wolf_01",
+    [5] = "Interface\\Icons\\Trade_BlackSmithing", [6] = "Interface\\Icons\\INV_Chest_Plate06",
+    [7] = "Interface\\Icons\\INV_Misc_Book_09", [8] = "Interface\\Icons\\INV_Misc_Coin_02",
+    [11] = (UnitFactionGroup and UnitFactionGroup("player") == "Alliance") and "Interface\\Icons\\INV_BannerPVP_02" or "Interface\\Icons\\INV_BannerPVP_01",
+}
 -- 9 and 10 are the header buttons (Settings, What's new); 11 is a real tab, shown after My Gold
 local function IsTab(i) return i <= 8 or i == 11 end
 local TAB_ORDER = { 1, 2, 3, 4, 5, 6, 7, 8, 11 }
@@ -1057,6 +1162,8 @@ function UI.SelectTab(index)
     for i, tab in ipairs(tabButtons) do
         local active = (i == index)
         tab.label:SetTextColor(unpack(active and T.text or T.muted))
+        local ic = rawget(tab, "icon")
+        if ic then ic:SetDesaturated(not active); ic:SetAlpha(active and 1 or 0.55) end
         -- header buttons (cog, What's new) show "chosen" through their art in a theme
         tab.underline:SetShown(active and not (not IsTab(i) and ns.ThemeKit and ns.ThemeKit.Name()))
         if tab.SetSelected then tab:SetSelected(active) end
@@ -1071,6 +1178,14 @@ for i, def in ipairs(TABS) do
     local tab = CreateFrame("Button", nil, tabBar)
     tab.label = UI.Text(tab, FS.normal + 1, T.muted, "CENTER")
     tab.label:SetText(name)
+    if TAB_ICONS[i] then
+        tab.icon = tab:CreateTexture(nil, "ARTWORK")
+        tab.icon:SetSize(14, 14)
+        tab.icon:SetTexture(TAB_ICONS[i])
+        tab.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        tab.icon:SetPoint("RIGHT", tab.label, "LEFT", -5, 0)
+        tab.icon:SetDesaturated(true); tab.icon:SetAlpha(0.55)
+    end
     tab.count = UI.Text(tab, FS.small, T.accent)
     tab.count:SetPoint("LEFT", tab.label, "RIGHT", 5, 0)
     tab:SetHeight(TABS_H)
@@ -1084,6 +1199,7 @@ for i, def in ipairs(TABS) do
     tab:SetScript("OnEnter", function(self)
         tabHover[self] = true; UI.PaintTabs()
         self.label:SetTextColor(unpack(T.text))
+        if rawget(self, "icon") then self.icon:SetAlpha(1) end
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(name, 1, 0.78, 0.25)
         GameTooltip:AddLine(tip, 0.9, 0.9, 0.9, true)
@@ -1092,7 +1208,10 @@ for i, def in ipairs(TABS) do
     tab:SetScript("OnLeave", function(self)
         tabHover[self] = nil; UI.PaintTabs()
         GameTooltip:Hide()
-        if UI.activeTab ~= i then self.label:SetTextColor(unpack(T.muted)) end
+        if UI.activeTab ~= i then
+            self.label:SetTextColor(unpack(T.muted))
+            if rawget(self, "icon") then self.icon:SetAlpha(0.55) end
+        end
     end)
     tabButtons[i] = tab
 end
@@ -1106,28 +1225,35 @@ local function LayoutTabs()
     for _, i in ipairs(TAB_ORDER) do if tabButtons[i] and tabButtons[i]:IsShown() ~= false then shown[#shown + 1] = tabButtons[i] end end
     local avail = (frame:GetWidth() or W) - PAD * 2
     local fonts = { FS.normal + 1, FS.normal, FS.small + 1 }
-    local pad, size
-    for _, fsz in ipairs(fonts) do
-        for _, t in ipairs(shown) do t.label:SetFont(C.font, fsz, UI.TextFlags()) end
-        local natural = 0
-        for _, t in ipairs(shown) do
-            natural = natural + t.label:GetStringWidth() + ((t.count:GetText() or "") ~= "" and t.count:GetStringWidth() + 5 or 0)
+    local pad, size, icons
+    for _, withIcons in ipairs({ true, false }) do
+        icons = withIcons
+        for _, fsz in ipairs(fonts) do
+            for _, t in ipairs(shown) do t.label:SetFont(C.font, fsz, UI.TextFlags()) end
+            local natural = 0
+            for _, t in ipairs(shown) do
+                natural = natural + t.label:GetStringWidth() + ((t.count:GetText() or "") ~= "" and t.count:GetStringWidth() + 5 or 0)
+                    + ((icons and rawget(t, "icon")) and 19 or 0)
+            end
+            -- padding on each side of a label: 18 when there's room, never under 7
+            pad = math.floor((avail - natural) / (#shown * 2))
+            size = fsz
+            if pad >= 7 then break end
         end
-        -- padding on each side of a label: 18 when there's room, never under 7
-        pad = math.floor((avail - natural) / (#shown * 2))
-        size = fsz
         if pad >= 7 then break end
     end
+    for _, t in ipairs(shown) do if rawget(t, "icon") then t.icon:SetShown(icons) end end
     pad = math.max(7, math.min(18, pad))
     local x = PAD
     for n, t in ipairs(shown) do
         local extra = (t.count:GetText() or "") ~= "" and t.count:GetStringWidth() + 5 or 0
-        local w = t.label:GetStringWidth() + extra + pad * 2
+        local iconW = (icons and rawget(t, "icon")) and 19 or 0
+        local w = t.label:GetStringWidth() + extra + iconW + pad * 2
         t:ClearAllPoints()
         t:SetPoint("BOTTOMLEFT", tabBar, "BOTTOMLEFT", x, 0)
         t:SetWidth(w)
         t.label:ClearAllPoints()
-        t.label:SetPoint("LEFT", t, "LEFT", pad, 0)
+        t.label:SetPoint("LEFT", t, "LEFT", pad + iconW, 0)
         t.sepWanted = n < #shown
         t.sep:SetShown(t.sepWanted and not (ns.ThemeKit and ns.ThemeKit.Name()))
         x = x + w
@@ -1268,11 +1394,12 @@ do
         else
             row.cols[6]:SetText(ns.ColorText("?", T.muted))
         end
-    end, "Nothing worth posting right now.\nItems appear here when the AH beats the vendor by your minimum profit.", 100,
+    end, "Nothing worth posting right now.\nItems appear here when the AH pays more than a vendor by your minimum profit.", 100,
     function(e, button)   -- click: search it at the AH; right-click: keep it (never posted)
         if button == "RightButton" and e.itemID then ns.ToggleKeep(e.itemID, e.name, e.link)
         else UI.SearchAH(e) end
     end)
+    list:SetEmptyAction("Open Vendor & DE", function() UI.SelectTab(2) end, "Interface\\Icons\\INV_Misc_Coin_02")
 
     local footer = Footer(page, 100)
     -- The Post button never moves, so you can click it over and over.
@@ -1347,8 +1474,8 @@ do
     function page:Refresh()
         local t, data = ns.totals, ns.lists.post
         stats[1]:Set("Ready to post", t.postCount or 0)
-        stats[2]:Set("Est. AH income", ns.Money(t.postNet or 0, true), T.accent)
-        stats[3]:Set("Extra vs vendor", "+" .. ns.Money(t.postExtra or 0, true), T.positive)
+        stats[2]:SetMoney("Est. AH income", t.postNet or 0, T.accent)
+        stats[3]:SetMoney("Extra vs vendor", t.postExtra or 0, T.positive, "+")
 
         for i, e in ipairs(data) do e.highlight = (i == 1) end
         list:SetData(data)
@@ -1470,6 +1597,7 @@ do
         if button == "RightButton" and e.itemID then ns.ToggleKeep(e.itemID, e.name, e.link)
         else UI.SearchAH(e) end
     end)
+    list:SetEmptyAction("Open Post to AH", function() UI.SelectTab(1) end, "Interface\\Icons\\INV_Misc_Bag_10_Green")
 
     local footer = Footer(page)
     local sellBtn = UI.Button(footer, "Vendor All Listed Items", 250, 42, "danger", function()
@@ -1500,7 +1628,7 @@ do
         soulbound:Refresh()
         local t = ns.totals
         stats[1]:Set("Items to vendor", t.vendorCount or 0)
-        stats[2]:Set("Vendor payout", ns.Money(t.vendorTotal or 0, true), T.accent)
+        stats[2]:SetMoney("Vendor payout", t.vendorTotal or 0, T.accent)
         stats[3]:Set("Disenchant instead", (t.deCount or 0) > 0 and format("%d  (%s)", t.deCount, ns.Money(t.deValue, true)) or "0",
             C.buckets.DISENCHANT.color)
 
@@ -1569,11 +1697,12 @@ do
         row.cols[2]:SetText(ns.ColorText(e.detail or "", T.muted))
         row.cols[3]:SetText(e.value or "")
         row.cols[4]:SetText(e.trendText or TrendText(e.trendPct))
-    end, "No market data yet. Run sync_trends.py (see README).", nil,
+    end, "No market data yet. It comes with FLAG's prices - turn on hourly prices to keep it fresh.", nil,
     function(e)   -- click: search it on the AH (when open), else map pin (Farm list)
         if UI.SearchAH(e) then return end
         if e.x and e.y and ns.SetWaypoint then ns.SetWaypoint(e.where or e.name, e.uiMapID, e.x, e.y, e.zoneName) end
     end)
+    list:SetEmptyAction("Hourly prices", function() UI.ShowSettings("hourly") end, "Interface\\Icons\\INV_Misc_PocketWatch_01")
 
     local footer = Footer(page)
     local rescan = UI.Button(footer, "Rescan Bags", 130, 34, "ghost", function() ns.Scan() end)

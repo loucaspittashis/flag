@@ -10,6 +10,19 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.15.0", date = "2026-12-14", title = "A cleaner, calmer look",
+        new = {
+            "Trend arrows: My Gold's gold per hour and the XP tab's XP per hour show a green or red arrow with how far you are above or below your usual (updated each time you log out after 15 minutes or more of play).",
+            "Icons on the tabs - quicker to find than the words. The tab you're on is in full colour; on a narrow window the icons step aside so the names still fit.",
+        },
+        improved = {
+            "Every tab's numbers at the top are now tiles like the Battlegrounds board: a coloured strip, the value big and centred, and numbers and gold count up to their new value (Settings > Look > Effects: Off makes them change at once).",
+            "Lists: every other row a touch lighter, and item icons framed in their rarity colour.",
+            "Empty pages say why they're empty and what to do, with a button where it helps (Post to AH points to Vendor & DE and back; Market and Farming to hourly prices).",
+            "A calmer header: one short price line (hover it for the details) and one status chip - Auction House, Vendor or Bank, red at a neutral auction house with its 15% cut.",
+        },
+    },
+    {
         version = "1.14.0", date = "2026-12-14", title = "Guided settings, a small panel at the AH",
         new = {
             "Settings, made clear: sections down the left (Start here, Selling, Bags, Gear, Leveling & quests, Travel & PvP, Look, Messages, Hourly prices), a short intro for each, and every setting explains in full what it does and when you'd want it. A search box finds any setting.",
