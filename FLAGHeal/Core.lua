@@ -549,24 +549,49 @@ end
 --  (UNIT_SPELLCAST_SENT / SUCCEEDED for you) and knows which bar your mouse
 --  was on - or your target. Ends early if they die; a recast refreshes it.
 -- ---------------------------------------------------------------------
-local TRACK_IDS = {   -- base spell -> seconds (every rank has the same name)
-    [774] = 12,     -- Rejuvenation
-    [8936] = 21,    -- Regrowth (the heal over time part)
-    [1126] = 1800,  -- Mark of the Wild
-    [467] = 600,    -- Thorns
-    [2893] = 8,     -- Abolish Poison
-    [139] = 15,     -- Renew
-    [17] = 30,      -- Power Word: Shield
-    [1243] = 1800,  -- Power Word: Fortitude
-    [14752] = 1800, -- Divine Spirit
+-- Every class's friendly HoTs and buffs on WoW: Forever: how long they last
+-- and who they land on ("party" = the target's group, "class" = everyone of
+-- the target's class, nil = just the target). English names; the spell IDs
+-- also give the names on other game languages. Forever's own spells (Wild
+-- Growth, Light's Vigil, Prayer of Mending, Penance...) are from its talent data.
+local SPELL_DATA = {
+    -- Druid
+    { "Rejuvenation", 12, nil, 774 }, { "Regrowth", 21, nil, 8936 }, { "Wild Growth", 7, "party" },
+    { "Mark of the Wild", 1800, nil, 1126 }, { "Gift of the Wild", 3600, "party", 21849 }, { "Thorns", 600, nil, 467 },
+    { "Abolish Poison", 8, nil, 2893 }, { "Innervate", 20, nil, 29166 },
+    -- Priest
+    { "Renew", 15, nil, 139 }, { "Power Word: Shield", 30, nil, 17 }, { "Prayer of Mending", 30 },
+    { "Power Word: Fortitude", 1800, nil, 1243 }, { "Prayer of Fortitude", 3600, "party", 21562 },
+    { "Divine Spirit", 1800, nil, 14752 }, { "Prayer of Spirit", 3600, "party", 27681 },
+    { "Shadow Protection", 600, nil, 976 }, { "Prayer of Shadow Protection", 1200, "party", 27683 },
+    { "Fear Ward", 600, nil, 6346 }, { "Abolish Disease", 20, nil, 552 }, { "Power Infusion", 15, nil, 10060 },
+    -- Paladin
+    { "Blessing of Might", 300, nil, 19740 }, { "Blessing of Wisdom", 300, nil, 19742 }, { "Blessing of Kings", 300, nil, 20217 },
+    { "Blessing of Salvation", 300, nil, 1038 }, { "Blessing of Light", 300, nil, 19977 }, { "Blessing of Sanctuary", 300, nil, 20911 },
+    { "Greater Blessing of Might", 900, "class", 25782 }, { "Greater Blessing of Wisdom", 900, "class", 25894 },
+    { "Greater Blessing of Kings", 900, "class", 25898 }, { "Greater Blessing of Salvation", 900, "class", 25895 },
+    { "Greater Blessing of Light", 900, "class", 25890 }, { "Greater Blessing of Sanctuary", 900, "class", 25899 },
+    { "Blessing of Protection", 10, nil, 1022 }, { "Blessing of Freedom", 10, nil, 1044 }, { "Blessing of Sacrifice", 30, nil, 6940 },
+    { "Light's Vigil", 30 },
+    -- Mage
+    { "Arcane Intellect", 1800, nil, 1459 }, { "Arcane Brilliance", 3600, "party", 23028 },
+    { "Amplify Magic", 600, nil, 1008 }, { "Dampen Magic", 600, nil, 604 },
+    -- Warlock
+    { "Unending Breath", 600, nil, 5697 }, { "Detect Invisibility", 600, nil, 132 },
+    -- Shaman
+    { "Water Breathing", 600, nil, 131 }, { "Water Walking", 600, nil, 546 },
 }
 local TRACK = {}      -- spell name -> seconds
+local GROUPS = {}     -- spell name -> "party" / "class"
 local function BuildTrack()
-    for id, secs in pairs(TRACK_IDS) do
-        local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id)
-        if type(name) == "string" and not IsSecret(name) then TRACK[name] = secs end
+    for _, sp in ipairs(SPELL_DATA) do
+        local en, secs, who, id = sp[1], sp[2], sp[3], sp[4]
+        TRACK[en] = secs; GROUPS[en] = who
+        local name = id and C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id)
+        if type(name) == "string" and not IsSecret(name) then TRACK[name] = secs; GROUPS[name] = who end
     end
 end
+FH.TRACK, FH.GROUPS = TRACK, GROUPS
 local mine = {}       -- guid (or unit) -> { [spell name] = { icon, start, dur } }
 local pending = {}    -- castGUID -> key of the player it was cast on
 local function KeyOf(unit)
@@ -642,10 +667,79 @@ function FH.CastDone(castGUID, spellID)
         table.insert(FH.untracked, 1, name); FH.untracked[6] = nil
         return
     end
-    mine[key] = mine[key] or {}
-    mine[key][name] = { icon = C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(spellID), start = GetTime(), dur = secs }
-    for u, b in pairs(FH.byUnit) do if KeyOf(u) == key then FH.UpdateAurasOf(b, u) end end
+    local entry = { icon = C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(spellID), start = GetTime(), dur = secs }
+    -- a spell that hits several players (Wild Growth, Gift of the Wild...): the
+    -- target and the nearest of their group, as many as the spell says
+    local keys = { key }
+    local who = GROUPS[name]
+    if who == nil and not TRACK[name] and FH.GroupCount(spellID) then who = "party" end   -- unknown spell whose text says "party"
+    if who then keys = FH.GroupTargets(key, who) end
+    for _, k in ipairs(keys) do
+        mine[k] = mine[k] or {}
+        mine[k][name] = { icon = entry.icon, start = entry.start, dur = entry.dur }
+    end
+    local wanted = {}
+    for _, k in ipairs(keys) do wanted[k] = true end
+    for u, b in pairs(FH.byUnit) do if wanted[KeyOf(u)] then FH.UpdateAurasOf(b, u) end end
 end
+
+-- "party or raid members", "up to 5 ...": how many players a spell hits (nil = one)
+local groupCount = {}
+function FH.GroupCount(spellID)
+    if groupCount[spellID] ~= nil then return groupCount[spellID] or nil end
+    local ok, desc = pcall(C_Spell.GetSpellDescription, spellID)
+    local n
+    if ok and type(desc) == "string" and not IsSecret(desc) then
+        local d = desc:lower()
+        if d:find("party or raid member", 1, true) or d:find("party member", 1, true) or d:find("raid member", 1, true)
+            or d:find("group member", 1, true) or d:find("all members", 1, true) then
+            n = tonumber(d:match("up to (%d+)")) or 5
+        end
+    end
+    groupCount[spellID] = n or false
+    return n
+end
+
+-- the target first, then the players of the same raid group that are within
+-- your reach, then anyone in reach - up to "count"
+local function SubGroup(unit)
+    local idx = type(unit) == "string" and tonumber(unit:match("^raid(%d+)$"))
+    if not idx then return 1 end   -- a party: one group
+    local ok, _, _, sub = pcall(GetRaidRosterInfo, idx)
+    if ok and sub and not IsSecret(sub) then return sub end
+end
+function FH.GroupTargets(key, who)
+    local out = { key }
+    local targetUnit
+    for u in pairs(FH.byUnit) do if KeyOf(u) == key then targetUnit = u; break end end
+    if not targetUnit then return out end
+    local sub = SubGroup(targetUnit)
+    local okC, _, tClass = pcall(UnitClass, targetUnit)
+    if IsSecret(tClass) then tClass = nil end
+    for u in pairs(FH.byUnit) do
+        local k = KeyOf(u)
+        if k ~= key then
+            local take
+            if who == "class" then
+                local ok, _, c = pcall(UnitClass, u)
+                take = ok and tClass and not IsSecret(c) and c == tClass
+            else   -- "party": the target's own group (in a raid: their raid group)
+                take = sub ~= nil and SubGroup(u) == sub
+            end
+            if take then
+                -- far players (known out of reach) don't get it
+                local okR, r = pcall(UnitInRange, u)
+                if okR and not IsSecret(r) and r == false then
+                    local okM, isMe = pcall(UnitIsUnit, u, "player")
+                    if not (okM and not IsSecret(isMe) and isMe) then take = false end
+                end
+            end
+            if take then out[#out + 1] = k end
+        end
+    end
+    return out
+end
+
 -- any spell you cast on a friend that lasts: read its length from the
 -- game's own spell text ("over 21 sec", "Lasts 10 min", "for 30 min")
 local textDur = {}
