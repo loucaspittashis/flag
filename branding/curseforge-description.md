@@ -8,6 +8,16 @@ Made for **WoW: Forever**. Works for Horde and Alliance on every realm - FLAG fi
 
 ![FLAG Bags](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/09-bags.png)
 
+**New in 1.14 - Clear settings, a small panel at the auction house**
+
+- **Settings that guide you** - sections down the left (Start here, Selling, Bags, Gear, Leveling & quests, Travel & PvP, Look, Messages, Hourly prices), a short intro for each, and every setting explains what it does and when you'd want it. A search box finds any setting.
+- **Start here** - pick how you play: Making gold, Leveling, PvP (they add up), Everything or Quiet. FLAG switches on what helps.
+- **A small panel instead of the whole window** - at the auction house: the next item to post with its price, Post next and Skip. At a vendor: your junk with Sell all - only when there's something to sell, so buying never gets in the way.
+- **Messages: Few, Normal or All** - how much FLAG writes in chat.
+- **Report a bug** - `/flag bug` makes a ready-to-copy report (no character name or realm) to paste on GitHub or here.
+- **Smarter Restock** - only the reagent your current rank uses (Wild Thornroot, the right Rebirth seed), on a roomier card.
+- Quest tools and items a quest in your log uses are never offered for sale.
+
 **New in 1.13 - Your battlegrounds**
 
 - **Battlegrounds tab** - every battleground you play is saved from the game's own end-of-game scoreboard: win or loss, length, honor, your damage, healing, killing blows and deaths, and your place on your team and in the whole game. A line in chat after each game tells you how you did.
