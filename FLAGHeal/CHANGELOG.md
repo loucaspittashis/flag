@@ -1,0 +1,14 @@
+# FLAG Heal changelog
+
+Newest first.
+
+## 0.1.0 - 2026-12-14 - First version (not released yet)
+
+**New**
+- Healer bars for battlegrounds in the game's own secure group frames: one column per raid group, party bars in a party. Hover a bar and press your heal keys (Mouseover Cast), left-click targets (also with Shift, Ctrl or Alt), right-click opens the menu.
+- Near enough to heal: bright with a green frame. Too far: dark, faded, with "40+ yd" (exact yards where the game allows it).
+- Health as a full number, %, or missing; incoming heals (yours bright, others' darker); a mana / energy / rage strip.
+- Your HoTs on each player with seconds left. In battlegrounds, where the game blocks reading buffs, FLAG Heal remembers your own casts (any lasting spell, its length read from the spell text). "HoTs only", "All mine", "All" or "None"; /fh hide to never show a buff.
+- Debuffs: icons framed red (optional red frame around the bar); a LINE OF SIGHT warning when a heal fails for line of sight.
+- Your target: a thin, bright glowing white border, also on faded far players.
+- Per group size (party, 10, 15, 40): bar width, height, growth (down or right), groups per line and its own place on screen. Options in /fh with a labelled preview.

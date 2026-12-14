@@ -1,0 +1,1376 @@
+-- =====================================================================
+--  FLAG Heal - healer bars made for battlegrounds.
+--  * The game's own secure group frames (SecureGroupHeaderTemplate):
+--    players join and leave in combat without breaking anything.
+--  * Hover a bar and press your heal keys (mouseover); left-click
+--    targets, right-click opens the player's menu. No click-cast setup.
+--  * Near enough to heal = bright with a glowing frame; too far = dark,
+--    grey and "40+ yd" (or the exact yards where the game tells us).
+--  * Health as a number, %, or what's missing. Buffs and debuffs: pick
+--    which to show. Size per group: party, 10, 15, 40 - each adjustable.
+--  In battlegrounds the game hides some numbers from addons ("secret"
+--  values). They go straight to the game's bars, text and alpha, which
+--  accept them; FLAG Heal never does maths on them.
+-- =====================================================================
+local ADDON = ...
+local FH = {}
+_G.FLAGHeal = FH
+
+local WHITE = "Interface\\Buttons\\WHITE8X8"
+local FONT = STANDARD_TEXT_FONT
+local GOLD = "|cffffc840"
+local format, floor, max, min = string.format, math.floor, math.max, math.min
+
+local function IsSecret(v) return issecretvalue ~= nil and v ~= nil and issecretvalue(v) or false end
+local function Say(msg) print(GOLD .. "FLAG Heal|r: " .. msg) end
+
+-- ---------------------------------------------------------------------
+--  Settings (FLAGHealDB)
+-- ---------------------------------------------------------------------
+local SIZES = {   -- one layout per group size; each can be changed in /fh
+    { key = "party", max = 5,  label = "Party",  long = "Party (5)",                w = 150, h = 46, perCol = 5, cols = 1 },
+    { key = "10",    max = 10, label = "10",     long = "10 players - Warsong Gulch", w = 128, h = 42, perCol = 5, cols = 2 },
+    { key = "15",    max = 15, label = "15",     long = "15 players - Arathi Basin",  w = 112, h = 38, perCol = 5, cols = 3 },
+    { key = "40",    max = 40, label = "40",     long = "40 players - Alterac Valley", w = 84, h = 30, perCol = 5, cols = 8 },
+}
+local DEFAULTS = {
+    locked = false, scale = 1,
+    hpText = "pct",          -- none / pct / num / missing
+    farAlpha = 0.25,         -- how much far players fade
+    rangeText = true,        -- "40+ yd" on players too far to heal
+    incoming = "all",        -- incoming heals: all (yours bright, others darker) / mine / off
+    debuffBarBorder = false, -- a red frame around the whole bar too (off: only the icon is framed)
+    debuffIcons = true,      -- debuffs: their icons and the red border (false = just the border)
+    power = "all",           -- mana/energy/rage strip: all / mana (healers and casters) / off
+    powerH = 5,
+    buffs = "hots",          -- hots (your heals over time) / mine (all yours) / all / none
+    debuffs = "dispel",      -- dispel / all / none
+    maxBuffs = 5, maxDebuffs = 2, iconSize = 18, debuffSize = 20,
+}
+local function DB()
+    FLAGHealDB = FLAGHealDB or {}
+    local d = FLAGHealDB
+    for k, v in pairs(DEFAULTS) do if d[k] == nil then d[k] = v end end
+    if (d.v or 0) < 2 then d.v = 2; d.iconSize = max(d.iconSize, 18); d.maxBuffs = max(d.maxBuffs, 5) end   -- bigger icons
+    if (d.v or 0) < 3 then d.v = 3; d.debuffIcons = true end   -- debuff icons back on
+    if (d.v or 0) < 4 then d.v = 4; d.debuffBarBorder = false end   -- red on the icon, not the bar
+    if (d.v or 0) < 5 then d.v = 5; if d.buffs == "mine" then d.buffs = "hots" end end   -- HoTs only
+    if (d.v or 0) < 6 then d.v = 6; d.power = "all" end   -- energy and rage strips too
+    d.sizes = d.sizes or {}
+    -- buffs never shown on the bars (by name): /fh hide <name>, /fh unhide <name>
+    if not d.hiddenBuffs then d.hiddenBuffs = { ["poised"] = true } end
+    for _, s in ipairs(SIZES) do
+        local o = d.sizes[s.key] or {}
+        o.w, o.h, o.cols = o.w or s.w, o.h or s.h, o.cols or s.cols
+        o.growth = o.growth or "down"   -- down: a group is a column; right: a group is a row
+        d.sizes[s.key] = o
+    end
+    return d
+end
+-- a buff you chose never to see on the bars (/fh hide)
+local function Hidden(name)
+    return type(name) == "string" and not IsSecret(name) and DB().hiddenBuffs[name:lower()] or false
+end
+
+local function SizeFor(n)
+    for _, s in ipairs(SIZES) do if n <= s.max then return s end end
+    return SIZES[#SIZES]
+end
+local function LayoutOf(s)
+    local o = DB().sizes[s.key]
+    return { w = o.w, h = o.h, cols = o.cols, perCol = s.perCol, label = s.long, key = s.key, growth = o.growth }
+end
+
+-- ---------------------------------------------------------------------
+--  The holder: drag the handle (when unlocked) to move all bars
+-- ---------------------------------------------------------------------
+local holder = CreateFrame("Frame", "FLAGHealHolder", UIParent)
+holder:SetSize(170, 18)
+holder:SetMovable(true)
+holder:SetClampedToScreen(true)
+local handle = CreateFrame("Button", nil, holder)
+handle:SetAllPoints()
+handle.bg = handle:CreateTexture(nil, "BACKGROUND")
+handle.bg:SetAllPoints(); handle.bg:SetColorTexture(0.08, 0.08, 0.1, 0.85)
+handle.text = handle:CreateFontString(nil, "OVERLAY")
+handle.text:SetFont(FONT, 11, "OUTLINE"); handle.text:SetPoint("CENTER")
+handle.text:SetText(GOLD .. "FLAG|r Heal  -  drag  |  click: options")
+handle:RegisterForDrag("LeftButton")
+handle:SetScript("OnDragStart", function() if not InCombatLockdown() then holder:StartMoving() end end)
+-- each group size has its own place on screen (Warsong here, Alterac there)
+local function ShownKey()
+    if FH.testShown and FH.testSize then return SizeFor(FH.testSize).key end
+    return FH.layout and FH.layout.key or "party"
+end
+function FH.PlaceHolder(key)
+    if InCombatLockdown() then return end
+    local d = DB()
+    local pos = (d.sizes[key] and d.sizes[key].pos) or d.pos
+    holder:ClearAllPoints()
+    if pos then holder:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
+    else holder:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 30, -220) end
+end
+handle:SetScript("OnDragStop", function()
+    holder:StopMovingOrSizing()
+    local p, _, rp, x, y = holder:GetPoint()
+    local d = DB()
+    d.sizes[ShownKey()].pos = { p, rp, x, y }   -- saved for the size you're looking at
+    d.pos = d.pos or { p, rp, x, y }             -- first place for sizes not placed yet
+end)
+handle:SetScript("OnClick", function() FH.ToggleOptions() end)
+
+-- ---------------------------------------------------------------------
+--  The secure group headers (the game makes and fills the buttons):
+--  one per raid group, each its own column like the game's raid frames,
+--  and one for a party (not in a raid).
+-- ---------------------------------------------------------------------
+local INIT = [[
+    local h = self:GetParent()
+    self:SetWidth(h:GetAttribute("fhW"))
+    self:SetHeight(h:GetAttribute("fhH"))
+    self:SetAttribute("*type1", "target")
+    self:SetAttribute("type1", "target")
+    self:SetAttribute("shift-type1", "target")
+    self:SetAttribute("ctrl-type1", "target")
+    self:SetAttribute("alt-type1", "target")
+    self:SetAttribute("*type2", "togglemenu")
+]]
+local function NewHeader(name, raidGroup)
+    local h = CreateFrame("Frame", name, holder, "SecureGroupHeaderTemplate")
+    h:SetAttribute("template", "SecureUnitButtonTemplate")
+    if raidGroup then
+        h:SetAttribute("showRaid", true)
+        h:SetAttribute("showParty", false)
+        h:SetAttribute("groupFilter", tostring(raidGroup))
+    else
+        h:SetAttribute("showRaid", false)
+        h:SetAttribute("showParty", true)
+        h:SetAttribute("showPlayer", true)
+    end
+    h:SetAttribute("showSolo", false)
+    h:SetAttribute("point", "TOP")
+    h:SetAttribute("yOffset", -3)
+    h:SetAttribute("unitsPerColumn", 5)
+    h:SetAttribute("maxColumns", 1)
+    h:SetAttribute("fhW", 150)
+    h:SetAttribute("fhH", 46)
+    h:SetAttribute("initialConfigFunction", INIT)
+    return h
+end
+local headers = { NewHeader("FLAGHealParty") }
+for g = 1, 8 do headers[#headers + 1] = NewHeader("FLAGHealGroup" .. g, g) end
+headers[1]:SetPoint("TOPLEFT", holder, "BOTTOMLEFT", 0, -3)
+-- raid group g goes in column (g-1) % perRow, row floor((g-1) / perRow)
+local function PlaceGroups(l)
+    for g = 1, 8 do
+        local h = headers[g + 1]
+        local x, y = FH.GroupSpot(g, l)
+        h:ClearAllPoints()
+        h:SetPoint("TOPLEFT", holder, "BOTTOMLEFT", x, -3 + y)
+    end
+end
+-- where group g starts. Down: groups side by side ("groups per line"),
+-- then a new line below. Right: groups under each other, then a new column.
+function FH.GroupSpot(g, l)
+    local per = max(1, l.cols)
+    if l.growth == "right" then
+        local row, col = (g - 1) % per, floor((g - 1) / per)
+        return col * (5 * (l.w + 3) + 8), -row * (l.h + 6)
+    end
+    local col, row = (g - 1) % per, floor((g - 1) / per)
+    return col * (l.w + 3), -row * (5 * (l.h + 3) + 8)
+end
+-- where player k (0-4) of a group sits inside it
+function FH.SlotSpot(k, l)
+    if l.growth == "right" then return k * (l.w + 3), 0 end
+    return 0, -k * (l.h + 3)
+end
+-- the game shows/hides them itself (works in combat): party bars only in a
+-- party, group columns only in a raid - never both (they'd overlap)
+local function ShowHeaders(on)
+    for i, h in ipairs(headers) do
+        if on then
+            RegisterAttributeDriver(h, "state-visibility", i == 1 and "[group:raid] hide; [group:party] show; hide" or "[group:raid] show; hide")
+        else
+            UnregisterAttributeDriver(h, "state-visibility")
+            h:Hide()
+        end
+    end
+end
+
+local buttons = {}      -- frame -> its art
+local byUnit = {}       -- unit -> button
+FH.layout = LayoutOf(SIZES[1])
+
+local function ClassColor(unit)
+    local ok, _, class = pcall(UnitClass, unit)
+    if not ok or IsSecret(class) then return 0.4, 0.75, 0.4 end
+    local c = class and (RAID_CLASS_COLORS or {})[class]
+    if c then return c.r, c.g, c.b end
+    return 0.4, 0.75, 0.4
+end
+
+-- ---------------------------------------------------------------------
+--  Dressing a button. The look lives on a plain child frame ("art"),
+--  so fading it never touches the secure button itself.
+-- ---------------------------------------------------------------------
+local function Edges(parent, layer, r, g, b, a, size)
+    local e = {}
+    for i, pts in ipairs({ { "TOPLEFT", "TOPRIGHT", "h" }, { "BOTTOMLEFT", "BOTTOMRIGHT", "h" }, { "TOPLEFT", "BOTTOMLEFT", "v" }, { "TOPRIGHT", "BOTTOMRIGHT", "v" } }) do
+        local t = parent:CreateTexture(nil, layer)
+        t:SetColorTexture(r, g, b, a)
+        t:SetPoint(pts[1]); t:SetPoint(pts[2])
+        if pts[3] == "h" then t:SetHeight(size) else t:SetWidth(size) end
+        e[i] = t
+    end
+    function e:SetShown(on) for _, t in ipairs(self) do t:SetShown(on) end end
+    function e:SetAlpha(v) for _, t in ipairs(self) do t:SetAlpha(v) end end
+    function e:FromBoolean(v, yes, no) for _, t in ipairs(self) do if t.SetAlphaFromBoolean then t:SetAlphaFromBoolean(v, yes, no) end end end
+    return e
+end
+
+local function NewIcon(parent)
+    local f = CreateFrame("Frame", nil, parent)
+    -- a soft dark shadow and a black frame: the icon stands clear of the bar's colour
+    f.shadow = f:CreateTexture(nil, "BACKGROUND")
+    f.shadow:SetPoint("TOPLEFT", -3, 3); f.shadow:SetPoint("BOTTOMRIGHT", 3, -3)
+    f.shadow:SetColorTexture(0, 0, 0, 0.45)
+    f.border = f:CreateTexture(nil, "BORDER")
+    f.border:SetPoint("TOPLEFT", -1, 1); f.border:SetPoint("BOTTOMRIGHT", 1, -1)
+    f.border:SetColorTexture(0, 0, 0, 1)
+    f.icon = f:CreateTexture(nil, "ARTWORK")
+    f.icon:SetAllPoints(); f.icon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
+    f.cd = CreateFrame("Cooldown", nil, f, "CooldownFrameTemplate")
+    f.cd:SetAllPoints(); f.cd:SetReverse(true); f.cd:SetDrawEdge(false)
+    if f.cd.SetHideCountdownNumbers then f.cd:SetHideCountdownNumbers(true) end
+    -- a light swipe: the icon stays readable
+    if f.cd.SetSwipeColor then f.cd:SetSwipeColor(0, 0, 0, 0.3) end
+    -- seconds left, drawn ABOVE the swipe
+    f.textFrame = CreateFrame("Frame", nil, f)
+    f.textFrame:SetAllPoints()
+    f.textFrame:SetFrameLevel(f.cd:GetFrameLevel() + 2)
+    f.time = f.textFrame:CreateFontString(nil, "OVERLAY")
+    f.time:SetFont(FONT, 12, "OUTLINE")
+    f.time:SetPoint("CENTER", 1, 0)
+    f.time:SetTextColor(1, 1, 1)
+    f.time:SetShadowColor(0, 0, 0, 1); f.time:SetShadowOffset(1, -1)
+    -- counts down by itself: f.exp = when it ends (nil = no timer)
+    f.tick = 0
+    f:SetScript("OnUpdate", function(self, el)
+        self.tick = self.tick + el
+        if self.tick < 0.2 then return end
+        self.tick = 0
+        local exp = self.exp
+        if not exp then self.time:SetText(""); return end
+        local left = exp - GetTime()
+        if left <= 0 then self.time:SetText("")
+        elseif left >= 60 then self.time:SetFormattedText("%dm", left / 60)
+        else self.time:SetFormattedText("%d", left) end
+    end)
+    f:Hide()
+    return f
+end
+
+local function Dress(b)
+    if buttons[b] then return buttons[b] end
+    local a = CreateFrame("Frame", nil, b)
+    a:SetAllPoints()
+    a:EnableMouse(false)
+    a.bg = a:CreateTexture(nil, "BACKGROUND")
+    a.bg:SetAllPoints(); a.bg:SetColorTexture(0.03, 0.03, 0.05, 0.95)
+    a.hp = CreateFrame("StatusBar", nil, a)
+    a.hp:SetPoint("TOPLEFT", 2, -2); a.hp:SetPoint("BOTTOMRIGHT", -2, 2)
+    -- mana / energy / rage under the health
+    a.pw = CreateFrame("StatusBar", nil, a)
+    a.pw:SetPoint("BOTTOMLEFT", 2, 2); a.pw:SetPoint("BOTTOMRIGHT", -2, 2)
+    a.pw:SetHeight(5)
+    a.pw:SetStatusBarTexture(WHITE)
+    a.pw:SetMinMaxValues(0, 1); a.pw:SetValue(1)
+    a.pw.bg = a.pw:CreateTexture(nil, "BACKGROUND")
+    a.pw.bg:SetAllPoints(); a.pw.bg:SetColorTexture(0.06, 0.06, 0.08, 1)
+    a.pw:Hide()
+    a.hp:SetStatusBarTexture(WHITE)
+    a.hp:SetMinMaxValues(0, 1); a.hp:SetValue(1)
+    -- incoming heals: two bars that start where the health ends (the game
+    -- moves the health's edge, so no maths on hidden numbers). Others' heals
+    -- darker green underneath, yours bright green on top.
+    if a.hp.SetClipsChildren then a.hp:SetClipsChildren(true) end
+    local fill = a.hp:GetStatusBarTexture()
+    local function HealBar(r, g, bl, al, level)
+        local hb = CreateFrame("StatusBar", nil, a.hp)
+        hb:SetStatusBarTexture(WHITE)
+        hb:SetStatusBarColor(r, g, bl, al)
+        hb:SetPoint("TOPLEFT", fill, "TOPRIGHT")
+        hb:SetPoint("BOTTOMLEFT", fill, "BOTTOMRIGHT")
+        hb:SetWidth(100)
+        hb:SetMinMaxValues(0, 1); hb:SetValue(0)
+        hb:SetFrameLevel(a.hp:GetFrameLevel() + level)
+        return hb
+    end
+    a.healAll = HealBar(0.15, 0.55, 0.2, 0.85, 1)
+    a.healMine = HealBar(0.4, 1, 0.45, 0.95, 2)
+    a.hp:HookScript("OnSizeChanged", function(_, w) if w and w > 0 then a.healAll:SetWidth(w); a.healMine:SetWidth(w) end end)
+    a.hpbg = a.hp:CreateTexture(nil, "BACKGROUND")
+    a.hpbg:SetAllPoints(); a.hpbg:SetColorTexture(0.13, 0.13, 0.15, 1)
+    a.shine = a.hp:CreateTexture(nil, "ARTWORK", nil, 2)
+    a.shine:SetPoint("TOPLEFT"); a.shine:SetPoint("TOPRIGHT"); a.shine:SetHeight(1)
+    a.shine:SetColorTexture(1, 1, 1, 0.2)
+    -- far: a dark grey veil over the bar
+    a.veil = a.hp:CreateTexture(nil, "ARTWORK", nil, 3)
+    a.veil:SetAllPoints(); a.veil:SetColorTexture(0.08, 0.08, 0.09, 0.75)
+    a.veil:SetAlpha(0)
+    -- texts on their own frame, above the veil
+    a.texts = CreateFrame("Frame", nil, a)
+    a.texts:SetAllPoints(); a.texts:SetFrameLevel(a.hp:GetFrameLevel() + 3)
+    a.name = a.texts:CreateFontString(nil, "OVERLAY")
+    a.name:SetFontObject(GameFontHighlightSmallOutline or GameFontHighlightSmall)   -- every alphabet (Korean, Chinese, Russian...)
+    a.name:SetPoint("TOPLEFT", 5, -4); a.name:SetPoint("RIGHT", -5, 0)
+    a.name:SetJustifyH("LEFT"); a.name:SetWordWrap(false)
+    a.value = a.texts:CreateFontString(nil, "OVERLAY")
+    a.value:SetFont(FONT, 12, "OUTLINE")
+    a.value:SetPoint("CENTER", 0, -3)   -- in the middle, like the game's raid frames
+    a.value:SetTextColor(1, 1, 1)
+    a.status = a.texts:CreateFontString(nil, "OVERLAY")
+    a.status:SetFont(FONT, 10, "OUTLINE")
+    a.status:SetPoint("CENTER", 0, -3)
+    a.status:SetTextColor(0.75, 0.75, 0.75)
+    -- far: "40+ yd" in the middle
+    a.range = a.texts:CreateFontString(nil, "OVERLAY")
+    a.range:SetFont(FONT, 12, "OUTLINE")
+    a.range:SetPoint("CENTER", 0, -3)   -- in place of the health number (you can't heal them anyway)
+    a.range:SetTextColor(1, 0.45, 0.35)
+    a.range:SetAlpha(0)
+    -- near: a bright green-white glow frame; target: gold; dispel: purple
+    a.near = Edges(a, "OVERLAY", 0.55, 1, 0.55, 1, 2)
+    a.losFrame = CreateFrame("Frame", nil, b)
+    a.losFrame:SetAllPoints(); a.losFrame:SetFrameLevel(a:GetFrameLevel() + 11)
+    Edges(a.losFrame, "OVERLAY", 1, 0.55, 0.1, 1, 2)
+    a.losText = a.losFrame:CreateFontString(nil, "OVERLAY")
+    a.losText:SetFont(FONT, 11, "OUTLINE")
+    a.losText:SetPoint("CENTER", 0, -3)
+    a.losText:SetTextColor(1, 0.6, 0.15)
+    a.losText:SetText("LINE OF SIGHT")
+    a.losFrame:Hide()
+    -- your target: a thin, bright white border with a light glow. It sits on
+    -- the button itself (not the art), so it stays bright on a faded far player.
+    a.tgt = CreateFrame("Frame", nil, b)
+    a.tgt:SetPoint("TOPLEFT", -3, 3); a.tgt:SetPoint("BOTTOMRIGHT", 3, -3)
+    a.tgt:SetFrameLevel(a:GetFrameLevel() + 12)
+    a.tgt.glow = CreateFrame("Frame", nil, a.tgt)
+    a.tgt.glow:SetAllPoints()
+    -- glowing light (additive): brighter than plain white on any colour
+    for _, t in ipairs(Edges(a.tgt.glow, "OVERLAY", 1, 1, 1, 0.9, 3)) do t:SetBlendMode("ADD") end
+    local outer = CreateFrame("Frame", nil, a.tgt.glow)
+    outer:SetPoint("TOPLEFT", -2, 2); outer:SetPoint("BOTTOMRIGHT", 2, -2)
+    for _, t in ipairs(Edges(outer, "OVERLAY", 1, 1, 1, 0.35, 2)) do t:SetBlendMode("ADD") end
+    local solid = CreateFrame("Frame", nil, a.tgt)
+    solid:SetPoint("TOPLEFT", 2, -2); solid:SetPoint("BOTTOMRIGHT", -2, 2)
+    Edges(solid, "OVERLAY", 1, 1, 1, 1, 2)                    -- crisp bright white line
+    local boost = CreateFrame("Frame", nil, solid)            -- the same line again, added on top: extra bright
+    boost:SetAllPoints()
+    for _, t in ipairs(Edges(boost, "OVERLAY", 1, 1, 1, 1, 2)) do t:SetBlendMode("ADD") end
+    local inner = CreateFrame("Frame", nil, a.tgt)
+    inner:SetPoint("TOPLEFT", 4, -4); inner:SetPoint("BOTTOMRIGHT", -4, 4)
+    Edges(inner, "OVERLAY", 0, 0, 0, 1, 1)                    -- thin black: shows on white bars too
+    local pulse = a.tgt.glow:CreateAnimationGroup()
+    pulse:SetLooping("BOUNCE")
+    local al = pulse:CreateAnimation("Alpha")
+    al:SetFromAlpha(1); al:SetToAlpha(0.45); al:SetDuration(0.6); al:SetSmoothing("IN_OUT")
+    pulse:Play()
+    a.tgt:SetAlpha(0)
+    -- old name kept for the code that shows/hides it
+    a.target = { SetShown = function(_, on) a.tgt:SetAlpha(on and 1 or 0) end,
+        SetAlpha = function() end,
+        FromBoolean = function(_, v, yes, no) if a.tgt.SetAlphaFromBoolean then a.tgt:SetAlphaFromBoolean(v, yes, no) end end }
+    a.dispel = Edges(a.texts, "OVERLAY", 1, 0.12, 0.12, 1, 3); a.dispel:SetShown(false)   -- red: a debuff on them
+    a.buffs, a.debuffs = {}, {}
+    for i = 1, 6 do
+        a.buffs[i] = NewIcon(a.texts)
+        a.debuffs[i] = NewIcon(a.texts)
+        local db = a.debuffs[i]
+        db.border:SetColorTexture(1, 0.1, 0.1, 1)   -- debuff icons framed red (2 px)
+        db.border:ClearAllPoints(); db.border:SetPoint("TOPLEFT", -2, 2); db.border:SetPoint("BOTTOMRIGHT", 2, -2)
+    end
+    buttons[b] = a
+    if b.RegisterForClicks and not InCombatLockdown() and b.GetAttribute then
+        b:RegisterForClicks("AnyUp")   -- right-click: menu
+        -- left-click selects them, with Shift, Ctrl or Alt held too
+        for _, m in ipairs({ "", "shift-", "ctrl-", "alt-", "*" }) do b:SetAttribute(m .. "type1", "target") end
+    end
+    b:HookScript("OnAttributeChanged", function(_, key) if key == "unit" then FH.MapSoon() end end)
+    if b.GetAttribute then   -- a real bar: remember which one the mouse is on (for your HoTs)
+        b:HookScript("OnEnter", function(self) FH.hover = self end)
+        b:HookScript("OnLeave", function(self) if FH.hover == self then FH.hover = nil end end)
+    end
+    FH.StyleArt(a)
+    return a
+end
+
+-- fonts and icon places follow the bar size
+function FH.StyleArt(a)
+    local d, l = DB(), FH.layout
+    local small = l.h < 36
+    a.name:SetFontObject(small and (SystemFont_Outline_Small or GameFontHighlightSmall) or (GameFontHighlightSmallOutline or GameFontHighlightSmall))
+    a.value:SetFont(FONT, small and 11 or 14, "OUTLINE")
+    a.range:SetFont(FONT, small and 10 or 13, "OUTLINE")
+    a.value:SetPoint("CENTER", 0, small and -2 or -4)
+    a.range:SetPoint("CENTER", 0, small and -2 or -4)
+    a.status:SetPoint("CENTER", 0, small and -2 or -4)
+    local s = d.iconSize
+    if small then s = min(s, max(8, l.h - 18)) end
+    for i, f in ipairs(a.buffs) do
+        f:SetSize(s, s); f:ClearAllPoints()
+        f.time:SetFont(FONT, max(9, floor(s * 0.62)), "OUTLINE")   -- the number grows with the icon
+        f:SetPoint("BOTTOMRIGHT", a.hp, "BOTTOMRIGHT", -3 - (i - 1) * (s + 4), 3)
+    end
+    local ds = d.debuffSize
+    if small then ds = min(ds, max(8, l.h - 16)) end
+    for i, f in ipairs(a.debuffs) do
+        f:SetSize(ds, ds); f:ClearAllPoints()
+        f:SetPoint("TOPRIGHT", a, "TOPRIGHT", -5 - (i - 1) * (ds + 4), -5)
+    end
+end
+
+-- ---------------------------------------------------------------------
+--  Updating one bar
+-- ---------------------------------------------------------------------
+local function Short(n)
+    if n >= 10000 then return format("%.0fk", n / 1000) elseif n >= 1000 then return format("%.1fk", n / 1000) end
+    return tostring(n)
+end
+
+local function UpdateValue(a, unit)
+    local mode = DB().hpText
+    a.value:SetText("")
+    if mode == "none" then return end
+    if mode == "pct" then
+        if UnitHealthPercent then
+            local scale = CurveConstants and CurveConstants.ScaleTo100
+            local ok = pcall(function() a.value:SetFormattedText("%d%%", UnitHealthPercent(unit, true, scale)) end)
+            if ok then return end
+        end
+        local h, m = UnitHealth(unit), UnitHealthMax(unit)
+        if not IsSecret(h) and not IsSecret(m) and m and m > 0 then a.value:SetFormattedText("%d%%", floor(h / m * 100 + 0.5)) end
+    elseif mode == "num" then
+        local h = UnitHealth(unit)
+        if IsSecret(h) then
+            pcall(a.value.SetText, a.value, h)   -- the full number, like the game's frames
+        else a.value:SetText(tostring(h or 0)) end
+    elseif mode == "missing" then
+        local miss = UnitHealthMissing and UnitHealthMissing(unit)
+        if miss == nil then
+            local h, m = UnitHealth(unit), UnitHealthMax(unit)
+            if not IsSecret(h) and not IsSecret(m) then miss = m - h end
+        end
+        if IsSecret(miss) then
+            pcall(function() a.value:SetFormattedText("-%d", miss) end)
+        elseif miss and miss > 0 then
+            a.value:SetText("-" .. miss)
+        end
+    end
+end
+
+local function UpdateHealth(b, unit)
+    local a = buttons[b]; if not a then return end
+    a.hp:SetMinMaxValues(0, UnitHealthMax(unit))   -- secret numbers go straight to the bar
+    a.hp:SetValue(UnitHealth(unit))
+    local dead, online = UnitIsDeadOrGhost(unit), UnitIsConnected(unit)
+    local r, g, bl = ClassColor(unit)
+    a.hp:SetStatusBarColor(r * 0.9, g * 0.9, bl * 0.9)
+    if IsSecret(dead) or IsSecret(online) then a.status:SetText(""); UpdateValue(a, unit); return end
+    if not online or dead then
+        a.status:SetText(online and "Dead" or "Offline")
+        a.value:SetText("")
+        a.hp:SetStatusBarColor(0.3, 0.3, 0.3)
+    else
+        a.status:SetText("")
+        UpdateValue(a, unit)
+    end
+end
+
+local function UpdateName(b, unit)
+    local a = buttons[b]; if not a then return end
+    local n = UnitName(unit)
+    if IsSecret(n) then a.name:SetText(n) else a.name:SetText(n and n:gsub("%-.*", "") or "") end
+end
+
+local function SetCooldownFromAura(cd, unit, aura)
+    if C_UnitAuras.GetAuraDuration and cd.SetCooldownFromDurationObject and aura.auraInstanceID then
+        local ok, d = pcall(C_UnitAuras.GetAuraDuration, unit, aura.auraInstanceID)
+        if ok and d then cd:SetCooldownFromDurationObject(d); return end
+    end
+    local dur, exp = aura.duration, aura.expirationTime
+    if not IsSecret(dur) and not IsSecret(exp) and type(dur) == "number" and dur > 0 then
+        cd:SetCooldown(exp - dur, dur)
+    else
+        cd:Clear()
+    end
+end
+
+-- What FLAG Heal could read (/fh auras shows it - for the battleground test)
+local stats = { direct = 0, blocked = 0, events = 0, filterOk = 0, filterHidden = 0 }
+FH.auraStats = stats
+-- Auras the game told us about in its aura events (works where asking is blocked)
+local seen = {}   -- unit -> { [auraInstanceID] = aura }
+function FH.NoteAuras(unit, info)
+    if not info then return end
+    local t = seen[unit] or {}
+    seen[unit] = t
+    if info.isFullUpdate then wipe(t) end
+    for _, aura in ipairs(info.addedAuras or {}) do
+        local id = aura.auraInstanceID
+        if id ~= nil and not IsSecret(id) then t[id] = aura; stats.events = stats.events + 1 end
+    end
+    for _, id in ipairs(info.updatedAuraInstanceIDs or {}) do
+        if not IsSecret(id) then
+            local ok, aura = pcall(C_UnitAuras.GetAuraDataByAuraInstanceID, unit, id)
+            if ok and aura then t[id] = aura end
+        end
+    end
+    for _, id in ipairs(info.removedAuraInstanceIDs or {}) do if not IsSecret(id) then t[id] = nil end end
+end
+-- does this aura match a filter? true / false / nil (the game won't say)
+local function Passes(unit, aura, filter)
+    if C_UnitAuras.IsAuraFilteredOutByInstanceID then
+        local ok, out = pcall(C_UnitAuras.IsAuraFilteredOutByInstanceID, unit, aura.auraInstanceID, filter)
+        if ok and not IsSecret(out) then stats.filterOk = stats.filterOk + 1; return not out end
+    end
+    stats.filterHidden = stats.filterHidden + 1
+    return nil
+end
+-- ---------------------------------------------------------------------
+--  Your own HoTs and buffs, remembered from your casts. In battlegrounds
+--  the game won't let addons read buffs at all, but FLAG Heal sees you cast
+--  (UNIT_SPELLCAST_SENT / SUCCEEDED for you) and knows which bar your mouse
+--  was on - or your target. Ends early if they die; a recast refreshes it.
+-- ---------------------------------------------------------------------
+local TRACK_IDS = {   -- base spell -> seconds (every rank has the same name)
+    [774] = 12,     -- Rejuvenation
+    [8936] = 21,    -- Regrowth (the heal over time part)
+    [1126] = 1800,  -- Mark of the Wild
+    [467] = 600,    -- Thorns
+    [2893] = 8,     -- Abolish Poison
+    [139] = 15,     -- Renew
+    [17] = 30,      -- Power Word: Shield
+    [1243] = 1800,  -- Power Word: Fortitude
+    [14752] = 1800, -- Divine Spirit
+}
+local TRACK = {}      -- spell name -> seconds
+local function BuildTrack()
+    for id, secs in pairs(TRACK_IDS) do
+        local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id)
+        if type(name) == "string" and not IsSecret(name) then TRACK[name] = secs end
+    end
+end
+local mine = {}       -- guid (or unit) -> { [spell name] = { icon, start, dur } }
+local pending = {}    -- castGUID -> key of the player it was cast on
+local function KeyOf(unit)
+    local ok, g = pcall(UnitGUID, unit)
+    if ok and g and not IsSecret(g) then return g end
+    return unit
+end
+local function MyCastsFor(unit) return mine[KeyOf(unit)] end
+-- where a cast lands, like the game decides: the player under your mouse
+-- (with Mouseover Cast), else your friendly target, else yourself
+local function Friendly(unit)
+    if not UnitExists(unit) then return false end
+    local ok, can = pcall(UnitCanAssist, "player", unit)
+    if ok and not IsSecret(can) then return can and true or false end
+    return true   -- the game won't say: assume friendly (it's in your group frames)
+end
+local function GuidOf(unit)
+    local ok, g = pcall(UnitGUID, unit)
+    if ok and g and not IsSecret(g) then return g end
+    -- no GUID here: find which of your group's bars it is
+    for u in pairs(FH.byUnit) do
+        local ok2, is = pcall(UnitIsUnit, u, unit)
+        if ok2 and not IsSecret(is) and is then return KeyOf(u) end
+    end
+end
+function FH.CastSent(castGUID, targetName, spellID)
+    if IsSecret(castGUID) then return end
+    local key
+    -- 1) the game's own target name for this cast, when it shows it: the surest
+    if type(targetName) == "string" and not IsSecret(targetName) and targetName ~= "" then
+        local want = targetName:gsub("%-.*", "")   -- "Stauder-Realm" -> "Stauder"
+        for u in pairs(FH.byUnit) do
+            local ok, n = pcall(UnitName, u)
+            if ok and not IsSecret(n) and n and (n == targetName or n == want) then key = KeyOf(u); break end
+        end
+    end
+    -- 2) otherwise, like the game decides. The bar or player under the mouse
+    --    only counts when the game's Mouseover Cast is on; else your target.
+    if not key then
+        local ok, mo = pcall(C_CVar.GetCVarBool, "enableMouseoverCast")
+        local mouseover = ok and mo
+        local b = FH.hover
+        local hovered = b and b:GetAttribute("unit")
+        if mouseover and hovered then key = KeyOf(hovered)
+        elseif mouseover and Friendly("mouseover") then key = GuidOf("mouseover")
+        elseif Friendly("target") then key = GuidOf("target")
+        else key = GuidOf("player") end
+    end
+    if key then pending[castGUID] = key end
+    FH.lastCastKey, FH.lastCastTime = key, GetTime()
+end
+-- Line of sight: the game only says so when a cast fails ("Target not in line
+-- of sight"). Then that player's bar shows LINE OF SIGHT for a few seconds,
+-- or until one of your casts on them lands.
+local los = {}   -- key -> time it ends
+function FH.LosFailed()
+    local key = FH.lastCastKey
+    if not key or GetTime() - (FH.lastCastTime or 0) > 5 then return end
+    los[key] = GetTime() + 4
+    for u, b in pairs(FH.byUnit) do if KeyOf(u) == key then FH.UpdateRangeOf(b, u) end end
+end
+function FH.LosActive(unit) local t = los[KeyOf(unit)]; return t and GetTime() < t end
+function FH.CastDone(castGUID, spellID)
+    if IsSecret(castGUID) then return end
+    local key = pending[castGUID]; pending[castGUID] = nil
+    if key then los[key] = nil end   -- a cast on them landed: they're in sight
+    if not key or IsSecret(spellID) then return end
+    local name = C_Spell.GetSpellName(spellID)
+    if type(name) ~= "string" or IsSecret(name) then return end
+    local secs = TRACK[name] or FH.DurationFromText(spellID)
+    if not secs then
+        FH.untracked = FH.untracked or {}
+        table.insert(FH.untracked, 1, name); FH.untracked[6] = nil
+        return
+    end
+    mine[key] = mine[key] or {}
+    mine[key][name] = { icon = C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(spellID), start = GetTime(), dur = secs }
+    for u, b in pairs(FH.byUnit) do if KeyOf(u) == key then FH.UpdateAurasOf(b, u) end end
+end
+-- any spell you cast on a friend that lasts: read its length from the
+-- game's own spell text ("over 21 sec", "Lasts 10 min", "for 30 min")
+local textDur = {}
+function FH.DurationFromText(spellID)
+    if textDur[spellID] ~= nil then return textDur[spellID] or nil end
+    local ok, desc = pcall(C_Spell.GetSpellDescription, spellID)
+    local secs
+    if ok and type(desc) == "string" and not IsSecret(desc) then
+        local d = desc:lower()
+        -- "for 37 to 51" (a heal amount) has no "sec"/"min" after it: skipped
+        for _, word in ipairs({ "over", "lasts", "for" }) do
+            for n, u in d:gmatch(word .. " (%d+%.?%d*) (%a+)") do
+                if u:find("^sec") then secs = tonumber(n) elseif u:find("^min") then secs = tonumber(n) * 60 end
+                if secs then break end
+            end
+            if secs then break end
+        end
+        if secs and (secs < 3 or secs > 7200) then secs = nil end
+    end
+    textDur[spellID] = secs or false
+    return secs
+end
+
+local HOT_MAX = 60   -- a heal over time lasts up to a minute; Mark, Thorns... last far longer
+local function FillFromCasts(icons, unit, limit, hotsOnly)
+    local n, now = 0, GetTime()
+    local t = MyCastsFor(unit)
+    local dead = UnitIsDeadOrGhost(unit)
+    if t and not IsSecret(dead) and dead then wipe(t) end
+    for name, c in pairs(t or {}) do
+        if now >= c.start + c.dur then t[name] = nil
+        elseif n < limit and not Hidden(name) and not (hotsOnly and c.dur > HOT_MAX) then
+            n = n + 1
+            local f = icons[n]
+            f.icon:SetTexture(c.icon or 134400)
+            f.cd:SetCooldown(c.start, c.dur)
+            f.exp = c.dur <= HOT_MAX and (c.start + c.dur) or nil   -- seconds only on HoTs
+            f:Show()
+        end
+    end
+    for i = n + 1, #icons do icons[i]:Hide() end
+    return n
+end
+
+local function FillFromEvents(icons, unit, filter, limit)
+    local n = 0
+    for _, aura in pairs(seen[unit] or {}) do
+        if n >= limit then break end
+        local p = Passes(unit, aura, filter)
+        -- the game won't say whose it is: show buffs anyway, only what we know for debuffs
+        if p == true or (p == nil and filter:find("HELPFUL", 1, true)) then
+            n = n + 1
+            local f = icons[n]
+            pcall(f.icon.SetTexture, f.icon, aura.icon)
+            pcall(SetCooldownFromAura, f.cd, unit, aura)
+            f.exp = nil
+            f:Show()
+        end
+    end
+    for i = n + 1, #icons do icons[i]:Hide() end
+    return n
+end
+
+-- did you cast this buff? true / false; true when the game won't say
+function FH.IsMine(aura)
+    local src = aura.sourceUnit
+    if src ~= nil and not IsSecret(src) then
+        if src == "player" or src == "pet" or src == "vehicle" then return true end
+        local ok, is = pcall(UnitIsUnit, src, "player")
+        if ok and not IsSecret(is) then return is and true or false end
+    end
+    local fp = aura.isFromPlayerOrPlayerPet
+    if fp ~= nil and not IsSecret(fp) then return fp and true or false end
+    if src == nil and fp == nil then return false end   -- no caster at all: not yours
+    return true
+end
+
+local function FillIcons(icons, unit, filter, limit, hotsOnly)
+    local n = 0
+    if filter then
+        local mineOnly = filter:find("PLAYER", 1, true)
+        for i = 1, 40 do
+            if n >= limit then break end
+            local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, filter)
+            if not ok then
+                -- asking is blocked here (battlegrounds): your own casts, or the aura events
+                stats.blocked = stats.blocked + 1; stats.lastError = aura
+                if filter:find("HELPFUL", 1, true) and next(TRACK) then return FillFromCasts(icons, unit, limit, hotsOnly) end
+                return FillFromEvents(icons, unit, filter, limit)
+            end
+            if not aura then break end
+            stats.direct = stats.direct + 1
+            -- "Mine": the game's PLAYER filter lets others' buffs through on Forever
+            local dur = aura.duration
+            local long = not IsSecret(dur) and type(dur) == "number" and (dur == 0 or dur > HOT_MAX)
+            if (not mineOnly or FH.IsMine(aura)) and not Hidden(aura.name) and not (hotsOnly and long) then
+                n = n + 1
+                local f = icons[n]
+                f.icon:SetTexture(aura.icon)
+                pcall(SetCooldownFromAura, f.cd, unit, aura)
+                local exp, dur = aura.expirationTime, aura.duration
+                f.exp = (not long and not IsSecret(exp) and not IsSecret(dur) and type(exp) == "number" and type(dur) == "number" and dur > 0) and exp or nil
+                f:Show()
+            end
+        end
+    end
+    for i = n + 1, #icons do icons[i]:Hide() end
+    return n
+end
+
+local BUFF_FILTERS = { hots = "HELPFUL|PLAYER", mine = "HELPFUL|PLAYER", all = "HELPFUL" }
+local DEBUFF_FILTERS = { dispel = "HARMFUL|RAID", all = "HARMFUL" }
+local function UpdateAuras(b, unit)
+    local a = buttons[b]; if not a or not C_UnitAuras or not C_UnitAuras.GetAuraDataByIndex then return end
+    local d = DB()
+    FillIcons(a.buffs, unit, BUFF_FILTERS[d.buffs], d.maxBuffs, d.buffs == "hots")
+    local nd = FillIcons(a.debuffs, unit, DEBUFF_FILTERS[d.debuffs], d.maxDebuffs)
+    if not d.debuffIcons then for _, f in ipairs(a.debuffs) do f:Hide() end end   -- border only
+    -- red frame: a debuff on them (the ones you chose to see), or one you can remove
+    local ok, deb = pcall(C_UnitAuras.GetAuraDataByIndex, unit, 1, "HARMFUL|RAID")
+    a.dispel:SetShown(d.debuffBarBorder and d.debuffs ~= "none" and ((nd or 0) > 0 or (ok and deb)) and true or false)
+end
+
+-- the strip shows or not: the health bar makes room for it
+local function SetPowerShown(a, on)
+    local h = DB().powerH
+    a.pw:SetShown(on)
+    a.pw:SetHeight(h)
+    a.hp:SetPoint("BOTTOMRIGHT", -2, on and (2 + h + 1) or 2)
+    a.hp:SetPoint("TOPLEFT", 2, -2)
+end
+FH.SetPowerShown = SetPowerShown
+local MANA_BLUE = { 0.2, 0.45, 1 }
+local function UpdatePower(b, unit)
+    local a = buttons[b]; if not a then return end
+    local mode = DB().power
+    if mode == "off" then SetPowerShown(a, false); return end
+    local ptype, token = UnitPowerType(unit)
+    local known = not IsSecret(ptype) and not IsSecret(token)
+    if mode == "mana" and known and ptype ~= 0 then SetPowerShown(a, false); return end
+    local c = known and token and PowerBarColor and PowerBarColor[token]
+    if c and c.r then a.pw:SetStatusBarColor(c.r, c.g, c.b) else a.pw:SetStatusBarColor(unpack(MANA_BLUE)) end
+    if c and token == "MANA" then a.pw:SetStatusBarColor(unpack(MANA_BLUE)) end   -- a clearer blue than the game's
+    a.pw:SetMinMaxValues(0, UnitPowerMax(unit))   -- hidden numbers go straight to the bar
+    a.pw:SetValue(UnitPower(unit))
+    SetPowerShown(a, true)
+end
+
+local function UpdateHeals(b, unit)
+    local a = buttons[b]; if not a or not UnitGetIncomingHeals then return end
+    local mode = DB().incoming
+    local maxHp = UnitHealthMax(unit)
+    a.healAll:SetMinMaxValues(0, maxHp); a.healMine:SetMinMaxValues(0, maxHp)
+    if mode == "off" then a.healAll:SetValue(0); a.healMine:SetValue(0); return end
+    a.healMine:SetValue(UnitGetIncomingHeals(unit, "player") or 0)
+    a.healAll:SetValue(mode == "all" and (UnitGetIncomingHeals(unit) or 0) or 0)
+end
+
+local function UpdateTarget(b, unit)
+    local a = buttons[b]; if not a then return end
+    local is = UnitIsUnit(unit, "target")
+    if IsSecret(is) then a.target:SetShown(true); a.target:FromBoolean(is, 1, 0)
+    else a.target:SetShown(is and true or false); a.target:SetAlpha(1) end
+end
+
+-- exact yards, where the game gives positions (open world; not in battlegrounds)
+local function Yards(unit)
+    if not UnitPosition then return nil end
+    local ok1, y1, x1, _, m1 = pcall(UnitPosition, "player")
+    local ok2, y2, x2, _, m2 = pcall(UnitPosition, unit)
+    if not (ok1 and ok2) then return nil end
+    for _, v in ipairs({ y1, x1, m1, y2, x2, m2 }) do if v == nil or IsSecret(v) then return nil end end
+    if m1 ~= m2 then return nil end
+    return floor(math.sqrt((y2 - y1) ^ 2 + (x2 - x1) ^ 2) + 0.5)
+end
+
+-- How far past 40 yards: the game answers "within reach of this item?"
+-- (bandages, nets, wands... with known ranges) even where positions are hidden.
+-- Smallest range that says yes = the band ("40-45 yd"). Checked once a second.
+local FAR_ITEMS = { { 45, 32698 }, { 50, 116139 }, { 60, 32825 }, { 70, 41265 }, { 80, 35278 }, { 90, 133925 }, { 100, 33119 }, { 150, 46954 } }
+local bandCache = {}   -- unit -> { text, time }
+local function FarBand(unit)
+    local c = bandCache[unit]
+    if c and GetTime() - c.t < 1 then return c.text end
+    local text
+    if C_Item and C_Item.IsItemInRange then
+        local prev, answered = 40, false
+        for _, it in ipairs(FAR_ITEMS) do
+            local ok, r = pcall(C_Item.IsItemInRange, it[2], unit)
+            if ok and r ~= nil and not IsSecret(r) then
+                answered = true
+                if r then text = format("%d-%d yd", prev, it[1]); break end
+                prev = it[1]
+            end
+        end
+        if not text and answered then text = prev .. "+ yd" end
+    end
+    bandCache[unit] = { text = text, t = GetTime() }
+    return text
+end
+FH.FarBand = FarBand
+
+-- near enough to heal: bright, glowing frame. Too far: dark, grey, "40+ yd".
+local function Look(a, near)
+    local far = DB().farAlpha
+    a:SetAlpha(near and 1 or far + (1 - far) * 0.35)
+    a.veil:SetAlpha(near and 0 or 1)
+    a.near:SetAlpha(near and 0.9 or 0)
+    local showRange = not near and DB().rangeText
+    a.range:SetAlpha(showRange and 1 or 0)
+    a.value:SetAlpha(showRange and 0 or 1)
+end
+local UpdateRangeInner
+local function UpdateRange(b, unit)
+    UpdateRangeInner(b, unit)
+    local a = buttons[b]; if not a then return end
+    local on = FH.LosActive and FH.LosActive(unit) or false
+    a.losFrame:SetShown(on)
+    if on then a.value:SetAlpha(0); a.range:SetAlpha(0) end
+end
+UpdateRangeInner = function(b, unit)
+    local a = buttons[b]; if not a then return end
+    local okMe, isMe = pcall(UnitIsUnit, unit, "player")
+    if okMe and not IsSecret(isMe) and isMe then Look(a, true); return end
+    local inRange, checked = UnitInRange(unit)
+    if IsSecret(inRange) then
+        local far = DB().farAlpha
+        if a.SetAlphaFromBoolean then a:SetAlphaFromBoolean(inRange, 1, far + (1 - far) * 0.35) end
+        if a.veil.SetAlphaFromBoolean then a.veil:SetAlphaFromBoolean(inRange, 0, 1) end
+        a.near:FromBoolean(inRange, 0.9, 0)
+        a.range:SetText(FarBand(unit) or "40+ yd")
+        if a.range.SetAlphaFromBoolean then a.range:SetAlphaFromBoolean(inRange, 0, DB().rangeText and 1 or 0) end
+        if a.value.SetAlphaFromBoolean then a.value:SetAlphaFromBoolean(inRange, 1, DB().rangeText and 0 or 1) end
+        return
+    end
+    local near = (inRange == true) or (checked == false)   -- not checked (e.g. not grouped) = treat as near
+    if not near then
+        local y = Yards(unit)
+        a.range:SetText(y and (y .. " yd") or FarBand(unit) or "40+ yd")
+    end
+    Look(a, near)
+end
+
+local function UpdateAll(b)
+    local unit = b:GetAttribute("unit")
+    if not unit or not UnitExists(unit) then return end
+    for _, fn in ipairs({ UpdateName, UpdateHealth, UpdatePower, UpdateHeals, UpdateAuras, UpdateTarget, UpdateRange }) do
+        local ok, err = pcall(fn, b, unit)
+        if not ok then FH.lastError = err end
+    end
+end
+FH.UpdateAll = UpdateAll
+FH.byUnit = byUnit
+FH.UpdateAurasOf = function(b, u) pcall(UpdateAuras, b, u) end
+FH.UpdateRangeOf = function(b, u) pcall(UpdateRange, b, u) end
+
+-- ---------------------------------------------------------------------
+--  Which button shows which unit
+-- ---------------------------------------------------------------------
+local mapPending = false
+function FH.Map()
+    mapPending = false
+    wipe(byUnit)
+    for _, h in ipairs(headers) do
+        local i = 1
+        while true do
+            local b = h:GetAttribute("child" .. i)
+            if not b then break end
+            Dress(b)
+            local unit = b:GetAttribute("unit")
+            if unit and b:IsShown() then byUnit[unit] = b; UpdateAll(b) end
+            i = i + 1
+        end
+    end
+end
+function FH.MapSoon()
+    if mapPending then return end
+    mapPending = true
+    C_Timer.After(0.1, FH.Map)
+end
+function FH.RefreshAll()
+    for _, a in pairs(buttons) do FH.StyleArt(a) end
+    for _, b in pairs(byUnit) do UpdateAll(b) end
+    if FH.testShown then FH.ShowTest(FH.testSize) end
+end
+
+-- ---------------------------------------------------------------------
+--  Size for the group (only changed out of combat)
+-- ---------------------------------------------------------------------
+local wantLayout = false
+function FH.ApplyLayout()
+    if InCombatLockdown() then wantLayout = true; return end
+    wantLayout = false
+    local n = max(1, GetNumGroupMembers() or 1)
+    local l = LayoutOf(SizeFor(n))
+    FH.layout = l
+    if not FH.testShown then FH.PlaceHolder(l.key) end
+    for _, h in ipairs(headers) do
+        h:SetAttribute("fhW", l.w); h:SetAttribute("fhH", l.h)
+        if l.growth == "right" then
+            h:SetAttribute("point", "LEFT"); h:SetAttribute("xOffset", 3); h:SetAttribute("yOffset", 0)
+        else
+            h:SetAttribute("point", "TOP"); h:SetAttribute("xOffset", 0); h:SetAttribute("yOffset", -3)
+        end
+        local i = 1
+        while true do
+            local b = h:GetAttribute("child" .. i)
+            if not b then break end
+            b:SetSize(l.w, l.h)
+            i = i + 1
+        end
+    end
+    PlaceGroups(l)
+    holder:SetScale(DB().scale)
+    for _, a in pairs(buttons) do FH.StyleArt(a) end
+    FH.MapSoon()
+end
+
+-- ---------------------------------------------------------------------
+--  Test bars: see the look and a size without a group
+-- ---------------------------------------------------------------------
+local test
+function FH.ShowTest(size)
+    size = tonumber(size) or 10
+    if not test then
+        test = CreateFrame("Frame", nil, holder)
+        test:SetPoint("TOPLEFT", holder, "BOTTOMLEFT", 0, -3)
+        test:SetSize(1, 1)
+        test.bars = {}
+        -- say clearly these are not your group
+        test.banner = test:CreateFontString(nil, "OVERLAY")
+        test.banner:SetFont(FONT, 12, "OUTLINE")
+        test.banner:SetPoint("BOTTOMLEFT", holder, "TOPLEFT", 0, 4)
+        test.banner:SetTextColor(1, 0.78, 0.25)
+    end
+    if InCombatLockdown() then Say("no preview in combat."); return end
+    ShowHeaders(false)   -- the preview takes the real bars' place; they come back when it closes
+    FH.testShown, FH.testSize = true, size
+    FH.PlaceHolder(SizeFor(size).key)
+    test.banner:SetText(format("PREVIEW  -  %s  -  sample players, not your group", LayoutOf(SizeFor(size)).label))
+    local keep = FH.layout
+    FH.layout = LayoutOf(SizeFor(size))
+    local l = FH.layout
+    local classes = { "DRUID", "WARRIOR", "PRIEST", "ROGUE", "MAGE", "WARLOCK", "HUNTER", "SHAMAN", "PALADIN" }
+    local names = { "Cerdin", "Thrall", "Varok", "Zuljin", "Rokhan", "Nazgrel", "Gazlowe", "Drekthar", "Saurfang", "Garona" }
+    local d = DB()
+    for i = 1, 40 do
+        local f = test.bars[i]
+        if not f then f = CreateFrame("Frame", nil, test); Dress(f); test.bars[i] = f end
+        local a = buttons[f]
+        FH.StyleArt(a)
+        if i <= size then
+            local gx, gy = FH.GroupSpot(floor((i - 1) / 5) + 1, l)
+            local sx, sy = FH.SlotSpot((i - 1) % 5, l)
+            f:SetSize(l.w, l.h)
+            f:ClearAllPoints()
+            f:SetPoint("TOPLEFT", gx + sx, gy + sy)
+            local c = RAID_CLASS_COLORS[classes[(i - 1) % #classes + 1]]
+            a.hp:SetStatusBarColor(c.r * 0.9, c.g * 0.9, c.b * 0.9)
+            local frac = ({ 1, 0.35, 0.8, 0.6, 1, 0.15, 0.9 })[(i - 1) % 7 + 1]
+            a.hp:SetMinMaxValues(0, 1); a.hp:SetValue(frac)
+            local cls = classes[(i - 1) % #classes + 1]
+            local isMana = not (cls == "WARRIOR" or cls == "ROGUE")
+            if d.power == "off" or (d.power == "mana" and not isMana) then SetPowerShown(a, false)
+            else
+                local pc = isMana and MANA_BLUE or (cls == "ROGUE" and { 1, 0.9, 0.2 } or { 0.9, 0.2, 0.2 })
+                a.pw:SetStatusBarColor(unpack(pc)); a.pw:SetMinMaxValues(0, 1); a.pw:SetValue(({ 0.9, 0.4, 0.7, 0.2 })[(i - 1) % 4 + 1])
+                SetPowerShown(a, true)
+            end
+            a.healAll:SetMinMaxValues(0, 1); a.healMine:SetMinMaxValues(0, 1)
+            local inc = (frac < 1 and d.incoming ~= "off") and (i % 2 == 0) and 0.22 or 0
+            a.healAll:SetValue(d.incoming == "all" and inc or 0); a.healMine:SetValue(inc * 0.5)
+            a.name:SetText(names[(i - 1) % #names + 1])
+            a.status:SetText("")
+            local maxHp = 5200
+            a.value:SetText(d.hpText == "pct" and format("%d%%", frac * 100) or d.hpText == "num" and tostring(floor(maxHp * frac))
+                or (d.hpText == "missing" and frac < 1) and ("-" .. floor(maxHp * (1 - frac))) or "")
+            local near = (i % 4) ~= 0
+            a.range:SetText(i % 8 == 0 and "52 yd" or "40+ yd")
+            Look(a, near)
+            a.target:SetShown(i == 2)
+            local hasDebuff = i == 3 or i == 6
+            a.dispel:SetShown(hasDebuff and d.debuffs ~= "none" and d.debuffBarBorder)
+            local hots = { 136081, 136085, 136078, 136104, 135932, 136090 }
+            local nb = d.buffs == "none" and 0 or min(d.maxBuffs, d.buffs == "all" and 6 or ((i % 3) + 1))
+            for k, bf in ipairs(a.buffs) do
+                if k <= nb then bf.icon:SetTexture(hots[k]); bf.cd:SetCooldown(GetTime() - k * 3, 12); bf.exp = GetTime() + 12 - k * 3; bf:Show() else bf:Hide() end
+            end
+            local nd = (hasDebuff and d.debuffs ~= "none" and d.debuffIcons) and min(d.maxDebuffs, d.debuffs == "all" and 2 or 1) or 0
+            for k, df in ipairs(a.debuffs) do
+                if k <= nd then df.icon:SetTexture(k == 1 and 136127 or 136130); df.cd:Clear(); df:Show() else df:Hide() end
+            end
+            f:Show()
+        else
+            f:Hide()
+        end
+    end
+    test:Show()
+    FH.layout = keep
+end
+function FH.HideTest()
+    local was = FH.testShown
+    FH.testShown = false
+    if was and FH.layout then FH.PlaceHolder(FH.layout.key) end
+    if test then test:Hide() end
+    if InCombatLockdown() then FH.showHeaderAfterCombat = true else ShowHeaders(true); FH.MapSoon() end
+end
+
+-- ---------------------------------------------------------------------
+--  Options window (/fh, or click the handle)
+-- ---------------------------------------------------------------------
+local opt
+local function Text(parent, size, r, g, b)
+    local fs = parent:CreateFontString(nil, "OVERLAY")
+    fs:SetFont(FONT, size or 12, "")
+    fs:SetTextColor(r or 1, g or 1, b or 1)
+    return fs
+end
+
+local function Button(parent, label, w, onClick)
+    local btn = CreateFrame("Button", nil, parent)
+    btn:SetSize(w, 22)
+    btn.bg = btn:CreateTexture(nil, "BACKGROUND"); btn.bg:SetAllPoints()
+    btn.text = Text(btn, 11); btn.text:SetPoint("CENTER")
+    btn.label = label
+    function btn:SetPicked(on)
+        self.picked = on
+        self.bg:SetColorTexture(on and 0.42 or 0.14, on and 0.33 or 0.14, on and 0.08 or 0.17, 1)
+        self.text:SetText(on and ("|TInterface\\Buttons\\UI-CheckBox-Check:12:12|t" .. self.label) or self.label)
+        self.text:SetTextColor(on and 1 or 0.7, on and 0.85 or 0.7, on and 0.35 or 0.72)
+    end
+    btn:SetScript("OnEnter", function(self) if not self.picked then self.bg:SetColorTexture(0.22, 0.22, 0.26, 1) end end)
+    btn:SetScript("OnLeave", function(self) self:SetPicked(self.picked) end)
+    btn:SetScript("OnClick", onClick)
+    btn:SetPicked(false)
+    return btn
+end
+
+local OX = 16   -- left edge of the options column being filled
+local function Choice(parent, y, label, options, get, set)
+    local t = Text(parent, 12, 1, 0.82, 0.3); t:SetPoint("TOPLEFT", OX, y); t:SetText(label)
+    local btns = {}
+    local function Refresh() for _, bt in ipairs(btns) do bt:SetPicked(get() == bt.value) end end
+    local x = OX
+    for i, o in ipairs(options) do
+        local bt = Button(parent, o.label, o.w or 86, function(self) set(self.value); Refresh(); FH.RefreshAll() end)
+        bt.value = o.value
+        bt:SetPoint("TOPLEFT", x, y - 18)
+        x = x + (o.w or 86) + 4
+        btns[i] = bt
+    end
+    Refresh()
+    return Refresh
+end
+
+local function Slider(parent, y, label, lo, hi, step, get, set, fmt)
+    local t = Text(parent, 12, 1, 0.82, 0.3); t:SetPoint("TOPLEFT", OX, y)
+    local s = CreateFrame("Slider", nil, parent)
+    s:SetOrientation("HORIZONTAL")
+    s:SetSize(220, 14)
+    s:SetPoint("TOPLEFT", OX, y - 20)
+    s:SetMinMaxValues(lo, hi); s:SetValueStep(step)
+    if s.SetObeyStepOnDrag then s:SetObeyStepOnDrag(true) end
+    s.track = s:CreateTexture(nil, "BACKGROUND")
+    s.track:SetPoint("LEFT"); s.track:SetPoint("RIGHT"); s.track:SetHeight(4)
+    s.track:SetColorTexture(0.2, 0.2, 0.24, 1)
+    local thumb = s:CreateTexture(nil, "OVERLAY")
+    thumb:SetSize(10, 16); thumb:SetColorTexture(1, 0.78, 0.25, 1)
+    s:SetThumbTexture(thumb)
+    s:EnableMouseWheel(true)
+    s:SetScript("OnMouseWheel", function(self, delta) self:SetValue(self:GetValue() + delta * step) end)
+    local function Label(v) t:SetText(label .. ":  |cffffffff" .. (fmt and fmt(v) or tostring(v)) .. "|r") end
+    s:SetScript("OnValueChanged", function(self, v)
+        v = floor(v / step + 0.5) * step
+        Label(v)
+        if self.ready then set(v) end
+    end)
+    local function Refresh() s.ready = false; s:SetValue(get()); Label(get()); s.ready = true end
+    Refresh()
+    return Refresh
+end
+
+local function Check(parent, y, label, get, set)
+    local bt = CreateFrame("CheckButton", nil, parent)
+    bt:SetSize(18, 18); bt:SetPoint("TOPLEFT", OX, y)
+    bt:SetNormalTexture("Interface\\Buttons\\UI-CheckBox-Up")
+    bt:SetCheckedTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    bt:SetHighlightTexture("Interface\\Buttons\\UI-CheckBox-Highlight", "ADD")
+    local t = Text(bt, 12); t:SetPoint("LEFT", bt, "RIGHT", 4, 0); t:SetText(label)
+    bt:SetScript("OnClick", function(self) set(self:GetChecked() and true or false); FH.RefreshAll() end)
+    local function Refresh() bt:SetChecked(get() and true or false) end
+    Refresh()
+    return Refresh
+end
+
+local function BuildOptions()
+    OX = 16
+    opt = CreateFrame("Frame", "FLAGHealOptions", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    opt:SetSize(780, 650)
+    opt:SetPoint("CENTER", 220, 0)
+    opt:SetFrameStrata("DIALOG")
+    opt:EnableMouse(true); opt:SetMovable(true); opt:RegisterForDrag("LeftButton")
+    opt:SetScript("OnDragStart", opt.StartMoving); opt:SetScript("OnDragStop", opt.StopMovingOrSizing)
+    if opt.SetBackdrop then
+        opt:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+        opt:SetBackdropColor(0.05, 0.05, 0.07, 0.96)
+        opt:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+    end
+    tinsert(UISpecialFrames, "FLAGHealOptions")   -- Esc closes it
+    local title = Text(opt, 16, 1, 0.78, 0.25); title:SetPoint("TOPLEFT", 16, -12); title:SetText("FLAG Heal")
+    local sub = Text(opt, 11, 0.7, 0.7, 0.75); sub:SetPoint("TOPLEFT", 16, -32)
+    sub:SetText("Changes show at once on the preview bars.")
+    local close = Button(opt, "X", 24, function() opt:Hide() end)
+    close:SetPoint("TOPRIGHT", -8, -8)
+    local refreshers = {}
+    local function Add(r) refreshers[#refreshers + 1] = r end
+    local d = DB()
+
+    -- which group size you're editing (the preview shows it)
+    opt.editing = SizeFor(max(1, GetNumGroupMembers() or 1)).key
+    local function Editing() for _, s in ipairs(SIZES) do if s.key == opt.editing then return s end end end
+    local function E() return DB().sizes[opt.editing] end
+    -- your own group's size: change the real bars live. Another size (or
+    -- solo): sample bars, clearly labelled.
+    local function CurrentKey() local n = GetNumGroupMembers() or 0; return n > 0 and SizeFor(n).key or nil end
+    local function Preview()
+        if opt.editing == CurrentKey() then FH.HideTest() else FH.ShowTest(Editing().max) end
+    end
+    opt.Preview = Preview
+    local function Changed() FH.ApplyLayout(); Preview() end
+    local y = -56
+    Add(Choice(opt, y, "Bars for", (function()
+        local o = {} for _, s in ipairs(SIZES) do o[#o + 1] = { label = s.label == "Party" and "Party" or (s.label .. " players"), value = s.key, w = 84 } end return o
+    end)(), function() return opt.editing end, function(v)
+        opt.editing = v
+        for _, r in ipairs(refreshers) do r() end
+        Preview()
+    end))
+    y = y - 52
+    Add(Choice(opt, y, "Growth", { { label = "Down (groups side by side)", value = "down", w = 170 }, { label = "Right (groups stacked)", value = "right", w = 150 } },
+        function() return E().growth end, function(v) E().growth = v; Changed() end))
+    y = y - 52
+    Add(Slider(opt, y, "Bar width", 50, 260, 2, function() return E().w end, function(v) E().w = v; Changed() end))
+    y = y - 44
+    Add(Slider(opt, y, "Bar height", 18, 80, 1, function() return E().h end, function(v) E().h = v; Changed() end))
+    y = y - 44
+    Add(Slider(opt, y, "Groups per line", 1, 8, 1, function() return E().cols end, function(v) E().cols = v; Changed() end))
+    y = y - 44
+    Add(Slider(opt, y, "Overall size", 0.5, 2, 0.05, function() return d.scale end,
+        function(v) d.scale = v; if not InCombatLockdown() then holder:SetScale(v) end end, function(v) return format("%d%%", v * 100) end))
+    y = y - 58
+    local lock = Button(opt, "", 150, function(self)
+        d.locked = not d.locked
+        handle:SetShown(not d.locked)
+        self.label = d.locked and "Unlock (move bars)" or "Lock in place"; self:SetPicked(false)
+    end)
+    lock.label = d.locked and "Unlock (move bars)" or "Lock in place"; lock:SetPicked(false)
+    lock:SetPoint("TOPLEFT", OX, y)
+    local reset = Button(opt, "Reset this size", 130, function()
+        DB().sizes[opt.editing] = nil; DB()
+        for _, r in ipairs(refreshers) do r() end
+        Changed()
+    end)
+    reset:SetPoint("LEFT", lock, "RIGHT", 8, 0)
+    -- right column: what each bar shows
+    OX, y = 400, -56
+    Add(Choice(opt, y, "Health text", { { label = "%", value = "pct", w = 60 }, { label = "Number", value = "num", w = 80 },
+        { label = "Missing", value = "missing", w = 80 }, { label = "None", value = "none", w = 70 } },
+        function() return d.hpText end, function(v) d.hpText = v end))
+    y = y - 50
+    Add(Choice(opt, y, "Incoming heals", { { label = "Mine + others", value = "all", w = 110 }, { label = "Only mine", value = "mine", w = 90 },
+        { label = "Off", value = "off", w = 60 } }, function() return d.incoming end, function(v) d.incoming = v end))
+    y = y - 50
+    Add(Choice(opt, y, "Mana / energy / rage", { { label = "All", value = "all", w = 60 }, { label = "Mana only (casters)", value = "mana", w = 140 },
+        { label = "Off", value = "off", w = 60 } }, function() return d.power end, function(v) d.power = v end))
+    y = y - 50
+    Add(Slider(opt, y, "Mana strip height", 2, 12, 1, function() return d.powerH end, function(v) d.powerH = v; FH.RefreshAll() end))
+    y = y - 44
+    Add(Slider(opt, y, "Far players fade to", 0.05, 0.8, 0.05, function() return d.farAlpha end,
+        function(v) d.farAlpha = v; FH.RefreshAll() end, function(v) return format("%d%%", v * 100) end))
+    y = y - 40
+    Add(Check(opt, y, "Show distance on far players (40+ yd)", function() return d.rangeText end, function(v) d.rangeText = v end))
+    y = y - 30
+    Add(Choice(opt, y, "Buffs on each player", { { label = "HoTs only", value = "hots", w = 84 }, { label = "All mine", value = "mine", w = 78 },
+        { label = "All", value = "all", w = 50 }, { label = "None", value = "none", w = 56 } }, function() return d.buffs end, function(v) d.buffs = v end))
+    y = y - 50
+    Add(Choice(opt, y, "Debuffs", { { label = "I can remove", value = "dispel", w = 110 }, { label = "All", value = "all", w = 60 },
+        { label = "None", value = "none", w = 60 } }, function() return d.debuffs end, function(v) d.debuffs = v end))
+    y = y - 50
+    Add(Check(opt, y + 4, "Show debuff icons (red-framed)", function() return d.debuffIcons end, function(v) d.debuffIcons = v end))
+    y = y - 24
+    Add(Check(opt, y + 4, "Also a red frame around the whole bar", function() return d.debuffBarBorder end, function(v) d.debuffBarBorder = v end))
+    y = y - 26
+    Add(Slider(opt, y, "HoT / buff icon size", 8, 32, 1, function() return d.iconSize end, function(v) d.iconSize = v; FH.RefreshAll() end))
+    y = y - 44
+    Add(Slider(opt, y, "Debuff icon size", 8, 32, 1, function() return d.debuffSize end, function(v) d.debuffSize = v; FH.RefreshAll() end))
+    y = y - 50
+    opt:SetScript("OnShow", function()
+        opt.editing = SizeFor(max(1, GetNumGroupMembers() or 1)).key
+        for _, r in ipairs(refreshers) do r() end
+        Preview()
+    end)
+    opt:SetScript("OnHide", function() FH.HideTest() end)
+end
+function FH.ToggleOptions()
+    if not opt then BuildOptions() end
+    if opt:IsShown() then opt:Hide() else opt:Show() end
+end
+
+-- ---------------------------------------------------------------------
+--  Events
+-- ---------------------------------------------------------------------
+local ev = CreateFrame("Frame")
+ev:RegisterEvent("PLAYER_LOGIN")
+ev:SetScript("OnEvent", function(_, event, unit, info)
+    if event == "PLAYER_LOGIN" then
+        BuildTrack()
+        local casts = CreateFrame("Frame")
+        casts:RegisterUnitEvent("UNIT_SPELLCAST_SENT", "player")
+        casts:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+        casts:RegisterEvent("UI_ERROR_MESSAGE")
+        casts:SetScript("OnEvent", function(_, e, _, a2, a3, a4)
+            if e == "UI_ERROR_MESSAGE" then   -- errorType, message
+                local msg = a2
+                if type(msg) == "string" and not IsSecret(msg) and (msg == SPELL_FAILED_LINE_OF_SIGHT or msg == ERR_SPELL_FAILED_LINE_OF_SIGHT
+                    or msg:lower():find("line of sight", 1, true)) then pcall(FH.LosFailed) end
+                return
+            end
+            if e == "UNIT_SPELLCAST_SENT" then pcall(FH.CastSent, a3, a2, a4)   -- unit, target, castGUID, spellID
+            else pcall(FH.CastDone, a2, a3) end                            -- unit, castGUID, spellID
+        end)
+        -- timers run out without an event: redraw your HoTs every second
+        C_Timer.NewTicker(1, function() for u, b in pairs(byUnit) do if MyCastsFor(u) then pcall(UpdateAuras, b, u) end end end)
+        local d = DB()
+        FH.PlaceHolder(SizeFor(max(1, GetNumGroupMembers() or 1)).key)
+        handle:SetShown(not d.locked)
+        for _, e in ipairs({ "GROUP_ROSTER_UPDATE", "PLAYER_REGEN_ENABLED", "PLAYER_TARGET_CHANGED", "UNIT_HEALTH", "UNIT_MAXHEALTH",
+            "UNIT_AURA", "UNIT_CONNECTION", "UNIT_NAME_UPDATE", "UNIT_HEAL_PREDICTION", "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER", "PLAYER_ENTERING_WORLD", "UNIT_FLAGS", "PLAYER_REGEN_DISABLED" }) do
+            ev:RegisterEvent(e)
+        end
+        ShowHeaders(true)
+        FH.ApplyLayout()
+        -- range changes without an event: check a few times a second
+        C_Timer.NewTicker(0.2, function()
+            for u, b in pairs(byUnit) do if UnitExists(u) then pcall(UpdateRange, b, u) end end
+        end)
+        return
+    end
+    if event == "PLAYER_REGEN_DISABLED" then
+        if FH.testShown then FH.HideTest() end
+        return
+    end
+    if event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_ENTERING_WORLD" then
+        FH.ApplyLayout(); FH.MapSoon()
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        if wantLayout then FH.ApplyLayout() end
+        if FH.showHeaderAfterCombat and not FH.testShown then FH.showHeaderAfterCombat = false; ShowHeaders(true); FH.MapSoon() end
+    elseif event == "PLAYER_TARGET_CHANGED" then
+        for u, b in pairs(byUnit) do pcall(UpdateTarget, b, u) end
+    else
+        local b = unit and byUnit[unit]
+        if not b then return end
+        if event == "UNIT_AURA" then pcall(FH.NoteAuras, unit, info); pcall(UpdateAuras, b, unit)
+        elseif event == "UNIT_HEAL_PREDICTION" then pcall(UpdateHeals, b, unit)
+        elseif event == "UNIT_POWER_UPDATE" or event == "UNIT_MAXPOWER" or event == "UNIT_DISPLAYPOWER" then pcall(UpdatePower, b, unit)
+        elseif event == "UNIT_NAME_UPDATE" then pcall(UpdateName, b, unit)
+        else pcall(UpdateHealth, b, unit); pcall(UpdateHeals, b, unit) end
+    end
+end)
+
+-- ---------------------------------------------------------------------
+--  /fh
+-- ---------------------------------------------------------------------
+SLASH_FLAGHEAL1, SLASH_FLAGHEAL2 = "/fh", "/flagheal"
+SlashCmdList.FLAGHEAL = function(msg)
+    local cmd, arg = strsplit(" ", strtrim((msg or ""):lower()), 2)
+    local d = DB()
+    if cmd == "lock" then
+        d.locked = not d.locked
+        handle:SetShown(not d.locked)
+        Say(d.locked and "locked (/fh lock to move again)." or "unlocked - drag the handle to move.")
+    elseif cmd == "test" then
+        if FH.testShown and FH.testSize == (tonumber(arg) or 10) then FH.HideTest(); Say("test bars hidden.")
+        else FH.ShowTest(arg); Say("test bars. Faded with a distance = too far to heal. /fh test again hides them.") end
+    elseif cmd == "reset" then
+        if InCombatLockdown() then Say("not in combat."); return end
+        d.pos, d.scale = nil, 1
+        for _, o in pairs(d.sizes) do o.pos = nil end
+        holder:ClearAllPoints(); holder:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 30, -220); holder:SetScale(1)
+    elseif cmd == "hide" or cmd == "unhide" then
+        local name = strtrim(arg or "")
+        if name == "" then
+            local list = {}
+            for k in pairs(d.hiddenBuffs) do list[#list + 1] = k end
+            Say("hidden buffs: " .. (#list > 0 and table.concat(list, ", ") or "none") .. ".  /fh hide <name>  /fh unhide <name>")
+            return
+        end
+        d.hiddenBuffs[name:lower()] = (cmd == "hide") or nil
+        Say(format("%s is %s on the bars.", name, cmd == "hide" and "now hidden" or "shown again"))
+        FH.RefreshAll()
+    elseif cmd == "range" then
+        if not UnitExists("target") then Say("target someone first."); return end
+        local out = {}
+        for _, it in ipairs(FAR_ITEMS) do
+            local ok, r = pcall(C_Item.IsItemInRange, it[2], "target")
+            out[#out + 1] = format("%d yd: %s", it[1], not ok and "blocked" or r == nil and "no answer" or IsSecret(r) and "hidden" or (r and "yes" or "no"))
+        end
+        Say("distance checks on your target - " .. table.concat(out, ", "))
+        print("  FLAG Heal shows: " .. (FarBand("target") or "40+ yd (no band available here)"))
+    elseif cmd == "mine" then
+        local t = UnitExists("target") and mine[KeyOf("target")]
+        local list = {}
+        for name, c in pairs(t or {}) do list[#list + 1] = format("%s (%ds left)", name, c.start + c.dur - GetTime()) end
+        Say("on your target: " .. (#list > 0 and table.concat(list, ", ") or "nothing tracked"))
+        if FH.untracked and #FH.untracked > 0 then print("  cast but not tracked (no duration found): " .. table.concat(FH.untracked, ", ")) end
+    elseif cmd == "auras" then
+        local st = FH.auraStats
+        Say(format("buffs read directly: %d, blocked: %d, from aura events: %d, filter answered: %d, filter hidden: %d",
+            st.direct, st.blocked, st.events, st.filterOk, st.filterHidden))
+        if st.lastError then print("  blocked because: " .. tostring(st.lastError)) end
+        if UnitExists("target") then
+            local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, "target", 1, "HELPFUL|PLAYER")
+            print("  your target, your first buff: " .. (ok and (aura and "readable" or "none") or ("blocked - " .. tostring(aura))))
+        end
+    elseif cmd == "help" then
+        Say("healer bars for battlegrounds.")
+        print("  Hover a bar and press your heal keys (Options > Combat > Mouseover Cast). Left-click: target. Right-click: menu.")
+        print("  /fh - options   /fh test 10|15|40 - preview   /fh lock   /fh reset")
+        if FH.lastError then print("  last problem: " .. tostring(FH.lastError)) end
+    else
+        FH.ToggleOptions()
+    end
+end

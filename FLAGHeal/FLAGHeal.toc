@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: |cffffc840FLAG|r |cff4cd964Heal|r
+## Notes: Healer bars for battlegrounds: who is near enough to heal stands out, the rest fades. Your HoTs and buffs on every player, debuffs you can remove, a size for each battleground (10, 15 or 40 players). Hover a bar and press your heal keys - no setup.
+## Version: 0.1.0
+## SavedVariables: FLAGHealDB
+## X-Website: https://github.com/loucaspittashis/flag
+## X-License: GPL-3.0
+
+Core.lua
