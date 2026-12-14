@@ -5,8 +5,8 @@
 ## What it does
 
 - **All 29 WoW: Forever dungeons**, Forever's new ones included: level range, where the entrance is and how to get there, and which dungeons fit your level right now.
-- **Bosses in order**, ticked off as you kill them. A banner when a boss goes down and when the dungeon is cleared.
-- **Your dungeon quests** with their progress, plus the quests for that dungeon you haven't picked up yet and who gives them.
+- **Bosses in order**, ticked off as you kill them, with a banner when the dungeon (or a wing) is cleared. Rares and side bosses are marked optional.
+- **Your dungeon quests** with their progress, plus the quests for that dungeon you haven't picked up yet and where to get them (class quests only for your class).
 - **How to do each quest**: a short note for 429 dungeon quests, in the window and when you hover a quest in the objective tracker. Notes not yet confirmed for WoW: Forever say so.
 - **Attunements and keys, step by step** for your faction: Onyxia's Lair (Drakefire Amulet), Upper Blackrock Spire (Seal of Ascension), Molten Core, Scholomance (Skeleton Key), the Dalaran Sewers and the Krol'dok Compound Key. You see which step is next, and get a banner for each step and for "Attuned!".
 - **The Cozy Sleeping Bag chain**, suggested at the right level, with where to pick up each piece.

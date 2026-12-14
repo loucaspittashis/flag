@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: |cffffc840FLAG|r |cff4cd964Dungeons & Attunements|r
 ## Notes: Every WoW: Forever dungeon: which one fits your level, the bosses in order (ticked off as you kill them), your quests for it with their progress, and every attunement and key chain step by step (Onyxia, Upper Blackrock Spire, Scholomance, Dalaran, Krol'dok) - plus the Cozy Sleeping Bag chain.
-## Version: 1.0.0
+## Version: 1.0.1
 ## SavedVariables: FLAGDungeonsDB
 ## X-Curse-Project-ID: 1861872
 ## IconTexture: Interface\AddOns\FLAGDungeons\Media\icon

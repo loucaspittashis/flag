@@ -173,11 +173,26 @@ function ns.MyQuestsFor(d)
     return out
 end
 
+-- Class quests: only offered to that class
+local CLASS_QUESTS = {
+    [1654] = "PALADIN", [91858] = "PALADIN", [95036] = "PALADIN",
+    [1740] = "WARLOCK",
+    [1953] = "MAGE", [1954] = "MAGE", [1955] = "MAGE", [1956] = "MAGE", [7463] = "MAGE",
+    [7667] = "SHAMAN", [7668] = "SHAMAN", [8258] = "SHAMAN",
+}
+function ns.ForMyClass(qid)
+    local want = CLASS_QUESTS[qid]
+    if not want then return true end
+    if not UnitClass then return true end
+    local _, mine = UnitClass("player")
+    return not Known(mine) or mine == want
+end
+
 -- Quests for this dungeon you haven't done or taken (from the guide's list)
 function ns.OpenQuestsFor(d)
     local out = {}
     for qid, side in pairs(d.quests or {}) do
-        if ns.ForMe(side) and not ns.Done(qid) and not ns.InLog(qid) then out[#out + 1] = qid end
+        if ns.ForMe(side) and ns.ForMyClass(qid) and not ns.Done(qid) and not ns.InLog(qid) then out[#out + 1] = qid end
     end
     table.sort(out)
     return out
@@ -205,24 +220,71 @@ function ns.ResetKills(d)
     if ns.Refresh then ns.Refresh() end
 end
 
-local function OnBossDown(name)
-    if not Known(name) then return end
-    local here = ns.CurrentDungeons()
-    if not here then return end
-    local want = BaseName(name)
-    for _, d in ipairs(here) do
-        for i, b in ipairs(d.bosses) do
-            local mine = BaseName(b[2])
-            if mine == want or mine:find(want, 1, true) or want:find(mine, 1, true) then
-                local k = ns.Kills(d)
-                local first = not k[i]
-                k[i] = true
-                if ns.Refresh then ns.Refresh() end
-                if first then ns.BossBanner(d, b[2]) end
-                return
-            end
+-- Rares, secret bosses and side fights don't have to die for a clear.
+-- Blackrock Depths: nobody kills all 22 - it's cleared when the Emperor dies.
+local OPTIONAL_NAMES = { ["cookie"] = true, ["the six troll minibosses"] = true }
+local FINAL_BOSS = { ["Blackrock Depths"] = "Emperor Dagran Thaurissan" }
+function ns.IsOptionalBoss(d, b)
+    local raw = (b[2] or ""):lower()
+    if raw:find("(rare)", 1, true) or raw:find("(secret", 1, true) then return true end
+    if OPTIONAL_NAMES[BaseName(b[2]):gsub("%s+$", "")] then return true end
+    local final = FINAL_BOSS[d.name]
+    return final ~= nil and b[2] ~= final
+end
+
+-- Bosses down / bosses that count, for the whole dungeon or one wing
+-- (Scarlet Monastery, Dire Maul, Maraudon, Stratholme: each wing is its own run)
+function ns.BossCount(d, wing)
+    local kills = ns.Kills(d)
+    local k, n = 0, 0
+    for i, b in ipairs(d.bosses) do
+        if (wing == nil or b[3] == wing) and not ns.IsOptionalBoss(d, b) then
+            n = n + 1
+            if kills[i] then k = k + 1 end
         end
     end
+    return k, n
+end
+
+-- The boss list entry for a kill: the exact name first, then a name that
+-- contains it ("Sneed" must tick Sneed, not Sneed's Shredder)
+local function FindBoss(here, want)
+    for _, d in ipairs(here) do
+        for i, b in ipairs(d.bosses) do
+            if BaseName(b[2]):gsub("%s+$", "") == want then return d, i end
+        end
+    end
+    for _, d in ipairs(here) do
+        for i, b in ipairs(d.bosses) do
+            local mine = BaseName(b[2]):gsub("%s+$", "")
+            if mine ~= "" and (mine:find(want, 1, true) or want:find(mine, 1, true)) then return d, i end
+        end
+    end
+end
+
+local unmatched = {}
+local function OnBossDown(name)
+    if not Known(name) or type(name) ~= "string" then return end
+    local here = ns.CurrentDungeons()
+    if not here then return end
+    local want = BaseName(name):gsub("%s+$", "")
+    if want == "" then return end
+    local d, i = FindBoss(here, want)
+    if not d then
+        -- say it once, so a boss the list doesn't know isn't a silent miss
+        if not unmatched[want] then
+            unmatched[want] = true
+            ns.Print(format("%s is down - it isn't on the boss list here, so nothing was ticked (click a boss to tick it).", name))
+        end
+        return
+    end
+    local k = ns.Kills(d)
+    local first = not k[i]
+    k[i] = true
+    ns.Char().picked = d.name        -- Blackrock Spire: you're in this one
+    if ns.OnPicked then ns.OnPicked(d) end
+    if ns.Refresh then ns.Refresh() end
+    if first then ns.BossBanner(d, d.bosses[i]) end
 end
 ns._OnBossDown = OnBossDown   -- (tests)
 
@@ -232,15 +294,52 @@ ns._OnBossDown = OnBossDown   -- (tests)
 -- ---------------------------------------------------------------------
 local function BannersOn() return ns.ThemeKit and not (ns.db and ns.db.banners == false) end
 
-function ns.BossBanner(d, bossName)
+function ns.BossBanner(d, b)
     if not BannersOn() then return end
-    local k, n = 0, #d.bosses
-    for i = 1, n do if ns.Kills(d)[i] then k = k + 1 end end
-    -- only the whole dungeon: a banner per boss would be too much (the window ticks them)
+    if type(b) ~= "table" then        -- a boss name
+        local found
+        for _, x in ipairs(d.bosses) do if x[2] == b then found = x end end
+        if not found then return end
+        b = found
+    end
+    if ns.IsOptionalBoss(d, b) and not FINAL_BOSS[d.name] then return end
+    -- only a full clear (of the dungeon, or of this wing): a banner per boss
+    -- would be too much (the window ticks them)
+    local wing = b[3]
+    local wings = {}
+    for _, x in ipairs(d.bosses) do if x[3] then wings[x[3]] = true end end
+    local several = next(wings) and next(wings, next(wings)) ~= nil
+    local final = FINAL_BOSS[d.name]
+    if final then
+        if b[2] == final then
+            ns.ThemeKit.Banner({ title = "Dungeon cleared!", text = format("%s - %s is down", d.name, final),
+                icon = "Interface\\Icons\\INV_Misc_Key_14", big = true })
+        end
+        return
+    end
+    local k, n = ns.BossCount(d, several and wing or nil)
     if n > 0 and k >= n then
-        ns.ThemeKit.Banner({ title = "Dungeon cleared!", text = format("%s - all %d bosses down", d.name, n),
+        ns.ThemeKit.Banner({ title = several and "Wing cleared!" or "Dungeon cleared!",
+            text = several and format("%s: %s - all %d bosses down", d.name, wing, n)
+                or format("%s - all %d bosses down", d.name, n),
             icon = "Interface\\Icons\\INV_Misc_Key_14", big = true })
     end
+end
+
+-- Blackrock Spire is one instance for Lower and Upper: the one you've
+-- killed a boss in (or picked), else the first
+function ns.PickHere(here)
+    if not here then return nil end
+    if #here == 1 then return here[1] end
+    local c = ns.Char()
+    for _, d in ipairs(here) do if c.picked == d.name then return d end end
+    local best, bestK = here[1], -1
+    for _, d in ipairs(here) do
+        local k = 0
+        for _ in pairs(ns.Kills(d)) do k = k + 1 end
+        if k > bestK then best, bestK = d, k end
+    end
+    return best
 end
 
 -- a quest was handed in: if it's an attunement step, say how far you are
@@ -317,9 +416,19 @@ local function NewRunCheck()
         if c.lastInstance ~= iname or (c.lastInside or 0) + RUN_GAP < now then  -- zero-ok: never inside = new run
             for _, d in ipairs(here) do c.kills[d.name] = {} end
         end
+        if c.lastInstance ~= iname then c.picked = nil end
         c.lastInstance, c.lastInside = iname, now
     end
     return here
+end
+-- the 30 minutes count from when you left, not from when you came in:
+-- keep "last seen inside" fresh while you're in there
+if C_Timer and C_Timer.NewTicker then
+    C_Timer.NewTicker(60, function()
+        if not ns.db then return end
+        local here, iname = ns.CurrentDungeons()
+        if here and ns.Char().lastInstance == iname then ns.Char().lastInside = time() end
+    end)
 end
 
 -- ---------------------------------------------------------------------
@@ -429,8 +538,22 @@ end
 --  Waypoints
 -- ---------------------------------------------------------------------
 function ns.Waypoint(map, x, y, label)
-    if not (map and x and y and C_Map and C_Map.SetUserWaypoint and UiMapPoint) then return false end
-    local ok = pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(map, x / 100, y / 100))
+    if not (map and x and y) then return false end
+    -- TomTom (if you use it) gets the point too
+    local tt = _G.TomTom
+    if tt and tt.AddWaypoint then pcall(tt.AddWaypoint, tt, map, x / 100, y / 100, { title = label, from = "FLAG Dungeons" }) end
+    local can = C_Map and C_Map.SetUserWaypoint and UiMapPoint
+    if can and C_Map.CanSetUserWaypointOnMap then
+        local okC, v = pcall(C_Map.CanSetUserWaypointOnMap, map)
+        if okC and v == false then can = false end
+    end
+    local ok = can and pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(map, x / 100, y / 100))
+    if not ok then
+        local mapName = C_Map and C_Map.GetMapInfo and select(2, pcall(C_Map.GetMapInfo, map))
+        mapName = type(mapName) == "table" and mapName.name or "the map"
+        ns.Print(format("The game can't put a pin there - %s is in %s at %.1f, %.1f.", label or "it", mapName, x, y))
+        return false
+    end
     if ok and C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
         pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true)
     end
@@ -547,7 +670,7 @@ f:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
     elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
         local here = NewRunCheck()
         if here and guide then ns.StopGuide(true) end   -- you made it in
-        if here and ns.db.autoShow and ns.ShowDungeonCard then ns.ShowDungeonCard(here[1])
+        if here and ns.db.autoShow and ns.ShowDungeonCard then ns.ShowDungeonCard(ns.PickHere(here))
         elseif not here and ns.HideDungeonCard then ns.HideDungeonCard() end
         if ns.Refresh then ns.Refresh() end
     elseif event == "QUEST_TURNED_IN" then
@@ -566,7 +689,7 @@ f:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
     elseif event == "GROUP_JOINED" or event == "GROUP_LEFT" then
         OnGroupChange(event)
     elseif event == "ENCOUNTER_END" then
-        if a5 == 1 then OnBossDown(a2) end   -- success
+        if Known(a5) and a5 == 1 then OnBossDown(a2) end   -- success
     else
         if ns.RefreshSoon then ns.RefreshSoon() end
     end
@@ -589,7 +712,7 @@ SlashCmdList.FLAGDUNGEONS = function(msg)
         ns.Print("Suggestions: " .. (ns.db.suggestions and "on" or "off"))
     elseif msg == "banners" then
         ns.db.banners = ns.db.banners == false
-        ns.Print("Banners (boss down, attunement steps): " .. (ns.db.banners and "on" or "off"))
+        ns.Print("Banners (dungeon and wing cleared, attunement steps): " .. (ns.db.banners and "on" or "off"))
     elseif msg == "theme" or msg == "effects" then
         if ns.ThemeCycle then
             ns.ThemeCycle("next", msg)

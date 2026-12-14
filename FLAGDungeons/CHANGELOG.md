@@ -3,6 +3,23 @@
 Newest first. The release workflow uses the section of the version being released
 as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-08 - Title`).
 
+## 1.0.1 - 2026-12-14 - Boss ticks you can trust
+
+**Fixed**
+- Boss ticks no longer vanish in the middle of a long run (BRD, Stratholme, Blackrock Spire): the 30 minutes now count from when you left the dungeon, not from when you came in, so a /reload or a run back after dying keeps them.
+- Killing Sneed in the Deadmines ticks Sneed, not Sneed's Shredder (every boss now matches its exact name first).
+- "Dungeon cleared!" shows when it should: rares, secret bosses and side fights don't have to die for a clear, wings count on their own (Scarlet Monastery, Dire Maul, Maraudon, Stratholme - "Wing cleared!"), and Blackrock Depths is cleared when the Emperor dies.
+- Boss tooltips show every boss - long lists like Blackrock Depths and Dire Maul were cut off after six.
+- In Blackrock Spire the small card shows Upper Blackrock Spire once you kill a boss there (it always showed Lower).
+- Changing zones inside a dungeon no longer moves the open window back to the dungeon page.
+- Class quests (paladin, warlock, mage, shaman) are only suggested to that class.
+- Dragonkin Menace is no longer listed as a Blackrock Depths quest (it's done outdoors in the Burning Steppes).
+
+**Improved**
+- Mark: when the game can't put a pin on that map, FLAG Dungeons says where the place is instead of doing nothing. With TomTom installed, the point goes to TomTom too.
+- A boss kill that isn't on the dungeon's list is mentioned once in chat, so you know to tick it yourself.
+- Optional bosses say so in their tooltip, and the boss count only counts the ones needed for a clear.
+
 ## 1.0.0 - 2026-12-12 - First release
 
 **New**

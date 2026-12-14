@@ -165,6 +165,13 @@ end
 -- ---------------------------------------------------------------------
 local pool, used, y = {}, 0, 0
 
+-- the highest index in a list with holes (table.maxn isn't everywhere)
+local function MaxN(t)
+    local n = 0
+    for k in pairs(t) do if type(k) == "number" and k > n then n = k end end
+    return n
+end
+
 -- Tooltips go beside the window, on the side with room, at the row's height
 local function TipAt(owner)
     GameTooltip:SetOwner(owner, "ANCHOR_NONE")
@@ -195,7 +202,7 @@ local function GetRow()
                 TipAt(s)
                 -- lines may be nil (left out): skip the holes, don't stop at them
                 local first = true
-                for i = 1, 16 do
+                for i = 1, MaxN(s.tip) do
                     local l = s.tip[i]
                     if l then
                         if first then GameTooltip:SetText(l, 1, 1, 1, 1, true) else GameTooltip:AddLine(l, 0.8, 0.82, 0.86, true) end
@@ -313,7 +320,7 @@ local function Row(o)
     if o.tip then
         -- drop empty lines (a step with no note etc.)
         local t = {}
-        for i = 1, 8 do local l = o.tip[i]; if l and l ~= "" then t[#t + 1] = l end end
+        for i = 1, MaxN(o.tip) do local l = o.tip[i]; if l and l ~= "" then t[#t + 1] = l end end
         r.tip = #t > 0 and t or nil
         r.hoverable = true
     end
@@ -353,7 +360,7 @@ local function RenderHere()
         -- in Blackrock Spire, keep the one you picked if it's one of the two
         local keep = false
         for _, h in ipairs(here) do if h == d then keep = true end end
-        if not keep then d = here[1] end
+        if not keep then d = ns.PickHere(here) end
     end
     state.selected = d
     if not d then
@@ -406,8 +413,7 @@ local function RenderHere()
 
     -- bosses
     local kills = ns.Kills(d)
-    local n, k = #d.bosses, 0
-    for i = 1, n do if kills[i] then k = k + 1 end end
+    local k, n = ns.BossCount(d)
     Row({ header = true, text = format("Bosses  %d/%d", k, n),
         button = { label = "Reset", onClick = function() ns.ResetKills(d) end } })
     local lastWing
@@ -417,10 +423,12 @@ local function RenderHere()
             Row({ text = b[3], color = C.info, font = F.small })
         end
         local dead = kills[i]
+        local optional = ns.IsOptionalBoss(d, b)
         Row({ text = b[2], color = dead and C.muted or C.text, indent = b[3] and 8 or 0,
             icon = dead and ICONS.check or ICONS.box,
             onClick = function() ns.ToggleKill(d, i) end,
-            tip = { b[2], dead and "Killed - click to untick" or "Click to tick off (kills tick by themselves)" } })
+            tip = { b[2], dead and "Killed - click to untick" or "Click to tick off (kills tick by themselves)",
+                optional and "Optional - not needed for a full clear" or nil } })
     end
 
     -- attunement steps that happen here
@@ -724,10 +732,8 @@ local function RenderCard()
     if not (card and card:IsShown() and card.d) then return end
     local d = card.d
     card.title:SetText(d.name)
-    local kills = ns.Kills(d)
-    local k = 0
-    for i = 1, #d.bosses do if kills[i] then k = k + 1 end end
-    local parts = { format("Bosses %d/%d", k, #d.bosses) }
+    local k, n = ns.BossCount(d)
+    local parts = { format("Bosses %d/%d", k, n) }
     local q = #ns.MyQuestsFor(d)
     if q > 0 then parts[#parts + 1] = Hex(C.positive) .. format("%d of your quest%s", q, q == 1 and "" or "s") .. "|r" end
     local a = #ns.ChainStepsIn(d)
@@ -740,7 +746,11 @@ ns._RenderCard = RenderCard
 -- entering a dungeon: the small card (not again for the same dungeon after you close it)
 function ns.ShowDungeonCard(d)
     if not d then return end
-    if frame and frame:IsShown() then state.selected, state.tab = d, "here"; Render(); return end
+    if frame and frame:IsShown() then
+        -- a new dungeon: show it; the same one (a zone change inside): stay on your tab
+        if state.selected ~= d then state.selected, state.tab = d, "here" end
+        Render(); return
+    end
     if not card then BuildCard() end
     if card.closedFor == d then return end
     card.d = d
@@ -752,7 +762,15 @@ function ns.BackToCard()
     local here = ns.CurrentDungeons and ns.CurrentDungeons()
     if not (here and here[1] and ns.db.autoShow) then return end
     if card then card.closedFor = nil end
-    ns.ShowDungeonCard(here[1])
+    ns.ShowDungeonCard(ns.PickHere(here))
+end
+-- a kill showed which half of Blackrock Spire you're in
+function ns.OnPicked(d)
+    if card and card:IsShown() and card.d ~= d then card.d = d end
+    if frame and frame:IsShown() and state.tab == "here" then
+        local here = ns.CurrentDungeons()
+        for _, h in ipairs(here or {}) do if h == state.selected and h ~= d then state.selected = d end end
+    end
 end
 function ns.HideDungeonCard()
     if card then card:Hide(); card.closedFor = nil end

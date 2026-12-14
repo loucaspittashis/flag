@@ -70,7 +70,7 @@ btn:SetScript("OnEnter", function(self)
     GameTooltip:SetText("|cffffc840FLAG|r |cff4cd964Dungeons & Attunements|r")
     local here = ns.CurrentDungeons and ns.CurrentDungeons()
     if here and here[1] then
-        GameTooltip:AddLine("You're in " .. here[1].name, 1, 1, 1)
+        GameTooltip:AddLine("You're in " .. ns.PickHere(here).name, 1, 1, 1)
     else
         local list = ns.DungeonsForLevel and ns.DungeonsForLevel() or {}
         if #list > 0 then
