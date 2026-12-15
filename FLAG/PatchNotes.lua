@@ -10,6 +10,15 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.17.1", date = "2026-12-15", title = "Honest vendor prices",
+        improved = {
+            "Market > Flips > Sell to a vendor: with the AH open, FLAG checks those items live too, so the AH price matches what you see (marked \"live\"), and a deal whose cheap listings are gone leaves the list.",
+        },
+        fixed = {
+            "Sell to a vendor showed 2g 50s for Golem Heart, Lich's Index Finger, Bottled Screams, Undeath Engine, Essence of Anarchy and Maker's Spark - a vendor pays 50s. FLAG now uses the game's own sell price, and only lists deals where a vendor pays at least 10% more than the AH.",
+        },
+    },
+    {
         version = "1.17.0", date = "2026-12-15", title = "Material cost next to the crafting window",
         new = {
             "Material cost box next to the game's crafting window, for every profession (Enchanting too): each material with its icon, how many you have, and its price at your AH (or the vendor's, when a trade vendor sells it cheaper), the total for one craft, what you still need to buy and - when the recipe makes an item - what it sells for and your profit or loss per craft, said in plain words.",

@@ -1960,16 +1960,31 @@ do
                       end }
               end
               table.sort(out, function(a, b) return (a.sortProfit or 0) > (b.sortProfit or 0) end)
-              local vendorFlips = ns.MarketData().flips or {}
-              if #vendorFlips > 0 then
-                  out[#out + 1] = { isHeader = true, text = "SELL TO A VENDOR  -  listed under what a vendor pays", color = T.positive }
-              end
-              for _, f in ipairs(vendorFlips) do
-                  local margin = (f.vendor - f.price) / max(1, f.price) * 100
-                  out[#out + 1] = { itemID = f.itemID, name = f.name,
-                      detail = format("AH %s  -  %d listed", M(f.price), f.qty or 0),
-                      value = "Vendor " .. M(f.vendor),
-                      trendText = ns.ColorText(ns.Pct(margin, true), T.positive) }
+              -- The synced vendor price comes from Blizzard's web API, which is wrong
+              -- for some Forever items (Golem Heart: API 2g50, game 50s). The game's
+              -- own sell price wins when it is known; rows it doesn't beat are dropped.
+              local header = false
+              for _, f in ipairs(ns.MarketData().flips or {}) do
+                  local real = ns.GetItemInfo and select(11, ns.GetItemInfo(f.itemID))
+                  if real ~= nil and ns.IsSecret and ns.IsSecret(real) then real = nil end
+                  local vendor = real or f.vendor
+                  -- A live AH check wins over the synced price; "nobody sells it" drops the row
+                  local live = ns.GetLivePrice and ns.GetLivePrice(f.itemID)
+                  local gone = ns.LiveNobodyElse and ns.LiveNobodyElse(f.itemID)
+                  local price = live or f.price
+                  -- Same bar as the sync: the vendor must pay at least 10% more
+                  if vendor and not gone and vendor >= price * 1.10 then
+                      if not header then
+                          header = true
+                          out[#out + 1] = { isHeader = true, text = "SELL TO A VENDOR  -  listed under what a vendor pays", color = T.positive }
+                      end
+                      local margin = (vendor - price) / max(1, price) * 100
+                      out[#out + 1] = { itemID = f.itemID, name = f.name,
+                          note = live and "live" or nil,
+                          detail = format("AH %s  -  %d listed", M(price), f.qty or 0),
+                          value = "Vendor " .. M(vendor),
+                          trendText = ns.ColorText(ns.Pct(margin, true), T.positive) }
+                  end
               end
               return out
           end },

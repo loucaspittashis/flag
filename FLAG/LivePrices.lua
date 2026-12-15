@@ -347,6 +347,11 @@ function ns.CheckLivePrices()
         for _, f in ipairs((ns.MarketData and ns.MarketData().ahFlips) or {}) do
             if f.gear ~= 1 then Add({ itemID = f.itemID }, flipLimit) end
         end
+        -- 4b) Sell-to-a-vendor deals: is the cheap listing still there?
+        local vendorLimit = #queue + 3
+        for _, f in ipairs((ns.MarketData and ns.MarketData().flips) or {}) do
+            Add({ itemID = f.itemID }, vendorLimit)
+        end
     end
     -- 5) Price-gap items: this AH's side of every gap is re-checked
     local limit = #queue + GAP_MAX
