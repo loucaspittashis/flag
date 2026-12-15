@@ -1,10 +1,10 @@
-# Build and publish a FLAG Heal release when you push an fh- tag:
+# Build and publish a FLAG Healing Party Raid Frames release when you push an fh- tag:
 #   git tag fh-v1.0.0 && git push origin fh-v1.0.0
 # (FLAG uses v* tags, Talent Compass tc-v*, FLAG Dungeons fd-v* - none trigger each other.)
 # Always: attaches FLAGHeal-<version>.zip to a GitHub Release (never "latest").
 # CurseForge (optional): same CF_API_KEY secret and CF_GAME_VERSION_ID variable as FLAG, plus
-#   variable FH_CF_PROJECT_ID  - the FLAG Heal CurseForge project ID
-name: FLAG Heal release
+#   variable FH_CF_PROJECT_ID  - the FLAG Healing Party Raid Frames CurseForge project ID
+name: FLAG Healing Party Raid Frames release
 
 on:
   push:
@@ -32,7 +32,7 @@ jobs:
           VERSION="${GITHUB_REF_NAME#fh-v}"
           [ "$GITHUB_REF_TYPE" = "tag" ] || VERSION="dev-${GITHUB_SHA::7}"
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            python tools/changelog_section.py FLAGHeal/CHANGELOG.md "${VERSION}" "FLAG Heal" > notes.md \
+            python tools/changelog_section.py FLAGHeal/CHANGELOG.md "${VERSION}" "FLAG Healing Party Raid Frames" > notes.md \
               || { echo "::error::FLAGHeal/CHANGELOG.md has no section for ${VERSION}"; exit 1; }
           else
             echo "Development build" > notes.md
@@ -56,7 +56,7 @@ jobs:
           if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
             gh release upload "${GITHUB_REF_NAME}" "${ZIP}" --clobber
           else
-            gh release create "${GITHUB_REF_NAME}" "${ZIP}" --title "FLAG Heal ${VERSION}" --notes-file notes.md --latest=false
+            gh release create "${GITHUB_REF_NAME}" "${ZIP}" --title "FLAG Healing Party Raid Frames ${VERSION}" --notes-file notes.md --latest=false
           fi
 
       - name: Upload to CurseForge

@@ -167,7 +167,7 @@ Free addons made for WoW: Forever by the same author. Each one works on its own;
 
 - **[FLAG Talent Compass](https://www.curseforge.com/wow/addons/talent-compass)** - the next talent to pick, right on the talent tree. 136 builds for every class and spec, and a respec planner for your other spec.
 - **[FLAG Dungeons & Attunements](https://www.curseforge.com/wow/addons/flag-dungeons-attunements)** - every WoW: Forever dungeon and attunement in one window: which dungeons fit your level, bosses in order, your dungeon quests and how to do them, every key chain step by step.
-- **[FLAG Heal](https://www.curseforge.com/wow/addons/flag-heal)** - healer bars made for battlegrounds: who you can reach stands out, your HoTs with timers, mana under every player, and a layout for each battleground size.
+- **[FLAG Healing Party Raid Frames](https://www.curseforge.com/wow/addons/flag-heal)** - healer bars made for battlegrounds: who you can reach stands out, your HoTs with timers, mana under every player, and a layout for each battleground size.
 
 ![FAQ](https://raw.githubusercontent.com/loucaspittashis/flag/main/branding/banners/08-faq.png)
 

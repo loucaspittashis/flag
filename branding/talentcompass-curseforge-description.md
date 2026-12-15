@@ -72,7 +72,7 @@ Free addons made for WoW: Forever by the same author. Each one works on its own;
 
 - **[FLAG](https://www.curseforge.com/wow/addons/flag)** - what to do with every item in your bags, using real prices from your auction house: sell, vendor, disenchant or keep. Plus AH upgrades, farming spots, professions, your gold and your battlegrounds.
 - **[FLAG Dungeons & Attunements](https://www.curseforge.com/wow/addons/flag-dungeons-attunements)** - every WoW: Forever dungeon and attunement in one window: which dungeons fit your level, bosses in order, your dungeon quests and how to do them, every key chain step by step.
-- **[FLAG Heal](https://www.curseforge.com/wow/addons/flag-heal)** - healer bars made for battlegrounds: who you can reach stands out, your HoTs with timers, mana under every player, and a layout for each battleground size.
+- **[FLAG Healing Party Raid Frames](https://www.curseforge.com/wow/addons/flag-heal)** - healer bars made for battlegrounds: who you can reach stands out, your HoTs with timers, mana under every player, and a layout for each battleground size.
 
 ## FAQ
 

@@ -1,5 +1,5 @@
 -- =====================================================================
---  FLAG Heal - healer bars made for battlegrounds.
+--  FLAG Healing Party Raid Frames - healer bars made for battlegrounds.
 --  * The game's own secure group frames (SecureGroupHeaderTemplate):
 --    players join and leave in combat without breaking anything.
 --  * Hover a bar and press your heal keys (mouseover); left-click
@@ -10,7 +10,7 @@
 --    which to show. Size per group: party, 10, 15, 40 - each adjustable.
 --  In battlegrounds the game hides some numbers from addons ("secret"
 --  values). They go straight to the game's bars, text and alpha, which
---  accept them; FLAG Heal never does maths on them.
+--  accept them; FLAG Healing Party Raid Frames never does maths on them.
 -- =====================================================================
 local ADDON, ns = ...
 local K = ns.ThemeKit   -- FLAG's themes (Forsaken, Classic, Ironforged, Clean), shared with FLAG
@@ -23,7 +23,7 @@ local GOLD = "|cffffc840"
 local format, floor, max, min = string.format, math.floor, math.max, math.min
 
 local function IsSecret(v) return issecretvalue ~= nil and v ~= nil and issecretvalue(v) or false end
-local function Say(msg) print(GOLD .. "FLAG Heal|r: " .. msg) end
+local function Say(msg) print(GOLD .. "FLAG Healing Party Raid Frames|r: " .. msg) end
 
 -- ---------------------------------------------------------------------
 --  Settings (FLAGHealDB)
@@ -50,6 +50,7 @@ local DEFAULTS = {
     gap = 3,                 -- space between bars
     groupTitles = true,      -- "Group 1" above each raid group
     classIcons = true,       -- a small class icon before the name
+    roleIcons = true,        -- tank / healer / damage icon at the top right
     shields = true,          -- absorbs (Power Word: Shield...) as a striped strip
     themeFrame = true,       -- (old setting, kept for older saves)
     themeOn = "both",        -- where the theme shows: both / bars / options (the /fh window)
@@ -58,12 +59,14 @@ local DEFAULTS = {
     buffs = "hots",          -- hots (your heals over time) / mine (all yours) / all / none
     debuffs = "dispel",      -- dispel / all / none
     maxBuffs = 5, maxDebuffs = 2, iconSize = 18, debuffSize = 20,
+    hideBlizzard = false,    -- hide the game's own party and raid frames while the bars are on
+    rangeWhisper = false,    -- whisper a group member who runs out of your healing range mid-fight
 }
 local function DB()
     FLAGHealDB = FLAGHealDB or {}
     local d = FLAGHealDB
     -- the bars are off until a player turns them on (/fh). Anyone who already
-    -- used FLAG Heal (settings saved before this) keeps them on.
+    -- used FLAG Healing Party Raid Frames (settings saved before this) keeps them on.
     if d.enabled == nil then d.enabled = (d.v ~= nil) end
     for k, v in pairs(DEFAULTS) do if d[k] == nil then d[k] = v end end
     if (d.v or 0) < 2 then d.v = 2; d.iconSize = max(d.iconSize, 18); d.maxBuffs = max(d.maxBuffs, 5) end   -- bigger icons
@@ -445,6 +448,10 @@ local function Dress(b)
     a.cls:SetSize(12, 12); a.cls:SetPoint("TOPLEFT", 4, -4)
     a.cls:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
     a.cls:Hide()
+    a.role = a.texts:CreateTexture(nil, "OVERLAY")
+    a.role:SetSize(12, 12); a.role:SetPoint("TOPRIGHT", -4, -4)
+    a.role:SetTexture("Interface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES")
+    a.role:Hide()
     a.res = a.texts:CreateTexture(nil, "OVERLAY")
     a.res:SetSize(22, 22); a.res:SetPoint("CENTER", 0, 8)
     a.res:SetTexture("Interface\\RaidFrame\\Raid-Icon-Rez")
@@ -469,11 +476,30 @@ local function Dress(b)
     a.losFrame = CreateFrame("Frame", nil, b)
     a.losFrame:SetAllPoints(); a.losFrame:SetFrameLevel(a:GetFrameLevel() + 11)
     Edges(a.losFrame, "OVERLAY", 1, 0.55, 0.1, 1, 2)
+    -- a dark band behind the words so they read on any bar colour; the words
+    -- wrap to two lines on narrow bars ("LINE OF / SIGHT") instead of running over
+    a.losBand = a.losFrame:CreateTexture(nil, "ARTWORK")
+    a.losBand:SetPoint("LEFT", 2, -2); a.losBand:SetPoint("RIGHT", -2, -2)
+    a.losBand:SetHeight(26)
+    a.losBand:SetColorTexture(0, 0, 0, 0.7)
     a.losText = a.losFrame:CreateFontString(nil, "OVERLAY")
-    a.losText:SetFont(FONT, 11, "OUTLINE")
-    a.losText:SetPoint("CENTER", 0, -3)
-    a.losText:SetTextColor(1, 0.6, 0.15)
+    a.losText:SetFont(FONT, 10, "OUTLINE")
+    a.losText:SetPoint("LEFT", a.losBand, "LEFT", 2, 0); a.losText:SetPoint("RIGHT", a.losBand, "RIGHT", -2, 0)
+    a.losText:SetJustifyH("CENTER"); a.losText:SetWordWrap(true)
+    if a.losText.SetMaxLines then a.losText:SetMaxLines(2) end
+    a.losText:SetTextColor(1, 0.65, 0.2)
     a.losText:SetText("LINE OF SIGHT")
+    a.losFrame:SetScript("OnShow", function()
+        -- one line when it fits, else two; the band fits the text
+        a.losText:SetText("LINE OF SIGHT")
+        local w = a.losBand:GetWidth() or 0
+        if w > 0 and (a.losText.GetUnboundedStringWidth and a.losText:GetUnboundedStringWidth() or a.losText:GetStringWidth()) > w - 4 then
+            a.losText:SetText("LINE OF\nSIGHT")
+            a.losBand:SetHeight(26)
+        else
+            a.losBand:SetHeight(16)
+        end
+    end)
     a.losFrame:Hide()
     -- your target: a thin, bright white border with a light glow. It sits on
     -- the button itself (not the art), so it stays bright on a faded far player.
@@ -640,8 +666,28 @@ local function UpdateHealth(b, unit)
     end
 end
 
+-- tank / healer / damage: the role picked in the group finder or the
+-- role check; else a raid's main tank; nil = no role set
+local ROLE_TC = { TANK = { 0, 19/64, 22/64, 41/64 }, HEALER = { 20/64, 39/64, 1/64, 20/64 }, DAMAGER = { 20/64, 39/64, 22/64, 41/64 } }
+function FH.RoleOf(unit)
+    if UnitGroupRolesAssigned then
+        local ok, r = pcall(UnitGroupRolesAssigned, unit)
+        if ok and r and not IsSecret(r) and ROLE_TC[r] then return r end
+    end
+    if GetPartyAssignment then
+        local ok, mt = pcall(GetPartyAssignment, "MAINTANK", unit)
+        if ok and mt and not IsSecret(mt) then return "TANK" end
+    end
+end
+function FH.ShowRole(a, role)
+    local tc = DB().roleIcons and role and ROLE_TC[role]
+    if tc then a.role:SetTexCoord(unpack(tc)); a.role:Show(); a.name:SetPoint("RIGHT", -18, 0)
+    else a.role:Hide(); a.name:SetPoint("RIGHT", -5, 0) end
+end
+
 local function UpdateName(b, unit)
     local a = buttons[b]; if not a then return end
+    FH.ShowRole(a, FH.RoleOf(unit))
     local okC, _, class = pcall(UnitClass, unit)
     local coords = okC and class and not IsSecret(class) and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
     if DB().classIcons and coords then
@@ -668,12 +714,14 @@ local function SetCooldownFromAura(cd, unit, aura)
     end
 end
 
--- What FLAG Heal could read (/fh auras shows it - for the battleground test)
+-- What FLAG Healing Party Raid Frames could read (/fh auras shows it - for the battleground test)
 local stats = { direct = 0, blocked = 0, events = 0, filterOk = 0, filterHidden = 0 }
 FH.auraStats = stats
 -- Auras the game told us about in its aura events (works where asking is blocked)
 local seen = {}   -- unit -> { [auraInstanceID] = aura }
 function FH.NoteAuras(unit, info)
+    FH.rawAuraEvents = (FH.rawAuraEvents or 0) + 1
+    if FH.AuraAdded then pcall(FH.AuraAdded, unit, info or { isFullUpdate = true }) end
     if not info then return end
     local t = seen[unit] or {}
     seen[unit] = t
@@ -701,7 +749,7 @@ local function Passes(unit, aura, filter)
 end
 -- ---------------------------------------------------------------------
 --  Your own HoTs and buffs, remembered from your casts. In battlegrounds
---  the game won't let addons read buffs at all, but FLAG Heal sees you cast
+--  the game won't let addons read buffs at all, but FLAG Healing Party Raid Frames sees you cast
 --  (UNIT_SPELLCAST_SENT / SUCCEEDED for you) and knows which bar your mouse
 --  was on - or your target. Ends early if they die; a recast refreshes it.
 -- ---------------------------------------------------------------------
@@ -810,6 +858,48 @@ function FH.LosFailed()
     for u, b in pairs(FH.byUnit) do if KeyOf(u) == key then FH.UpdateRangeOf(b, u) end end
 end
 function FH.LosActive(unit) local t = los[KeyOf(unit)]; return t and GetTime() < t end
+-- group spells: players that may have got it, waiting for the game's aura event
+local CONFIRM_WINDOW = 1.0   -- seconds between the cast and the buff showing up
+local maybe = {}             -- key -> { name, entry, untilT }
+local auraAddedAt = {}       -- key -> when the game last showed a new buff on them
+local function Give(k, name, entry)
+    mine[k] = mine[k] or {}
+    mine[k][name] = { icon = entry.icon, start = entry.start, dur = entry.dur, inRange = entry.inRange }
+    for u, b in pairs(FH.byUnit) do if KeyOf(u) == k then FH.UpdateAurasOf(b, u) end end
+end
+-- In battlegrounds the game often sends the aura event with its details
+-- hidden (or as a full update), so any aura event on that player right
+-- after the cast counts - a player too far away gets none at all. Only a
+-- buff the game does name, and names as something else, doesn't count.
+function FH.AuraAdded(unit, info)
+    local added = info.addedAuras
+    local n
+    if type(added) == "table" then
+        local ok, len = pcall(function() return #added end)
+        if ok and type(len) == "number" and not IsSecret(len) then n = len end
+    end
+    -- nothing added and nothing else said: a buff that only ran out
+    if n == 0 and not info.isFullUpdate and not info.updatedAuraInstanceIDs then return end
+    if n == nil then added = {} end
+    local k = KeyOf(unit)
+    local now = GetTime()
+    auraAddedAt[k] = now
+    local m = maybe[k]
+    if not m then return end
+    maybe[k] = nil
+    if now > m.untilT then return end
+    -- when the game names the new buff, it must be the spell we cast
+    local named, match = false, false
+    for _, aura in ipairs(added or {}) do
+        local nm = type(aura) == "table" and aura.name
+        if type(nm) == "string" and not IsSecret(nm) then
+            named = true
+            if nm == m.name then match = true end
+        end
+    end
+    if named and not match then return end
+    Give(k, m.name, m.entry)
+end
 function FH.CastDone(castGUID, spellID)
     if IsSecret(castGUID) then return end
     local key = pending[castGUID]; pending[castGUID] = nil
@@ -825,18 +915,47 @@ function FH.CastDone(castGUID, spellID)
     end
     local entry = { icon = C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(spellID), start = GetTime(), dur = secs }
     -- a spell that hits several players (Wild Growth, Gift of the Wild...): the
-    -- target and the nearest of their group, as many as the spell says
+    -- target gets it; the rest of their group only when the game shows a new
+    -- buff on them right then (someone too far away gets nothing - and the
+    -- game hides positions in battlegrounds, so distance alone can't tell)
     local keys = { key }
     local who = GROUPS[name]
     if who == nil and not TRACK[name] and FH.GroupCount(spellID) then who = "party" end   -- unknown spell whose text says "party"
-    if who then keys = FH.GroupTargets(key, who) end
-    for _, k in ipairs(keys) do
-        mine[k] = mine[k] or {}
-        mine[k][name] = { icon = entry.icon, start = entry.start, dur = entry.dur }
+    Give(key, name, entry)
+    if who then
+        local now = GetTime()
+        for _, k in ipairs(FH.GroupTargets(key, who)) do
+            if k ~= key then
+                if (auraAddedAt[k] or 0) >= now - CONFIRM_WINDOW then Give(k, name, entry)
+                else
+                    -- in healing range right now? (in battlegrounds a hidden yes/no:
+                    -- kept as it is and only used to show or hide the icon)
+                    local inRange
+                    for u in pairs(FH.byUnit) do
+                        if KeyOf(u) == k then
+                            local ok, r = pcall(UnitInRange, u)
+                            if ok then inRange = r end
+                            break
+                        end
+                    end
+                    maybe[k] = { name = name, entry = entry, untilT = now + CONFIRM_WINDOW, inRange = inRange }
+                end
+            end
+        end
+        -- the game sends no aura events here at all: fall back to "in range when
+        -- you cast" (the icon shows only where the game says yes)
+        C_Timer.After(CONFIRM_WINDOW + 0.1, function()
+            if (FH.rawAuraEvents or 0) > 0 then return end
+            for k, m in pairs(maybe) do
+                if m.entry == entry then
+                    maybe[k] = nil
+                    if m.inRange ~= nil and (IsSecret(m.inRange) or m.inRange) then
+                        Give(k, m.name, { icon = entry.icon, start = entry.start, dur = entry.dur, inRange = m.inRange })
+                    end
+                end
+            end
+        end)
     end
-    local wanted = {}
-    for _, k in ipairs(keys) do wanted[k] = true end
-    for u, b in pairs(FH.byUnit) do if wanted[KeyOf(u)] then FH.UpdateAurasOf(b, u) end end
 end
 
 -- "party or raid members", "up to 5 ...": how many players a spell hits (nil = one)
@@ -933,6 +1052,9 @@ local function FillFromCasts(icons, unit, limit, hotsOnly)
             f.icon:SetTexture(c.icon or 134400)
             f.cd:SetCooldown(c.start, c.dur)
             f.exp = c.dur <= HOT_MAX and (c.start + c.dur) or nil   -- seconds only on HoTs
+            -- a group spell given by range: the game's hidden yes/no shows or hides it
+            if c.inRange ~= nil and IsSecret(c.inRange) and f.SetAlphaFromBoolean then f:SetAlphaFromBoolean(c.inRange, 1, 0)
+            else f:SetAlpha(1) end
             f:Show()
         end
     end
@@ -952,6 +1074,7 @@ local function FillFromEvents(icons, unit, filter, limit)
             pcall(f.icon.SetTexture, f.icon, aura.icon)
             pcall(SetCooldownFromAura, f.cd, unit, aura)
             f.exp = nil
+            f:SetAlpha(1)
             f:Show()
         end
     end
@@ -998,6 +1121,7 @@ local function FillIcons(icons, unit, filter, limit, hotsOnly)
                 pcall(SetCooldownFromAura, f.cd, unit, aura)
                 local exp, dur = aura.expirationTime, aura.duration
                 f.exp = (not long and not IsSecret(exp) and not IsSecret(dur) and type(exp) == "number" and type(dur) == "number" and dur > 0) and exp or nil
+                f:SetAlpha(1)
                 f:Show()
             end
         end
@@ -1322,6 +1446,7 @@ function FH.ShowTest(size)
             if d.classIcons and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[cls0] then
                 a.cls:SetTexCoord(unpack(CLASS_ICON_TCOORDS[cls0])); a.cls:Show(); a.name:SetPoint("TOPLEFT", 19, -4)
             else a.cls:Hide(); a.name:SetPoint("TOPLEFT", 5, -4) end
+            FH.ShowRole(a, ({ "TANK", "HEALER", "DAMAGER", "DAMAGER", "DAMAGER" })[(i - 1) % 5 + 1])
             a.absorb:SetMinMaxValues(0, 1); a.absorb:SetValue((d.shields and i % 3 == 0 and frac < 1) and 0.12 or 0)
             a.res:SetShown(false)
             a.hp:SetMinMaxValues(0, 1); a.hp:SetValue(frac)
@@ -1488,14 +1613,14 @@ local function BuildOptions()
     -- switched off here while the bars keep theirs (and the other way round)
     opt.skin = CreateFrame("Frame", nil, opt)
     opt.skin:SetAllPoints(); opt.skin:SetFrameLevel(opt:GetFrameLevel())
-    if K and K.Register then K.Register(opt.skin, { title = "FLAG Heal" }) end
+    if K and K.Register then K.Register(opt.skin, { title = "FLAG Healing Party Raid Frames" }) end
     if opt.SetBackdrop then
         opt:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
         opt:SetBackdropColor(0.05, 0.05, 0.07, 0.96)
         opt:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
     end
     tinsert(UISpecialFrames, "FLAGHealOptions")   -- Esc closes it
-    local title = Text(opt, 16, 1, 0.78, 0.25); title:SetPoint("TOPLEFT", 16, -12); title:SetText("FLAG Heal")
+    local title = Text(opt, 16, 1, 0.78, 0.25); title:SetPoint("TOPLEFT", 16, -12); title:SetText("FLAG Healing Party Raid Frames")
     local sub = Text(opt, 11, 0.7, 0.7, 0.75); sub:SetPoint("TOPLEFT", 16, -32)
     sub:SetText("Changes show at once on the preview bars.")
     local power = Button(opt, "", 110, function() FH.SetEnabled(not DB().enabled) end)
@@ -1583,6 +1708,17 @@ local function BuildOptions()
     Add(Check(opt, y, "Group titles", function() return d.groupTitles end, function(v) d.groupTitles = v; FH.ApplyLayout() end))
     OX = OX - 190; y = y - 24
     Add(Check(opt, y, "Shields (absorbs)", function() return d.shields end, function(v) d.shields = v end))
+    y = y - 24
+    Add(Check(opt, y, "Hide the game's own party and raid frames", function() return d.hideBlizzard end,
+        function(v) d.hideBlizzard = v; FH.ApplyBlizzard(); if InCombatLockdown() then Say("done after combat.") end end))
+    y = y - 24
+    Add(Check(opt, y, "Role icons (tank, healer, damage)", function() return d.roleIcons end,
+        function(v) d.roleIcons = v; for u, b in pairs(byUnit) do pcall(UpdateName, b, u) end end))
+    y = y - 24
+    Add(Check(opt, y, "Whisper my group when they run out of my range", function() return d.rangeWhisper end,
+        function(v) d.rangeWhisper = v; Say(v and "a group member who was fighting near you and runs out of your healing range gets one whisper (then not again for 3 minutes). /fh whisper test shows what they get."
+            or "range whispers off.") end))
+    y = y + 72
     local THEME_ON = { both = "Both", bars = "Bars only", options = "Settings only" }
     local NEXT_ON = { both = "bars", bars = "options", options = "both" }
     local themeBtn = Button(opt, "", 170, function(self)
@@ -1646,9 +1782,39 @@ function FH.ToggleOptions()
     if opt:IsShown() then opt:Hide() else opt:Show() end
 end
 
+-- The game's own party and raid frames: hidden while the bars are on (an
+-- option). They are moved under a hidden frame, never closed or changed,
+-- so turning it off puts them back without a /reload. Out of combat only.
+local BLIZZ_FRAMES = { "PartyFrame", "PartyMemberBackground", "CompactPartyFrame", "CompactRaidFrameManager", "CompactRaidFrameContainer" }
+for i = 1, 4 do BLIZZ_FRAMES[#BLIZZ_FRAMES + 1] = "PartyMemberFrame" .. i end
+local blizzHider = CreateFrame("Frame")
+blizzHider:Hide()
+local blizzParent = {}   -- frame -> the parent it had, to put it back
+function FH.ApplyBlizzard()
+    if InCombatLockdown() then FH.blizzAfterCombat = true; return end
+    FH.blizzAfterCombat = false
+    local d = DB()
+    local hide = d.enabled and d.hideBlizzard
+    for _, name in ipairs(BLIZZ_FRAMES) do
+        local f = _G[name]
+        if type(f) == "table" and f.SetParent and f.GetParent then
+            if hide then
+                if f:GetParent() ~= blizzHider then
+                    blizzParent[f] = f:GetParent() or UIParent
+                    pcall(f.SetParent, f, blizzHider)
+                end
+            elseif blizzParent[f] then
+                if f:GetParent() == blizzHider then pcall(f.SetParent, f, blizzParent[f]) end
+                blizzParent[f] = nil
+            end
+        end
+    end
+end
+
 -- on/off: off hides the bars and the handle (the options preview still works)
 function FH.ApplyEnabled()
     if InCombatLockdown() then FH.showHeaderAfterCombat = true; return end
+    FH.ApplyBlizzard()
     local on = DB().enabled
     local optOpen = FLAGHealOptions and FLAGHealOptions:IsShown()
     holder:SetShown(on or optOpen)
@@ -1667,7 +1833,13 @@ end
 -- ---------------------------------------------------------------------
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_LOGIN")
+ev:RegisterEvent("ADDON_LOADED")
 ev:SetScript("OnEvent", function(_, event, unit, info)
+    if event == "ADDON_LOADED" then
+        -- the game's raid frames load on their own, sometimes after us
+        if type(unit) == "string" and not IsSecret(unit) and unit:find("^Blizzard_Compact") and FLAGHealDB then FH.ApplyBlizzard() end
+        return
+    end
     if event == "PLAYER_LOGIN" then
         BuildTrack()
         if K then
@@ -1708,8 +1880,8 @@ ev:SetScript("OnEvent", function(_, event, unit, info)
         FH.PlaceHolder(SizeFor(max(1, GetNumGroupMembers() or 1)).key)
         handle:SetShown(not d.locked)
         for _, e in ipairs({ "GROUP_ROSTER_UPDATE", "PLAYER_REGEN_ENABLED", "PLAYER_TARGET_CHANGED", "UNIT_HEALTH", "UNIT_MAXHEALTH",
-            "UNIT_AURA", "UNIT_CONNECTION", "UNIT_NAME_UPDATE", "UNIT_HEAL_PREDICTION", "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER", "PLAYER_ENTERING_WORLD", "UNIT_FLAGS", "PLAYER_REGEN_DISABLED", "RAID_TARGET_UPDATE", "UNIT_ABSORB_AMOUNT_CHANGED", "INCOMING_RESURRECT_CHANGED" }) do
-            ev:RegisterEvent(e)
+            "UNIT_AURA", "UNIT_CONNECTION", "UNIT_NAME_UPDATE", "UNIT_HEAL_PREDICTION", "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER", "PLAYER_ENTERING_WORLD", "UNIT_FLAGS", "PLAYER_REGEN_DISABLED", "RAID_TARGET_UPDATE", "UNIT_ABSORB_AMOUNT_CHANGED", "INCOMING_RESURRECT_CHANGED", "PLAYER_ROLES_ASSIGNED" }) do
+            pcall(ev.RegisterEvent, ev, e)   -- (an event this client lacks is skipped)
         end
         ShowHeaders(true)
         FH.ApplyLayout()
@@ -1729,10 +1901,13 @@ ev:SetScript("OnEvent", function(_, event, unit, info)
         return
     end
     if event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_ENTERING_WORLD" then
-        FH.ApplyLayout(); FH.MapSoon()
+        FH.ApplyLayout(); FH.MapSoon(); FH.ApplyBlizzard()
     elseif event == "PLAYER_REGEN_ENABLED" then
         if wantLayout then FH.ApplyLayout() end
+        if FH.blizzAfterCombat then FH.ApplyBlizzard() end
         if FH.showHeaderAfterCombat and not FH.testShown then FH.showHeaderAfterCombat = false; ShowHeaders(true); FH.MapSoon(); FH.ApplyEnabled() end
+    elseif event == "PLAYER_ROLES_ASSIGNED" then
+        for u, b in pairs(byUnit) do pcall(UpdateName, b, u) end
     elseif event == "RAID_TARGET_UPDATE" then
         for u, b in pairs(byUnit) do pcall(UpdateMark, b, u) end
     elseif event == "PLAYER_TARGET_CHANGED" then
@@ -1749,6 +1924,124 @@ ev:SetScript("OnEvent", function(_, event, unit, info)
 end)
 
 -- ---------------------------------------------------------------------
+--  "Out of my range" whisper (setting: rangeWhisper, off by default)
+--  Only your own group (party1-4: in a battleground that's your raid
+--  group). A player who was fighting near you a moment ago and then stays
+--  out of your healing range for a few seconds gets ONE whisper; then that
+--  player is left alone for a few minutes. Nothing when you're dead or out
+--  of combat, and never more than one whisper every 20 seconds in all.
+--  In battlegrounds the game hides "in range?" from addons, so FLAG asks
+--  "within 45 yards?" (an item check the game still answers) instead.
+-- ---------------------------------------------------------------------
+local RW = { RECENT = 10, FAR_FOR = 4, PER_PLAYER = 180, ANY = 20 }
+FH.RW = RW
+local rwSeen, rwFarSince, rwSent, rwLastAny = {}, {}, {}, 0
+
+-- true = too far to heal, false = near, nil = can't tell (then never whisper)
+function FH.TooFar(unit)
+    local ok, r, checked = pcall(UnitInRange, unit)
+    if ok and r ~= nil and not IsSecret(r) and not IsSecret(checked) and checked then return not r end
+    if C_Item and C_Item.IsItemInRange then
+        local ok2, near = pcall(C_Item.IsItemInRange, FAR_ITEMS[1][2], unit)   -- 45 yards
+        if ok2 and near ~= nil and not IsSecret(near) then return not near end
+    end
+end
+
+local function Readable(v) return v ~= nil and not IsSecret(v) end
+local function Fighting(unit)
+    local ok, c = pcall(UnitAffectingCombat, unit)
+    if ok and Readable(c) then return c and true or false end
+    return true   -- hidden here: a group member near you while you fight counts
+end
+local function NameOf(unit)
+    local ok, n, realm = pcall(UnitName, unit)
+    if not ok or not Readable(n) or n == "" or n == UNKNOWNOBJECT then return nil end
+    if Readable(realm) and realm and realm ~= "" then return n .. "-" .. realm end
+    -- same realm: still add it ("Name-Realm"); Forever refused a whisper to a bare name
+    local okR, mine = pcall(GetNormalizedRealmName)
+    if okR and Readable(mine) and mine and mine ~= "" then return n .. "-" .. mine end
+    return n
+end
+
+function FH.RangeWhisperMessage()
+    return "Healer here - you're out of my healing range. Pull back toward me so I can heal you!"
+end
+
+function FH.RangeWhisperTick(now)
+    now = now or GetTime()
+    local d = DB()
+    if not d.rangeWhisper or not IsInGroup() then return end
+    local okDead, dead = pcall(UnitIsDeadOrGhost, "player")
+    if okDead and Readable(dead) and dead then wipe(rwSeen); wipe(rwFarSince); return end
+    local okC, meFighting = pcall(UnitAffectingCombat, "player")
+    meFighting = okC and Readable(meFighting) and meFighting or false
+    for i = 1, 4 do
+        local unit = "party" .. i
+        local name = UnitExists(unit) and NameOf(unit)
+        if name then
+            local okD, deadU = pcall(UnitIsDeadOrGhost, unit)
+            local okCn, online = pcall(UnitIsConnected, unit)
+            local gone = (okD and Readable(deadU) and deadU) or (okCn and Readable(online) and not online)
+            local far = not gone and FH.TooFar(unit)
+            if far == false and meFighting and Fighting(unit) then
+                rwSeen[name] = now          -- fighting together, near you
+                rwFarSince[name] = nil
+            elseif far == true then
+                rwFarSince[name] = rwFarSince[name] or now
+                local together = rwSeen[name] and now - rwSeen[name] <= RW.RECENT
+                if together and meFighting and now - rwFarSince[name] >= RW.FAR_FOR
+                    and now - (rwSent[name] or -1e9) >= RW.PER_PLAYER and now - rwLastAny >= RW.ANY then
+                    local ok = pcall(SendChatMessage, FH.RangeWhisperMessage(), "WHISPER", nil, name)
+                    FH.SendRangeAlert(name)   -- players with this addon also get it on screen, with a sound
+                    rwSent[name], rwLastAny, rwSeen[name] = now, now, nil
+                    if ok then FH.lastWhisper = name end
+                end
+            else
+                rwFarSince[name] = nil      -- dead, offline or can't tell: start over
+            end
+        end
+    end
+end
+-- On-screen warning + sound for the player you whispered, when they have
+-- FLAG Healing Party Raid Frames too (an addon message - nothing in chat).
+-- A plain whisper can't put anything on someone else's screen.
+local ALERT_PREFIX = "FLAGHealRange"
+local alertOK = C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix and pcall(C_ChatInfo.RegisterAddonMessagePrefix, ALERT_PREFIX) or false
+function FH.SendRangeAlert(name)
+    if not (alertOK and C_ChatInfo and C_ChatInfo.SendAddonMessage and name) then return end
+    pcall(C_ChatInfo.SendAddonMessage, ALERT_PREFIX, "FAR", "WHISPER", name)
+end
+local lastAlert = -1e9
+function FH.ShowRangeAlert(healer, now, force)
+    now = now or GetTime()
+    if not force then
+        if now - lastAlert < 20 then return false end   -- once, not a flood
+        lastAlert = now
+    end
+    local who = (type(healer) == "string" and not IsSecret(healer) and healer ~= "") and healer:match("^([^-]+)") or "Your healer"
+    local text = format("OUT OF HEALER RANGE - %s can't reach you. Pull back!", who)
+    if RaidNotice_AddMessage and RaidWarningFrame then
+        pcall(RaidNotice_AddMessage, RaidWarningFrame, text, ChatTypeInfo and ChatTypeInfo["RAID_WARNING"] or { r = 1, g = 0.3, b = 0.1 })
+    elseif UIErrorsFrame then
+        UIErrorsFrame:AddMessage(text, 1, 0.3, 0.1)
+    end
+    if PlaySound then pcall(PlaySound, (SOUNDKIT and SOUNDKIT.RAID_WARNING) or 8959, "Master") end
+    return true
+end
+do
+    local rx = CreateFrame("Frame")
+    pcall(rx.RegisterEvent, rx, "CHAT_MSG_ADDON")
+    rx:SetScript("OnEvent", function(_, _, prefix, msg, _, sender)
+        if IsSecret(prefix) or prefix ~= ALERT_PREFIX or IsSecret(msg) or msg ~= "FAR" then return end
+        pcall(FH.ShowRangeAlert, sender)
+    end)
+end
+
+if C_Timer and C_Timer.NewTicker then
+    C_Timer.NewTicker(1, function() local ok, err = pcall(FH.RangeWhisperTick); if not ok then FH.lastError = err end end)
+end
+
+-- ---------------------------------------------------------------------
 --  /fh
 -- ---------------------------------------------------------------------
 SLASH_FLAGHEAL1, SLASH_FLAGHEAL2 = "/fh", "/flagheal"
@@ -1757,6 +2050,12 @@ SlashCmdList.FLAGHEAL = function(msg)
     local d = DB()
     if cmd == "on" or cmd == "off" then
         FH.SetEnabled(cmd == "on")
+    elseif cmd == "blizzard" then
+        d.hideBlizzard = not d.hideBlizzard
+        FH.ApplyBlizzard()
+        Say(d.hideBlizzard and "the game's party and raid frames are hidden while the bars are on (/fh blizzard shows them again)."
+            or "the game's party and raid frames are shown again.")
+        if InCombatLockdown() then Say("done after combat.") end
     elseif cmd == "lock" then
         d.locked = not d.locked
         handle:SetShown(not d.locked)
@@ -1788,7 +2087,25 @@ SlashCmdList.FLAGHEAL = function(msg)
             out[#out + 1] = format("%d yd: %s", it[1], not ok and "blocked" or r == nil and "no answer" or IsSecret(r) and "hidden" or (r and "yes" or "no"))
         end
         Say("distance checks on your target - " .. table.concat(out, ", "))
-        print("  FLAG Heal shows: " .. (FarBand("target") or "40+ yd (no band available here)"))
+        print("  FLAG Healing Party Raid Frames shows: " .. (FarBand("target") or "40+ yd (no band available here)"))
+    elseif cmd == "whisper" then
+        if arg == "test" then
+            -- (no whisper to yourself: the game refuses it) - show what the group gets
+            local me = UnitName("player")
+            Say("this is what a group member who runs out of your range gets:")
+            print("  whisper from " .. (me or "you") .. ": |cffff80ff" .. FH.RangeWhisperMessage() .. "|r")
+            print("  and, if they have FLAG Healing Party Raid Frames too, this warning on screen with a sound:")
+            FH.ShowRangeAlert(me, nil, true)   -- (the test always shows)
+            print("  whispering as: " .. (UnitExists("party1") and (NameOf("party1") or "?") or "(no group member to check)"))
+            if UnitExists("target") then
+                local far = FH.TooFar("target")
+                print("  your target right now: " .. (far == nil and "can't tell here" or far and "too far to heal" or "in range"))
+            end
+        else
+            d.rangeWhisper = not d.rangeWhisper
+            Say(d.rangeWhisper and "range whispers on: a group member who was fighting near you and runs out of your healing range gets one whisper (then not again for 3 minutes)."
+                or "range whispers off.")
+        end
     elseif cmd == "mine" then
         local t = UnitExists("target") and mine[KeyOf("target")]
         local list = {}
@@ -1797,8 +2114,8 @@ SlashCmdList.FLAGHEAL = function(msg)
         if FH.untracked and #FH.untracked > 0 then print("  cast but not tracked (no duration found): " .. table.concat(FH.untracked, ", ")) end
     elseif cmd == "auras" then
         local st = FH.auraStats
-        Say(format("buffs read directly: %d, blocked: %d, from aura events: %d, filter answered: %d, filter hidden: %d",
-            st.direct, st.blocked, st.events, st.filterOk, st.filterHidden))
+        Say(format("buffs read directly: %d, blocked: %d, from aura events: %d, filter answered: %d, filter hidden: %d, aura events received: %d",
+            st.direct, st.blocked, st.events, st.filterOk, st.filterHidden, FH.rawAuraEvents or 0))
         if st.lastError then print("  blocked because: " .. tostring(st.lastError)) end
         if UnitExists("target") then
             local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, "target", 1, "HELPFUL|PLAYER")
@@ -1807,7 +2124,8 @@ SlashCmdList.FLAGHEAL = function(msg)
     elseif cmd == "help" then
         Say("healer bars for battlegrounds.")
         print("  Hover a bar and press your heal keys (Options > Combat > Mouseover Cast). Left-click: target. Right-click: menu.")
-        print("  /fh - options   /fh test 10|15|40 - preview   /fh lock   /fh reset")
+        print("  /fh - options   /fh test 10|15|40 - preview   /fh lock   /fh reset   /fh blizzard - hide/show the game's group frames")
+        print("  /fh whisper - whisper your group when they run out of your range (on/off)   /fh whisper test - see the message")
         if FH.lastError then print("  last problem: " .. tostring(FH.lastError)) end
     else
         FH.ToggleOptions()
