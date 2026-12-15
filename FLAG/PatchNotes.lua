@@ -10,6 +10,20 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.17.2", date = "2026-12-16", title = "A fuller battleground history",
+        new = {
+            "Battlegrounds tab: your PvP rank with its badge and how far you are to the next one, this week's honor and HKs, and today's games (won, lost, honor) - under your name.",
+            "Battlegrounds tab: honor for every game, and honor per game for each battleground. In the wide tab also HKs, objectives (flags captured, bases assaulted... as FC 2, BA 1) and the reputation each game gave you. Hover a game for all of it.",
+        },
+        improved = {
+            "Honor now counts the bonus the game adds a moment after the end (your game shows the same honor as the scoreboard's final number).",
+            "The Battlegrounds tab only redraws when something on it changes, and only counts up when you open it - it no longer replays over and over while you play.",
+        },
+        fixed = {
+            "Lost battlegrounds were saved as \"?\" instead of LOST. Fixed - and games already saved this way are repaired: a finished game with no result was a loss.",
+        },
+    },
+    {
         version = "1.17.1", date = "2026-12-15", title = "Honest vendor prices",
         improved = {
             "Market > Flips > Sell to a vendor: with the AH open, FLAG checks those items live too, so the AH price matches what you see (marked \"live\"), and a deal whose cheap listings are gone leaves the list.",

@@ -32,7 +32,17 @@ local function History()
     ns.db.bgHistory = ns.db.bgHistory or {}
     local k = ns.CharKey and ns.CharKey() or "?"
     ns.db.bgHistory[k] = ns.db.bgHistory[k] or {}
-    return ns.db.bgHistory[k]
+    local h = ns.db.bgHistory[k]
+    -- One-time repair (1.17.2): a bug saved every LOSS as "unknown" ("false or
+    -- nil" is nil). A finished game is only saved once the winner is known, so
+    -- a finished game with no result is a loss. Marked lossFixed.
+    if not h.winFixed then
+        h.winFixed = true
+        for _, g in ipairs(h) do
+            if g.win == nil and not g.left then g.win, g.lossFixed = false, true end
+        end
+    end
+    return h
 end
 BG.History = History
 
@@ -52,15 +62,118 @@ local function Row(i)
         if not ok or type(s) ~= "table" or Secret(s) then return nil end
         return { guid = not Secret(s.guid) and s.guid or nil, name = not Secret(s.name) and s.name or nil,
                  faction = Num(s.faction), heal = Num(s.healingDone), dmg = Num(s.damageDone),
-                 kb = Num(s.killingBlows), deaths = Num(s.deaths), hk = Num(s.honorableKills), honor = Num(s.honorGained) }
+                 kb = Num(s.killingBlows), deaths = Num(s.deaths), hk = Num(s.honorableKills), honor = Num(s.honorGained),
+                 idx = i, raw = s }
     end
     if GetBattlefieldScore then
         local ok, name, kb, hk, deaths, honor, faction, _, _, _, _, dmg, heal = pcall(GetBattlefieldScore, i)
         if not ok then return nil end
         return { name = not Secret(name) and name or nil, faction = Num(faction), heal = Num(heal), dmg = Num(dmg),
-                 kb = Num(kb), deaths = Num(deaths), hk = Num(hk), honor = Num(honor) }
+                 kb = Num(kb), deaths = Num(deaths), hk = Num(hk), honor = Num(honor), idx = i }
     end
 end
+
+-- Your side in this battleground (0 Horde / 1 Alliance), when the scoreboard
+-- row doesn't say: the battleground's own answer, else your faction.
+local function MySide()
+    if GetBattlefieldArenaFaction then
+        local ok, f = pcall(GetBattlefieldArenaFaction)
+        if ok and Num(f) and (f == 0 or f == 1) then return f end
+    end
+    local f = UnitFactionGroup and UnitFactionGroup("player")
+    if f == "Horde" then return 0 elseif f == "Alliance" then return 1 end
+end
+BG._MySide = MySide
+
+-- Objectives on the scoreboard (flag captures, bases assaulted...):
+-- { { "Flag Captures", 2 }, ... } for your row, or nil when the game has none
+local function StatNames()
+    local names = {}
+    if C_PvP and C_PvP.GetMatchPVPStatColumns then
+        local ok, cols = pcall(C_PvP.GetMatchPVPStatColumns)
+        if ok and type(cols) == "table" and not Secret(cols) then
+            for _, c in ipairs(cols) do
+                if type(c) == "table" and Num(c.pvpStatID) and type(c.name) == "string" and not Secret(c.name) and c.name ~= "" then
+                    names[c.pvpStatID] = c.name
+                end
+            end
+        end
+    end
+    return names
+end
+local function Objectives(idx, raw)
+    local out = {}
+    if type(raw) == "table" and type(raw.stats) == "table" and not Secret(raw.stats) then
+        local names = StatNames()
+        for _, st in ipairs(raw.stats) do
+            local v = type(st) == "table" and Num(st.pvpStatValue)
+            local nm = v and Num(st.pvpStatID) and names[st.pvpStatID]
+            if nm then out[#out + 1] = { nm, v } end
+        end
+    end
+    if #out == 0 and idx and GetNumBattlefieldStats and GetBattlefieldStatData and GetBattlefieldStatInfo then
+        local okN, n = pcall(GetNumBattlefieldStats)
+        for k = 1, (okN and Num(n)) or 0 do
+            local okI, nm = pcall(GetBattlefieldStatInfo, k)
+            local okV, v = pcall(GetBattlefieldStatData, idx, k)
+            if okI and okV and type(nm) == "string" and not Secret(nm) and nm ~= "" and Num(v) then out[#out + 1] = { nm, v } end
+        end
+    end
+    return #out > 0 and out or nil
+end
+BG._Objectives = Objectives
+
+-- "Flag Captures" -> "FC", "Bases Assaulted" -> "BA"
+function BG.Short(name)
+    local s = ""
+    for w in tostring(name):gmatch("%a+") do s = s .. w:sub(1, 1):upper() end
+    return s ~= "" and s or "?"
+end
+
+-- Reputation: every faction's standing now, to see what a game gave you
+local function RepNow()
+    local out = {}
+    local function Note(name, value)
+        if type(name) == "string" and not Secret(name) and name ~= "" and Num(value) then out[name] = value end
+    end
+    if C_Reputation and C_Reputation.GetNumFactions and C_Reputation.GetFactionDataByIndex then
+        local ok, n = pcall(C_Reputation.GetNumFactions)
+        for i = 1, (ok and Num(n)) or 0 do
+            local okF, f = pcall(C_Reputation.GetFactionDataByIndex, i)
+            if okF and type(f) == "table" and not f.isHeader then Note(f.name, f.currentStanding) end
+        end
+    elseif GetNumFactions and GetFactionInfo then
+        local ok, n = pcall(GetNumFactions)
+        for i = 1, (ok and Num(n)) or 0 do
+            local okF, name, _, _, _, _, value, _, _, isHeader, _, hasRep = pcall(GetFactionInfo, i)
+            if okF and (not isHeader or hasRep) then Note(name, value) end
+        end
+    end
+    -- the battleground factions, even when their header is collapsed
+    for _, id in ipairs({ 729, 730, 889, 890, 509, 510 }) do
+        if C_Reputation and C_Reputation.GetFactionDataByID then
+            local ok, f = pcall(C_Reputation.GetFactionDataByID, id)
+            if ok and type(f) == "table" then Note(f.name, f.currentStanding) end
+        elseif GetFactionInfoByID then
+            local ok, name, _, _, _, _, value = pcall(GetFactionInfoByID, id)
+            if ok then Note(name, value) end
+        end
+    end
+    return out
+end
+BG._RepNow = RepNow
+-- what changed since "before": { { name, gain }, ... }, biggest first
+local function RepGained(before)
+    if not before then return nil end
+    local now, out = RepNow(), {}
+    for name, v in pairs(now) do
+        local was = before[name]
+        if was and v > was then out[#out + 1] = { name, v - was } end
+    end
+    table.sort(out, function(a, b) return a[2] > b[2] end)
+    return out
+end
+BG._RepGained = RepGained
 
 local function IsMe(r)
     local guid = UnitGUID and UnitGUID("player")
@@ -91,6 +204,8 @@ local function ReadBoard()
         end
     end
     if not mine or not mine.heal then return nil end      -- can't find you / healing hidden: don't guess
+    if mine.faction == nil then mine.faction = MySide() end   -- the row didn't say: your own side
+    local stats = Objectives(mine.idx, mine.raw)
     -- your place for healing and for damage: on your team and in the whole game (1 = most)
     local function Place(key)
         local mineV = mine[key]
@@ -111,7 +226,7 @@ local function ReadBoard()
     return {
         faction = mine.faction, heal = mine.heal, dmg = mine.dmg, kb = mine.kb, deaths = mine.deaths,
         hk = mine.hk, honor = mine.honor, teamRank = team, allRank = all, teamHealers = teamHealers, players = #rows,
-        dmgTeamRank = dTeam, dmgAllRank = dAll, teamDamagers = teamDamagers,
+        dmgTeamRank = dTeam, dmgAllRank = dAll, teamDamagers = teamDamagers, stats = stats,
     }
 end
 BG._ReadBoard = ReadBoard   -- (tests)
@@ -131,7 +246,8 @@ local function Save(left)
     local b = game.last
     local rec = {
         t = time(), map = game.map, dur = max(0, floor(GetTime() - game.start)),
-        win = game.win, left = left or nil,
+        win = game.win, left = left or nil, faction = b.faction, winner = game.winner, stats = b.stats,
+        rep = RepGained(game.repBefore),
         heal = b.heal, dmg = b.dmg, kb = b.kb, deaths = b.deaths, hk = b.hk, honor = b.honor,
         teamRank = b.teamRank, allRank = b.allRank, teamHealers = b.teamHealers, players = b.players,
         dmgTeamRank = b.dmgTeamRank, dmgAllRank = b.dmgAllRank, teamDamagers = b.teamDamagers,
@@ -140,6 +256,7 @@ local function Save(left)
     h[#h + 1] = rec
     while #h > KEEP_GAMES do table.remove(h, 1) end
     game.saved = true
+    game.rec = rec
     local result = left and "left early" or (rec.win == true and "|cff4cd964win|r") or (rec.win == false and "|cffff5544loss|r") or "ended"
     local place = rec.teamRank == 1 and rec.heal > 0 and "|cff4cd964top healer on your team|r" or format("%s healer on your team", BG.Ordinal(rec.teamRank))
     local dmgPart = ""
@@ -161,13 +278,23 @@ end
 
 local function OnScore()
     if not InBattleground() then return end
-    if not game then game = { map = MapName(), start = GetTime() } end
+    if not game then game = { map = MapName(), start = GetTime(), repBefore = RepNow() } end
     local b = ReadBoard()
     if b then game.last = b end
+    -- after the end: honor and objectives can still grow a moment later
+    if game.saved and game.rec and b then
+        if b.honor and b.honor > (game.rec.honor or -1) then game.rec.honor = b.honor end
+        if b.hk and b.hk > (game.rec.hk or -1) then game.rec.hk = b.hk end
+        if b.stats then game.rec.stats = b.stats end
+    end
     -- the game is over: winner known (0 = Horde, 1 = Alliance)
     local winner = GetBattlefieldWinner and GetBattlefieldWinner()
     if winner ~= nil and not Secret(winner) and not game.saved and game.last then
-        game.win = (game.last.faction ~= nil) and (winner == game.last.faction) or nil
+        local side = game.last.faction
+        if side == nil then side = MySide() end
+        game.winner = winner
+        -- (not "x and y or nil": a loss is false, and "false or nil" would make it unknown)
+        if side ~= nil then game.win = (winner == side) else game.win = nil end
         Save(false)
     end
 end
@@ -176,7 +303,7 @@ BG._OnScore = OnScore   -- (tests)
 local ticker
 local function OnZone()
     if InBattleground() then
-        if not game then game = { map = MapName(), start = GetTime() } end
+        if not game then game = { map = MapName(), start = GetTime(), repBefore = RepNow() } end
         if RequestBattlefieldScoreData then pcall(RequestBattlefieldScoreData) end
         if not ticker and C_Timer and C_Timer.NewTicker then
             -- the scoreboard only updates when asked: every 20 s keeps "left early" games close to the truth
@@ -186,6 +313,11 @@ local function OnZone()
         end
     else
         if game and not game.saved then Save(true) end   -- you left before the end
+        -- reputation for the win or loss lands at the very end: count it when you leave
+        if game and game.rec and game.repBefore then
+            local r = RepGained(game.repBefore)
+            if r and #r > 0 then game.rec.rep = r end
+        end
         game = nil
         if ticker then ticker:Cancel(); ticker = nil end
     end
@@ -204,7 +336,7 @@ local MODES = {
 BG.MODES = MODES
 function BG.Totals(list, mode)
     local M = MODES[mode or "heal"] or MODES.heal
-    local t = { games = 0, finished = 0, wins = 0, top = 0, rankSum = 0, rankN = 0, healSum = 0, minutes = 0, best = nil, maps = {}, mode = mode or "heal" }
+    local t = { games = 0, finished = 0, wins = 0, top = 0, rankSum = 0, rankN = 0, healSum = 0, minutes = 0, honorSum = 0, honorN = 0, best = nil, maps = {}, mode = mode or "heal" }
     for _, g in ipairs(list) do
         t.games = t.games + 1
         local v, rk = g[M.value], g[M.rank]
@@ -214,6 +346,7 @@ function BG.Totals(list, mode)
             if rk == 1 and (v or 0) > 0 then t.top = t.top + 1 end
             if rk then t.rankSum, t.rankN = t.rankSum + rk, t.rankN + 1 end
         end
+        if g.honor then t.honorSum, t.honorN = t.honorSum + g.honor, t.honorN + 1 end
         if v then
             t.healSum = t.healSum + v
             t.minutes = t.minutes + (g.dur or 0) / 60
@@ -224,6 +357,42 @@ function BG.Totals(list, mode)
         t.maps[g.map or "?"] = m
     end
     return t
+end
+
+-- Your PvP rank from the game: { name, number (1-14, 0 = none), progress 0-1,
+-- weekHonor, weekHK }, or nil when this client has none of it. Unknown stays nil.
+function BG.RankInfo()
+    if not (UnitPVPRank and GetPVPRankInfo) then return nil end
+    local ok, id = pcall(UnitPVPRank, "player")
+    if not ok or not Num(id) then return nil end
+    local okI, name, number = pcall(GetPVPRankInfo, id)
+    local r = { name = okI and type(name) == "string" and not Secret(name) and name ~= "" and name or nil,
+                number = okI and Num(number) or nil }
+    if GetPVPRankProgress then
+        local okP, p = pcall(GetPVPRankProgress)
+        if okP and Num(p) and p >= 0 and p <= 1 then r.progress = p end
+    end
+    if GetPVPThisWeekStats then
+        local okW, hk, honor = pcall(GetPVPThisWeekStats)
+        if okW then r.weekHK, r.weekHonor = Num(hk), Num(honor) end
+    end
+    if not r.name and not r.progress and not r.weekHonor then return nil end
+    return r
+end
+
+-- Today's games (since midnight): { games, wins, lost, honor, honorKnown }
+function BG.Today(list)
+    local d = date("*t")
+    local midnight = time({ year = d.year, month = d.month, day = d.day, hour = 0 })
+    local out = { games = 0, wins = 0, lost = 0, honor = 0, honorKnown = false }
+    for _, g in ipairs(list) do
+        if (g.t or 0) >= midnight then
+            out.games = out.games + 1
+            if g.win == true then out.wins = out.wins + 1 elseif g.win == false then out.lost = out.lost + 1 end
+            if g.honor then out.honor, out.honorKnown = out.honor + g.honor, true end
+        end
+    end
+    return out
 end
 
 -- ---------------------------------------------------------------------
@@ -524,6 +693,48 @@ local function Draw(v)
     end
     y = y - 58
 
+    -- your PvP rank and this week (left), today's games (right)
+    local rk = BG.RankInfo()
+    local today = BG.Today(all)
+    if rk or today.games > 0 then
+        local x = PAD
+        if rk then
+            if rk.number and rk.number > 0 then
+                local badge = Icon(format("Interface\\PvPRankBadges\\PvPRank%02d", rk.number), 16)
+                badge:SetTexCoord(0, 1, 0, 1)
+                badge:SetPoint("TOPLEFT", x, y - 1)
+                x = x + 20
+            end
+            local f = FS(FS_SMALL + 1, GOLD)
+            f:SetPoint("TOPLEFT", x, y - 3)
+            f:SetText(rk.name and (rk.number and rk.number > 0 and format("Rank %d %s", rk.number, rk.name) or rk.name) or "No PvP rank yet")
+            x = x + f:GetStringWidth() + 10
+            if rk.progress then
+                local bw = 120
+                local back = Tex({ 1, 1, 1, 0.08 }, "BORDER")
+                back:SetPoint("TOPLEFT", x, y - 5); back:SetSize(bw, 8)
+                local fill = Tex({ GOLD[1], GOLD[2], GOLD[3], 0.8 }, "ARTWORK")
+                fill:SetPoint("TOPLEFT", x, y - 5); fill:SetSize(max(1, bw * rk.progress), 8)
+                local p = FS(FS_SMALL, T.muted)
+                p:SetPoint("TOPLEFT", x + bw + 6, y - 3)
+                p:SetText(format("%d%% to rank %d", floor(rk.progress * 100), (rk.number or 0) + 1))
+                x = x + bw + 6 + p:GetStringWidth() + 10
+            end
+            if rk.weekHonor or rk.weekHK then
+                local wk = FS(FS_SMALL, T.muted)
+                wk:SetPoint("TOPLEFT", x, y - 3)
+                wk:SetText(format("this week: %s honor, %s HKs", rk.weekHonor and Big(rk.weekHonor) or "?", rk.weekHK and Big(rk.weekHK) or "?"))
+            end
+        end
+        if today.games > 0 then
+            local f = FS(FS_SMALL + 1, T.text, "RIGHT")
+            f:SetPoint("TOPLEFT", PAD, y - 3); f:SetWidth(W - 2 * PAD)
+            f:SetText(format("Today: %s%d won|r - %s%d lost|r - %s%s honor|r", Hex(T.positive), today.wins, Hex(T.negative), today.lost,
+                Hex(GOLD), today.honorKnown and Big(today.honor) or "?"))
+        end
+        y = y - 26
+    end
+
     -- switches: Damage | Healing, then All | each battleground you've played
     Chip(PAD, y, 80, "Damage", not HEAL, function() ns.db.bgView = "dmg"; BG.Refresh() end)
     Chip(PAD + 84, y, 80, "Healing", HEAL, function() ns.db.bgView = "heal"; BG.Refresh() end)
@@ -601,9 +812,9 @@ local function Draw(v)
         local maps = {}
         for mname, list in pairs(t.maps) do maps[#maps + 1] = { name = mname, t = BG.Totals(list, mode) } end
         table.sort(maps, function(a, b) return a.t.games > b.t.games end)
-        local cols = Cols({ { "", 0, 22, "LEFT" }, { "Battleground", 26, 160, "LEFT" }, { "Games", 190, 50, "RIGHT" }, { "Won", 244, 44, "RIGHT" },
-            { "Win %", 292, 50, "RIGHT" }, { HEAL and "Top healer" or "Top damage", 346, 76, "RIGHT" }, { "Avg place", 426, 64, "RIGHT" },
-            { HEAL and "Heal / game" or "Dmg / game", 494, BASE_INNER - 494, "RIGHT" } })
+        local cols = Cols({ { "", 0, 22, "LEFT" }, { "Battleground", 26, 146, "LEFT" }, { "Games", 176, 44, "RIGHT" }, { "Won", 224, 38, "RIGHT" },
+            { "Win %", 266, 44, "RIGHT" }, { HEAL and "Top healer" or "Top damage", 314, 70, "RIGHT" }, { "Avg place", 388, 58, "RIGHT" },
+            { "Honor / game", 450, 52, "RIGHT" }, { HEAL and "Heal / game" or "Dmg / game", 506, BASE_INNER - 506, "RIGHT" } })
         y = Header(y, cols)
         for k, m in ipairs(maps) do
             local mt = m.t
@@ -617,11 +828,13 @@ local function Draw(v)
             Cell(y, cols[5], wp and (wp .. "%") or "-", wp and (wp >= 50 and T.positive or T.negative) or T.muted)
             Cell(y, cols[6], tostring(mt.top), mt.top > 0 and GOLD or T.muted)
             Cell(y, cols[7], mt.rankN > 0 and format("%.1f", mt.rankSum / mt.rankN) or "-")
-            Cell(y, cols[8], Big(mt.healSum / max(1, mt.games)))
+            Cell(y, cols[8], mt.honorN > 0 and tostring(floor(mt.honorSum / mt.honorN + 0.5)) or "?", mt.honorN > 0 and GOLD or T.muted)
+            Cell(y, cols[9], Big(mt.healSum / max(1, mt.games)))
             HoverRow(PAD - 6, y, W - 2 * PAD + 12, ROW_H, { m.name,
                 { "Games", format("%d (%d finished)", mt.games, mt.finished) }, { "Won / lost", format("%d / %d", mt.wins, mt.finished - mt.wins) },
                 { HEAL and "Top healer" or "Top damage", tostring(mt.top) }, { (HEAL and "Healing" or "Damage") .. " per minute", mt.minutes > 0 and Big(mt.healSum / mt.minutes) or "?" },
-                { "Best " .. WORD, mt.best and Big(mt.best[M.value]) or "?" }, "Click to see only " .. m.name .. "." },
+                { "Best " .. WORD, mt.best and Big(mt.best[M.value]) or "?" },
+                { "Honor", mt.honorN > 0 and format("%d in all, %d per game", mt.honorSum, floor(mt.honorSum / mt.honorN + 0.5)) or "not saved yet" }, "Click to see only " .. m.name .. "." },
                 function() ns.db.bgFilter = m.name; BG.Refresh() end)
             y = y - ROW_H
         end
@@ -630,46 +843,76 @@ local function Draw(v)
 
     -- last games, newest first
     y = Section(y, filter and ("Your games in " .. filter) or "Last games")
-    local cols = Cols({ { "When", 0, 80, "LEFT" }, { "", 82, 18, "LEFT" }, { "Battleground", 102, 100, "LEFT" }, { "Result", 206, 46, "LEFT" },
-        { HEAL and "Healing" or "Damage", 258, 100, "RIGHT" }, { "Place", 362, 66, "RIGHT" }, { "KB", 432, 26, "RIGHT" }, { "Deaths", 462, 42, "RIGHT" },
-        { "Length", 508, BASE_INNER - 508, "RIGHT" } })
+    -- the wide Battlegrounds tab has room for HKs, objectives and reputation too
+    local WIDE = W >= 800
+    local spec = WIDE and {
+        { "when", "When", 0, 62, "LEFT" }, { "icon", "", 64, 14, "LEFT" }, { "map", "Battleground", 80, 80, "LEFT" }, { "result", "Result", 162, 38, "LEFT" },
+        { "value", HEAL and "Healing" or "Damage", 204, 66, "RIGHT" }, { "place", "Place", 272, 48, "RIGHT" }, { "kb", "KB", 322, 18, "RIGHT" },
+        { "deaths", "Deaths", 342, 30, "RIGHT" }, { "hk", "HKs", 374, 26, "RIGHT" }, { "honor", "Honor", 402, 32, "RIGHT" },
+        { "obj", "Objectives", 438, 48, "RIGHT" }, { "rep", "Rep.", 488, 36, "RIGHT" }, { "len", "Length", 526, BASE_INNER - 526, "RIGHT" },
+    } or {
+        { "when", "When", 0, 80, "LEFT" }, { "icon", "", 82, 18, "LEFT" }, { "map", "Battleground", 102, 96, "LEFT" }, { "result", "Result", 202, 46, "LEFT" },
+        { "value", HEAL and "Healing" or "Damage", 254, 90, "RIGHT" }, { "place", "Place", 348, 62, "RIGHT" }, { "kb", "KB", 414, 22, "RIGHT" },
+        { "deaths", "Deaths", 440, 40, "RIGHT" }, { "honor", "Honor", 484, 40, "RIGHT" }, { "len", "Length", 528, BASE_INNER - 528, "RIGHT" },
+    }
+    local list = {}
+    for i, c in ipairs(spec) do list[i] = { c[2], c[3], c[4], c[5] } end
+    local cols, CO = Cols(list), {}
+    for i, c in ipairs(spec) do CO[c[1]] = cols[i] end
     y = Header(y, cols)
     local best = (t.best and t.best[M.value]) or 1
     local maxRows = v.maxRows or 12
     for k = #h, max(1, #h - maxRows + 1), -1 do
         local g = h[k]
         if (#h - k) % 2 == 0 then Stripe(y) end
-        Cell(y, cols[1], date("%d %b %H:%M", g.t), T.muted)
+        Cell(y, CO.when, date("%d %b %H:%M", g.t), T.muted)
         local ic = Icon(MarkIcon(g.map), 16)
-        ic:SetPoint("TOPLEFT", PAD + cols[2][2], y - 3)
-        Cell(y, cols[3], g.map or "?")
+        ic:SetPoint("TOPLEFT", PAD + CO.icon[2], y - 3)
+        Cell(y, CO.map, g.map or "?")
         local res, rc = "?", T.muted
         if g.left then res, rc = "LEFT", T.muted elseif g.win == true then res, rc = "WON", T.positive elseif g.win == false then res, rc = "LOST", T.negative end
-        Pill(PAD + cols[4][2], y, res, rc)
+        Pill(PAD + CO.result[2], y, res, rc)
         local gv = g[M.value]
         if gv then
             local frac = max(0.02, min(1, gv / best))
-            local hc = cols[5]
+            local hc = CO.value
             local bc = HEAL and T.positive or T.negative
             local bar = Tex({ bc[1], bc[2], bc[3], 0.25 }, "BORDER")
             bar:SetPoint("TOPRIGHT", V.body, "TOPLEFT", PAD + hc[2] + hc[3], y - 4)
             bar:SetHeight(ROW_H - 8)
             Grow(bar, hc[3] * frac)
         end
-        Cell(y, cols[5], Big(gv))
+        Cell(y, CO.value, Big(gv))
         local rk = g[M.rank]
         local top = rk == 1 and (gv or 0) > 0
-        Cell(y, cols[6], rk and format("%s of %s", BG.Ordinal(rk), g[M.count] or "?") or "?", top and GOLD or T.text)
-        Cell(y, cols[7], tostring(g.kb or "?"))
-        Cell(y, cols[8], tostring(g.deaths or "?"))
-        Cell(y, cols[9], g.dur and g.dur > 0 and format("%d:%02d", floor(g.dur / 60), g.dur % 60) or "?", T.muted)
+        Cell(y, CO.place, rk and format("%s of %s", BG.Ordinal(rk), g[M.count] or "?") or "?", top and GOLD or T.text)
+        Cell(y, CO.kb, tostring(g.kb or "?"))
+        Cell(y, CO.deaths, tostring(g.deaths or "?"))
+        if CO.hk then Cell(y, CO.hk, tostring(g.hk or "?"), g.hk and T.text or T.muted) end
+        Cell(y, CO.honor, g.honor and tostring(g.honor) or "?", g.honor and GOLD or T.muted)
+        if CO.obj then
+            local parts = {}
+            for _, st in ipairs(g.stats or {}) do if st[2] > 0 then parts[#parts + 1] = format("%s %d", BG.Short(st[1]), st[2]) end end
+            Cell(y, CO.obj, #parts > 0 and table.concat(parts, " ") or (g.stats and "-" or "?"), #parts > 0 and T.accent or T.muted)
+        end
+        if CO.rep then
+            local sum = 0
+            for _, r in ipairs(g.rep or {}) do sum = sum + r[2] end
+            Cell(y, CO.rep, g.rep and (sum > 0 and ("+" .. Big(sum)) or "-") or "?", sum > 0 and T.positive or T.muted)
+        end
+        Cell(y, CO.len, g.dur and g.dur > 0 and format("%d:%02d", floor(g.dur / 60), g.dur % 60) or "?", T.muted)
+        local objLine, repLine = {}, {}
+        for _, st in ipairs(g.stats or {}) do objLine[#objLine + 1] = format("%s %d", st[1], st[2]) end
+        for _, r in ipairs(g.rep or {}) do repLine[#repLine + 1] = format("%s +%s", r[1], Big(r[2])) end
         HoverRow(PAD - 6, y, W - 2 * PAD + 12, ROW_H, { format("%s  -  %s", g.map or "?", date("%d %b %Y %H:%M", g.t)),
             { "Result", g.left and "left early" or (g.win and "won") or (g.win == false and "lost") or "?" },
             { "Healing", Big(g.heal) }, { "Damage", Big(g.dmg) },
             { "Healing place", g.teamRank and format("%s of %s healers on your team, %s of %s in the game", BG.Ordinal(g.teamRank), g.teamHealers or "?", BG.Ordinal(g.allRank), g.players or "?") or "?" },
             { "Damage place", g.dmgTeamRank and format("%s of %s on your team, %s of %s in the game", BG.Ordinal(g.dmgTeamRank), g.teamDamagers or "?", BG.Ordinal(g.dmgAllRank), g.players or "?") or "not saved for this game" },
             { "Killing blows / deaths", format("%s / %s", g.kb or "?", g.deaths or "?") },
-            { "Honorable kills / honor", format("%s / %s", g.hk or "?", g.honor or "?") } })
+            { "Honorable kills / honor", format("%s / %s", g.hk or "?", g.honor or "?") },
+            { "Objectives", #objLine > 0 and table.concat(objLine, ", ") or "not saved for this game" },
+            { "Reputation", #repLine > 0 and table.concat(repLine, ", ") or (g.rep and "none" or "not saved for this game") } })
         y = y - ROW_H
     end
     if #h > maxRows then
@@ -745,15 +988,25 @@ local function BuildTab()
     tabScroll:SetScrollChild(body)
     tabView = NewView(body, tabPage)
     tabView.top, tabView.showTitle = -4, true
-    local lastShow = 0
+    -- FLAG refreshes its window often (bags, item info, live prices). The board
+    -- only redraws when something on it changed, and counts up only when the
+    -- tab is opened - not on every refresh (players saw it replay in battlegrounds).
+    local opened, lastSig = true, nil
+    tabPage:HookScript("OnShow", function() opened = true end)
     function tabPage:Refresh()
-        -- count-up only when the tab is opened, not on every window refresh
-        tabView.animate = GetTime() - lastShow > 1
-        lastShow = GetTime()
         -- the whole width of the tab (never narrower than the 600 px board)
         local pw = tabScroll:GetWidth()
-        tabView.W = max(600, floor((type(pw) == "number" and pw > 0) and pw or 600))
-        body:SetWidth(tabView.W)
+        local w = max(600, floor((type(pw) == "number" and pw > 0) and pw or 600))
+        local h = History()
+        local last = h[#h]
+        local sig = table.concat({ w, #h, last and last.t or 0, last and (last.honor or -1) or 0, last and (last.win == nil and "?" or tostring(last.win)) or "",
+            tostring(ns.db.bgFilter), tostring(ns.db.bgView), Effects() }, "|")
+        if sig == lastSig and not opened then return end
+        lastSig = sig
+        tabView.animate = opened
+        opened = false
+        tabView.W = w
+        body:SetWidth(w)
         body:ClearAllPoints()
         body:SetPoint("TOPLEFT", 0, 0)
         local y = Draw(tabView)
@@ -776,6 +1029,12 @@ function BG.Toggle()
     if win:IsShown() then win:Hide() else win:Show(); DrawWindow(true) end
 end
 BuildTab()
+-- (tests) draw the tab's board at a given width
+function BG._TestDraw(w)
+    if not tabView then return nil end
+    tabView.W, tabView.animate = w, false
+    return Draw(tabView)
+end
 
 -- ---------------------------------------------------------------------
 --  Start
