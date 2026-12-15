@@ -139,6 +139,13 @@ local function FromJournal()
             for _, s in ipairs(own[id] and own[id].at or {}) do
                 if s[5] and (s[4] == who or #own[id].at == 1) then thing = true end
             end
+            -- the same giver in FLAG's own data, on the same map: FLAG's spot
+            -- wins. Its spots are checked against Wowhead's WoW: Forever NPC
+            -- pages; the journal's can be a whole camp off (Light's Hope:
+            -- every giver ~2% east, so the pin and "here" were wrong).
+            for _, s in ipairs(own[id] and own[id].at or {}) do
+                if s[1] == m.mapID and s[4] == who then return { s } end
+            end
             return { { m.mapID, m.x * 100, m.y * 100, who, thing or nil } }
         end
         return own[id] and own[id].at or nil

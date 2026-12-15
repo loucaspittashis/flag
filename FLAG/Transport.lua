@@ -202,6 +202,14 @@ function Transport.Period(routeId)
         if not (r.wiki and #gaps > 0) then return r.period, not r.wiki end
         -- a wiki time the rides don't match: learn the real one below
     end
+    local learned = Transport.LearnPeriod(gaps)
+    if learned then return learned, true end
+    -- nothing learned (e.g. departures hours apart, or a server restart in
+    -- between): count down on the starting cycle, marked "?", never "1 more ride"
+    if r.period then return r.period, false end
+    return nil
+end
+function Transport.LearnPeriod(gaps)
     local shortest
     for _, g in ipairs(gaps) do if not shortest or g < shortest then shortest = g end end
     if not shortest then return nil end
@@ -210,7 +218,7 @@ function Transport.Period(routeId)
         if guess < MIN_PERIOD then break end
         if guess <= MAX_PERIOD then
             local p = Fits(gaps, guess)
-            if p then return p, true end
+            if p then return p end
         end
     end
     return nil
@@ -255,6 +263,9 @@ function Transport.Next(routeId, side)
     local now = Now()
     if now - last > GIVE_UP then return nil, "too old" end
     if marked or now - last > TOO_OLD then sure = false end
+    -- a cycle that isn't confirmed by rides, counted on for many cycles, is a
+    -- guess off by minutes: better to ask for a fresh sighting than to lie
+    if not sure and now - last > STALE_CYCLES * p then return nil, "too old" end
     local n = math.ceil((now - last) / p)
     local nextT = last + max(0, n) * p
     local how = (now - last > STALE_CYCLES * p) and "old" or (sure and "ok" or "guess")
@@ -442,11 +453,28 @@ local function ZonePos(zone)
     return { x = x, y = y }
 end
 
-local function Arrived(toZone)
+-- the route and end that leave from the dock a ride just reached: the
+-- same route back, or the next leg of a loop
+local function LeavesFrom(r, side)
+    local dock = side == "a" and r.b or r.a
+    if not r.oneWay then return r, side == "a" and "b" or "a" end
+    for _, o in ipairs(ROUTES) do
+        if o.group == r.group and o.a.map == dock.map and o.a.name == dock.name then return o, "a" end
+    end
+end
+-- docked = the ride ended with the ship standing still (not you walking
+-- off), so it docked about 2 s ago and leaves again DWELL seconds after
+-- docking: one ride times the trip back too.
+local function Arrived(toZone, docked)
     if not ride then return end
     local r, side = RouteFor(ride.fromZone, toZone, ride.fromPos, ZonePos(toZone))
     if r then
         if Transport.AddDeparture(r.id, side, ride.startT) then ShareDeparture(r.id, side, ride.startT) end
+        if docked then
+            local back, backSide = LeavesFrom(r, side)
+            local t = Now() - 2 + DWELL
+            if back and Transport.AddDeparture(back.id, backSide, t) then ShareDeparture(back.id, backSide, t) end
+        end
         local other = side == "a" and r.b or r.a
         ns.Print(format("%s to %s noted - FLAG now knows more of its timetable.", r.kind, other.name), "detail")
         if Transport.Refresh then Transport.Refresh() end
@@ -500,7 +528,8 @@ local function Tick()
                 -- you walk off at another dock. Walking around on deck mid-way
                 -- doesn't end it.
                 if mine == 0 and speed < 0.5 then idleRide = idleRide + 1 end
-                if idleRide >= 4 or (mine > 0 and AtOtherDock(zone)) then Arrived(zone) end
+                if idleRide >= 4 then Arrived(zone, true)
+                elseif mine > 0 and AtOtherDock(zone) then Arrived(zone) end
             end
             riding = 0
         end
@@ -693,7 +722,6 @@ function Transport.Refresh()
             elseif showAll then text, color = "leaves in " .. Clock(secs) .. unsure, T.text
             elseif secs <= DWELL then text, color = "here, leaves in " .. Clock(secs) .. unsure, T.positive
             else text, color = "arrives in " .. Clock(secs - DWELL) .. unsure, T.text end
-        elseif how == "one ride seen" then text, color = "after 1 more ride", T.muted
         else text, color = "not timed yet", T.muted end
         row.right:SetText(text)
         row.right:SetTextColor(unpack(color))

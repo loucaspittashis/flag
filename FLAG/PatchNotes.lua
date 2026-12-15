@@ -10,6 +10,20 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.17.0", date = "2026-12-15", title = "Material cost next to the crafting window",
+        new = {
+            "Material cost box next to the game's crafting window, for every profession (Enchanting too): each material with its icon, how many you have, and its price at your AH (or the vendor's, when a trade vendor sells it cheaper), the total for one craft, what you still need to buy and - when the recipe makes an item - what it sells for and your profit or loss per craft, said in plain words.",
+        },
+        improved = {
+            "Professions tab: a recipe a vendor sells one at a time is marked with a * (\"if it's not on the vendor's list, someone bought it - it comes back later\"), and the recipe's AH price is shown too. When the AH has it cheaper, the step says so (e.g. Enchant Cloak - Superior Defense: AH 16g instead of 20g at Lorelae Wintersong).",
+            "Zeppelin and boat timers: one ride now times the trip back too (the ship leaves 60 seconds after docking).",
+        },
+        fixed = {
+            "Zeppelin and boat timers no longer get stuck on \"after 1 more ride\" when your rides were hours or days apart. A time FLAG can't trust any more shows \"not timed yet\" with Arrived / Left, instead of a made-up countdown.",
+            "Dungeon quest card at Light's Hope (and anywhere DungeonJournal's giver spots are off): FLAG now uses its own checked spots, so the map pin and \"(here)\" point at the giver you're standing next to.",
+        },
+    },
+    {
         version = "1.16.0", date = "2026-12-14", title = "Item level everywhere",
         new = {
             "Item level everywhere: in every item tooltip (also the compare tooltips and chat links), on each slot of your character sheet and when you inspect someone - with the average item level under the name - and in the corner of armour and weapons in the game's own bags and bank. Settings > Gear > Item level everywhere, and Settings > Bags > Item level on gear.",
