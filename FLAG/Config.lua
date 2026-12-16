@@ -359,6 +359,7 @@ ns.Config = {
         START = { tag = "START", color = { 0.20, 0.90, 1.00 }, icon = "Interface\\GossipFrame\\AvailableQuestIcon" },    -- cyan, with the quest "!": begins a quest
         KEEP  = { tag = "KEEP",  color = { 0.55, 0.85, 0.55 }, icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_4" }, -- green triangle
         DONE  = { tag = "DONE",  color = { 0.75, 0.40, 0.35 }, icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8" }, -- skull: its quests are done, safe to destroy
+        TOSS  = { tag = "TOSS",  color = { 0.75, 0.40, 0.35 }, icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8" }, -- skull: no quest in your log uses it (left over), safe to destroy
         LEARN = { tag = "LEARN", color = { 1.00, 0.45, 0.78 }, icon = "Interface\\GossipFrame\\TrainerGossipIcon" },          -- book: a recipe for you
     },
 

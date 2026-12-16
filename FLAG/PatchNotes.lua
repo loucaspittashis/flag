@@ -10,6 +10,16 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.17.3", date = "2026-12-16", title = "Know which quest items to toss",
+        new = {
+            "FLAG Bags: a quest item that no quest in your log uses any more - left over from a quest you dropped or never finished - gets the skull and moves to the end of the Quest group, like items whose quests are done. Hover it: \"Not needed - no quest in your log uses it (it was for The Apes of Un'Goro)\". Keys, summoning items, Marks of Honor, vendor items and repeatable turn-ins are never marked.",
+            "/flag questitems lists every quest item in your bags with what FLAG decided and why (in your quest log, a quest objective, starts a quest...).",
+        },
+        fixed = {
+            "About half of all quest items were unknown to FLAG (their quest data came in a shape FLAG skipped), so their skull never showed even when the quest was done. FLAG now knows 2,983 quest items.",
+        },
+    },
+    {
         version = "1.17.2", date = "2026-12-16", title = "A fuller battleground history",
         new = {
             "Battlegrounds tab: your PvP rank with its badge and how far you are to the next one, this week's honor and HKs, and today's games (won, lost, honor) - under your name.",

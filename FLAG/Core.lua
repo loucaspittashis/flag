@@ -370,6 +370,64 @@ function ns.QuestItemDone(itemID)
     return #names > 0 and names or nil
 end
 
+-- A quest item no quest in your log uses (and that starts no quest): left over
+-- from a quest you dropped or never finished. It does nothing unless you take
+-- that quest again. Returns the names of the quests it was for, or nil.
+-- Keys and summoning items are never in the list (tools/build_quest_items.py
+-- KEEP), and an item a quest objective still counts is caught by the caller.
+function ns.QuestItemUnused(itemID)
+    local qs = itemID and ns.QuestItemQuests and ns.QuestItemQuests[itemID]
+    if not qs or #qs == 0 then return nil end
+    -- only one-time quest items (not Marks of Honor, vendor items or repeatable turn-ins)
+    if not (ns.QuestItemLeftoverOK and ns.QuestItemLeftoverOK[itemID]) then return nil end
+    if ns.QuestItemInLog(itemID) then return nil end
+    local info = ns.QuestItemQuestInfo or {}
+    local race = select(3, UnitRace("player"))
+    local class = select(3, UnitClass("player"))
+    local names = {}
+    for _, q in ipairs(qs) do
+        local qi = info[q]
+        if not qi or (MaskFits(qi[2], race) and MaskFits(qi[3], class)) then
+            names[#names + 1] = (qi and qi[1]) or ("quest " .. q)
+        end
+    end
+    return #names > 0 and names or nil
+end
+
+-- /flag questitems: every quest item in your bags and why FLAG keeps or tosses it
+function ns.QuestItemsReport()
+    local seen, n = {}, 0
+    ns.Print("quest items in your bags - what FLAG decided and why:", "always")
+    for bag = 0, 4 do
+        for slot = 1, (ns.ContainerSize and ns.ContainerSize(bag) or 0) do   -- zero-ok: no bag = no slots
+            local info = ns.GetSlotInfo and ns.GetSlotInfo(bag, slot)
+            local id = info and info.itemID
+            if id and not seen[id] then
+                local name, _, _, _, _, _, _, _, _, _, _, classID = GetItemInfo(id)
+                local mapped = ns.QuestItemQuests and ns.QuestItemQuests[id]
+                if classID == 12 or mapped then
+                    seen[id] = true; n = n + 1
+                    local e = ns.results and ns.results[ns.Key(bag, slot)]
+                    local verdict = not e and "no verdict"
+                        or e.questUnused and "|cffff6050TOSS - not needed|r"
+                        or e.questDone and "|cffff6050TOSS - quests done|r"
+                        or e.startsQuest and "keep - starts a quest"
+                        or e.questTool and ("keep - in your log: " .. tostring(e.questTool))
+                        or e.questNeed and ("keep - objective " .. tostring(e.questNeed.quest))
+                        or "keep"
+                    local inLog = ns.QuestItemInLog(id)
+                    local need = ns.QuestNeed(name)
+                    print(format("  %s: %s  |cff999999(list %s, one-time %s, in log %s, objective %s, starts %s)|r",
+                        name or ("item " .. id), verdict, mapped and (#mapped .. " quest" .. (#mapped == 1 and "" or "s")) or "no",
+                        tostring(ns.QuestItemLeftoverOK and ns.QuestItemLeftoverOK[id] or false), inLog and ("yes: " .. inLog) or "no",
+                        need and (need.quest .. " " .. need.have .. "/" .. need.need) or "no", e and e.startsQuest and "yes" or "no"))
+                end
+            end
+        end
+    end
+    if n == 0 then print("  none") end
+end
+
 function ns.QuestNeed(name)
     if not name then return nil end
     if questNeedsAt ~= ns.questLogStamp then
@@ -797,6 +855,19 @@ function ns.EvaluateItem(itemID, opts)
                 vendorUnit = sellPrice or 0, vendorTotal = (sellPrice or 0) * (opts.count or 1),
                 questDone = done,
                 reason = format("Quest done (%s) - no quest needs it, safe to destroy", names),
+            }
+        end
+        -- left over from a quest you dropped or never did: same "toss it" marker,
+        -- unless a quest you're on still counts it ("2/10") or uses it
+        local unused = not ns.QuestNeed(name) and ns.QuestItemUnused(itemID)
+        if unused then
+            local names = table.concat(unused, ", ", 1, math.min(#unused, 2)) .. (#unused > 2 and format(" and %d more", #unused - 2) or "")
+            return {
+                itemID = itemID, name = name, link = opts.link or link, icon = icon, quality = opts.quality or q or 1,
+                count = opts.count or 1, bag = opts.bag, slot = opts.slot, inBank = opts.inBank, bound = opts.isBound,
+                vendorUnit = sellPrice or 0, vendorTotal = (sellPrice or 0) * (opts.count or 1),
+                questDone = unused, questUnused = true,
+                reason = format("Not needed - no quest in your log uses it (it was for %s). Only keep it if you'll take that quest again; otherwise safe to destroy", names),
             }
         end
     end
@@ -2044,6 +2115,8 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         if ns.DebugBuffs then ns.DebugBuffs() end
     elseif cmd == "bug" or cmd == "report" or cmd == "bugs" then
         if ns.BugReport and ns.BugReport.Toggle then ns.BugReport.Toggle() end
+    elseif cmd == "questitems" or cmd == "quests" or cmd == "toss" then
+        ns.QuestItemsReport()
     elseif cmd == "bg" or cmd == "bgs" or cmd == "battlegrounds" or cmd == "pvp" then
         ns.Fire("SHOW_TAB", 11)   -- the Battlegrounds tab
     elseif cmd == "boats" or cmd == "zeppelins" or cmd == "boat" or cmd == "zeppelin" then

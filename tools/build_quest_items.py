@@ -39,8 +39,8 @@ KEEP = {
 }
 
 # QuestieDB field numbers
-Q_NAME, Q_RACES, Q_CLASSES, Q_OBJ, Q_SRC, Q_EXCL, Q_REQSRC = 1, 6, 7, 10, 11, 16, 21
-I_NAME, I_START, I_CLASS = 1, 5, 12
+Q_NAME, Q_RACES, Q_CLASSES, Q_OBJ, Q_SRC, Q_EXCL, Q_REQSRC, Q_SPECIAL = 1, 6, 7, 10, 11, 16, 21, 24
+I_NAME, I_START, I_REWARD_OF, I_CLASS, I_VENDORS = 1, 5, 6, 12, 14
 
 
 def cbor(b, i=0):
@@ -150,9 +150,16 @@ def main():
     uses = collections.defaultdict(set)
     for q, f in quests.items():
         ids = set()
+        # objectives: { creatures, objects, items, ... } - a list, or (when the
+        # first entries are empty) a map keyed 1, 2, 3...; items are entry 3
         ob = f.get(Q_OBJ)
-        if isinstance(ob, list) and len(ob) >= 3 and isinstance(ob[2], list):
-            for e in ob[2]:
+        its = None
+        if isinstance(ob, list) and len(ob) >= 3:
+            its = ob[2]
+        elif isinstance(ob, dict):
+            its = ob.get(3)
+        if isinstance(its, list):
+            for e in its:
                 if isinstance(e, list) and e and isinstance(e[0], int):
                     ids.add(e[0])
         ids.update(ints(f.get(Q_SRC)))
@@ -192,6 +199,18 @@ def main():
     for i in sorted(out_items):
         lines.append("    [%d] = {%s}," % (i, ",".join(str(q) for q in out_items[i])))
     lines.append("}")
+    # Items that are only leftovers once no quest in your log uses them: not a
+    # quest reward (Marks of Honor...), not sold by a vendor, and used only by
+    # one-time quests (no repeatable turn-ins). FLAG marks these "not needed".
+    def repeatable(q):
+        return isinstance(quests[q].get(Q_SPECIAL), int) and quests[q][Q_SPECIAL] & 1 == 1
+    leftover = sorted(i for i, qs in out_items.items()
+                      if not items[i].get(I_REWARD_OF) and not items[i].get(I_VENDORS)
+                      and not any(repeatable(q) for q in qs))
+    lines.append("ns.QuestItemLeftoverOK = {")
+    for k in range(0, len(leftover), 20):
+        lines.append("    " + " ".join("[%d]=true," % i for i in leftover[k:k + 20]))
+    lines.append("}")
     lines.append("ns.QuestItemQuestInfo = {")
     for q in sorted(needed):
         f = quests[q]
@@ -202,7 +221,7 @@ def main():
     lines.append("}")
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
-    print("quest items:", len(out_items), "quests:", len(needed), "->", os.path.normpath(OUT))
+    print("quest items:", len(out_items), "leftover-able:", len(leftover), "quests:", len(needed), "->", os.path.normpath(OUT))
 
 
 if __name__ == "__main__":

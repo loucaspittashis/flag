@@ -163,7 +163,7 @@ function Overlays.Apply(button, bag, slot)
     local e = ns.results[key]
     local bucket = e and e.bucket and C.buckets[e.bucket]
     if not bucket and e and C.markers then
-        bucket = (e.startsQuest and C.markers.START) or ((e.questNeed or e.questTool) and C.markers.QUEST) or (e.questDone and C.markers.DONE) or (e.kept and C.markers.KEEP)
+        bucket = (e.startsQuest and C.markers.START) or ((e.questNeed or e.questTool) and C.markers.QUEST) or (e.questDone and (e.questUnused and C.markers.TOSS or C.markers.DONE)) or (e.kept and C.markers.KEEP)
             or (e.learn and C.markers.LEARN) or nil
     end
     -- bags full: the items the loot card offers to toss get the skull and glow
