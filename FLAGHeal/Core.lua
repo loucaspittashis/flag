@@ -670,6 +670,11 @@ end
 -- role check; else a raid's main tank; nil = no role set
 local ROLE_TC = { TANK = { 0, 19/64, 22/64, 41/64 }, HEALER = { 20/64, 39/64, 1/64, 20/64 }, DAMAGER = { 20/64, 39/64, 22/64, 41/64 } }
 function FH.RoleOf(unit)
+    -- battlegrounds: nobody picks a role, the game gives everyone the same one
+    if IsInInstance then
+        local ok, inside, kind = pcall(IsInInstance)
+        if ok and inside and kind == "pvp" then return nil end
+    end
     if UnitGroupRolesAssigned then
         local ok, r = pcall(UnitGroupRolesAssigned, unit)
         if ok and r and not IsSecret(r) and ROLE_TC[r] then return r end
@@ -715,13 +720,14 @@ local function SetCooldownFromAura(cd, unit, aura)
 end
 
 -- What FLAG Healing Party Raid Frames could read (/fh auras shows it - for the battleground test)
-local stats = { direct = 0, blocked = 0, events = 0, filterOk = 0, filterHidden = 0 }
+local stats = { direct = 0, blocked = 0, events = 0, filterOk = 0, filterHidden = 0, idOk = 0, idHidden = 0, linked = 0, dropped = 0 }
 FH.auraStats = stats
 -- Auras the game told us about in its aura events (works where asking is blocked)
 local seen = {}   -- unit -> { [auraInstanceID] = aura }
 function FH.NoteAuras(unit, info)
     FH.rawAuraEvents = (FH.rawAuraEvents or 0) + 1
     if FH.AuraAdded then pcall(FH.AuraAdded, unit, info or { isFullUpdate = true }) end
+    if info and FH.AuraLinks then pcall(FH.AuraLinks, unit, info) end
     if not info then return end
     local t = seen[unit] or {}
     seen[unit] = t
@@ -862,10 +868,77 @@ function FH.LosActive(unit) local t = los[KeyOf(unit)]; return t and GetTime() <
 local CONFIRM_WINDOW = 1.0   -- seconds between the cast and the buff showing up
 local maybe = {}             -- key -> { name, entry, untilT }
 local auraAddedAt = {}       -- key -> when the game last showed a new buff on them
+local castAt = {}           -- key -> { name, t }: your last cast that landed on them
+local recentAdd = {}        -- key -> { id, t }: one readable new buff seen a moment ago
+local links = {}            -- key -> { [auraInstanceID] = spell name }
 local function Give(k, name, entry)
     mine[k] = mine[k] or {}
     mine[k][name] = { icon = entry.icon, start = entry.start, dur = entry.dur, inRange = entry.inRange }
+    castAt[k] = { name = name, t = GetTime() }
+    -- the buff can show up a split second before the cast counts as done
+    local r = recentAdd[k]
+    if r and GetTime() - r.t <= 1.0 then
+        links[k] = links[k] or {}
+        links[k][r.id] = name
+        FH.auraStats.linked = FH.auraStats.linked + 1
+        recentAdd[k], castAt[k] = nil, nil
+    end
     for u, b in pairs(FH.byUnit) do if KeyOf(u) == k then FH.UpdateAurasOf(b, u) end end
+end
+-- Dispelled (or purged, or cancelled) early: in battlegrounds the game hides
+-- buffs, but its aura events may still carry each buff's ID number. The buff
+-- that appears on a player right after your cast is yours: FLAG remembers its
+-- ID, and when the game says that ID was removed before your timer ran out,
+-- the icon goes at once. (When the IDs are hidden too, /fh auras says so and
+-- the timer is all there is.)
+local LINK_WINDOW = 1.0
+function FH.AuraLinks(unit, info)
+    local k = KeyOf(unit)
+    local now = GetTime()
+    if info.isFullUpdate then links[k] = nil end
+    local added = type(info.addedAuras) == "table" and info.addedAuras or {}
+    local c = castAt[k]
+    local fresh = c and now - c.t <= LINK_WINDOW
+    local readable = {}
+    for _, aura in ipairs(added) do
+        local id = type(aura) == "table" and aura.auraInstanceID
+        if id ~= nil and not IsSecret(id) then
+            stats.idOk = stats.idOk + 1
+            local nm = aura.name
+            if type(nm) == "string" and not IsSecret(nm) then
+                if fresh and nm == c.name then readable = { id }; break end   -- named and it's ours: that one
+            else
+                readable[#readable + 1] = id
+            end
+        elseif id ~= nil then
+            stats.idHidden = stats.idHidden + 1
+        end
+    end
+    if fresh and #readable == 1 then                -- exactly one new buff right after your cast
+        links[k] = links[k] or {}
+        links[k][readable[1]] = c.name
+        stats.linked = stats.linked + 1
+        castAt[k] = nil
+    elseif not fresh and #readable == 1 then
+        recentAdd[k] = { id = readable[1], t = now }   -- maybe yours: your cast may count in a moment
+    end
+    local removed = type(info.removedAuraInstanceIDs) == "table" and info.removedAuraInstanceIDs or {}
+    for _, id in ipairs(removed) do
+        if IsSecret(id) then stats.idHidden = stats.idHidden + 1
+        else
+            local name = links[k] and links[k][id]
+            if name then
+                links[k][id] = nil
+                local m = mine[k] and mine[k][name]
+                -- (a recast a moment ago can swap the buff: keep the fresh one)
+                if m and now - m.start > LINK_WINDOW and now < m.start + m.dur - 0.5 then
+                    mine[k][name] = nil
+                    stats.dropped = stats.dropped + 1
+                    for u, b in pairs(FH.byUnit) do if KeyOf(u) == k then FH.UpdateAurasOf(b, u) end end
+                end
+            end
+        end
+    end
 end
 -- In battlegrounds the game often sends the aura event with its details
 -- hidden (or as a full update), so any aura event on that player right
@@ -1322,6 +1395,35 @@ function FH.MapSoon()
     mapPending = true
     C_Timer.After(0.1, function() FH.Map(); FH.UpdateBlock() end)
 end
+-- Does any bar show a different player than FLAG thinks? Entering a
+-- battleground, the game fills the raid in steps and makes new bars after
+-- FLAG mapped them - those bars then never updated until a /reload.
+function FH.MapStale()
+    local seen = 0
+    for _, h in ipairs(headers) do
+        local i = 1
+        while true do
+            local b = h:GetAttribute("child" .. i)
+            if not b then break end
+            local unit = b:GetAttribute("unit")
+            if unit and b:IsShown() then
+                seen = seen + 1
+                if byUnit[unit] ~= b or not buttons[b] then return true end
+            end
+            i = i + 1
+        end
+    end
+    local mapped = 0
+    for _ in pairs(byUnit) do mapped = mapped + 1 end
+    return mapped ~= seen
+end
+for _, h in ipairs(headers) do h:HookScript("OnShow", function() FH.MapSoon() end) end
+C_Timer.NewTicker(1, function()
+    if FLAGHealDB and FLAGHealDB.enabled and not FH.testShown then
+        local ok, stale = pcall(FH.MapStale)
+        if ok and stale then FH.MapSoon() end
+    end
+end)
 
 -- fit the theme frame around the bars that are showing (real or preview)
 function FH.UpdateBlock()
@@ -2116,6 +2218,9 @@ SlashCmdList.FLAGHEAL = function(msg)
         local st = FH.auraStats
         Say(format("buffs read directly: %d, blocked: %d, from aura events: %d, filter answered: %d, filter hidden: %d, aura events received: %d",
             st.direct, st.blocked, st.events, st.filterOk, st.filterHidden, FH.rawAuraEvents or 0))
+        print(format("  dispel check: buff IDs readable %d, hidden %d - your HoTs matched %d, removed early (dispelled) %d",
+            st.idOk, st.idHidden, st.linked, st.dropped))
+        if st.idOk == 0 and st.idHidden > 0 then print("  The game hides buff IDs here: a dispelled HoT stays until its timer ends.") end
         if st.lastError then print("  blocked because: " .. tostring(st.lastError)) end
         if UnitExists("target") then
             local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, "target", 1, "HELPFUL|PLAYER")

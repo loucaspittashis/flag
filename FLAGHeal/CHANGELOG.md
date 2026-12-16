@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 1.1.1 - 2026-12-16 - Battleground fixes
+
+**Fixed**
+- A HoT that gets dispelled (or purged) in a battleground disappears from the bar when the game shows the buff removed, instead of staying until its timer ends. The game hides buffs there, so FLAG Healing Party Raid Frames remembers the buff your cast created by its ID; /fh auras shows whether the game gives those IDs where you are.
+- Entering a battleground, some bars could stay blank or stop updating until a /reload (the game fills the battleground raid in steps, after FLAG Healing Party Raid Frames had already matched bars to players). The bars now re-check every second and fix themselves.
+- Role icons no longer show inside battlegrounds, where nobody picks a role and the game gives everyone the same one.
+
 ## 1.1.0 - 2026-12-16 - Range whispers, role icons and a new name
 
 **New**
