@@ -818,6 +818,48 @@ end
 --  Returns a table describing one stack, or nil if we should ignore it.
 --  opts = { count, link, quality, isBound, inBank, bag, slot }
 -- ---------------------------------------------------------------------
+-- Is this a PvP reward? Rank-set names (Blood Guard's, Knight-Lieutenant's,
+-- Warlord's...), battleground reputation gear (Warsong, Arathi Basin,
+-- Alterac Valley) and the item's own "Requires <PvP rank / faction>" line.
+local PVP_PREFIX = { "Private's", "Scout's", "Grunt's", "Corporal's", "Sergeant's", "Senior Sergeant's", "Master Sergeant's",
+    "First Sergeant's", "Sergeant Major's", "Stone Guard's", "Knight's", "Blood Guard's", "Knight-Lieutenant's", "Legionnaire's",
+    "Knight-Captain's", "Centurion's", "Knight-Champion's", "Champion's", "Lieutenant Commander's", "Lieutenant General's",
+    "Commander's", "General's", "Marshal's", "Warlord's", "Field Marshal's", "High Warlord's", "Grand Marshal's" }
+local PVP_WORDS = { "Insignia of the", "Medallion of the", "Sentinel's", "Outrider's", "Defiler's", "Highlander's", "Arathor",
+    "Frostwolf", "Stormpike", "Warsong", "Silverwing", "Battle Standard", "of the Horde", "of the Alliance" }
+local PVP_REQUIRES = { "Silverwing Sentinels", "Warsong Outriders", "League of Arathor", "The Defilers", "Frostwolf Clan",
+    "Stormpike Guard", "Private", "Scout", "Corporal", "Grunt", "Sergeant", "Stone Guard", "Knight", "Blood Guard", "Legionnaire",
+    "Centurion", "Champion", "Lieutenant Commander", "Lieutenant General", "Commander", "General", "Marshal", "Warlord" }
+local pvpCache = {}
+function ns.IsPvPItem(itemID, name)
+    if not itemID then return false end
+    if pvpCache[itemID] ~= nil then return pvpCache[itemID] end
+    local found = false
+    if type(name) == "string" then
+        for _, p in ipairs(PVP_PREFIX) do if name:sub(1, #p) == p then found = true; break end end
+        if not found then for _, w in ipairs(PVP_WORDS) do if name:find(w, 1, true) then found = true; break end end end
+    end
+    if not found and C_TooltipInfo and C_TooltipInfo.GetItemByID then
+        local ok, data = pcall(C_TooltipInfo.GetItemByID, itemID)
+        if ok and type(data) == "table" and type(data.lines) == "table" then
+            for _, line in ipairs(data.lines) do
+                local t = line.leftText
+                if type(t) == "string" and not ns.IsSecret(t) then
+                    local req = t:match("^Requires (.+)$")
+                    if req then
+                        for _, r in ipairs(PVP_REQUIRES) do
+                            if req:sub(1, #r) == r then found = true; break end   -- "Knight-Lieutenant", "Warsong Outriders - Honored"
+                        end
+                    end
+                end
+                if found then break end
+            end
+        end
+    end
+    pvpCache[itemID] = found
+    return found
+end
+
 function ns.EvaluateItem(itemID, opts)
     opts = opts or {}
     if not itemID then return nil end
@@ -990,11 +1032,15 @@ function ns.EvaluateItem(itemID, opts)
     -- their use effect, not their stats or vendor price: always kept
     local equipLoc = select(9, GetItemInfo(itemID))
     if equipLoc == "INVTYPE_TRINKET" then e.isGear = false end
+    -- PvP gear (honor rank sets, battleground reputation rewards) is kept too:
+    -- it took honor or marks to get, and a vendor pays next to nothing for it
+    local pvp = e.isGear and ns.IsPvPItem(itemID, name)
+    if pvp then e.isGear = false end
     if opts.isBound and quality ~= 0 then
         if db.includeSoulbound and e.isGear then
             e.bucket, e.reason = ns.BUCKET.VENDOR, "Soulbound - vendor pays most"
         else
-            e.bucket, e.reason = nil, e.isGear and "Soulbound" or (equipLoc == "INVTYPE_TRINKET" and "Soulbound trinket - kept" or "Soulbound tool - kept")
+            e.bucket, e.reason = nil, e.isGear and "Soulbound" or (pvp and "PvP item - kept" or equipLoc == "INVTYPE_TRINKET" and "Soulbound trinket - kept" or "Soulbound tool - kept")
         end
     end
 

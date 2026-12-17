@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.18.1", date = "2026-12-17", title = "PvP gear is never sold",
+        fixed = {
+            "Soulbound PvP items are always kept, like soulbound trinkets in 1.18.0: honor rank gear (Blood Guard's, Knight-Lieutenant's, Warlord's...), Warsong Gulch, Arathi Basin and Alterac Valley reputation gear, and anything that requires a PvP rank or a battleground reputation. They never go on the vendor or disenchant list, even with \"Include soulbound items\" on.",
+        },
+    },
+    {
         version = "1.18.0", date = "2026-12-17", title = "A map of every herb and vein",
         new = {
             "Herbs & ore map: every herb and vein you gather is pinned on your world map and minimap, on top of about 21,000 known spawn points from Wowhead's WoW: Forever database. Ring colour = your skill: orange and yellow still give skill-ups, green and grey don't. Your own spots glow gold and show how often you picked them. (New files: restart the game fully after updating - a /reload is not enough.)",
