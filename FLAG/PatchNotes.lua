@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.18.3", date = "2026-12-17", title = "Your arrow on top of the herb map",
+        fixed = {
+            "World map: herb and ore pins covered your own arrow and your group's dots. They now sit just under them (and still above the map, so they stay bright).",
+        },
+    },
+    {
         version = "1.18.1", date = "2026-12-17", title = "PvP gear is never sold",
         fixed = {
             "Soulbound PvP items are always kept, like soulbound trinkets in 1.18.0: honor rank gear (Blood Guard's, Knight-Lieutenant's, Warlord's...), Warsong Gulch, Arathi Basin and Alterac Valley reputation gear, and anything that requires a PvP rank or a battleground reputation. They never go on the vendor or disenchant list, even with \"Include soulbound items\" on.",

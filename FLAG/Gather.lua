@@ -421,7 +421,21 @@ function Gather.DrawWorld()
     for _, child in ipairs({ canvas:GetChildren() }) do
         if child ~= wm.layer and child.GetFrameLevel then top = max(top, child:GetFrameLevel()) end
     end
-    if wm.layer:GetFrameLevel() <= top then wm.layer:SetFrameLevel(min(top + 5, 9900)) end
+    -- ...but under your own arrow and your group's dots
+    local player
+    if WorldMapFrame.EnumeratePinsByTemplate then
+        for _, tpl in ipairs({ "GroupMembersPinTemplate", "UnitPositionFrameTemplate" }) do
+            local ok, it = pcall(WorldMapFrame.EnumeratePinsByTemplate, WorldMapFrame, tpl)
+            if ok and it then
+                for pin in it do
+                    if pin.GetFrameLevel then player = player and min(player, pin:GetFrameLevel()) or pin:GetFrameLevel() end
+                end
+            end
+        end
+    end
+    local want = min(top + 5, 9900)
+    if player and player > canvas:GetFrameLevel() + 4 then want = player - 4 end   -- our pins sit up to 3 above the layer
+    if wm.layer:GetFrameLevel() ~= want then wm.layer:SetFrameLevel(want) end
     local mapID = WorldMapFrame:GetMapID()
     local list, continent = WorldPoints(mapID)
     if #list == 0 then return end
