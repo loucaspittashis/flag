@@ -1525,7 +1525,7 @@ do
         end
         for _, b in ipairs(priceButtons) do b:SetActive(top ~= nil) end
 
-        if ns.liveStatus then nextLabel:SetText(ns.ColorText(ns.liveStatus, T.positive)) end
+        if ns.liveStatus then nextLabel:SetText(ns.ColorText((ns.liveStatus:gsub("\n", " ")), T.positive)) end
         if not ns.atAH then
             postBtn:SetLabel("Open the Auction House")
         elseif ns.postBusy then
@@ -2164,6 +2164,27 @@ do
             { kind = "action", label = "Your battlegrounds", help = "Every battleground you play is saved from the scoreboard: wins, top damage or healer, your place - per battleground and per game.",
               button = "Open Battlegrounds", onClick = function() UI.SelectTab(11) end },
           } },
+        { key = "gather", label = "Herbs & ore map", icon = "Interface\\Icons\\INV_Misc_Flower_02",
+          intro = "Every herb and vein you gather is pinned on your world map and minimap (gold glow; blue = found by another FLAG user), on top of the known spawn points of the zone map you open. Ring colour = your skill: orange, yellow, green, grey. /flag gather shows what you gathered.",
+          rows = {
+            { "gatherMap", "Herb & ore pins", "Shows herb and ore spots as icons on the maps. Hover one for the skill it needs and what its yield is worth; click for a waypoint; right-click hides that herb or ore.", function() if ns.Gather then ns.Gather.Refresh() end end },
+            { "gatherWorldMap", "On the world map", "Pins on the zone map (M).", function() if ns.Gather then ns.Gather.Refresh() end end },
+            { "gatherMinimap", "On the minimap", "Pins for spots near you on the minimap.", function() if ns.Gather then ns.Gather.Refresh() end end },
+            { "gatherDatabase", "Known spawn points", "Also shows every spot where the herb or vein can spawn (from Wowhead's WoW: Forever database), slightly dimmer. Off = only spots you or other FLAG users gathered.", function() if ns.Gather then ns.Gather.Refresh() end end },
+            { "gatherMapAll", "Every herb & ore on the map", "The world map only shows herbs and ore that still raise your skill (orange and yellow rings) and merges crowded spots into one pin with a number. On: every herb and ore you can gather. The minimap always shows everything near you.", function() if ns.Gather then ns.Gather.Refresh() end end },
+            { "gatherShowTooHigh", "Spawns above your skill", "Also shows known spawn points of herbs and ore your skill is still too low for (red ring). Off keeps the map to what you can gather now.", function() if ns.Gather then ns.Gather.Refresh() end end },
+            { kind = "choice", label = "Show", help = "Herbs, ore, or both on the maps. (Only for professions you have, unless \"Professions you don't have\" is on.) /flag gather herbs, ore or both does the same.",
+              options = { { label = "Herbs", value = "herb" }, { label = "Ore", value = "ore" }, { label = "Both", value = "both" } }, width = 70,
+              get = function() return DB().gatherShow or "both" end,
+              set = function(v) ns.SetOption("gatherShow", v); if ns.Gather then ns.Gather.Refresh() end end },
+            { "gatherAllKinds", "Professions you don't have", "Also shows herbs or ore when you don't have that profession - handy to plan a new one.", function() if ns.Gather then ns.Gather.Refresh() end end },
+            { "gatherNodeIcons", "Icon over nearby herbs & ore", "When you get close, an icon pops up above the herb or vein itself, so you don't have to search the ground. Uses the game's own interact icons (FLAG switches them on, and puts your old settings back when you turn this off). Bind Interact with Target to gather with one key.", function() if ns.Gather then ns.Gather.ApplyNodeIcons() end end },
+            { "gatherShare", "Share finds with FLAG users", "Swaps the spots you gather with other FLAG users in your guild, group and on your realm, so your map fills up faster. Nothing shows in chat.", nil },
+            { kind = "action", label = "Hidden herbs & ore", help = "Herbs or ore you right-clicked away on the map come back.",
+              button = "Show them again", onClick = function() if ns.Gather then ns.Gather.Report("show") end end },
+            { kind = "action", label = "What you gathered", help = "Prints how often you gathered each herb and vein, where most, and what each is worth.",
+              button = "Show in chat", onClick = function() if ns.Gather then ns.Gather.Report() end end },
+          } },
         { key = "look", label = "Look", icon = "Interface\\Icons\\INV_Misc_Gem_Sapphire_02",
           intro = "How FLAG's windows look. FLAG Talent Compass and FLAG Dungeons follow the same theme.",
           rows = {
@@ -2242,7 +2263,7 @@ do
         picked[pr.key] = true
         for _, row in ipairs(ALL_TOGGLES) do
             local k = row[1]
-            if k ~= "flagBags" and k ~= "boldMarkers" and k ~= "transportShare" then
+            if k ~= "flagBags" and k ~= "boldMarkers" and k ~= "transportShare" and k ~= "gatherAllKinds" and k ~= "gatherShare" and k ~= "gatherNodeIcons" and k ~= "gatherShowTooHigh" and k ~= "gatherMapAll" then
                 if pr.all then SetToggle(row, true) end
                 for _, on in ipairs(pr.on or {}) do if on == k then SetToggle(row, true) end end
                 for _, off in ipairs(pr.off or {}) do if off == k then SetToggle(row, false) end end

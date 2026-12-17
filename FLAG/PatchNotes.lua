@@ -10,6 +10,23 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.18.0", date = "2026-12-17", title = "A map of every herb and vein",
+        new = {
+            "Herbs & ore map: every herb and vein you gather is pinned on your world map and minimap, on top of about 21,000 known spawn points from Wowhead's WoW: Forever database. Ring colour = your skill: orange and yellow still give skill-ups, green and grey don't. Your own spots glow gold and show how often you picked them. (New files: restart the game fully after updating - a /reload is not enough.)",
+            "The world map keeps it readable: only herbs and ore that still raise your skill, and crowded spots of the same herb merged into one pin with a number. Hover a pin for the skill it needs and what its yield is worth; click for a waypoint; right-click hides that herb. The minimap shows open rings for every spot near you - the game's own tracking dot shows inside the ring when the herb is up.",
+            "Spots you gather are shared with other FLAG users in your guild, group and on your realm (blue glow), so the map fills up faster. Nothing shows in chat.",
+            "Icon over nearby herbs & ore (Settings > Herbs & ore map, off by default): the game's own icon pops up above the herb or vein in front of you, so you don't have to search the ground. Turning it off puts your old game settings back.",
+            "/flag gather: how often you gathered each herb and vein, where most, and what each is worth. /flag gather herbs, ore or both picks what the maps show. Everything else is in Settings > Herbs & ore map.",
+            "Battleground ready window: a countdown above it shows how long you have left to click Enter before the queue is lost - green, then yellow, then red, with one warning sound at 15 seconds.",
+        },
+        improved = {
+            "Post to AH panel: the status line at the bottom is green, wraps onto two lines instead of being cut off, and keeps clear of the border.",
+        },
+        fixed = {
+            "Soulbound trinkets - the PvP trinket, quest and raid trinkets - are always kept: they never go on the vendor or disenchant list, even with \"Include soulbound items\" on.",
+        },
+    },
+    {
         version = "1.17.3", date = "2026-12-16", title = "Know which quest items to toss",
         new = {
             "FLAG Bags: a quest item that no quest in your log uses any more - left over from a quest you dropped or never finished - gets the skull and moves to the end of the Quest group, like items whose quests are done. Hover it: \"Not needed - no quest in your log uses it (it was for The Apes of Un'Goro)\". Keys, summoning items, Marks of Honor, vendor items and repeatable turn-ins are never marked.",

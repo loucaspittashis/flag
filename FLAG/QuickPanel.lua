@@ -64,7 +64,7 @@ local function Build()
     panel:SetBackdropColor(T.background[1], T.background[2], T.background[3], 0.96)
     panel:SetBackdropBorderColor(unpack(T.border))
     if ns.Theme then ns.Theme.Register(panel, themeOpts) end
-    panel:SetSize(W, 150)
+    panel:SetSize(W, 172)
     panel:SetFrameStrata("HIGH")
     panel:SetClampedToScreen(true)
     panel:SetMovable(true)
@@ -131,8 +131,12 @@ local function Build()
     end)
     panel.full:SetScript("OnLeave", function(self) self.text:SetTextColor(unpack(T.accent)); GameTooltip:Hide() end)
 
-    panel.foot = Text(panel, SMALL - 1, T.muted)
-    panel.foot:SetPoint("TOPLEFT", panel.main, "BOTTOMLEFT", 2, -8); panel.foot:SetPoint("RIGHT", -12, 0)
+    -- status line: green, up to two lines, kept clear of the frame's border
+    panel.foot = Text(panel, SMALL - 1, T.positive)
+    panel.foot:SetPoint("TOPLEFT", panel.main, "BOTTOMLEFT", 4, -10); panel.foot:SetPoint("RIGHT", panel, "RIGHT", -18, 0)
+    panel.foot:SetWordWrap(true)
+    if panel.foot.SetMaxLines then panel.foot:SetMaxLines(2) end
+    panel.foot:SetSpacing(2)
     panel:Hide()
 end
 

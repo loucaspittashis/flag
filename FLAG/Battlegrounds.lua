@@ -1055,3 +1055,87 @@ ns.On("READY", function()
         if not ok and ns.ReportError then ns.ReportError("Battlegrounds", err) end
     end)
 end)
+
+-- =====================================================================
+--  Entry timer: how long you have left to click Enter on the "Your
+--  Battleground is ready!" window before the queue is lost. A small bar
+--  of our own just above the game's window (never touches its buttons).
+-- =====================================================================
+do
+    local bar = CreateFrame("Frame", "FLAG_BGEntryTimer", UIParent, BT)
+    bar:SetSize(250, 34)
+    bar:SetFrameStrata("DIALOG")
+    bar:EnableMouse(false)
+    if bar.SetBackdrop then
+        bar:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+        bar:SetBackdropColor(0.05, 0.04, 0.03, 0.9)
+        bar:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+    end
+    bar.fill = bar:CreateTexture(nil, "ARTWORK")
+    bar.fill:SetPoint("BOTTOMLEFT", 1, 1); bar.fill:SetHeight(4)
+    bar.fill:SetColorTexture(0.3, 0.85, 0.35, 1)
+    bar.text = bar:CreateFontString(nil, "OVERLAY")
+    bar.text:SetFont(C.font or STANDARD_TEXT_FONT, 15, "OUTLINE")
+    bar.text:SetPoint("CENTER", 0, 2)
+    bar:Hide()
+
+    local slot, total, warned
+    local function Left()
+        if not (slot and GetBattlefieldPortExpiration) then return nil end
+        local ok, v = pcall(GetBattlefieldPortExpiration, slot)
+        if ok and type(v) == "number" and not Secret(v) then return v end
+    end
+    local function Host()
+        local d = _G.PVPReadyDialog
+        if d and d.IsShown and d:IsShown() then return d end
+        for i = 1, 4 do
+            local p = _G["StaticPopup" .. i]
+            if p and p:IsShown() and p.which == "CONFIRM_BATTLEFIELD_ENTRY" then return p end
+        end
+    end
+    local function Place()
+        bar:ClearAllPoints()
+        local h = Host()
+        if h then bar:SetPoint("BOTTOM", h, "TOP", 0, 6) else bar:SetPoint("TOP", UIParent, "TOP", 0, -140) end
+    end
+    local function Check()
+        slot = nil
+        if not (GetMaxBattlefieldID and GetBattlefieldStatus) then bar:Hide(); return end
+        for i = 1, GetMaxBattlefieldID() do
+            local ok, status = pcall(GetBattlefieldStatus, i)
+            if ok and status == "confirm" then slot = i; break end
+        end
+        if not slot then bar:Hide(); total, warned = nil, nil; return end
+        local left = Left()
+        if not left or left <= 0 then bar:Hide(); return end
+        if not total or left > total then total = left end
+        Place()
+        bar:Show()
+    end
+    bar:SetScript("OnUpdate", function(self)
+        local left = Left()
+        if not left or left <= 0 then self:Hide(); return end
+        local m, sec = floor(left / 60), floor(left % 60)
+        local col = left <= 20 and "|cffff4040" or left <= 45 and "|cffffc840" or "|cff4cd964"
+        self.text:SetText(format("Enter within %s%d:%02d|r", col, m, sec))
+        local frac = total and total > 0 and min(1, left / total) or 1
+        self.fill:SetWidth(max(1, (self:GetWidth() - 2) * frac))
+        if left <= 20 then self.fill:SetColorTexture(0.95, 0.25, 0.2, 1)
+        elseif left <= 45 then self.fill:SetColorTexture(1, 0.78, 0.25, 1)
+        else self.fill:SetColorTexture(0.3, 0.85, 0.35, 1) end
+        if left <= 15 and not warned then
+            warned = true
+            pcall(PlaySound, (SOUNDKIT and SOUNDKIT.RAID_WARNING) or 8959, "Master")
+        end
+    end)
+
+    local ev = CreateFrame("Frame")
+    ev:RegisterEvent("UPDATE_BATTLEFIELD_STATUS")
+    ev:RegisterEvent("PLAYER_ENTERING_WORLD")
+    ev:SetScript("OnEvent", function()
+        local ok, err = pcall(Check)
+        if not ok and ns.ReportError then ns.ReportError("Battlegrounds", err) end
+        -- the game's window can appear a moment later: place the bar again
+        C_Timer.After(0.3, function() if bar:IsShown() then pcall(Place) end end)
+    end)
+end

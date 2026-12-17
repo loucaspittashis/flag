@@ -256,7 +256,7 @@ function SendNext()
         ns.liveStatus = format("Checking your items to post %d/%d...", index, postEnd)
     else
         ns.liveStatus = format("%sChecking the market %d/%d in the background...",
-            postEnd > 0 and "Your items are priced. " or "", index - postEnd, #queue - postEnd)
+            postEnd > 0 and "Your items are priced.\n" or "", index - postEnd, #queue - postEnd)
     end
     ns.Fire("LIVE_STATUS")
     waitingFor = itemID

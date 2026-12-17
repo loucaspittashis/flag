@@ -986,11 +986,15 @@ function ns.EvaluateItem(itemID, opts)
     -- Only soulbound ARMOR and WEAPONS can be listed. Tools (enchanting rods,
     -- fishing poles, keys...) are always kept.
     e.isGear = (classID == 4) or (classID == 2 and subClassID ~= 20)   -- 20 = fishing pole
+    -- soulbound trinkets (the PvP trinket, quest and raid trinkets) are worth
+    -- their use effect, not their stats or vendor price: always kept
+    local equipLoc = select(9, GetItemInfo(itemID))
+    if equipLoc == "INVTYPE_TRINKET" then e.isGear = false end
     if opts.isBound and quality ~= 0 then
         if db.includeSoulbound and e.isGear then
             e.bucket, e.reason = ns.BUCKET.VENDOR, "Soulbound - vendor pays most"
         else
-            e.bucket, e.reason = nil, e.isGear and "Soulbound" or "Soulbound tool - kept"
+            e.bucket, e.reason = nil, e.isGear and "Soulbound" or (equipLoc == "INVTYPE_TRINKET" and "Soulbound trinket - kept" or "Soulbound tool - kept")
         end
     end
 
@@ -2121,6 +2125,8 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         ns.Fire("SHOW_TAB", 11)   -- the Battlegrounds tab
     elseif cmd == "boats" or cmd == "zeppelins" or cmd == "boat" or cmd == "zeppelin" then
         if ns.Transport and ns.Transport.Toggle then ns.Transport.Toggle() end
+    elseif cmd == "gather" or cmd == "herbs" or cmd == "ore" or cmd == "gathered" then
+        if ns.Gather then ns.Gather.Report(arg) end
     elseif cmd == "showquests" then
         if ns.ShowHiddenDungeonQuests then ns.ShowHiddenDungeonQuests() end
     elseif cmd == "scan" then
@@ -2153,6 +2159,7 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         print("  /fgr scale 1.2  - window size (0.7 - 1.6), or drag the window's corner")
         print("  /fgr resetwindow  - normal window size and position")
         print("  /fgr melee  - move the melee range brackets (again to lock)")
+        print("  /fgr gather  - what you gathered; /fgr gather show / on / off / icons for the herb & ore map")
     end
 end
 

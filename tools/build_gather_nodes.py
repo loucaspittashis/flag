@@ -1,0 +1,126 @@
+"""Build FLAG/GatherData.lua (herb & ore spawn points) from a Wowhead export.
+
+Input: a TSV file made in the browser from Wowhead's WoW: Forever object pages
+(objects/herbs and objects/mineral-veins, then each object's g_mapperData):
+
+    node name <TAB> kind (h/o) <TAB> skill <TAB> itemID or "" <TAB> Wowhead area ID <TAB> packed points
+
+Packed points: 4 base-36 characters each, x then y, as 0..1000 (= 0..100.0%).
+
+Usage: python tools/build_gather_nodes.py nodes.tsv [more.tsv ...]  (merged, duplicate points dropped)
+"""
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "FLAG" / "GatherData.lua"
+
+# Wowhead area ID -> uiMapID (same table as tools/dungeons/build_data.py)
+AREA_TO_UIMAP = {
+    1: 1426, 1537: 1455, 1497: 1458, 36: 1416, 267: 1424, 46: 1428, 15: 1445, 618: 1452, 4: 1419,
+    361: 1448, 1377: 1451, 400: 1441, 51: 1427, 33: 1434, 8: 1435, 16: 1447, 490: 1449, 357: 1444,
+    440: 1446, 1637: 1454, 1638: 1456, 1657: 1457, 406: 1442, 11: 1437, 38: 1432, 10: 1431, 12: 1429,
+    44: 1433, 40: 1436, 141: 1438, 148: 1439, 331: 1440, 215: 1412, 14: 1411, 17: 1413, 405: 1443,
+    493: 1450, 47: 1425, 45: 1417, 85: 1420, 130: 1421, 28: 1422, 139: 1423, 3: 1418, 41: 1430,
+    1519: 1453, 16591: 2548,
+}
+
+# Forever zones whose uiMapID we don't know: the addon finds the map by its name in game
+NAMED_AREAS = {616: "Mount Hyjal"}
+
+# what a node yields, when Wowhead's object page lists nothing or lists a
+# by-product first (the game teaches us the rest from the loot window)
+ITEM_FIX = {
+    "Demonsage": 248821, "Marefoil": 248823, "Wilted Peacebloom": 2447, "Stunted Silverleaf": 765,
+    "Wilting Dreamfoil": 13463, "Wilting Mountain Silversage": 13465,
+    "Hakkari Thorium Vein": 10620, "Gem-Encrusted Thorium Vein": 10620, "Heavy Thorium Vein": 248815,
+    "Small Obsidian Chunk": 22202, "Large Obsidian Chunk": 22203,
+}
+
+
+# every herb and vein on Wowhead's Forever lists (name: kind, skill, item), so
+# shared finds and your own gathers are known even where the export has no spawns
+KNOWN = {
+    "Black Lotus": ("h", 300, 13468), "Demonsage": ("h", 300, 248821), "Marefoil": ("h", 300, 248823),
+    "Wilting Dreamfoil": ("h", 270, 13463), "Wilting Mountain Silversage": ("h", 280, 13465),
+    "Copper Vein": ("o", 1, 2770), "Poor Copper Vein": ("o", 1, 2770), "Chunk of Amber": ("o", 1, 2770),
+    "Large Chunk of Amber": ("o", 1, 2770), "Incendicite Mineral Vein": ("o", 65, 3340), "Tin Vein": ("o", 65, 2771),
+    "Lesser Bloodstone Deposit": ("o", 75, 4278), "Silver Vein": ("o", 75, 2775), "Ooze Covered Silver Vein": ("o", 75, 2775),
+    "Iron Deposit": ("o", 125, 2772), "Cold Iron Deposit": ("o", 125, None), "Gold Vein": ("o", 155, 2776),
+    "Ooze Covered Gold Vein": ("o", 155, 2776), "Fool's Gold Vein": ("o", 175, None), "Mithril Deposit": ("o", 175, 3858),
+    "Ooze Covered Mithril Deposit": ("o", 175, 3858), "Dark Iron Deposit": ("o", 230, 11370),
+    "Truesilver Deposit": ("o", 230, 7911), "Ooze Covered Truesilver Deposit": ("o", 230, 7911),
+    "Small Thorium Vein": ("o", 245, 10620), "Ooze Covered Thorium Vein": ("o", 245, 10620),
+    "Greater Moonstone Formation": ("o", 245, None), "Starsilver Vein": ("o", 245, None),
+    "Rich Thorium Vein": ("o", 275, 10620), "Ooze Covered Rich Thorium Vein": ("o", 275, 10620),
+    "Hakkari Thorium Vein": ("o", 275, 10620), "Gem-Encrusted Thorium Vein": ("o", 275, 10620),
+    "Heavy Thorium Vein": ("o", 300, 248815), "Small Obsidian Chunk": ("o", 305, 22202), "Large Obsidian Chunk": ("o", 305, 22203),
+}
+
+
+def lua_str(s):
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def merge(a, b):
+    """Two packed point strings -> one, without points within 0.5% of each other."""
+    seen, out = set(), []
+    for s in (a, b):
+        for i in range(0, len(s) - 3, 4):
+            x, y = int(s[i:i + 2], 36), int(s[i + 2:i + 4], 36)
+            key = (round(x / 5), round(y / 5))
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(s[i:i + 4])
+    return "".join(out)
+
+
+def main(paths):
+    nodes = {}
+    spawns = defaultdict(dict)
+    skipped = defaultdict(int)
+    points = 0
+    lines = []
+    for path in paths:
+        lines += Path(path).read_text(encoding="utf-8").splitlines()
+    for line in lines:
+        if not line.strip():
+            continue
+        name, kind, skill, item, area, packed = line.split("\t")
+        item = ITEM_FIX.get(name) or (int(item) if item else None)
+        nodes[name] = (kind, int(skill), item)
+        m = AREA_TO_UIMAP.get(int(area)) or NAMED_AREAS.get(int(area))
+        if not m:
+            skipped[int(area)] += len(packed) // 4
+            continue
+        spawns[m][name] = merge(spawns[m].get(name, ""), packed)
+
+    points = sum(len(p) // 4 for z in spawns.values() for p in z.values())
+    for name, v in KNOWN.items():
+        nodes.setdefault(name, v)
+
+    out = ["-- Generated by tools/build_gather_nodes.py from Wowhead's WoW: Forever object data.",
+           "-- Do not edit by hand. Spawn points: 4 base-36 chars each (x, y as 0..1000).",
+           "local ADDON, ns = ...", "", "ns.GatherNodes = {"]
+    for name in sorted(nodes):
+        k, s, it = nodes[name]
+        out.append(f"    [{lua_str(name)}] = {{ {lua_str(k)}, {s}, {it if it else 'nil'} }},")
+    out.append("}")
+    out.append("")
+    out.append("ns.GatherSpawns = {")
+    for m in sorted(spawns, key=str):
+        out.append(f"    [{lua_str(m) if isinstance(m, str) else m}] = {{")
+        for name in sorted(spawns[m]):
+            out.append(f"        [{lua_str(name)}] = {lua_str(spawns[m][name])},")
+        out.append("    },")
+    out.append("}")
+    OUT.write_text("\n".join(out) + "\n", encoding="utf-8")
+    print(f"{len(nodes)} node types, {points} points on {len(spawns)} maps -> {OUT}")
+    if skipped:
+        print("no uiMap for areas (left out):", dict(skipped))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
