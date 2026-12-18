@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.18.4", date = "2026-12-18", title = "Demonsage and Marefoil on the map",
+        improved = {
+            "Herbs & ore map: every Demonsage (88) and Marefoil (35) spawn point in Mount Hyjal is on the map now - the new WoW: Forever herbs, about 3g each and the best chance at a Death Lotus. They show once your Herbalism is 300.",
+        },
+    },
+    {
         version = "1.18.3", date = "2026-12-17", title = "Your arrow on top of the herb map",
         fixed = {
             "World map: herb and ore pins covered your own arrow and your group's dots. They now sit just under them (and still above the map, so they stay bright).",
