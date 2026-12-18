@@ -111,6 +111,10 @@ end
 Bags.GroupsDB = GroupsDB
 local CUSTOM_COLORS = { { 0.95, 0.55, 0.85 }, { 0.45, 0.85, 0.80 }, { 0.95, 0.75, 0.35 }, { 0.65, 0.60, 1.00 },
                         { 0.55, 0.90, 0.45 }, { 1.00, 0.55, 0.45 }, { 0.80, 0.80, 0.55 }, { 0.50, 0.75, 1.00 } }
+-- shown on top only while your bags are almost full (5 or fewer free slots)
+local TOSS_SECTION = { key = "TOSS", label = "Toss first", color = { 1.00, 0.38, 0.30 },
+    hint = "Your bags are almost full: your 5 least valuable items, cheapest first (never upgrades, kept, quest-needed or soulbound gear). Destroy or sell one to make room. This group goes away once more than 5 slots are free." }
+local TOSS_AT = 5
 local ALL_SECTION = { key = "ALL", label = "Bags", hint = "All your items in one group (one-bag view). Customize (gear button) to turn groups back on." }
 
 -- The groups shown, in your order: FLAG's own plus yours. Yours start just
@@ -991,6 +995,29 @@ function View:Refresh()
         end
     end
     local free = slots - used
+    -- bags almost full: the cheapest items move to "Toss first" on top
+    if not self.cfg.isBank and not St("oneBag") and free <= TOSS_AT and ns.TossCandidates then
+        local pick, order = {}, {}
+        for i, c in ipairs(ns.TossCandidates(TOSS_AT)) do
+            if c.bag and c.slot then pick[c.bag .. ":" .. c.slot] = i end
+        end
+        local toss = {}
+        for key, list in pairs(groups) do
+            for i = #list, 1, -1 do
+                local it = list[i]
+                local n = it.bag and pick[it.bag .. ":" .. it.slot]
+                if n and not it.isFree then
+                    it.tossRank = n
+                    toss[#toss + 1] = it
+                    table.remove(list, i)
+                end
+            end
+        end
+        if #toss > 0 then
+            table.sort(toss, function(a, b) return a.tossRank < b.tossRank end)
+            groups.TOSS = toss
+        end
+    end
     if firstFree then
         local fk = St("oneBag") and "ALL" or "OTHER"
         groups[fk] = groups[fk] or {}
@@ -1037,12 +1064,14 @@ function View:Refresh()
     end
     local hiddenGroups = (ns.db.bagGroups and ns.db.bagGroups.hidden) or {}
     local sortMode = St("sort")
-    for _, def in ipairs(St("oneBag") and { ALL_SECTION } or CurrentSections()) do
+    local defs = St("oneBag") and { ALL_SECTION } or CurrentSections()
+    defs = { TOSS_SECTION, unpack(defs) }      -- (empty = hidden: only shows while the bags are almost full)
+    for _, def in ipairs(defs) do
         local list = not hiddenGroups[def.key] and groups[def.key] or nil
         local s = self:Section(def)
         s:Paint(false)          -- a renamed / recoloured group
         if list and #list > 0 then
-            SortItems(list, sortMode)
+            if def.key ~= "TOSS" then SortItems(list, sortMode) end      -- Toss first stays cheapest first
             local isFolded = folded[def.key]
             local shownItems = #list
             local bc = max(MIN_COLS, min(cols, shownItems))
@@ -1408,6 +1437,7 @@ end
 -- every view at once (both windows show the same items' advice)
 function Bags.Refresh() for _, v in ipairs(views) do v:Refresh() end end
 function Bags._SubHeads() return views[1] and views[1].subHeads end   -- (tests)
+function Bags._Sections() return views[1] and views[1].sectionFrames end   -- (tests)
 -- after a Customize change: the new look at once, the layout once per 0.1 s
 -- (a slider being dragged changes the setting many times a second)
 local restyleQueued = false

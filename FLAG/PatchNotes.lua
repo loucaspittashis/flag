@@ -10,6 +10,17 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.19.0", date = "2026-12-18", title = "Toss first, and map filters",
+        new = {
+            "FLAG Bags: when 5 or fewer slots are free, a red \"Toss first\" group appears on top with your 5 least valuable items, cheapest first - delete or sell the first one to make room. Upgrades, kept items, quest items still needed and soulbound gear are never in it. It goes away once more than 5 slots are free.",
+            "Herbs & ore map: choose which spots to show - All (every known spawn point), Gathered (spots you or other FLAG users picked) or Mine (only where you gathered yourself). With Gathered or Mine the world map shows all of them, also herbs that no longer give skill. /flag gather all, found or mine.",
+            "A FLAG button at the top right of the world map: pick herbs, ore or both, which spots, and whether the map shows only what still gives skill.",
+        },
+        improved = {
+            "Settings > Herbs & ore map: Show (herbs, ore or both) and Spots are right at the top now.",
+        },
+    },
+    {
         version = "1.18.4", date = "2026-12-18", title = "Demonsage and Marefoil on the map",
         improved = {
             "Herbs & ore map: every Demonsage (88) and Marefoil (35) spawn point in Mount Hyjal is on the map now - the new WoW: Forever herbs, about 3g each and the best chance at a Death Lotus. They show once your Herbalism is 300.",

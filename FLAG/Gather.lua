@@ -150,6 +150,15 @@ local mapCache, mapCacheVersion = {}, 0
 local version = 1
 local function Bump() version = version + 1 end
 
+-- which spots: "all" (known spawns too), "found" (gathered by you or other
+-- FLAG users) or "mine" (only where you gathered yourself)
+local function Source()
+    local v = DB().gatherSource
+    if v == "all" or v == "found" or v == "mine" then return v end
+    return DB().gatherDatabase == false and "found" or "all"
+end
+Gather.Source = Source
+
 local function PointsFor(mapID)
     local c = mapCache[mapID]
     if c and c.v == version then return c.list end
@@ -159,9 +168,9 @@ local function PointsFor(mapID)
     local hidden = g and g.hidden or {}
     for i = 1, #own do
         local p = own[i]
-        if not hidden[p.n] then list[#list + 1] = { p.n, p.x, p.y, p } end
+        if not hidden[p.n] and not (p.by and Source() == "mine") then list[#list + 1] = { p.n, p.x, p.y, p } end
     end
-    if On("gatherDatabase") then
+    if Source() == "all" then
         for _, s in ipairs(Decode(mapID)) do
             if not hidden[s[1]] and not TooHigh(s[1]) and not FindNear(own, s[1], s[2], s[3], 0.012) then
                 list[#list + 1] = { s[1], s[2], s[3] }
@@ -445,7 +454,8 @@ function Gather.DrawWorld()
     local size = (DB().gatherPinSize or WORLD_SIZE) * (continent and 0.9 or 1) / max(scale, 0.05)
     -- on the map: only what still gives you skill (orange and yellow), unless
     -- "Every herb & ore on the map" is on. The minimap keeps showing everything.
-    local skillOnly = DB().gatherMapAll ~= true
+    -- (not when you chose to see only gathered spots: then you see all of them)
+    local skillOnly = DB().gatherMapAll ~= true and Source() == "all"
     -- spots of the same herb closer than a pin's width become one pin with a count
     local cell = size * 1.4
     local groups, order = {}, {}
@@ -936,6 +946,12 @@ function Gather.Report(arg)
             tostring(d.map), d.ok == false and ("error " .. tostring(d.res)) or tostring(d.res or "ok"), tostring(d.pins), tostring(d.w)))
         return
     end
+    if arg == "all" or arg == "found" or arg == "mine" then
+        ns.SetOption("gatherSource", arg)
+        Gather.Refresh(); Gather.UpdateMapButton()
+        ns.Print(arg == "all" and "Maps show all known spots." or arg == "found" and "Maps show spots gathered by you and other FLAG users." or "Maps show only spots where you gathered.")
+        return
+    end
     if arg == "herbs" or arg == "herb" or arg == "ore" or arg == "both" then
         local v = (arg == "herbs" or arg == "herb") and "herb" or arg
         ns.SetOption("gatherShow", v)
@@ -987,6 +1003,119 @@ end
 -- ---------------------------------------------------------------------
 --  Start
 -- ---------------------------------------------------------------------
+-- ---------------------------------------------------------------------
+--  Filter button on the world map: what to show, and which spots
+-- ---------------------------------------------------------------------
+local FILTERS = {
+    { head = "Show" },
+    { key = "gatherShow", value = "herb", label = "Herbs" },
+    { key = "gatherShow", value = "ore", label = "Ore" },
+    { key = "gatherShow", value = "both", label = "Herbs and ore" },
+    { head = "Spots" },
+    { key = "gatherSource", value = "all", label = "All known spots" },
+    { key = "gatherSource", value = "found", label = "Gathered (you and FLAG users)" },
+    { key = "gatherSource", value = "mine", label = "Only where I gathered" },
+    { head = "World map" },
+    { key = "gatherMapAll", value = false, label = "Only what still gives skill" },
+    { key = "gatherMapAll", value = true, label = "Everything I can gather" },
+}
+local function FilterValue(key)
+    if key == "gatherShow" then return DB().gatherShow or "both" end
+    if key == "gatherSource" then return Source() end
+    if key == "gatherMapAll" then return DB().gatherMapAll == true end
+end
+local function SourceLabel()
+    local src = Source()
+    return src == "mine" and "mine" or src == "found" and "gathered" or "all"
+end
+
+local mapBtn, mapMenu
+local function BuildMapButton()
+    if mapBtn or not (WorldMapFrame and WorldMapFrame.ScrollContainer) then return end
+    local host = WorldMapFrame.ScrollContainer
+    mapBtn = CreateFrame("Button", "FLAGGatherMapButton", WorldMapFrame, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    mapBtn:SetSize(118, 24)
+    mapBtn:SetPoint("TOPRIGHT", host, "TOPRIGHT", -8, -8)
+    mapBtn:SetFrameStrata("HIGH")
+    mapBtn:SetFrameLevel((host:GetFrameLevel() or 1) + 50)
+    if mapBtn.SetBackdrop then
+        mapBtn:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+        mapBtn:SetBackdropColor(0.05, 0.05, 0.05, 0.85)
+        mapBtn:SetBackdropBorderColor(1, 0.78, 0.25, 0.9)
+    end
+    mapBtn.icon = mapBtn:CreateTexture(nil, "ARTWORK")
+    mapBtn.icon:SetSize(16, 16); mapBtn.icon:SetPoint("LEFT", 5, 0)
+    mapBtn.icon:SetTexture("Interface\\Icons\\INV_Misc_Flower_02")
+    mapBtn.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    mapBtn.text = mapBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    mapBtn.text:SetPoint("LEFT", mapBtn.icon, "RIGHT", 5, 0)
+    mapBtn.text:SetPoint("RIGHT", -5, 0); mapBtn.text:SetJustifyH("LEFT")
+
+    mapMenu = CreateFrame("Frame", nil, mapBtn, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    mapMenu:SetPoint("TOPRIGHT", mapBtn, "BOTTOMRIGHT", 0, -2)
+    mapMenu:SetFrameStrata("DIALOG")
+    if mapMenu.SetBackdrop then
+        mapMenu:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+        mapMenu:SetBackdropColor(0.04, 0.04, 0.04, 0.95)
+        mapMenu:SetBackdropBorderColor(1, 0.78, 0.25, 0.9)
+    end
+    mapMenu:Hide()
+    local y, rows = -8, {}
+    for _, f in ipairs(FILTERS) do
+        if f.head then
+            local h = mapMenu:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            h:SetPoint("TOPLEFT", 10, y); h:SetText(f.head)
+            y = y - 16
+        else
+            local r = CreateFrame("Button", nil, mapMenu)
+            r:SetSize(210, 18); r:SetPoint("TOPLEFT", 8, y)
+            r.dot = r:CreateTexture(nil, "ARTWORK")
+            r.dot:SetSize(10, 10); r.dot:SetPoint("LEFT", 4, 0)
+            r.dot:SetTexture(RING .. "disc")
+            r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            r.text:SetPoint("LEFT", r.dot, "RIGHT", 6, 0); r.text:SetText(f.label)
+            r.hl = r:CreateTexture(nil, "BACKGROUND"); r.hl:SetAllPoints(); r.hl:SetColorTexture(1, 1, 1, 0.08); r.hl:Hide()
+            r:SetScript("OnEnter", function(self) self.hl:Show() end)
+            r:SetScript("OnLeave", function(self) self.hl:Hide() end)
+            r:SetScript("OnClick", function()
+                ns.SetOption(f.key, f.value)
+                Gather.Refresh()
+                Gather.UpdateMapButton()
+            end)
+            r.f = f
+            rows[#rows + 1] = r
+            y = y - 18
+        end
+    end
+    mapMenu:SetSize(226, -y + 6)
+    mapMenu.rows = rows
+    mapBtn:SetScript("OnClick", function() mapMenu:SetShown(not mapMenu:IsShown()); Gather.UpdateMapButton() end)
+    mapBtn:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
+        GameTooltip:AddLine("FLAG herb & ore map")
+        GameTooltip:AddLine("Click: choose herbs or ore, and which spots to show.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    mapBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    WorldMapFrame:HookScript("OnHide", function() if mapMenu then mapMenu:Hide() end end)
+end
+
+function Gather.UpdateMapButton()
+    if not mapBtn then return end
+    local on = On("gatherMap") and On("gatherWorldMap")
+    mapBtn:SetShown(on)
+    if not on then return end
+    local show = DB().gatherShow or "both"
+    mapBtn.text:SetText(format("%s: %s", show == "herb" and "Herbs" or show == "ore" and "Ore" or "Herbs+ore", SourceLabel()))
+    if mapMenu and mapMenu:IsShown() then
+        for _, r in ipairs(mapMenu.rows) do
+            local sel = FilterValue(r.f.key) == r.f.value
+            r.dot:SetVertexColor(sel and 1 or 0.35, sel and 0.82 or 0.35, sel and 0.2 or 0.35, 1)
+            r.text:SetTextColor(sel and 1 or 0.8, sel and 1 or 0.8, sel and 1 or 0.8)
+        end
+    end
+end
+
 -- zones the data names instead of numbering (new WoW: Forever zones): find
 -- their map ID by name once
 local function ResolveNamedZones()
@@ -1094,6 +1223,8 @@ ns.On("READY", function()
     end)
     WatchWorldMap()
     WatchMinimap()
+    pcall(BuildMapButton)
+    pcall(Gather.UpdateMapButton)
     C_Timer.After(20, function() if On("gatherShare") then SendNow("Q1") end end)
-    ns.On("SETTINGS_CHANGED", function() skillCacheAt = 0; Gather.Refresh() end)
+    ns.On("SETTINGS_CHANGED", function() skillCacheAt = 0; Gather.Refresh(); pcall(Gather.UpdateMapButton) end)
 end)
