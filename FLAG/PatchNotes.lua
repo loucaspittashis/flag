@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.19.6", date = "2026-12-19", title = "Material cost box moves out of the way",
+        fixed = {
+            "Profession material cost box: it always sat to the right of the profession window, right where the character window opens, so the two overlapped. It now picks a free spot - right of the profession window, else below it, else left of it - and moves again when the character window, bags, a vendor, the mailbox and other windows open or close.",
+        },
+    },
+    {
         version = "1.19.5", date = "2026-12-19", title = "Minimap herb rings stay put",
         fixed = {
             "Herbs & ore map: in caves, tunnels and some towns the minimap rings slid along with you instead of staying on the ground. FLAG now reads whether the minimap is in its indoor or outdoor scale from the minimap itself, not from the game's indoors check, which didn't always match.",

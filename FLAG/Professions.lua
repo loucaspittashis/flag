@@ -556,6 +556,69 @@ local function SelectedRecipe(recipeID)
 end
 ns.CraftSelectedRecipe = SelectedRecipe   -- (tests)
 
+-- Where the box goes: right of the profession window, else below it, else
+-- left of it - the first spot that is on screen and clear of other open
+-- windows (the character window opens right where "right" is). It moves
+-- again when one of those windows opens or closes.
+local OTHER = { "CharacterFrame", "SpellBookFrame", "PlayerSpellsFrame", "PlayerTalentFrame", "TalentFrame",
+    "MerchantFrame", "BankFrame", "MailFrame", "AuctionHouseFrame", "AuctionFrame", "QuestFrame", "GossipFrame",
+    "FriendsFrame", "CommunitiesFrame", "GuildFrame", "PVEFrame", "InspectFrame", "TradeFrame", "DressUpFrame",
+    "AchievementFrame", "CollectionsJournal", "EncounterJournal", "QuestLogFrame", "ClassTrainerFrame",
+    "ContainerFrameCombinedBags", "ContainerFrame1", "ContainerFrame2", "ContainerFrame3", "ContainerFrame4",
+    "ContainerFrame5", "ContainerFrame6", "TradeSkillFrame", "CraftFrame", "ProfessionsFrame" }
+local watched = {}
+local function Rect(f)
+    if not (f and f.IsVisible and f:IsVisible() and f.GetLeft) then return nil end
+    local l, r, t, bt = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
+    if not (l and r and t and bt) or ns.IsSecret(l) or ns.IsSecret(t) then return nil end
+    local k = (f:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
+    return l * k, r * k, t * k, bt * k
+end
+local function Overlap(a, bx)
+    local w = math.min(a[2], bx[2]) - math.max(a[1], bx[1])
+    local h = math.min(a[3], bx[3]) - math.max(a[4], bx[4])
+    return (w > 0 and h > 0) and w * h or 0
+end
+local function PlaceBox(b, frame, kind)
+    local fl, fr, ft, fb = Rect(frame)
+    b:ClearAllPoints()
+    -- the Professions window has a column of profession tabs down its right
+    -- edge: sit to the right of those, not on them
+    local dx = kind == "Professions" and 66 or 4
+    if not fl then b:SetPoint("TOPLEFT", frame, "TOPRIGHT", dx, -30) return end
+    local bw, bh = b:GetWidth(), b:GetHeight()
+    local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
+    local spots = {
+        { "TOPLEFT", "TOPRIGHT", dx, -30, fr + dx, ft - 30 },
+        { "TOPLEFT", "BOTTOMLEFT", 0, -4, fl, fb - 4 },
+        { "TOPRIGHT", "TOPLEFT", -4, -30, fl - 4 - bw, ft - 30 },
+    }
+    local others = {}
+    for _, name in ipairs(OTHER) do
+        local f = _G[name]
+        if f and f ~= frame then
+            if not watched[f] and f.HookScript then
+                watched[f] = true
+                local again = function() if b:IsShown() and b.kind then local pf = _G[b.kind .. "Frame"]; if pf and pf:IsVisible() then PlaceBox(b, pf, b.kind) end end end
+                pcall(f.HookScript, f, "OnShow", again)
+                pcall(f.HookScript, f, "OnHide", again)
+            end
+            local l, r, t, bt = Rect(f)
+            if l then others[#others + 1] = { l, r, t, bt } end
+        end
+    end
+    local best, bestCost
+    for i, sp in ipairs(spots) do
+        local box = { sp[5], sp[5] + bw, sp[6], sp[6] - bh }
+        local cost = 0
+        if box[1] < 0 or box[2] > sw or box[3] > sh or box[4] < 0 then cost = 1e9 end   -- off screen
+        for _, o in ipairs(others) do cost = cost + Overlap(box, o) end
+        cost = cost + i      -- same cost: the earlier spot wins
+        if not bestCost or cost < bestCost then best, bestCost = sp, cost end
+    end
+    b:SetPoint(best[1], frame, best[2], best[3], best[4])
+end
+
 local lastRecipe
 local function Fill(kind, recipeID)
     local frame = _G[kind .. "Frame"]
@@ -661,10 +724,8 @@ local function Fill(kind, recipeID)
         end
     end
     b:SetHeight(math.ceil(-y + 8))
-    b:ClearAllPoints()
-    -- the Professions window has a column of profession tabs down its right
-    -- edge: sit to the right of those, not on them
-    b:SetPoint("TOPLEFT", frame, "TOPRIGHT", kind == "Professions" and 66 or 4, -30)
+    b.kind = kind
+    PlaceBox(b, frame, kind)
     b:Show()
 end
 ns.FillCraftCost = Fill   -- (tests)
