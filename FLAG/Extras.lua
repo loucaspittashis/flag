@@ -504,7 +504,15 @@ end
 
 local qf = CreateFrame("Frame")
 qf:RegisterEvent("QUEST_COMPLETE")
-qf:SetScript("OnEvent", function()
+-- the game reuses the same reward buttons when you look at a quest to accept
+-- it: a mark left from the last turn-in must not show there
+for _, e in ipairs({ "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_FINISHED", "QUEST_GREETING", "GOSSIP_SHOW" }) do pcall(qf.RegisterEvent, qf, e) end
+qf:SetScript("OnEvent", function(_, event)
+    if event ~= "QUEST_COMPLETE" then
+        questTry = questTry + 1                 -- stops a retry still waiting
+        for _, m in pairs(marks) do m:Hide() end
+        return
+    end
     -- the reward buttons are filled in right after the event
     questTry = questTry + 1
     local id = questTry

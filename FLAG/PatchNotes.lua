@@ -10,6 +10,12 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.19.2", date = "2026-12-18", title = "Quest reward marks only at turn-in",
+        fixed = {
+            "Quest reward pick: the mark from your last turn-in stayed on the reward buttons, so it showed up on the next quest you looked at to accept - on an item FLAG never picked for you (leather for a mage, for example). Marks now clear as soon as a quest is shown to accept and only appear when you turn a quest in.",
+        },
+    },
+    {
         version = "1.19.1", date = "2026-12-18", title = "Herb routes, quick map switch",
         new = {
             "Herbs & ore map: routes. The FLAG button on the world map has a Route choice - a Black Lotus loop, or a loop through every pin shown (pick the herb with Show and Spots). FLAG draws the shortest loop it finds, without crossing lines, so you can ride it round and round.",
