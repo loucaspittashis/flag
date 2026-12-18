@@ -413,6 +413,67 @@ local function WorldPoints(mapID)
     return out, true
 end
 
+-- ---------------------------------------------------------------------
+--  Route: one loop through the pins (all shown, or Black Lotus only).
+--  Nearest-neighbour start, then 2-opt to untangle crossings.
+-- ---------------------------------------------------------------------
+local function RouteOrder(pts)
+    local n = #pts
+    if n < 2 then return {} end
+    local function d(a, b) local dx, dy = pts[a][1] - pts[b][1], pts[a][2] - pts[b][2]; return sqrt(dx * dx + dy * dy) end
+    local used, order = { [1] = true }, { 1 }
+    for _ = 2, n do
+        local last, best, bd = order[#order], nil, math.huge
+        for j = 1, n do
+            if not used[j] then local dj = d(last, j); if dj < bd then best, bd = j, dj end end
+        end
+        used[best] = true
+        order[#order + 1] = best
+    end
+    if n <= 160 then
+        local improved, rounds = true, 0
+        while improved and rounds < 30 do
+            improved, rounds = false, rounds + 1
+            for i = 1, n - 2 do
+                for k = i + 2, (i == 1) and (n - 1) or n do      -- (1 and n share an edge in the loop)
+                    local a, b, c = order[i], order[i + 1], order[k]
+                    local e = order[k % n + 1]
+                    if d(a, b) + d(c, e) > d(a, c) + d(b, e) + 1e-6 then
+                        local lo, hi = i + 1, k
+                        while lo < hi do order[lo], order[hi] = order[hi], order[lo]; lo, hi = lo + 1, hi - 1 end
+                        improved = true
+                    end
+                end
+            end
+        end
+    end
+    return order
+end
+
+local function DrawRoute(canvas, pts, scale, key)
+    wm.lines = wm.lines or {}
+    for _, l in ipairs(wm.lines) do l:Hide() end
+    if #pts < 2 or not wm.layer.CreateLine then return end
+    -- the order only changes with the pins, not with zoom: worked out once
+    local order
+    if wm.routeKey == key and wm.routeOrder and #wm.routeOrder == #pts then order = wm.routeOrder
+    else order = RouteOrder(pts); wm.routeKey, wm.routeOrder = key, order end
+    local thick = 3 / max(scale, 0.05)
+    for i = 1, #order do
+        local a, b = pts[order[i]], pts[order[i % #order + 1]]
+        local l = wm.lines[i]
+        if not l then
+            l = wm.layer:CreateLine(nil, "BACKGROUND")
+            l:SetColorTexture(1, 0.82, 0.2, 0.75)
+            wm.lines[i] = l
+        end
+        l:SetThickness(thick)
+        l:SetStartPoint("TOPLEFT", canvas, a[1], -a[2])
+        l:SetEndPoint("TOPLEFT", canvas, b[1], -b[2])
+        l:Show()
+    end
+end
+
 function Gather.DrawWorld()
     local canvas, scroll = WorldCanvas()
     if not canvas then return end
@@ -423,6 +484,7 @@ function Gather.DrawWorld()
     end
     for i = 1, wm.used do wm.pins[i]:Hide() end
     wm.used = 0
+    for _, l in ipairs(wm.lines or {}) do l:Hide() end
     if not (On("gatherMap") and On("gatherWorldMap")) then return end
     -- stay above everything the map draws (its land art and overlays can
     -- sit on high frame levels and would fade our pins)
@@ -504,6 +566,18 @@ function Gather.DrawWorld()
         pin:ClearAllPoints()
         pin:SetPoint("CENTER", canvas, "TOPLEFT", gr.sx / gr.n, -gr.sy / gr.n)
         pin:Show()
+    end
+    -- the route (Map button > Route)
+    local route = DB().gatherRoute
+    if route == "lotus" or route == "all" then
+        local pts = {}
+        for _, gr in ipairs(order) do
+            if route == "all" or gr.e[1][1] == "Black Lotus" then pts[#pts + 1] = { gr.sx / gr.n, gr.sy / gr.n } end
+        end
+        if #pts <= 400 then pcall(DrawRoute, canvas, pts, scale, format("%s:%s:%d:%d", tostring(mapID), route, version, #pts)) end
+        wm.routeCount = #pts
+    else
+        wm.routeCount = nil
     end
 end
 
@@ -633,6 +707,7 @@ function Gather.CollectMinimap()
                 local _, need = NodeInfo(p[1])
                 pin.ring:SetVertexColor(SkillColor(kind, need))
                 pin:SetAlpha(p[4] and 1 or 0.6)
+                pin.baseAlpha = p[4] and 1 or 0.6
                 if p[4] and not p[4].by then pin.edge:SetVertexColor(1, 0.82, 0.15, 1)
                 elseif p[4] then pin.edge:SetVertexColor(0.35, 0.75, 1, 1)
                 else pin.edge:SetVertexColor(0, 0, 0, 0.8) end
@@ -670,6 +745,10 @@ function Gather.PlaceMinimap()
         if inside then
             pin:ClearAllPoints()
             pin:SetPoint("CENTER", Minimap, "CENTER", ex, ny)
+            -- the game draws your arrow under addon frames: rings right on top
+            -- of it fade out so the arrow stays visible
+            local d2 = ex * ex + ny * ny
+            pin:SetAlpha(d2 < 100 and 0.1 or d2 < 225 and (pin.baseAlpha or 0.6) * 0.45 or (pin.baseAlpha or 0.6))
             pin:Show()
         else
             pin:Hide()
@@ -1018,11 +1097,16 @@ local FILTERS = {
     { head = "World map" },
     { key = "gatherMapAll", value = false, label = "Only what still gives skill" },
     { key = "gatherMapAll", value = true, label = "Everything I can gather" },
+    { head = "Route" },
+    { key = "gatherRoute", value = "off", label = "No route" },
+    { key = "gatherRoute", value = "lotus", label = "Black Lotus loop" },
+    { key = "gatherRoute", value = "all", label = "Loop through every pin shown" },
 }
 local function FilterValue(key)
     if key == "gatherShow" then return DB().gatherShow or "both" end
     if key == "gatherSource" then return Source() end
     if key == "gatherMapAll" then return DB().gatherMapAll == true end
+    if key == "gatherRoute" then return DB().gatherRoute or "off" end
 end
 local function SourceLabel()
     local src = Source()
@@ -1050,6 +1134,34 @@ local function BuildMapButton()
     mapBtn.text = mapBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     mapBtn.text:SetPoint("LEFT", mapBtn.icon, "RIGHT", 5, 0)
     mapBtn.text:SetPoint("RIGHT", -5, 0); mapBtn.text:SetJustifyH("LEFT")
+
+    -- the quick on/off switch left of the button: pins on the world map
+    mapBtn.toggle = CreateFrame("Button", nil, mapBtn, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    mapBtn.toggle:SetSize(24, 24)
+    mapBtn.toggle:SetPoint("RIGHT", mapBtn, "LEFT", -3, 0)
+    if mapBtn.toggle.SetBackdrop then
+        mapBtn.toggle:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+        mapBtn.toggle:SetBackdropColor(0.05, 0.05, 0.05, 0.85)
+        mapBtn.toggle:SetBackdropBorderColor(1, 0.78, 0.25, 0.9)
+    end
+    mapBtn.toggle.ring = mapBtn.toggle:CreateTexture(nil, "ARTWORK")
+    mapBtn.toggle.ring:SetSize(16, 16); mapBtn.toggle.ring:SetPoint("CENTER")
+    mapBtn.toggle.ring:SetTexture(RING .. "ring")
+    mapBtn.toggle.dot = mapBtn.toggle:CreateTexture(nil, "OVERLAY")
+    mapBtn.toggle.dot:SetSize(8, 8); mapBtn.toggle.dot:SetPoint("CENTER")
+    mapBtn.toggle.dot:SetTexture(RING .. "disc")
+    mapBtn.toggle:SetScript("OnClick", function()
+        ns.SetOption("gatherWorldMap", not On("gatherWorldMap"))
+        Gather.Refresh()
+        Gather.UpdateMapButton()
+    end)
+    mapBtn.toggle:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
+        GameTooltip:AddLine(On("gatherWorldMap") and "Hide herb & ore pins" or "Show herb & ore pins")
+        GameTooltip:AddLine("On this map only - the minimap keeps its rings.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    mapBtn.toggle:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
     mapMenu = CreateFrame("Frame", nil, mapBtn, BackdropTemplateMixin and "BackdropTemplate" or nil)
     mapMenu:SetPoint("TOPRIGHT", mapBtn, "BOTTOMRIGHT", 0, -2)
@@ -1102,11 +1214,21 @@ end
 
 function Gather.UpdateMapButton()
     if not mapBtn then return end
-    local on = On("gatherMap") and On("gatherWorldMap")
-    mapBtn:SetShown(on)
-    if not on then return end
+    -- the button stays while the pins are off, so one click brings them back
+    mapBtn:SetShown(On("gatherMap"))
+    if not On("gatherMap") then return end
+    local on = On("gatherWorldMap")
+    mapBtn.toggle.dot:SetShown(on)
+    mapBtn.toggle.ring:SetVertexColor(on and 0.3 or 0.55, on and 0.85 or 0.55, on and 0.35 or 0.55, 1)
+    mapBtn.toggle.dot:SetVertexColor(0.3, 0.85, 0.35, 1)
     local show = DB().gatherShow or "both"
-    mapBtn.text:SetText(format("%s: %s", show == "herb" and "Herbs" or show == "ore" and "Ore" or "Herbs+ore", SourceLabel()))
+    if on then
+        mapBtn.text:SetText(format("%s: %s", show == "herb" and "Herbs" or show == "ore" and "Ore" or "Herbs+ore", SourceLabel()))
+        mapBtn.text:SetTextColor(1, 0.82, 0)
+    else
+        mapBtn.text:SetText("Pins off")
+        mapBtn.text:SetTextColor(0.6, 0.6, 0.6)
+    end
     if mapMenu and mapMenu:IsShown() then
         for _, r in ipairs(mapMenu.rows) do
             local sel = FilterValue(r.f.key) == r.f.value

@@ -10,6 +10,19 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.19.1", date = "2026-12-18", title = "Herb routes, quick map switch",
+        new = {
+            "Herbs & ore map: routes. The FLAG button on the world map has a Route choice - a Black Lotus loop, or a loop through every pin shown (pick the herb with Show and Spots). FLAG draws the shortest loop it finds, without crossing lines, so you can ride it round and round.",
+            "A quick on/off switch next to the FLAG button on the world map hides or shows the herb and ore pins with one click (the minimap keeps its rings).",
+        },
+        improved = {
+            "Minimap: herb and ore rings right on top of your arrow fade out, so your arrow stays visible.",
+        },
+        fixed = {
+            "FLAG Bags \"Toss first\" only counts free slots in normal bags. Free slots in herb, mining, enchanting, soul and other profession bags can't take just any item, so a player with 8 free slots all in a reagent bag now gets the toss list.",
+        },
+    },
+    {
         version = "1.19.0", date = "2026-12-18", title = "Toss first, and map filters",
         new = {
             "FLAG Bags: when 5 or fewer slots are free, a red \"Toss first\" group appears on top with your 5 least valuable items, cheapest first - delete or sell the first one to make room. Upgrades, kept items, quest items still needed and soulbound gear are never in it. It goes away once more than 5 slots are free.",

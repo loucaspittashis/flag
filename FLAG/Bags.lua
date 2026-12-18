@@ -995,8 +995,16 @@ function View:Refresh()
         end
     end
     local free = slots - used
-    -- bags almost full: the cheapest items move to "Toss first" on top
-    if not self.cfg.isBank and not St("oneBag") and free <= TOSS_AT and ns.TossCandidates then
+    -- bags almost full: the cheapest items move to "Toss first" on top.
+    -- Only normal bags count: free slots in a herb, mining, enchanting, soul or
+    -- other profession bag can't take just any item.
+    local normalFree = 0
+    local GetFree = (C_Container and C_Container.GetContainerNumFreeSlots) or _G.GetContainerNumFreeSlots
+    for _, bag in ipairs(self.cfg.bags()) do
+        local okF, n, family = pcall(GetFree, bag)
+        if okF and type(n) == "number" and (family or 0) == 0 then normalFree = normalFree + n end
+    end
+    if not self.cfg.isBank and not St("oneBag") and normalFree <= TOSS_AT and ns.TossCandidates then
         local pick, order = {}, {}
         for i, c in ipairs(ns.TossCandidates(TOSS_AT)) do
             if c.bag and c.slot then pick[c.bag .. ":" .. c.slot] = i end
