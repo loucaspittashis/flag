@@ -942,8 +942,12 @@ local function ChannelId()
     if ok and type(id) == "number" and id > 0 then return id end
 end
 
+-- this session's sharing traffic, for /flag gather share
+local stats = { sent = 0, got = 0, added = 0, heard = {} }   -- zero-ok: real counters that start at nothing
+
 local function SendNow(msg, where)
     if not (sendOK and C_ChatInfo and C_ChatInfo.SendAddonMessage) then return end
+    stats.sent = stats.sent + 1
     if where ~= "CHANNEL" then
         if IsInGuild and IsInGuild() then pcall(C_ChatInfo.SendAddonMessage, PREFIX, msg, "GUILD") end
         if IsInRaid and IsInRaid() then pcall(C_ChatInfo.SendAddonMessage, PREFIX, msg, "RAID")
@@ -1011,12 +1015,74 @@ local function Answer(where)
     for i = 1, min(25, #mine) do Queue(Encode(mine[i][1], mine[i][2]), where) end
 end
 
+-- Spots of one zone, packed: "N2:map:x:y:name;x:y:name;..." (fits ~8 a message)
+local function PackZone(mapID, list)
+    local msgs, cur = {}, ""
+    local head = "N2:" .. mapID .. ":"
+    for _, p in ipairs(list) do
+        local part = format("%d:%d:%s", floor(p.x * 1000 + 0.5), floor(p.y * 1000 + 0.5), p.n)
+        if #head + #cur + #part + 1 > 240 then msgs[#msgs + 1] = head .. cur; cur = "" end
+        cur = cur == "" and part or (cur .. ";" .. part)
+    end
+    if cur ~= "" then msgs[#msgs + 1] = head .. cur end
+    return msgs
+end
+
+-- Someone entered a zone and asked what FLAG users found there ("Q2:map").
+-- Every FLAG user with own finds there answers once (finds differ per
+-- person), after a random wait, at most 3 messages, once per 15 min a zone.
+local zoneAnswered = {}
+local function AnswerZone(mapID, where)
+    if GetTime() - (zoneAnswered[mapID] or -9999) < 900 then return end
+    local g = Store()
+    local list = g and g.maps[mapID]
+    if not list then return end
+    local mine = {}
+    for _, p in ipairs(list) do if not p.by then mine[#mine + 1] = p end end
+    if #mine == 0 then return end
+    zoneAnswered[mapID] = GetTime()
+    tsort(mine, function(a, b) return (a.c or 0) > (b.c or 0) end)   -- most-picked spots first
+    local msgs = PackZone(mapID, mine)
+    for i = 1, min(3, #msgs) do Queue(msgs[i], where) end
+end
+
+-- Ask for the zone you are in (on arrival), at most once per 30 min a zone.
+local zoneAsked = {}
+local function AskZone()
+    if not On("gatherShare") then return end
+    local mapID = PlayerMapPos()
+    if not mapID or GetTime() - (zoneAsked[mapID] or -9999) < 1800 then return end
+    zoneAsked[mapID] = GetTime()
+    Queue("Q2:" .. mapID)
+end
+Gather.AskZone = AskZone
+
 local function OnAddonMessage(prefix, text, channel, sender)
     if prefix ~= PREFIX or type(text) ~= "string" then return end
     if ns.IsSecret(text) or ns.IsSecret(sender) then return end
     local me = UnitName("player")
     if sender and me and (sender == me or sender:match("^([^-]+)") == me) then return end
+    stats.got = stats.got + 1
+    if sender then stats.heard[sender:match("^([^-]+)") or sender] = GetTime() end
     if not On("gatherShare") then return end
+    local qz = text:match("^Q2:(%d+)$")
+    if qz then
+        qz = tonumber(qz)
+        local where = channel == "CHANNEL" and "CHANNEL" or "CLOSE"
+        C_Timer.After(2 + math.random() * 15, function() AnswerZone(qz, where) end)
+        return
+    end
+    local zm, packed = text:match("^N2:(%d+):(.+)$")
+    if zm then
+        local mapID, n, added = tonumber(zm), 0, false
+        for x, y, name in packed:gmatch("(%d+):(%d+):([^;]+)") do
+            n = n + 1
+            if n > 20 then break end
+            if AddShared(mapID, tonumber(x), tonumber(y), name, sender) then added = true; stats.added = stats.added + 1 end
+        end
+        if added then Bump() end
+        return
+    end
     if text == "Q1" then
         if channel == "CHANNEL" then
             if answerDue then return end
@@ -1032,7 +1098,7 @@ local function OnAddonMessage(prefix, text, channel, sender)
     local m, x, y, name = text:match("^N1:(%d+):(%d+):(%d+):(.+)$")
     if m then
         if channel == "CHANNEL" then answerDue = false end
-        if AddShared(tonumber(m), tonumber(x), tonumber(y), name, sender) then Bump() end
+        if AddShared(tonumber(m), tonumber(x), tonumber(y), name, sender) then stats.added = stats.added + 1; Bump() end
     end
 end
 
@@ -1063,6 +1129,21 @@ function Gather.Report(arg)
         ns.Print(format("map shown %s, you are on %s; points there %d (known spawns %d); last draw: map %s, %s, %s pins, canvas %s",
             tostring(m), tostring(here), m and #PointsFor(m) or -1, m and #Decode(m) or -1,
             tostring(d.map), d.ok == false and ("error " .. tostring(d.res)) or tostring(d.res or "ok"), tostring(d.pins), tostring(d.w)))
+        return
+    end
+    if arg == "share" or arg == "sharing" then
+        local id = ChannelId()
+        local names, now = {}, GetTime()
+        for who, at in pairs(stats.heard) do names[#names + 1] = format("%s (%dm ago)", who, floor((now - at) / 60)) end
+        tsort(names)
+        local total = 0
+        for _, list in pairs(g.maps) do for _, p in ipairs(list) do if p.by then total = total + 1 end end end
+        ns.Print(format("Sharing %s. FLAG realm channel: %s. Since login: %d messages sent, %d heard, %d new spots from others (%d saved in all).",
+            On("gatherShare") and "|cff40ff40on|r" or "|cffff4040off|r",
+            id and ("|cff40ff40joined|r (#" .. id .. ")") or "|cffff4040not joined|r - turn on boat & zeppelin timer sharing",
+            stats.sent, stats.got, stats.added, total))
+        ns.Print(#names > 0 and ("FLAG users heard: " .. table.concat(names, ", "))
+            or "No other FLAG user heard yet this session - spots only arrive while another FLAG user with sharing on is online.")
         return
     end
     if arg == "all" or arg == "found" or arg == "mine" then
@@ -1323,9 +1404,13 @@ function Gather.ApplyNodeIcons(quiet)
     local db = ns.db
     if not db then return end
     if InCombatLockdown and InCombatLockdown() then
-        local w = CreateFrame("Frame")
-        w:RegisterEvent("PLAYER_REGEN_ENABLED")
-        w:SetScript("OnEvent", function(self) self:UnregisterAllEvents(); Gather.ApplyNodeIcons(quiet) end)
+        if not Gather.iconWaiter then
+            local w = CreateFrame("Frame")
+            w:SetScript("OnEvent", function(self) self:UnregisterAllEvents(); Gather.ApplyNodeIcons(self.quiet) end)
+            Gather.iconWaiter = w
+        end
+        Gather.iconWaiter.quiet = quiet
+        Gather.iconWaiter:RegisterEvent("PLAYER_REGEN_ENABLED")
         return
     end
     if db.gatherNodeIcons then
@@ -1341,21 +1426,87 @@ function Gather.ApplyNodeIcons(quiet)
             end
             db.gatherSoftSaved = saved
         end
+        -- In towns, inns, dungeons and battlegrounds the "always interact"
+        -- setting also grabs nearby friendly NPCs, and with no target your
+        -- heals and buffs land on that vendor instead of you. There are no
+        -- herbs there anyway, so your own settings are back while you're in one.
+        -- Out in the world it is only on while a herb or vein you can gather
+        -- is close by (Gather.iconsNear, checked every second below).
+        local paused = (IsResting and IsResting()) or InInstance() or not Gather.iconsNear
         for _, cv in ipairs(SOFT) do
-            if db.gatherSoftSaved[cv[1]] ~= nil then SetCV(cv[1], cv[2]) end
+            local old = db.gatherSoftSaved[cv[1]]
+            if old ~= nil then SetCV(cv[1], paused and old or cv[2]) end
         end
+        Gather.iconsActive = not paused
         if not quiet then
-            ns.Print("Icons over nearby herbs & ore on: walk close and an icon shows above the herb or vein. Tip: bind |cffffc840Interact with Target|r (Key Bindings > Targeting) to gather it with one key.")
+            ns.Print("Icons over nearby herbs & ore on (only switched on while a herb or vein you can gather is within 45 yards, so heals never go to an NPC elsewhere): walk close and an icon shows above the herb or vein. Tip: bind |cffffc840Interact with Target|r (Key Bindings > Targeting) to gather it with one key.")
         end
     elseif db.gatherSoftSaved then
         for k, v in pairs(db.gatherSoftSaved) do SetCV(k, v) end
+        Gather.iconsActive = false
         db.gatherSoftSaved = nil
         if not quiet then ns.Print("Icons over nearby herbs & ore off - your earlier game settings are back.") end
     end
 end
 
+-- Is a herb or vein you can gather close by? On within 45 yards, off past
+-- 60 (so it doesn't flicker at the edge).
+local ICON_ON, ICON_OFF = 45, 60
+local iconWorld = {}       -- mapID -> { {wx, wy, name}, ... } of known spawns and finds
+local function IconPoints(mapID)
+    local list = iconWorld[mapID]
+    if list and list.v == version then return list end
+    list = { v = version }
+    local g = Store()
+    local function add(name, x, y)
+        local wx, wy = WorldXY(mapID, x, y)
+        if wx then list[#list + 1] = { wx, wy, name } end
+    end
+    for _, s in ipairs(Decode(mapID)) do add(s[1], s[2], s[3]) end
+    for _, p in ipairs(g and g.maps[mapID] or {}) do add(p.n, p.x, p.y) end
+    iconWorld[mapID] = list
+    return list
+end
+local function CanGather(name)
+    local kind, need = NodeInfo(name)
+    local have = kind and MySkill(kind) or 0   -- zero-ok: no known kind = not gatherable
+    return have > 0 and (need == nil or have >= need)
+end
+function Gather.CheckIconsNear()
+    local db = ns.db
+    if not (db and db.gatherNodeIcons) then Gather.iconsNear = false; return end
+    local nearNow = false
+    if not InInstance() and not (IsResting and IsResting()) then
+        local mapID, px, py = PlayerMapPos()
+        local pwx, pwy
+        if mapID then pwx, pwy = WorldXY(mapID, px, py) end
+        if pwx then
+            local lim = Gather.iconsNear and ICON_OFF or ICON_ON
+            lim = lim * lim
+            for _, w in ipairs(IconPoints(mapID)) do
+                local dx, dy = w[1] - pwx, w[2] - pwy
+                if dx * dx + dy * dy < lim and CanGather(w[3]) then nearNow = true; break end
+            end
+        end
+    end
+    Gather.iconsNear = nearNow
+    if nearNow ~= (Gather.iconsActive or false) then Gather.ApplyNodeIcons(true) end
+end
+
 ns.On("READY", function()
     Store()
+    do
+        local t, iconTick = 0, CreateFrame("Frame")
+        iconTick:SetScript("OnUpdate", function(_, e)
+            t = t + e
+            if t < 1 then return end
+            t = 0
+            if ns.db and ns.db.gatherNodeIcons then
+                local ok, err = pcall(Gather.CheckIconsNear)
+                if not ok and ns.ReportError then ns.ReportError("Gather", err) end
+            end
+        end)
+    end
     pcall(ResolveNamedZones)
     if ns.db and ns.db.gatherNodeIcons then pcall(Gather.ApplyNodeIcons, true) end
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
@@ -1369,6 +1520,9 @@ ns.On("READY", function()
     f:RegisterEvent("LOOT_OPENED")
     f:RegisterEvent("CHAT_MSG_ADDON")
     f:RegisterEvent("SKILL_LINES_CHANGED")
+    f:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+    f:RegisterEvent("PLAYER_UPDATE_RESTING")
+    f:RegisterEvent("PLAYER_ENTERING_WORLD")
     f:SetScript("OnEvent", function(_, event, ...)
         local ok, err = pcall(function(...)
             if event == "UNIT_SPELLCAST_SENT" then OnSent(...)
@@ -1379,6 +1533,11 @@ ns.On("READY", function()
             elseif event == "LOOT_OPENED" then OnLoot()
             elseif event == "CHAT_MSG_ADDON" then OnAddonMessage(...)
             elseif event == "SKILL_LINES_CHANGED" then skillCacheAt = 0; Bump()
+            elseif event == "ZONE_CHANGED_NEW_AREA" then C_Timer.After(8, function() pcall(AskZone) end)
+            end
+            if (event == "ZONE_CHANGED_NEW_AREA" or event == "PLAYER_UPDATE_RESTING" or event == "PLAYER_ENTERING_WORLD")
+                and ns.db and ns.db.gatherNodeIcons then
+                Gather.ApplyNodeIcons(true)
             end
         end, ...)
         if not ok and ns.ReportError then ns.ReportError("Gather", err) end
@@ -1387,6 +1546,15 @@ ns.On("READY", function()
     WatchMinimap()
     pcall(BuildMapButton)
     pcall(Gather.UpdateMapButton)
-    C_Timer.After(20, function() if On("gatherShare") then SendNow("Q1") end end)
+    -- ask once the realm channel is joined (Transport joins it ~10 s in; retry if slow)
+    local tries = 0
+    local function Hello()
+        if not On("gatherShare") then return end
+        tries = tries + 1
+        if not ChannelId() and tries < 4 then C_Timer.After(15, Hello); return end
+        SendNow("Q1")
+        C_Timer.After(5, function() pcall(AskZone) end)
+    end
+    C_Timer.After(20, Hello)
     ns.On("SETTINGS_CHANGED", function() skillCacheAt = 0; Gather.Refresh(); pcall(Gather.UpdateMapButton) end)
 end)

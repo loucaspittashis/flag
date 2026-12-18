@@ -10,6 +10,16 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.19.4", date = "2026-12-18", title = "Shared herb spots per zone, heals stay on you",
+        improved = {
+            "Herbs & ore map: shared spots actually arrive now. When you enter a zone, FLAG asks the other FLAG users online for the spots they gathered there, and each answers with their most-picked spots. Before, you only got a spot if someone found a brand-new one while you were online. Spots from others show with a blue edge.",
+            "New /flag gather share: whether sharing is on, whether you're on FLAG's realm channel, how many messages went out and came in, and which FLAG users you heard this session.",
+        },
+        fixed = {
+            "Icons over nearby herbs & ore: with no target, heals and buffs could land on a nearby vendor or other friendly NPC instead of you. The icon now only switches on while a herb or vein you can gather is within 45 yards, and never in towns, inns, dungeons or battlegrounds - everywhere else your own game settings are back.",
+        },
+    },
+    {
         version = "1.19.3", date = "2026-12-18", title = "A calmer herb map",
         improved = {
             "Herbs & ore map: spots close together now merge into one pin with a number, whatever herb or ore they are. Its icon is your own gathered spot, else the herb that gives you the most skill. Hover it for what's inside (\"9 spots here: 5 Mountain Silversage, 3 Dreamfoil...\"). A zone map shows about half as many pins as before, and the pins are a little smaller.",
