@@ -118,11 +118,14 @@ end
 local B36 = {}
 for i = 0, 35 do B36[("0123456789abcdefghijklmnopqrstuvwxyz"):sub(i + 1, i + 1)] = i end
 local decoded = {}       -- uiMapID -> list of { name, x, y } (0..1)
+-- capital cities: Wowhead files a few Peacebloom / Silverleaf spawns from
+-- the fields around them under the city, which then showed inside the walls
+local CITY = { [1453] = true, [1454] = true, [1455] = true, [1456] = true, [1457] = true, [1458] = true }
 local function Decode(mapID)
     local list = decoded[mapID]
     if list then return list end
     list = {}
-    local z = SPAWNS[mapID]
+    local z = not CITY[mapID] and SPAWNS[mapID]
     if z then
         for name, s in pairs(z) do
             for i = 1, #s - 3, 4 do
@@ -704,13 +707,34 @@ end
 local near = {}          -- { wx, wy, pin }
 local nearMap, worldOf = nil, setmetatable({}, { __mode = "k" })
 
+-- Is the minimap in its indoor scale? IsIndoors() doesn't always match what
+-- the minimap shows (caves, tunnels, some towns), and then the rings slide
+-- along with you. The minimap keeps one zoom level for outdoors and one for
+-- indoors: compare its zoom with the outdoor setting (the trick map addons
+-- use; the zoom is nudged and put straight back when the two are equal).
+local miniIndoors = nil
+local function UpdateMiniIndoors()
+    if not (Minimap and Minimap.GetZoom and Minimap.SetZoom and GetCVar) then miniIndoors = nil; return end
+    local zoom = Minimap:GetZoom()
+    local out, inside = GetCVar("minimapZoom"), GetCVar("minimapInsideZoom")
+    if zoom == nil or out == nil or inside == nil then miniIndoors = nil; return end
+    Gather.zoomNudgeAt = GetTime()          -- our own nudge fires MINIMAP_UPDATE_ZOOM too
+    if out == inside then
+        Minimap:SetZoom(zoom < 2 and zoom + 1 or zoom - 1)
+    end
+    miniIndoors = tonumber(GetCVar("minimapZoom")) ~= Minimap:GetZoom()
+    Minimap:SetZoom(zoom)
+end
+Gather.UpdateMiniIndoors = UpdateMiniIndoors
+
 local function MiniView()
     local mapID, px, py = PlayerMapPos()
     if not mapID then return nil end
     local pwx, pwy = WorldXY(mapID, px, py)
     if not pwx then return nil end
     local zoom = Minimap:GetZoom() or 0
-    local indoors = IsIndoors and IsIndoors()
+    local indoors = miniIndoors
+    if indoors == nil then indoors = IsIndoors and IsIndoors() end
     local radius = ((indoors and INDOOR or OUTDOOR)[zoom] or 466) / 2
     return mapID, pwx, pwy, radius
 end
@@ -1523,6 +1547,9 @@ ns.On("READY", function()
     f:RegisterEvent("ZONE_CHANGED_NEW_AREA")
     f:RegisterEvent("PLAYER_UPDATE_RESTING")
     f:RegisterEvent("PLAYER_ENTERING_WORLD")
+    f:RegisterEvent("MINIMAP_UPDATE_ZOOM")
+    f:RegisterEvent("ZONE_CHANGED")
+    f:RegisterEvent("ZONE_CHANGED_INDOORS")
     f:SetScript("OnEvent", function(_, event, ...)
         local ok, err = pcall(function(...)
             if event == "UNIT_SPELLCAST_SENT" then OnSent(...)
@@ -1534,6 +1561,12 @@ ns.On("READY", function()
             elseif event == "CHAT_MSG_ADDON" then OnAddonMessage(...)
             elseif event == "SKILL_LINES_CHANGED" then skillCacheAt = 0; Bump()
             elseif event == "ZONE_CHANGED_NEW_AREA" then C_Timer.After(8, function() pcall(AskZone) end)
+            end
+            if event == "MINIMAP_UPDATE_ZOOM" or event == "ZONE_CHANGED" or event == "ZONE_CHANGED_INDOORS"
+                or event == "ZONE_CHANGED_NEW_AREA" or event == "PLAYER_ENTERING_WORLD" then
+                if not (event == "MINIMAP_UPDATE_ZOOM" and GetTime() - (Gather.zoomNudgeAt or -1) < 0.25) then
+                    UpdateMiniIndoors()
+                end
             end
             if (event == "ZONE_CHANGED_NEW_AREA" or event == "PLAYER_UPDATE_RESTING" or event == "PLAYER_ENTERING_WORLD")
                 and ns.db and ns.db.gatherNodeIcons then

@@ -10,6 +10,13 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.19.5", date = "2026-12-19", title = "Minimap herb rings stay put",
+        fixed = {
+            "Herbs & ore map: in caves, tunnels and some towns the minimap rings slid along with you instead of staying on the ground. FLAG now reads whether the minimap is in its indoor or outdoor scale from the minimap itself, not from the game's indoors check, which didn't always match.",
+            "Herbs & ore map: no more Peacebloom and Silverleaf rings inside Orgrimmar and the other capital cities. The spawn data filed a few spots from the fields around them under the city. Spots you gathered yourself still show.",
+        },
+    },
+    {
         version = "1.19.4", date = "2026-12-18", title = "Shared herb spots per zone, heals stay on you",
         improved = {
             "Herbs & ore map: shared spots actually arrive now. When you enter a zone, FLAG asks the other FLAG users online for the spots they gathered there, and each answers with their most-picked spots. Before, you only got a spot if someone found a brand-new one while you were online. Spots from others show with a blue edge.",
