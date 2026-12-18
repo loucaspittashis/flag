@@ -288,7 +288,21 @@ local function PinEnter(self)
     end
     local own = self.own
     if (self.cluster or 1) > 1 then
-        tip:AddLine(format("%d spots of %s here - zoom in to see each", self.cluster, self.name), 1, 1, 1)
+        local kinds = 0
+        for _ in pairs(self.mix or {}) do kinds = kinds + 1 end
+        if kinds <= 1 then
+            tip:AddLine(format("%d spots of %s here - zoom in to see each", self.cluster, self.name), 1, 1, 1)
+        else
+            tip:AddLine(format("%d spots here - zoom in to see each:", self.cluster), 1, 1, 1)
+            local list = {}
+            for name, c in pairs(self.mix) do list[#list + 1] = { name, c } end
+            table.sort(list, function(a, b) return a[2] > b[2] end)
+            for _, it in ipairs(list) do
+                local k, need = NodeInfo(it[1])
+                local r, g, b = SkillColor(k, need)
+                tip:AddDoubleLine(format("|T%s:14:14:0:0:64:64:5:59:5:59|t %s", (NodeIcon(it[1])), it[1]), it[2], r, g, b, 1, 1, 1)
+            end
+        end
     end
     if own and not own.by then
         tip:AddLine(format("You gathered here %d time%s, last %s", own.c or 1, (own.c or 1) == 1 and "" or "s", Ago(own.t) or "?"), 1, 0.85, 0.2)
@@ -338,7 +352,7 @@ end
 local wm = { pins = {}, used = 0 }
 local PlayerMapPos    -- defined in the minimap section
 local ZoneYards
-local WORLD_SIZE = 16
+local WORLD_SIZE = 14
 
 local function WorldCanvas()
     local f = WorldMapFrame
@@ -518,25 +532,48 @@ function Gather.DrawWorld()
     -- "Every herb & ore on the map" is on. The minimap keeps showing everything.
     -- (not when you chose to see only gathered spots: then you see all of them)
     local skillOnly = DB().gatherMapAll ~= true and Source() == "all"
-    -- spots of the same herb closer than a pin's width become one pin with a count
-    local cell = size * 1.4
+    -- spots close together (any herb or ore) become one pin with a count;
+    -- its icon is the one that matters most (your own spot, else the herb
+    -- that gives the most skill, else the most common); hover for the list
+    local cell = size * 2.4
     local groups, order = {}, {}
     for _, e in ipairs(list) do
         local p = e[1]
         local kind, need = NodeInfo(p[1])
         if KindShown(kind) and (not skillOnly or GivesSkill(kind, need)) then
             local cx, cy = e[3] * w, e[4] * h
-            local key = p[1] .. ":" .. floor(cx / cell) .. ":" .. floor(cy / cell)
+            local key = floor(cx / cell) .. ":" .. floor(cy / cell)
             local gr = groups[key]
             if not gr then
-                gr = { e = e, n = 0, sx = 0, sy = 0, zx = 0, zy = 0 }
+                gr = { e = e, n = 0, sx = 0, sy = 0, zx = 0, zy = 0, names = {}, first = {} }
                 groups[key] = gr
                 order[#order + 1] = gr
             end
             gr.n = gr.n + 1
             gr.sx, gr.sy = gr.sx + cx, gr.sy + cy
             gr.zx, gr.zy = gr.zx + p[2], gr.zy + p[3]
-            if p[4] and not gr.e[1][4] then gr.e = e end      -- a gathered spot speaks for the group
+            gr.names[p[1]] = (gr.names[p[1]] or 0) + 1
+            gr.first[p[1]] = gr.first[p[1]] or e
+            if p[4] then gr.own = gr.own or e end
+        end
+    end
+    local function Rank(name)       -- lower = more important
+        local kind, need = NodeInfo(name)
+        if not need then return 3 end
+        local have = MySkill(kind)
+        if have >= need and have < need + 25 then return 1 end      -- orange
+        if have >= need and have < need + 50 then return 2 end      -- yellow
+        return 3
+    end
+    for _, gr in ipairs(order) do
+        if gr.own then gr.e = gr.own
+        else
+            local best, bestR, bestN
+            for name, c in pairs(gr.names) do
+                local r = Rank(name)
+                if not best or r < bestR or (r == bestR and c > bestN) then best, bestR, bestN = name, r, c end
+            end
+            gr.e = gr.first[best] or gr.e
         end
     end
     for _, gr in ipairs(order) do
@@ -558,6 +595,7 @@ function Gather.DrawWorld()
         pin:SetFrameLevel(wm.layer:GetFrameLevel() + (p[4] and 3 or gr.n > 1 and 2 or 1))
         StylePin(pin, p)
         pin.cluster = gr.n
+        pin.mix = gr.names
         if gr.n > 1 then
             pin.count:SetText(gr.n)
             pin:SetAlpha(1)
@@ -568,11 +606,13 @@ function Gather.DrawWorld()
         pin:Show()
     end
     -- the route (Map button > Route)
-    local route = DB().gatherRoute
+    -- (zone maps only: on a continent map the loop would join spots of
+    -- different zones with long lines across the whole map)
+    local route = not continent and DB().gatherRoute
     if route == "lotus" or route == "all" then
         local pts = {}
         for _, gr in ipairs(order) do
-            if route == "all" or gr.e[1][1] == "Black Lotus" then pts[#pts + 1] = { gr.sx / gr.n, gr.sy / gr.n } end
+            if route == "all" or (gr.names and gr.names["Black Lotus"]) then pts[#pts + 1] = { gr.sx / gr.n, gr.sy / gr.n } end
         end
         if #pts <= 400 then pcall(DrawRoute, canvas, pts, scale, format("%s:%s:%d:%d", tostring(mapID), route, version, #pts)) end
         wm.routeCount = #pts

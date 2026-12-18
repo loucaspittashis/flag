@@ -10,6 +10,15 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.19.3", date = "2026-12-18", title = "A calmer herb map",
+        improved = {
+            "Herbs & ore map: spots close together now merge into one pin with a number, whatever herb or ore they are. Its icon is your own gathered spot, else the herb that gives you the most skill. Hover it for what's inside (\"9 spots here: 5 Mountain Silversage, 3 Dreamfoil...\"). A zone map shows about half as many pins as before, and the pins are a little smaller.",
+        },
+        fixed = {
+            "Routes only draw on a zone's own map. On a continent map (Kalimdor, Eastern Kingdoms) the loop joined spots from different zones with long lines across the whole map.",
+        },
+    },
+    {
         version = "1.19.2", date = "2026-12-18", title = "Quest reward marks only at turn-in",
         fixed = {
             "Quest reward pick: the mark from your last turn-in stayed on the reward buttons, so it showed up on the next quest you looked at to accept - on an item FLAG never picked for you (leather for a mage, for example). Marks now clear as soon as a quest is shown to accept and only appear when you turn a quest in.",
