@@ -2605,7 +2605,8 @@ Add("WARRIOR", {
         points = {
             -- level 10-20
             { "Shield Specialization", 5, 3, "Block more often and gain Rage when you block." },
-            { "Iron Will", 5, 3, "Shorter stuns and fears on you." },
+            { "Iron Will", 3, 3, "Shorter stuns and fears on you." },
+            { "Anticipation", 2, 3, "More Defense: you get hit and crit less. (Iron Will only has 3 ranks since the 18 Dec patch.)" },
             { "Improved Revenge", 3, 3, "Revenge hits much harder - more threat." },
             -- level 21-30
             { "Last Stand", 1, 3, "Emergency button: a big burst of extra health." },

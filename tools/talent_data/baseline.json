@@ -1,6 +1,6 @@
 {
 "versions": {
-"wowforever.gg": "20261209-class-tuning",
+"wowforever.gg": "20261218-forever-hotfixes",
 "talentsforever.com": "2026-12-12"
 },
 "data": {
@@ -102,7 +102,7 @@
 "max": 1,
 "req": [],
 "text": [
-"A brutal attack that deals 40% weapon damage. Deals an additional 80% weapon damage against Giants, Dragonkin, and mounted targets. Mounted targets are dismounted."
+"Generates 15 Rage with a 15-second cooldown. The bonus against giants, dragonkin and mounted targets also applies to targets with an active physical absorb. Deals 40% weapon damage plus another 80% against these targets. Mounted targets are dismounted."
 ]
 },
 "Two-Handed Weapon Specialization": {
@@ -189,7 +189,7 @@
 "Sweeping Strikes"
 ],
 "text": [
-"A vicious strike that deals weapon damage plus 85 and wounds the target, reducing the effectiveness of any healing by 50% for 10 sec."
+"Deals 150% weapon damage and wounds the target, reducing its healing received by 50% for 10 seconds."
 ]
 },
 "Booming Voice": {
@@ -281,11 +281,11 @@
 "max": 5,
 "req": [],
 "text": [
-"Gives you a 30% chance to deal 2% increased Physical damage for 12 sec after being the victim of any damaging attack.",
-"Gives you a 30% chance to deal 4% increased Physical damage for 12 sec after being the victim of any damaging attack.",
-"Gives you a 30% chance to deal 6% increased Physical damage for 12 sec after being the victim of any damaging attack.",
-"Gives you a 30% chance to deal 8% increased Physical damage for 12 sec after being the victim of any damaging attack.",
-"Gives you a 30% chance to deal 10% increased Physical damage for 12 sec after being the victim of any damaging attack."
+"After taking damage, there is a 30% chance to gain 2% physical damage. Taking a critical hit always grants 5% physical damage. Both buffs last 12 sec.",
+"After taking damage, there is a 30% chance to gain 4% physical damage. Taking a critical hit always grants 10% physical damage. Both buffs last 12 sec.",
+"After taking damage, there is a 30% chance to gain 6% physical damage. Taking a critical hit always grants 15% physical damage. Both buffs last 12 sec.",
+"After taking damage, there is a 30% chance to gain 8% physical damage. Taking a critical hit always grants 20% physical damage. Both buffs last 12 sec.",
+"After taking damage, there is a 30% chance to gain 10% physical damage. Taking a critical hit always grants 25% physical damage. Both buffs last 12 sec."
 ]
 },
 "Dual Wield Specialization": {
@@ -419,14 +419,12 @@
 "Iron Will": {
 "tree": 3,
 "row": 0,
-"max": 5,
+"max": 3,
 "req": [],
 "text": [
-"Reduces the duration of Stun and Fear effects inflicted on you by 3%.",
-"Reduces the duration of Stun and Fear effects inflicted on you by 6%.",
-"Reduces the duration of Stun and Fear effects inflicted on you by 9%.",
-"Reduces the duration of Stun and Fear effects inflicted on you by 12%.",
-"Reduces the duration of Stun and Fear effects inflicted on you by 15%."
+"Fear and stun effects on you last 5% less time.",
+"Fear and stun effects on you last 10% less time.",
+"Fear and stun effects on you last 15% less time."
 ]
 },
 "Anticipation": {
@@ -680,11 +678,11 @@
 "Reverence"
 ],
 "text": [
-"After getting a critical effect from your Flash of Light, Holy Light, Light's Vigil, or Holy Shock heal spell you have a 20% chance to gain Mana equal to 50% of the base cost of the spell.",
-"After getting a critical effect from your Flash of Light, Holy Light, Light's Vigil, or Holy Shock heal spell you have a 40% chance to gain Mana equal to 50% of the base cost of the spell.",
-"After getting a critical effect from your Flash of Light, Holy Light, Light's Vigil, or Holy Shock heal spell you have a 60% chance to gain Mana equal to 50% of the base cost of the spell.",
-"After getting a critical effect from your Flash of Light, Holy Light, Light's Vigil, or Holy Shock heal spell you have a 80% chance to gain Mana equal to 50% of the base cost of the spell.",
-"After getting a critical effect from your Flash of Light, Holy Light, Light's Vigil, or Holy Shock heal spell you have a 100% chance to gain Mana equal to 50% of the base cost of the spell."
+"After getting a critical effect from your Flash of Light, Holy Light, Light's Vigil, or Holy Shock heal spell you have a 20% chance to gain Mana equal to 70% of the base cost of the spell.",
+"After getting a critical effect from your Flash of Light, Holy Light, Light's Vigil, or Holy Shock heal spell you have a 40% chance to gain Mana equal to 70% of the base cost of the spell.",
+"After getting a critical effect from your Flash of Light, Holy Light, Light's Vigil, or Holy Shock heal spell you have a 60% chance to gain Mana equal to 70% of the base cost of the spell.",
+"After getting a critical effect from your Flash of Light, Holy Light, Light's Vigil, or Holy Shock heal spell you have a 80% chance to gain Mana equal to 70% of the base cost of the spell.",
+"After getting a critical effect from your Flash of Light, Holy Light, Light's Vigil, or Holy Shock heal spell you have a 100% chance to gain Mana equal to 70% of the base cost of the spell."
 ]
 },
 "Holy Conduit": {
@@ -713,8 +711,8 @@
 "max": 2,
 "req": [],
 "text": [
-"Your Holy Shock and Flash of Light critical hits reduce the cast time of your next Holy Light cast within 15 sec by 0.5 sec.",
-"Your Holy Shock and Flash of Light critical hits reduce the cast time of your next Holy Light cast within 15 sec by 1.0 sec."
+"Holy Shock and Flash of Light critical hits reduce Holy Light’s cast time by 0.5 sec for 15 sec.",
+"Holy Shock and Flash of Light critical hits reduce Holy Light’s cast time by 1.0 sec for 15 sec."
 ]
 },
 "Oath of Light": {
@@ -723,7 +721,7 @@
 "max": 1,
 "req": [],
 "text": [
-"Swear an oath to protect an ally for 1 hour. Holy Light, Flash of Light and Holy Shock heal this target for more. The bonus scales with your level. 40 yd range, 8% base Mana, no cooldown. One oath can be active per Paladin. The healing bonus has increased by around 50%."
+"The oath strengthens Holy Light, Flash of Light and Holy Shock on the protected target. At level 60 the bonus is 600 for Holy Shock and 350 for Flash of Light. The oath costs no Mana. The oath lasts one hour, has a range of 40 yards and has no cooldown. Each paladin can have one oath active."
 ]
 },
 "Consecrated Ground": {
@@ -742,7 +740,7 @@
 "max": 1,
 "req": [],
 "text": [
-"Deals Holy damage to an enemy or heals an ally. Base healing before modifiers increased by 20%."
+"Deals Holy damage to an enemy or heals an ally. Base healing was doubled."
 ]
 },
 "Boundless Light": {
@@ -1554,11 +1552,11 @@
 "max": 5,
 "req": [],
 "text": [
-"When your traps are triggered, all affected targets are Entrapped, preventing them from moving for 1 sec.",
-"When your traps are triggered, all affected targets are Entrapped, preventing them from moving for 2 sec.",
-"When your traps are triggered, all affected targets are Entrapped, preventing them from moving for 3 sec.",
-"When your traps are triggered, all affected targets are Entrapped, preventing them from moving for 4 sec.",
-"When your traps are triggered, all affected targets are Entrapped, preventing them from moving for 5 sec."
+"When your traps are triggered, all affected targets are Entrapped, preventing them from moving for 1 sec. Explosive Trap now hits consistently and activates Entrapment if you have the talent.",
+"When your traps are triggered, all affected targets are Entrapped, preventing them from moving for 2 sec. Explosive Trap now hits consistently and activates Entrapment if you have the talent.",
+"When your traps are triggered, all affected targets are Entrapped, preventing them from moving for 3 sec. Explosive Trap now hits consistently and activates Entrapment if you have the talent.",
+"When your traps are triggered, all affected targets are Entrapped, preventing them from moving for 4 sec. Explosive Trap now hits consistently and activates Entrapment if you have the talent.",
+"When your traps are triggered, all affected targets are Entrapped, preventing them from moving for 5 sec. Explosive Trap now hits consistently and activates Entrapment if you have the talent."
 ]
 },
 "Savage Strikes": {
@@ -2418,9 +2416,9 @@
 "max": 3,
 "req": [],
 "text": [
-"Increases the damage absorbed by your Power Word: Shield by 7%.",
-"Increases the damage absorbed by your Power Word: Shield by 14%.",
-"Increases the damage absorbed by your Power Word: Shield by 20%."
+"Increases the damage absorbed by your Power Word: Shield by 7%. Percentages refer to the base values of the learned spell ranks. Base value · Rank 1–6 +30%, Rank 7 +20%, Rank 8 +15%, Rank 9 +7%, Rank 10 unchanged. Power Infusion raises the target’s spell damage and healing by 20% for 15 seconds and always affects the priest too. It also benefits Power Word: Shield.",
+"Increases the damage absorbed by your Power Word: Shield by 14%. Percentages refer to the base values of the learned spell ranks. Base value · Rank 1–6 +30%, Rank 7 +20%, Rank 8 +15%, Rank 9 +7%, Rank 10 unchanged. Power Infusion raises the target’s spell damage and healing by 20% for 15 seconds and always affects the priest too. It also benefits Power Word: Shield.",
+"Increases the damage absorbed by your Power Word: Shield by 20%. Percentages refer to the base values of the learned spell ranks. Base value · Rank 1–6 +30%, Rank 7 +20%, Rank 8 +15%, Rank 9 +7%, Rank 10 unchanged. Power Infusion raises the target’s spell damage and healing by 20% for 15 seconds and always affects the priest too. It also benefits Power Word: Shield."
 ]
 },
 "Meditation": {
@@ -2463,7 +2461,7 @@
 "Improved Power Word: Shield"
 ],
 "text": [
-"Reduces the cooldown on your Power Word: Shield spell by 4 sec and reduces its mana cost by 15%."
+"Reduces the cooldown of Power Word: Shield by 4 seconds and its Mana cost by 60%."
 ]
 },
 "Penance": {
@@ -2472,7 +2470,7 @@
 "max": 1,
 "req": [],
 "text": [
-"Launches a volley of holy light at the target, dealing Holy damage to an enemy or healing an ally immediately and again every second for 2 seconds."
+"Penance deals Holy damage or heals an ally immediately and in two subsequent pulses. Its base healing was doubled."
 ]
 },
 "Renewed Hope": {
@@ -2509,7 +2507,7 @@
 "Penance"
 ],
 "text": [
-"Infuses the target with power, increasing their spell damage and healing done by 20% for 15 sec."
+"Power Infusion raises the target’s spell damage and healing by 20% for 15 seconds and always affects the priest too. It also benefits Power Word: Shield."
 ]
 },
 "Twilight Focus": {
@@ -3293,11 +3291,11 @@
 "max": 5,
 "req": [],
 "text": [
-"Reduces the Mana cost of your healing spells by 1% and improves your chance to hit by 1%.",
-"Reduces the Mana cost of your healing spells by 2% and improves your chance to hit by 2%.",
-"Reduces the Mana cost of your healing spells by 3% and improves your chance to hit by 3%.",
-"Reduces the Mana cost of your healing spells by 4% and improves your chance to hit by 4%.",
-"Reduces the Mana cost of your healing spells by 5% and improves your chance to hit by 5%."
+"Healing spells cost 2% less Mana. Your hit chance increases by 1%.",
+"Healing spells cost 4% less Mana. Your hit chance increases by 2%.",
+"Healing spells cost 6% less Mana. Your hit chance increases by 3%.",
+"Healing spells cost 8% less Mana. Your hit chance increases by 4%.",
+"Healing spells cost 10% less Mana. Your hit chance increases by 5%."
 ]
 },
 "Mindfulness": {
@@ -3408,7 +3406,7 @@
 "max": 1,
 "req": [],
 "text": [
-"Summons a Mana Tide Totem with 5 health at the feet of the caster for 12 sec that restores 88 mana every 3 seconds to group members within 30 yards."
+"Mana Tide Totem restores 25% more Mana at every learned spell rank."
 ]
 },
 "Healing Way": {
@@ -3437,11 +3435,11 @@
 "max": 5,
 "req": [],
 "text": [
-"Increases the effectiveness of your healing spells by 2%.",
-"Increases the effectiveness of your healing spells by 4%.",
-"Increases the effectiveness of your healing spells by 6%.",
-"Increases the effectiveness of your healing spells by 8%.",
-"Increases the effectiveness of your healing spells by 10%."
+"Increases the effectiveness of your healing spells by 2%. Healing Wave and Chain Heal cast 0.1 sec faster.",
+"Increases the effectiveness of your healing spells by 4%. Healing Wave and Chain Heal cast 0.2 sec faster.",
+"Increases the effectiveness of your healing spells by 6%. Healing Wave and Chain Heal cast 0.3 sec faster.",
+"Increases the effectiveness of your healing spells by 8%. Healing Wave and Chain Heal cast 0.4 sec faster.",
+"Increases the effectiveness of your healing spells by 10%. Healing Wave and Chain Heal cast 0.5 sec faster."
 ]
 },
 "Riptide": {
@@ -3452,7 +3450,7 @@
 "Healing Way"
 ],
 "text": [
-"Heals an ally over time and strengthens Chain Heal on that target. No initial direct heal. 12 sec cooldown."
+"Riptide heals on application and over time. Each pulse scales with 20% of spell power. Chain Heal on the target is enhanced by 50%. Cooldown 8 seconds."
 ]
 }
 },
@@ -3497,8 +3495,8 @@
 "max": 2,
 "req": [],
 "text": [
-"Reduces your target's resistance to all your spells by 8 and reduces the threat caused by your Arcane spells by 15%.",
-"Reduces your target's resistance to all your spells by 15 and reduces the threat caused by your Arcane spells by 30%."
+"Reduces your target's resistance to all your spells by 8 and reduces the threat caused by your Arcane spells by 15%. Arcane Wrath and Counterspell now benefit from Arcane Subtlety. The Gnome racial Eureka! also works with Arcane Wrath.",
+"Reduces your target's resistance to all your spells by 15 and reduces the threat caused by your Arcane spells by 30%. Arcane Wrath and Counterspell now benefit from Arcane Subtlety. The Gnome racial Eureka! also works with Arcane Wrath."
 ]
 },
 "Magic Absorption": {
@@ -4016,11 +4014,11 @@
 "max": 5,
 "req": [],
 "text": [
-"Frostbolt and Fingers of Frost-empowered Ice Lance have a 20% chance to grant Winter's Chill. Each stack increases your next Cone of Cold's damage by 20% and its Spell Damage scaling by 7%. Stacks up to 5 times.",
-"Frostbolt and Fingers of Frost-empowered Ice Lance have a 40% chance to grant Winter's Chill. Each stack increases your next Cone of Cold's damage by 20% and its Spell Damage scaling by 7%. Stacks up to 5 times.",
-"Frostbolt and Fingers of Frost-empowered Ice Lance have a 60% chance to grant Winter's Chill. Each stack increases your next Cone of Cold's damage by 20% and its Spell Damage scaling by 7%. Stacks up to 5 times.",
-"Frostbolt and Fingers of Frost-empowered Ice Lance have a 80% chance to grant Winter's Chill. Each stack increases your next Cone of Cold's damage by 20% and its Spell Damage scaling by 7%. Stacks up to 5 times.",
-"Frostbolt and Fingers of Frost-empowered Ice Lance have a 100% chance to grant Winter's Chill. Each stack increases your next Cone of Cold's damage by 20% and its Spell Damage scaling by 7%. Stacks up to 5 times."
+"Frostbolt and Fingers of Frost-empowered Ice Lance have a up to 20% chance to grant Winter's Chill. Each stack increases your next Cone of Cold's damage by 20% and its Spell Damage scaling by 7%. Stacks up to 5 times. For Frostbolt, the proc chance scales with its cast time relative to the longest Frostbolt cast.",
+"Frostbolt and Fingers of Frost-empowered Ice Lance have a up to 40% chance to grant Winter's Chill. Each stack increases your next Cone of Cold's damage by 20% and its Spell Damage scaling by 7%. Stacks up to 5 times. For Frostbolt, the proc chance scales with its cast time relative to the longest Frostbolt cast.",
+"Frostbolt and Fingers of Frost-empowered Ice Lance have a up to 60% chance to grant Winter's Chill. Each stack increases your next Cone of Cold's damage by 20% and its Spell Damage scaling by 7%. Stacks up to 5 times. For Frostbolt, the proc chance scales with its cast time relative to the longest Frostbolt cast.",
+"Frostbolt and Fingers of Frost-empowered Ice Lance have a up to 80% chance to grant Winter's Chill. Each stack increases your next Cone of Cold's damage by 20% and its Spell Damage scaling by 7%. Stacks up to 5 times. For Frostbolt, the proc chance scales with its cast time relative to the longest Frostbolt cast.",
+"Frostbolt and Fingers of Frost-empowered Ice Lance have a up to 100% chance to grant Winter's Chill. Each stack increases your next Cone of Cold's damage by 20% and its Spell Damage scaling by 7%. Stacks up to 5 times. For Frostbolt, the proc chance scales with its cast time relative to the longest Frostbolt cast."
 ]
 },
 "Ice Barrier": {
@@ -4031,7 +4029,7 @@
 "Cold Snap"
 ],
 "text": [
-"Absorbs damage and prevents spell pushback while the shield holds. Frost damage dealt increased by 15% for 1 min, with another 5% while the barrier holds."
+"Absorbs damage and prevents spell pushback while the shield holds. Frost damage dealt increased by 15% for 1 min, with another 5% while the barrier holds. Percentages refer to the base values of the learned spell ranks. Base value · Rank 1–2 +20%, Rank 3 +10%, Rank 4 unchanged."
 ]
 }
 },

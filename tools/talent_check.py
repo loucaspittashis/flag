@@ -271,7 +271,10 @@ def main():
         lines = compare(data["wowforever.gg"], data["talentsforever.com"], "wowforever.gg", "talentsforever.com", used)
         report.append("## wowforever.gg vs talentsforever.com: " + ("same" if not lines else f"{len(lines)} difference(s)"))
         report += lines + [""]
-        problems += [l for l in lines if "(in a build)" in l]
+        # a rank-limit difference only blocks when a build goes over one of the
+        # two limits - step 1 already checks every build against both sites,
+        # so one site lagging behind a patch (Iron Will 5 -> 3) doesn't block
+        problems += [l for l in lines if "(in a build)" in l and "' max " not in l]
     # 3) changes since the last reviewed snapshot
     if BASELINE.exists():
         base = json.loads(BASELINE.read_text(encoding="utf-8"))

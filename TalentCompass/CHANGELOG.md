@@ -13,6 +13,9 @@ as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-02 - Title`).
 - Respec planner: the totals say "12g + ?" (or "?") while some prices are still unknown, instead of a total that leaves them out.
 - Respec planner: an empty slot whose only upgrades cost more than your budget says "over your budget", not "nothing on your AH".
 
+**Builds**
+- Warrior Protection PvP (both versions): Iron Will has only 3 ranks since the 18 December patch - the 2 points that went to ranks 4 and 5 now go to Anticipation.
+
 ## 1.3.3 - 2026-12-14 - Respec preview is back
 
 **Fixed**
