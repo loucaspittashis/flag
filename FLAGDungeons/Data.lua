@@ -549,7 +549,7 @@ ns.Dungeons = {
         { side = 3, text = "Scholomance is on Caer Darrow, the island in the lake: swim over. You need the Skeleton Key.", where = { 1422, 69.0, 77.0 } },
       },
     },
-    { name = "Stratholme", guide = 35323, min = 58, max = 60, levels = "58-60", new = false, entrance = { 1423, 41.5, 17.8 },
+    { name = "Stratholme", guide = 35323, min = 58, max = 60, levels = "58-60", new = false, entrance = { 1423, 30.9, 16.8 },
       names = { "Stratholme" },
       bosses = {
         { 10558, "Hearthsinger Forresten", "Live" },
@@ -569,7 +569,7 @@ ns.Dungeons = {
       quests = { [5214] = 3, [5251] = 3, [5282] = 3, [5122] = 3, [5281] = 3, [5262] = 3, [5848] = 3, [5543] = 3, [5544] = 3, [5542] = 3, [5263] = 3, [5742] = 3, [5781] = 3, [5845] = 3, [5846] = 3, [5125] = 3 },  -- questID = side (1 Alliance, 2 Horde, 3 both)
       route = {
         { side = 3, text = "Fly to Light's Hope Chapel (Eastern Plaguelands) and go north-west to the city." },
-        { side = 3, text = "Live side: the main gate.", where = { 1423, 30.9, 16.8 } },
+        { side = 3, text = "Live side: the main gate.", where = { 1423, 30.9, 16.8 }, main = true },
         { side = 3, text = "Undead side: the service entrance to the east.", where = { 1423, 41.5, 17.8 } },
       },
     },

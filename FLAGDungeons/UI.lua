@@ -604,13 +604,14 @@ local function ChainBlock(c, suggested)
         end
         local tgt, tgtName = StepTarget(cur)
         Space(2)
-        Row({ text = format("%s  %s", cur.state == "active" and "Now:" or "Next:", StepName(s)),
+        Row({ text = format("%s  %s", cur.state == "active" and "Now:" or (cur.low and format("Next, at level %d:", s.req) or "Next:"), StepName(s)),
             icon = ICONS[cur.state], color = C.accent, bg = CURRENT_BG,
             detail = table.concat(lines, "\n"), detailColor = C.text,
             button = tgt and { label = "Mark", onClick = function() ns.Waypoint(tgt[1], tgt[2], tgt[3], tgtName) end,
                                tip = "Puts a pin on your map and an arrow on your screen: " .. tostring(tgtName) .. "." } or nil })
         if handIn then Row({ text = "You have the quest - take it there and hand it in.", color = C.muted, font = F.small, indent = ICON + 6 })
-        elseif cur.state == "active" then Row({ text = "It's in your quest log - do it, then hand it in.", color = C.muted, font = F.small, indent = ICON + 6 }) end
+        elseif cur.state == "active" then Row({ text = "It's in your quest log - do it, then hand it in.", color = C.muted, font = F.small, indent = ICON + 6 })
+        elseif cur.low then Row({ text = format("You can pick it up at level %d.", s.req), color = C.muted, font = F.small, indent = ICON + 6 }) end
         Space(2)
     end
 
@@ -772,8 +773,13 @@ function ns.OnPicked(d)
         for _, h in ipairs(here or {}) do if h == state.selected and h ~= d then state.selected = d end end
     end
 end
+-- leaving the dungeon hides the card; one you closed stays closed for the rest
+-- of that run (a corpse run doesn't bring it back), until a new run starts
 function ns.HideDungeonCard()
-    if card then card:Hide(); card.closedFor = nil end
+    if card then card:Hide() end
+end
+function ns.OnNewRun()
+    if card then card.closedFor = nil end
 end
 
 local pending

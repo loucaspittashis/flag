@@ -371,7 +371,7 @@ end
 -- visit a new run. d = nil: every dungeon (you changed group).
 local function FreshCopy(d)
     local c = ns.Char()
-    if d then c.kills[d.name] = {} else c.kills = {} end
+    if d then c.kills[d.name] = {} else c.kills = {}; c.runs = {} end
     c.lastInstance = nil
     if ns.Refresh then ns.Refresh() end
 end
@@ -413,11 +413,17 @@ local function NewRunCheck()
     local c = ns.Char()
     local now = time()
     if here then
-        if c.lastInstance ~= iname or (c.lastInside or 0) + RUN_GAP < now then  -- zero-ok: never inside = new run
+        -- one "last seen inside" per dungeon: popping into another dungeon
+        -- and coming back within 30 minutes is still the same run
+        c.runs = c.runs or {}
+        local last = c.runs[iname]
+        if not last or last + RUN_GAP < now then
             for _, d in ipairs(here) do c.kills[d.name] = {} end
+            if ns.OnNewRun then ns.OnNewRun() end
         end
         if c.lastInstance ~= iname then c.picked = nil end
-        c.lastInstance, c.lastInside = iname, now
+        c.lastInstance = iname
+        c.runs[iname] = now
     end
     return here
 end
@@ -427,7 +433,8 @@ if C_Timer and C_Timer.NewTicker then
     C_Timer.NewTicker(60, function()
         if not ns.db then return end
         local here, iname = ns.CurrentDungeons()
-        if here and ns.Char().lastInstance == iname then ns.Char().lastInside = time() end
+        local c = ns.Char()
+        if here and iname and c.runs then c.runs[iname] = time() end
     end)
 end
 
@@ -438,6 +445,7 @@ end
 -- "next" (the first one still to do) or "later".
 function ns.ChainSteps(chain)
     local out, prevDone, foundNext, prevActive = {}, true, false, false
+    local level = UnitLevel and UnitLevel("player") or 60
     for _, s in ipairs(chain.steps) do
         if ns.ForMe(s.side) then
             local state
@@ -455,14 +463,20 @@ function ns.ChainSteps(chain)
             else state = "later" end
             if state == "active" or state == "next" then foundNext = true end
             if not s.optional then prevDone, prevActive = done, state == "active" end
-            out[#out + 1] = { step = s, state = state }
+            out[#out + 1] = { step = s, state = state, low = s.req and level < s.req or nil }
         end
     end
     -- everything after a later "done" step must have been done too (the game
     -- doesn't always flag old quests): fill the gaps
     local lastDone = 0
     for i, e in ipairs(out) do if e.state == "done" then lastDone = i end end
-    for i = 1, lastDone do if out[i].state ~= "done" and not out[i].step.optional then out[i].state = "done" end end
+    -- (not a step still in your quest log: some chains run steps side by side,
+    -- like Onyxia's four Test of Skulls quests, and handing in one doesn't
+    -- mean the others are done)
+    for i = 1, lastDone do
+        local e = out[i]
+        if e.state ~= "done" and e.state ~= "active" and not e.step.optional then e.state = "done" end
+    end
     if lastDone > 0 then
         foundNext = false
         for i = lastDone + 1, #out do
@@ -500,7 +514,7 @@ function ns.ChainStepsIn(d)
     local out = {}
     for _, c in ipairs(ns.ChainsForMe()) do
         for _, e in ipairs(ns.ChainSteps(c)) do
-            if (e.state == "active" or e.state == "next") and e.step.dungeon == d.name then
+            if (e.state == "active" or (e.state == "next" and not e.low)) and e.step.dungeon == d.name then
                 out[#out + 1] = { chain = c, step = e.step, state = e.state }
             end
         end
@@ -541,7 +555,12 @@ function ns.Waypoint(map, x, y, label)
     if not (map and x and y) then return false end
     -- TomTom (if you use it) gets the point too
     local tt = _G.TomTom
-    if tt and tt.AddWaypoint then pcall(tt.AddWaypoint, tt, map, x / 100, y / 100, { title = label, from = "FLAG Dungeons" }) end
+    if tt and tt.AddWaypoint then
+        -- one FLAG Dungeons arrow at a time: drop the one we set before
+        if ns.ttUid and tt.RemoveWaypoint then pcall(tt.RemoveWaypoint, tt, ns.ttUid) end
+        local okT, uid = pcall(tt.AddWaypoint, tt, map, x / 100, y / 100, { title = label, from = "FLAG Dungeons" })
+        ns.ttUid = okT and uid or nil
+    end
     local can = C_Map and C_Map.SetUserWaypoint and UiMapPoint
     if can and C_Map.CanSetUserWaypointOnMap then
         local okC, v = pcall(C_Map.CanSetUserWaypointOnMap, map)
@@ -575,6 +594,7 @@ end
 -- the entrance for your faction: the last route step with a place on the map
 function ns.Entrance(d)
     local r = ns.RouteForMe(d)
+    for i = 1, #r do if r[i].where and r[i].main then return r[i].where end end   -- two doors: the main one
     for i = #r, 1, -1 do if r[i].where then return r[i].where end end
     return d.entrance
 end
@@ -593,6 +613,9 @@ function ns.StopGuide(quiet)
     if guide and not quiet then ns.Print("Route guide stopped.") end
     guide = nil
     if C_Map and C_Map.ClearUserWaypoint then pcall(C_Map.ClearUserWaypoint) end
+    local tt = _G.TomTom
+    if ns.ttUid and tt and tt.RemoveWaypoint then pcall(tt.RemoveWaypoint, tt, ns.ttUid) end
+    ns.ttUid = nil
     if ns.Refresh then ns.Refresh() end
 end
 function ns.StartGuide(d)
@@ -668,6 +691,9 @@ f:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
     if event == "PLAYER_LOGIN" then
         C_Timer.After(8, TellSuggestions)
     elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
+        -- a login or /reload: the 15 quiet seconds count from the end of the
+        -- loading screen, not from when the addon loaded
+        if event == "PLAYER_ENTERING_WORLD" and (a1 or a2) then loginAt = GetTime() end
         local here = NewRunCheck()
         if here and guide then ns.StopGuide(true) end   -- you made it in
         if here and ns.db.autoShow and ns.ShowDungeonCard then ns.ShowDungeonCard(ns.PickHere(here))
@@ -686,8 +712,11 @@ f:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
         OnBossDown(a2)
     elseif event == "CHAT_MSG_SYSTEM" then
         OnSystemMessage(a1)
-    elseif event == "GROUP_JOINED" or event == "GROUP_LEFT" then
+    elseif event == "GROUP_LEFT" then
         OnGroupChange(event)
+    elseif event == "GROUP_JOINED" then
+        -- right after GROUP_JOINED the game may not know yet that you lead it
+        if C_Timer and C_Timer.After then C_Timer.After(1, function() OnGroupChange(event) end) else OnGroupChange(event) end
     elseif event == "ENCOUNTER_END" then
         if Known(a5) and a5 == 1 then OnBossDown(a2) end   -- success
     else

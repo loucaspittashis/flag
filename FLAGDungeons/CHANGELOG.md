@@ -3,6 +3,18 @@
 Newest first. The release workflow uses the section of the version being released
 as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-08 - Title`).
 
+## 1.0.2 - 2026-12-19 - Attunements and runs, sorted
+
+**Fixed**
+- Attunement steps you do side by side (like Onyxia's four Test of Skulls quests) no longer show as done when you hand in just one of them - the ones still in your quest log stay "Now", and the chain no longer says "Attuned!" too early.
+- Popping into another dungeon and coming back within 30 minutes keeps your boss ticks: each dungeon remembers its own run.
+- A /reload inside a dungeon after a slow loading screen no longer clears boss ticks.
+- Inviting someone while you're alone in a dungeon no longer clears your boss ticks.
+- "Mark" and "Guide me" with TomTom: one FLAG Dungeons arrow at a time - the old one is removed instead of piling up.
+- Stratholme's Mark goes to the main gate (Live side); the service entrance is still in the route steps.
+- A chain step above your level says "Next, at level 48" and when you can pick it up, and isn't listed as a step to do in the dungeon yet.
+- A dungeon card you closed stays closed on the run back after dying; it comes back for your next run.
+
 ## 1.0.1 - 2026-12-14 - Boss ticks you can trust
 
 **Fixed**
