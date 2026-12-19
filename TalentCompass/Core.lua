@@ -163,7 +163,15 @@ local function AllPlans()
     local class = MyClass()
     local list = {}
     for _, p in ipairs(ns.Plans[class] or {}) do list[#list + 1] = p end
-    local custom = TalentCompassDB and TalentCompassDB.custom and TalentCompassDB.custom[class]
+    -- the shared build is per character (it used to be one per class for the
+    -- whole account, so loading a code on one character changed it on alts):
+    -- a character already following the old one keeps a copy of it
+    local c = ns.Char()
+    local custom = c.custom
+    if not custom and c.plan == "custom_shared" and TalentCompassDB and TalentCompassDB.custom and TalentCompassDB.custom[class] then
+        custom = TalentCompassDB.custom[class]
+        c.custom = custom
+    end
     if custom and custom.points and #custom.points > 0 then list[#list + 1] = custom end
     return list
 end
@@ -281,7 +289,7 @@ ns.CurrentPlan = CurrentPlan
 local function PointsFor(plan, tree)
     local points = plan.points
     if not (plan.optional and tree) then return points end
-    local swaps = {}
+    local swaps, opts = {}, {}   -- opts: replaced talent -> the optionals you took instead, in order
     for _, o in ipairs(plan.optional) do
         local node = tree.byName[o[1]:lower()]
         -- a talent can be in the build AND be an optional extra ("Anticipation 2,
@@ -293,21 +301,33 @@ local function PointsFor(plan, tree)
         -- (rank 1 of 3 must not send you back to the talent it replaces)
         if extra > 0 and o.instead then
             swaps[o.instead] = (swaps[o.instead] or 0) + o[2]
-            swaps[o.instead .. "#opt"] = o
+            -- two optionals can replace the same talent (Scatter Shot AND
+            -- Efficiency): keep both, each with its own ranks
+            local l = opts[o.instead] or {}
+            opts[o.instead] = l
+            l[#l + 1] = { o = o, left = o[2] }
         end
     end
     if not next(swaps) then return points end
     local out = {}
     -- take the swapped ranks off the END of the replaced talent's entries
     local left = {}
-    for k, v in pairs(swaps) do if type(v) == "number" then left[k] = v end end
+    for k, v in pairs(swaps) do left[k] = v end
     for i = #points, 1, -1 do
         local p = points[i]
         local cut = left[p[1]] and math.min(left[p[1]], p[2]) or 0   -- zero-ok: no optional replaces this talent
         if cut > 0 then
             left[p[1]] = left[p[1]] - cut
-            local o = swaps[p[1] .. "#opt"]
-            table.insert(out, 1, { o[1], cut, o[3], o[4], optional = true })
+            local ins, rem = {}, cut
+            for _, e in ipairs(opts[p[1]] or {}) do
+                if rem <= 0 then break end
+                local take = math.min(e.left, rem)
+                if take > 0 then
+                    e.left, rem = e.left - take, rem - take
+                    ins[#ins + 1] = { e.o[1], take, e.o[3], e.o[4], optional = true }
+                end
+            end
+            for j = #ins, 1, -1 do table.insert(out, 1, ins[j]) end
             if p[2] - cut > 0 then table.insert(out, 1, { p[1], p[2] - cut, p[3], p[4] }) end
         else
             table.insert(out, 1, p)
@@ -340,10 +360,13 @@ local function Analyse(tree, plan)
     local outdated, outSeen, usable = {}, {}, {}
     local loading = tree and (tree.unnamed or 0) > 0   -- zero-ok: no count = every name read
     local waiting = false
-    for _, s in ipairs(steps) do
+    local waitPos, blocked
+    for i, s in ipairs(steps) do
+        s.pos = i
         local node = tree and tree.byName[s.name:lower()]
         if tree and not node and loading then
             waiting = true
+            waitPos = waitPos or i
         elseif tree and (not node or s.want > node.max) then
             if not outSeen[s.name] then outSeen[s.name] = true; outdated[#outdated + 1] = s.name end
         else
@@ -358,7 +381,11 @@ local function Analyse(tree, plan)
         if s.level <= myLevel then dueNow[key] = math.max(dueNow[key] or 0, s.want) end
         local node = tree and tree.byName[key]
         local rank = node and node.rank or 0
-        if not nextStep and rank < s.want then nextStep = s end
+        if not nextStep and not blocked and rank < s.want then
+            -- a planned talent before it isn't loaded yet: it may be the real
+            -- next point, so suggest nothing until the names are in
+            if waitPos and waitPos < s.pos then blocked = true else nextStep = s end
+        end
         if rank < s.want and not firstLevel[key] then firstLevel[key] = s.level end
     end
     local offPlan = {}
@@ -584,9 +611,7 @@ function ns.ImportCode(code)
         return nil, format("That build breaks the talent rules: %s needs %d points in %s first, the code has only %d there.",
             r.name, r.need, r.tree, r.have)
     end
-    TalentCompassDB = TalentCompassDB or {}
-    TalentCompassDB.custom = TalentCompassDB.custom or {}
-    TalentCompassDB.custom[class] = plan
+    ns.Char().custom = plan
     ns.Char().plan = plan.key
     return plan
 end
@@ -697,7 +722,7 @@ local function DrawOverlay(tree, a, window)
             -- NEXT only when you have a point to spend now; the green/grey counts
             -- never add up to more points than you have (now) or will get by 60.
             -- Points that only fit after a respec get their own grey-blue colour.
-            local isNext = a.nextStep and a.nextStep.name:lower() == key and (a.freeNow or 0) > 0   -- zero-ok: no count = no free point
+            local isNext = a.nextStep and a.respec ~= "full" and a.nextStep.name:lower() == key and (a.freeNow or 0) > 0   -- zero-ok: no count = no free point
             local needNow = a.markNow and a.markNow[key] or 0     -- zero-ok: not marked
             local needAll = a.markAll and a.markAll[key] or 0     -- zero-ok: not marked
             local needRespec = a.markRespec and a.markRespec[key] or 0   -- zero-ok: not marked
@@ -769,7 +794,7 @@ local function BuildTips(tree, a, plan)
             t[1] = { format("Done: %d/%d for %s.", want, n.max, plan.name), GREEN }
         else
             local lv = levels[key] or {}
-            local isNext = a.nextStep and a.nextStep.name:lower() == key
+            local isNext = a.nextStep and a.respec ~= "full" and a.nextStep.name:lower() == key
             local head = isNext and "Next point: take this now." or
                 format("Take rank %d at level %d.", n.rank + 1, lv[1] or 60)
             t[1] = { head, isNext and GREEN or { 1, 0.82, 0.2 } }
@@ -1313,7 +1338,7 @@ function ns.Refresh()
 
     -- NEXT POINT
     Heading("Next point")
-    if a.nextStep then
+    if a.nextStep and a.respec ~= "full" then
         local node = tree and tree.byName[a.nextStep.name:lower()]
         local b = Block("card")
         Skin(b, C.panel, C.green)
@@ -1340,6 +1365,12 @@ function ns.Refresh()
                 short, short == 1 and "" or "s", short == 1 and "s" or ""), C.muted)
             y = y + 6
         end
+    elseif a.respec == "full" then
+        -- a respec preview: a green "spend this now" would put a real point
+        -- into a build you're only looking at
+        Note("Respec first - your talents follow another build. See \"Switching to this build\" below.", C.muted)
+    elseif a.waiting then
+        Note("Loading talent names... the next point shows in a moment.", C.muted)
     else
         Note((a.outdated and #a.outdated > 0) and "No further point to suggest from this build."
             or "Build complete - every point is spent.", (a.outdated and #a.outdated > 0) and C.muted or C.green)
@@ -1543,13 +1574,17 @@ function ns.Nudge()
     if not plan or free <= 0 then toast:Hide(); return end
     local a = Analyse(tree, plan)
     toast.title:SetText(free == 1 and "1 talent point to spend" or format("%d talent points to spend", free))
-    if a.nextStep then
+    if a.respec == "full" then
+        toast.icon:SetTexture(134400)
+        toast.line:SetText("Respec first - your talents follow another build.")
+    elseif a.nextStep then
         local node = tree.byName[a.nextStep.name:lower()]
         toast.icon:SetTexture(SpellIcon(node and node.spellID))
         toast.line:SetText(format("Next: %s  %s(rank %d)|r", a.nextStep.name, Hex(C.muted), a.nextStep.want))
     else
         toast.icon:SetTexture(134400)
-        toast.line:SetText((a.outdated and #a.outdated > 0) and "This build is out of date - open your talents."
+        toast.line:SetText(a.waiting and "Loading talent names..."
+            or (a.outdated and #a.outdated > 0) and "This build is out of date - open your talents."
             or "Your build is complete.")
     end
     toast:Show()

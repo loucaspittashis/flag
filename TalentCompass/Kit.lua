@@ -538,18 +538,27 @@ function ns.KitRefresh()
     -- ready / fill the empty slots / all upgrades
     -- A price nobody knows yet is "?", never 0: "?" when no price is known,
     -- "12g + ?" when only some are (the auction house check still running)
-    local fill, priced, unpriced, empty = 0, 0, 0, 0
+    local fill, priced, unpriced, empty, overBudget, anyUnpriced = 0, 0, 0, 0, 0, false
     for _, s in ipairs(kit.slots) do
+        if (s.buy and not s.buy.price) or (s.best and not s.best.price) then anyUnpriced = true end
         if not s.owned then
             empty = empty + 1
             if s.buy and s.buy.price then fill = fill + s.buy.price; priced = priced + 1
-            elseif s.buy or not kit.scanDone then unpriced = unpriced + 1 end
+            elseif s.buy or not kit.scanDone then unpriced = unpriced + 1
+            elseif useBudget and s.best then overBudget = overBudget + 1 end
         end
+    end
+    if not kit.scanDone then anyUnpriced = true end
+    -- a total that leaves out prices nobody knows yet is "at least": "12g + ?"
+    local function Total(c)
+        if anyUnpriced then return (c and c > 0) and (Money(c) .. " + ?") or "?" end
+        return Money(c)
     end
     statReady.value:SetText(format("%d / %d", kit.ready, kit.total))
     statReady.value:SetTextColor(unpack(kit.ready == kit.total and C.green or C.text))
     local fillText
     if empty == 0 then fillText = "|cff4cd964none empty|r"
+    elseif priced == 0 and unpriced == 0 and overBudget > 0 then fillText = "|cff8c94a3over your budget|r"
     elseif priced == 0 and unpriced == 0 then fillText = "|cff8c94a3nothing on your AH|r"
     elseif priced == 0 then fillText = "?"
     elseif unpriced > 0 then fillText = Money(fill) .. " + ?"
@@ -557,10 +566,10 @@ function ns.KitRefresh()
     statFill.value:SetText(fillText)
     if useBudget then
         statAll.label:SetText("YOUR BUDGET")
-        statAll.value:SetText(format("%s  |cff8c94a3of %s|r", Money(kit.spent), Money(kit.budget)))
+        statAll.value:SetText(format("%s  |cff8c94a3of %s|r", Total(kit.spent), Money(kit.budget)))
     else
         statAll.label:SetText("ALL UPGRADES ON YOUR AH")
-        statAll.value:SetText(Money(kit.cost))
+        statAll.value:SetText(Total(kit.cost))
     end
 
     local bits = {}

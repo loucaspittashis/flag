@@ -3,6 +3,16 @@
 Newest first. The release workflow uses the section of the version being released
 as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-02 - Title`).
 
+## 1.3.4 - 2026-12-19 - Right next point, every time
+
+**Fixed**
+- Two optional talents that replace the same talent (Hunter: Scatter Shot and Efficiency, Spirit Bond and Pathfinding) both count now - NEXT no longer asks for a rank that doesn't exist.
+- Right after logging in, while the game is still loading talent names, the Compass says "Loading talent names..." instead of a wrong NEXT or "Build complete".
+- Previewing another spec's build for a respec no longer shows a green NEXT or the "talent points to spend" note for it - it says "Respec first" instead.
+- Loading a shared build code only changes the character you loaded it on, not every character of that class.
+- Respec planner: the totals say "12g + ?" (or "?") while some prices are still unknown, instead of a total that leaves them out.
+- Respec planner: an empty slot whose only upgrades cost more than your budget says "over your budget", not "nothing on your AH".
+
 ## 1.3.3 - 2026-12-14 - Respec preview is back
 
 **Fixed**
