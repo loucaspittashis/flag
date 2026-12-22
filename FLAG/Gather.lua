@@ -47,7 +47,38 @@ local function Store()
     g.zones  = g.zones  or {}   -- node name -> { zone name -> times }
     g.hidden = g.hidden or {}   -- node name -> true (right-clicked away)
     g.since  = g.since  or time()
+    g.lotus  = g.lotus  or {}   -- Black Lotus picks: { m = uiMapID, x, y, t = server time, by = picker or nil (you) }
     return g
+end
+
+-- Spots shared by other players: forget ones not seen again for 60 days, and
+-- keep at most SHARED_MAX in all (oldest go first). Your own spots are kept.
+local SHARED_KEEP, SHARED_MAX = 60 * 86400, 6000
+local sharedTotal          -- counted once per session by PruneShared
+local function PruneShared()
+    local g = Store()
+    if not g then return end
+    local cutoff, all = time() - SHARED_KEEP, {}
+    for mapID, list in pairs(g.maps) do
+        for i = #list, 1, -1 do
+            local p = list[i]
+            if p.by and (p.t or 0) < cutoff then table.remove(list, i)   -- zero-ok: no time = very old
+            elseif p.by then all[#all + 1] = { list, p } end
+        end
+        if #list == 0 then g.maps[mapID] = nil end
+    end
+    if #all > SHARED_MAX then
+        tsort(all, function(a, b) return (a[2].t or 0) < (b[2].t or 0) end)   -- zero-ok: no time = oldest
+        local drop = {}
+        for i = 1, #all - SHARED_MAX do drop[all[i][2]] = true end
+        for mapID, list in pairs(g.maps) do
+            for i = #list, 1, -1 do if drop[list[i]] then table.remove(list, i) end end
+            if #list == 0 then g.maps[mapID] = nil end
+        end
+        sharedTotal = SHARED_MAX
+    else
+        sharedTotal = #all
+    end
 end
 
 -- ---------------------------------------------------------------------
@@ -152,6 +183,13 @@ end
 local mapCache, mapCacheVersion = {}, 0
 local version = 1
 local function Bump() version = version + 1 end
+-- shared spots arrive in bursts (a zone answer is ~25 messages): redraw once
+local bumpDue = false
+local function BumpSoon()
+    if bumpDue then return end
+    bumpDue = true
+    C_Timer.After(2, function() bumpDue = false; Bump() end)
+end
 
 -- which spots: "all" (known spawns too), "found" (gathered by you or other
 -- FLAG users) or "mine" (only where you gathered yourself)
@@ -617,7 +655,11 @@ function Gather.DrawWorld()
         for _, gr in ipairs(order) do
             if route == "all" or (gr.names and gr.names["Black Lotus"]) then pts[#pts + 1] = { gr.sx / gr.n, gr.sy / gr.n } end
         end
-        if #pts <= 400 then pcall(DrawRoute, canvas, pts, scale, format("%s:%s:%d:%d", tostring(mapID), route, version, #pts)) end
+        -- the saved order is reused only for the very same points: zooming
+        -- regroups the pins, and an old order on new points crosses all over
+        local sig = {}
+        for i, p in ipairs(pts) do sig[i] = floor(p[1] / max(w, 1) * 500) .. "," .. floor(p[2] / max(h, 1) * 500) end
+        if #pts <= 400 then pcall(DrawRoute, canvas, pts, scale, format("%s:%s:%d:%s", tostring(mapID), route, version, table.concat(sig, ";"))) end
         wm.routeCount = #pts
     else
         wm.routeCount = nil
@@ -900,6 +942,7 @@ local function Record(name, kind)
         if Share then Share(mapID, p) end
     end
     g.counts[name] = (g.counts[name] or 0) + 1
+    if name == "Black Lotus" and Gather.LotusPicked then pcall(Gather.LotusPicked, mapID, x, y) end
     local zone = GetZoneText and GetZoneText() or "?"
     if ns.IsSecret(zone) then zone = "?" end
     g.zones[name] = g.zones[name] or {}
@@ -1005,20 +1048,34 @@ Share = function(mapID, p)
     Queue(Encode(mapID, p))
 end
 
+local senderAdds = {}   -- sender -> { count, since } (one hour windows)
 local function AddShared(mapID, x, y, name, sender)
     if not NODES[name] then return false end                 -- only real herb / ore names
     if x < 0 or x > 1000 or y < 0 or y > 1000 then return false end
-    if not (C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(mapID)) then return false end
+    if not SPAWNS[mapID] then return false end               -- only zones that have herbs / ore
     local g = Store()
     if not g then return false end
+    if not sharedTotal then PruneShared() end
+    if (sharedTotal or 0) >= SHARED_MAX then return false end   -- zero-ok: just counted
+    -- one player can add at most 300 spots an hour
+    local who = sender or "?"
+    local s = senderAdds[who]
+    if not s or GetTime() - s[2] > 3600 then s = { 0, GetTime() }; senderAdds[who] = s end
+    if s[1] >= 300 then return false end
     local list = g.maps[mapID]
     if not list then list = {}; g.maps[mapID] = list end
     x, y = x / 1000, y / 1000
-    if FindNear(list, name, x, y) then return false end
+    local near = FindNear(list, name, x, y)
+    if near then
+        if near.by then near.t = time() end   -- seen again: keep it longer
+        return false
+    end
     local shared = 0
     for i = 1, #list do if list[i].by then shared = shared + 1 end end
     if shared >= 600 then return false end                    -- keep saved data small
     list[#list + 1] = { n = name, x = x, y = y, c = 1, t = time(), by = sender and sender:match("^([^-]+)") or "?" }
+    s[1] = s[1] + 1
+    sharedTotal = (sharedTotal or 0) + 1   -- zero-ok: counted above
     return true
 end
 
@@ -1081,6 +1138,141 @@ local function AskZone()
 end
 Gather.AskZone = AskZone
 
+-- ---------------------------------------------------------------------
+--  Black Lotus pick log: every pick with its time (yours and other FLAG
+--  users'), so /flag lotus can show where and when Lotus was last seen
+--  and how long a zone usually waits between two picks.
+--  "L1:map:x:y:serverTime" - sent on each pick, and recent ones when
+--  someone asks about a zone.
+-- ---------------------------------------------------------------------
+local function ServerNow() return (GetServerTime and GetServerTime()) or time() end
+local LOTUS_KEEP = 14 * 86400            -- forget picks older than two weeks
+local LOTUS_MAX = 400
+
+local function LotusAdd(m, x, y, t, by)
+    local g = Store()
+    if not g or not (m and x and y and t) then return false end
+    local now = ServerNow()
+    if t > now + 300 or t < now - LOTUS_KEEP then return false end
+    if t > now then t = now end           -- a sender's clock a bit ahead: no "-3m ago"
+    local fromSender = 0
+    for _, e in ipairs(g.lotus) do        -- the same pick heard twice
+        if e.m == m and abs(e.t - t) < 180 and abs(e.x - x) < 0.01 and abs(e.y - y) < 0.01 then return false end
+        if by and e.by == by and e.t > now - 86400 then fromSender = fromSender + 1 end
+    end
+    if by and fromSender >= 20 then return false end   -- one player can't flood the log
+    g.lotus[#g.lotus + 1] = { m = m, x = floor(x * 1000 + 0.5) / 1000, y = floor(y * 1000 + 0.5) / 1000, t = t, by = by }
+    tsort(g.lotus, function(a, b) return a.t < b.t end)
+    while #g.lotus > LOTUS_MAX or (g.lotus[1] and g.lotus[1].t < now - LOTUS_KEEP) do table.remove(g.lotus, 1) end
+    return true
+end
+
+local function LotusMsg(e)
+    return format("L1:%d:%d:%d:%d", e.m, floor(e.x * 1000 + 0.5), floor(e.y * 1000 + 0.5), e.t)
+end
+
+function Gather.LotusPicked(mapID, x, y)
+    local t = ServerNow()
+    if LotusAdd(mapID, x, y, t, nil) and On("gatherShare") then
+        Queue(LotusMsg({ m = mapID, x = x, y = y, t = t }))
+    end
+end
+
+-- picks from the last two days in one zone, newest first, at most 4
+local lotusAnswered = {}   -- mapID -> GetTime() of our last answer
+local function AnswerLotus(mapID, where)
+    local g = Store()
+    if not g then return end
+    if lotusAnswered[mapID] and GetTime() - lotusAnswered[mapID] < 900 then return end
+    lotusAnswered[mapID] = GetTime()
+    local now, n = ServerNow(), 0
+    for i = #g.lotus, 1, -1 do
+        local e = g.lotus[i]
+        -- only your own picks: a relayed one would arrive as "found by you"
+        if e.m == mapID and not e.by and e.t > now - 2 * 86400 then
+            Queue(LotusMsg(e), where)
+            n = n + 1
+            if n >= 4 then break end
+        end
+    end
+end
+
+-- your own Lotus spots from before the log existed (one pick each, at its time)
+local function LotusSeed()
+    local g = Store()
+    if not g or g.lotusSeeded then return end
+    g.lotusSeeded = true
+    local offset = ServerNow() - time()
+    for mapID, list in pairs(g.maps) do
+        for _, p in ipairs(list) do
+            if p.n == "Black Lotus" and not p.by and p.t then LotusAdd(mapID, p.x, p.y, p.t + offset, nil) end
+        end
+    end
+end
+
+local function Ago(sec)
+    sec = max(0, sec)
+    if sec < 3600 then return format("%dm", floor(sec / 60)) end
+    if sec < 86400 then return format("%dh %02dm", floor(sec / 3600), floor(sec % 3600 / 60)) end
+    return format("%dd %dh", floor(sec / 86400), floor(sec % 86400 / 3600))
+end
+
+function Gather.LotusReport()
+    LotusSeed()
+    local g = Store()
+    if not g then return end
+    local now = ServerNow()
+    local zones, order = {}, {}
+    for _, e in ipairs(g.lotus) do
+        if e.t >= now - LOTUS_KEEP then   -- older than two weeks: left out
+            local z = zones[e.m]
+            if not z then z = { m = e.m, picks = {} }; zones[e.m] = z; order[#order + 1] = z end
+            z.picks[#z.picks + 1] = e
+        end
+    end
+    if #order == 0 then
+        ns.Print("No Black Lotus picks logged yet. Every Lotus you or another FLAG user picks is logged with its time.")
+        return
+    end
+    tsort(order, function(a, b) return a.picks[#a.picks].t > b.picks[#b.picks].t end)
+    ns.Print(format("Black Lotus picks in the last 14 days (%d, yours and other FLAG users'):", #g.lotus))
+    for _, z in ipairs(order) do
+        local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(z.m)
+        local zname = info and info.name or ("map " .. z.m)
+        local last = z.picks[#z.picks]
+        -- gaps between picks in this zone; long gaps are times nobody was watching
+        local gaps = {}
+        for i = 2, #z.picks do
+            local d = z.picks[i].t - z.picks[i - 1].t
+            if d >= 120 and d <= 6 * 3600 then gaps[#gaps + 1] = d end
+        end
+        tsort(gaps)
+        local line = format("  |cffffd100%s|r: %d pick%s, last %s ago at %.1f, %.1f%s", zname, #z.picks, #z.picks == 1 and "" or "s",
+            Ago(now - last.t), last.x * 100, last.y * 100, last.by and (" by " .. last.by) or " by you")
+        if #gaps >= 3 then
+            local mid = gaps[floor((#gaps + 1) / 2)]
+            local due = last.t + mid - now
+            line = line .. format("; usual wait %s (shortest %s) - %s", Ago(mid), Ago(gaps[1]),
+                due > 0 and ("next likely in about " .. Ago(due)) or "|cff40ff40may be up now|r")
+        else
+            line = line .. "; too few picks to estimate the next one"
+        end
+        ns.Print(line)
+        -- the spots seen most in this zone
+        local spots = {}
+        for _, e in ipairs(z.picks) do
+            local hit
+            for _, s in ipairs(spots) do if abs(s.x - e.x) < 0.015 and abs(s.y - e.y) < 0.015 then hit = s; break end end
+            if hit then hit.n = hit.n + 1 else spots[#spots + 1] = { x = e.x, y = e.y, n = 1 } end
+        end
+        tsort(spots, function(a, b) return a.n > b.n end)
+        local parts = {}
+        for i = 1, min(4, #spots) do parts[#parts + 1] = format("%.1f, %.1f (%dx)", spots[i].x * 100, spots[i].y * 100, spots[i].n) end
+        ns.Print("     spots: " .. table.concat(parts, "  "))
+    end
+    ns.Print("|cff999999Estimates come only from picks FLAG users saw; a zone nobody watched can have had a Lotus up unseen.|r")
+end
+
 local function OnAddonMessage(prefix, text, channel, sender)
     if prefix ~= PREFIX or type(text) ~= "string" then return end
     if ns.IsSecret(text) or ns.IsSecret(sender) then return end
@@ -1093,7 +1285,17 @@ local function OnAddonMessage(prefix, text, channel, sender)
     if qz then
         qz = tonumber(qz)
         local where = channel == "CHANNEL" and "CHANNEL" or "CLOSE"
-        C_Timer.After(2 + math.random() * 15, function() AnswerZone(qz, where) end)
+        C_Timer.After(2 + math.random() * 15, function() AnswerZone(qz, where); AnswerLotus(qz, where) end)
+        return
+    end
+    local lm, lx, ly, lt = text:match("^L1:(%d+):(%d+):(%d+):(%d+)$")
+    if lm then
+        lm, lx, ly, lt = tonumber(lm), tonumber(lx), tonumber(ly), tonumber(lt)
+        -- only maps where Black Lotus grows
+        local z = SPAWNS[lm]
+        if lx <= 1000 and ly <= 1000 and z and z["Black Lotus"] then
+            LotusAdd(lm, lx / 1000, ly / 1000, lt, sender and sender:match("^([^-]+)") or "?")
+        end
         return
     end
     local zm, packed = text:match("^N2:(%d+):(.+)$")
@@ -1104,7 +1306,7 @@ local function OnAddonMessage(prefix, text, channel, sender)
             if n > 20 then break end
             if AddShared(mapID, tonumber(x), tonumber(y), name, sender) then added = true; stats.added = stats.added + 1 end
         end
-        if added then Bump() end
+        if added then BumpSoon() end
         return
     end
     if text == "Q1" then
@@ -1122,7 +1324,7 @@ local function OnAddonMessage(prefix, text, channel, sender)
     local m, x, y, name = text:match("^N1:(%d+):(%d+):(%d+):(.+)$")
     if m then
         if channel == "CHANNEL" then answerDue = false end
-        if AddShared(tonumber(m), tonumber(x), tonumber(y), name, sender) then stats.added = stats.added + 1; Bump() end
+        if AddShared(tonumber(m), tonumber(x), tonumber(y), name, sender) then stats.added = stats.added + 1; BumpSoon() end
     end
 end
 
@@ -1155,6 +1357,7 @@ function Gather.Report(arg)
             tostring(d.map), d.ok == false and ("error " .. tostring(d.res)) or tostring(d.res or "ok"), tostring(d.pins), tostring(d.w)))
         return
     end
+    if arg == "lotus" then Gather.LotusReport(); return end
     if arg == "share" or arg == "sharing" then
         local id = ChannelId()
         local names, now = {}, GetTime()
@@ -1559,7 +1762,11 @@ ns.On("READY", function()
                 if unit == "player" then pending = nil end
             elseif event == "LOOT_OPENED" then OnLoot()
             elseif event == "CHAT_MSG_ADDON" then OnAddonMessage(...)
-            elseif event == "SKILL_LINES_CHANGED" then skillCacheAt = 0; Bump()
+            elseif event == "SKILL_LINES_CHANGED" then
+                -- fires on every weapon skill-up too: redraw only if Herbalism/Mining changed
+                local h, o = MySkill("h"), MySkill("o")
+                skillCacheAt = 0
+                if MySkill("h") ~= h or MySkill("o") ~= o then Bump() end
             elseif event == "ZONE_CHANGED_NEW_AREA" then C_Timer.After(8, function() pcall(AskZone) end)
             end
             if event == "MINIMAP_UPDATE_ZOOM" or event == "ZONE_CHANGED" or event == "ZONE_CHANGED_INDOORS"

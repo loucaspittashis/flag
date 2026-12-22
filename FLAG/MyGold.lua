@@ -238,7 +238,7 @@ local function ReadOwnedAuctions()
                 local id = a.itemKey and a.itemKey.itemID
                 if id then
                     owned[#owned + 1] = { itemID = id, price = a.buyoutAmount, qty = a.quantity or 1,
-                                          itemKey = a.itemKey, link = a.itemLink }
+                                          itemKey = a.itemKey, link = a.itemLink, auctionID = a.auctionID }
                 end
             end
         end
@@ -251,6 +251,7 @@ local function ReadOwnedAuctions()
                 mailBase = w.mail or 0 }
     ns.db.waiting[ns.CharKey()] = w
     ns.ownedActive = owned
+    ns.ownedSide = ns.neutralAH and "Blackwater" or "home"   -- which AH these auctions are on
     ns.Fire("AH_SOLD_SEEN", soldCount, sold)   -- (Effects.lua: "sold while you were away")
     if ns.LiveQueueOwned then ns.LiveQueueOwned() end   -- check them for undercuts
     ns.Fire("WAITING_CHANGED")
@@ -261,6 +262,7 @@ local function QueryOwned()
         pcall(AH.QueryOwnedAuctions, {})
     end
 end
+ns.QueryOwnedAuctions = QueryOwned   -- LivePrices.lua: refresh the list after a cancel
 ns.On("AH_SHOW", function() C_Timer.After(0.2, QueryOwned) end)
 ns.On("POSTED", function() C_Timer.After(2, QueryOwned) end)
 

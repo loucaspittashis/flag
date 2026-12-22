@@ -163,7 +163,16 @@ function QP.Refresh()
         if not ns.atAH or not e then
             if panel:IsShown() and ns.atAH and panel.hadItems then
                 panel.head:SetText("All posted"); panel.sub:SetText("Nothing left in your bags worth posting.")
-                C_Timer.After(2.5, function() if panel and not (ns.lists.post and ns.lists.post[1]) then panel:Hide() end end)
+                -- clear the last item and its buttons, and close once (no stacked timers)
+                panel.icon:SetTexture(nil); panel.name:SetText(""); panel.price:SetText(""); panel.link = nil
+                panel.main:SetShown(false); panel.second:SetShown(false)
+                if not panel.closing then
+                    panel.closing = true
+                    C_Timer.After(2.5, function()
+                        panel.closing = nil
+                        if panel and not (ns.lists.post and ns.lists.post[1]) then panel:Hide() end
+                    end)
+                end
             elseif not panel.hadItems then
                 panel:Hide()
             end
@@ -190,7 +199,7 @@ function QP.Refresh()
         panel.link = e and e.link
         panel.name:SetText(e and (e.link or e.name) or "Junk")
         panel.price:SetText((t.deCount or 0) > 0 and format("|cffb98cffDisenchant: %d item%s, mats ~%s|r", t.deCount, t.deCount == 1 and "" or "s", ns.Money(t.deValue or 0, true)) or "Your upgrades and kept items are never sold.")   -- zero-ok: counts
-        panel.second:SetShown(false)
+        panel.main:SetShown(true); panel.second:SetShown(false)
         if panel.main.SetLabel then panel.main:SetLabel(ns.selling and "Selling..." or "Sell all") end
         panel.foot:SetText("Sells one by one; stops when you close the vendor.")
     end

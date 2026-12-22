@@ -420,7 +420,10 @@ local function Card()
         -- not found (too far, behind a wall, not spawned): /stopmacro so the
         -- star doesn't land on nothing ("You can't do that right now") or on
         -- whoever you had targeted before
-        self:SetAttribute("macrotext", (starred and "" or "/cleartarget\n") .. "/targetexact " .. self.who
+        -- "/stopmacro [combat]": in a fight the button does nothing (a card
+        -- closed mid-fight can only be made invisible, and a stray click on
+        -- that spot must not clear or change your target)
+        self:SetAttribute("macrotext", "/stopmacro [combat]\n" .. (starred and "" or "/cleartarget\n") .. "/targetexact " .. self.who
             .. (star and "\n/stopmacro [noexists]\n/tm 1" or ""))
     end)
     -- didn't find them: say why instead of leaving you guessing
@@ -536,7 +539,7 @@ local function Aim(c, spot, qid, canTarget)
     c.journal:SetShown(JournalTarget(qid) ~= nil)
     local npc = canTarget and not spot[5]
     c.target.who = spot[4]
-    c.target:SetAttribute("macrotext", npc and ("/targetexact " .. spot[4]) or nil)
+    c.target:SetAttribute("macrotext", npc and ("/stopmacro [combat]\n/targetexact " .. spot[4]) or nil)
     c.target:SetShown(npc)
     c.hide:ClearAllPoints(); c.hide:SetPoint("BOTTOMLEFT", npc and 96 or 10, 8)
 end

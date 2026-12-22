@@ -65,8 +65,9 @@ btn:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     GameTooltip:SetText("|cffffc840FLAG|r")
     local t = ns.totals or {}
-    GameTooltip:AddDoubleLine("Items to post", tostring(t.postCount or 0), 0.8, 0.8, 0.8, 1, 1, 1)
-    GameTooltip:AddDoubleLine("Vendor payout", ns.Money(t.vendorTotal or 0, true), 0.8, 0.8, 0.8, 1, 1, 1)
+    -- before the first bag scan these are unknown, not 0
+    GameTooltip:AddDoubleLine("Items to post", t.postCount and tostring(t.postCount) or "-", 0.8, 0.8, 0.8, 1, 1, 1)
+    GameTooltip:AddDoubleLine("Vendor payout", t.vendorTotal and ns.Money(t.vendorTotal, true) or "-", 0.8, 0.8, 0.8, 1, 1, 1)
     if ns.SessionSummary then
         local s = ns.SessionSummary()
         GameTooltip:AddDoubleLine("Gold per hour", s.perHour and ns.Money(s.perHour, true) or format("after %d min", ns.GPH_MIN_MINUTES or 10), 0.8, 0.8, 0.8, 0.3, 0.85, 0.45)
@@ -74,7 +75,7 @@ btn:SetScript("OnEnter", function(self)
     if ns.XPInfo then
         local x = ns.XPInfo()
         if not x.maxLevel then
-            GameTooltip:AddDoubleLine("XP per hour", x.perHour > 0 and tostring(floor(x.perHour)) or "-", 0.8, 0.8, 0.8, 0.42, 0.66, 0.91)
+            GameTooltip:AddDoubleLine("XP per hour", (x.perHour or 0) > 0 and tostring(floor(x.perHour)) or "-", 0.8, 0.8, 0.8, 0.42, 0.66, 0.91)
         end
     end
     GameTooltip:AddLine(" ")

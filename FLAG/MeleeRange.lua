@@ -207,7 +207,7 @@ end)
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_TARGET_CHANGED")
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")
-ev:RegisterEvent("UNIT_HEALTH")
+if ev.RegisterUnitEvent then ev:RegisterUnitEvent("UNIT_HEALTH", "target") else ev:RegisterEvent("UNIT_HEALTH") end
 ev:RegisterEvent("PLAYER_REGEN_DISABLED")   -- combat starts
 ev:RegisterEvent("PLAYER_REGEN_ENABLED")    -- combat ends
 ev:SetScript("OnEvent", function(_, event, unit)

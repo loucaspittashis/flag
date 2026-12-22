@@ -941,6 +941,7 @@ function ns.EvaluateItem(itemID, opts)
     local m = ns.GetMarket(itemID)
     -- A live price (checked at the AH a moment ago, LivePrices.lua) beats the synced one.
     local live = ns.GetLivePrice and ns.GetLivePrice(itemID)
+    local ownPrice = false
     -- Checked live and nobody else sells it, but you already have it up: the
     -- hourly price is older than what you can see, so price like your own
     -- auction instead of undercutting yourself with it.
@@ -948,11 +949,13 @@ function ns.EvaluateItem(itemID, opts)
         for _, a in ipairs(ns.ownedActive or {}) do
             if a.itemID == itemID and a.price and a.price > 0 and (not live or a.price < live) then live = a.price end
         end
+        if live then ownPrice = true end
     end
     local base = live or (m and m.price)
     if base and base > 0 and not opts.isBound then
         e.marketUnit = base
         e.live       = live ~= nil
+        e.ownPrice   = ownPrice   -- priced like your own auction: never undercut it
         e.trendPct   = m and m.trend or 0
         e.velocity   = m and m.velocity
         -- The price we will actually post at (smart + manual adjustments).
@@ -1605,6 +1608,13 @@ function ns.CanPost()
     return ns.atAH and not ns.postBusy and ns.lists.post[1] ~= nil
 end
 
+-- The extra 1c gear undercut (Settings), only when the price came from
+-- another seller and the price mode hasn't undercut already.
+function ns.GearUndercut(e)
+    if e.ownPrice or e.priceMode == "undercut" or e.priceMode == "sure" then return 0 end   -- zero-ok: no extra undercut
+    return ns.db.undercutCopper or 0   -- zero-ok: the setting's "Off"
+end
+
 function ns.PostNext()
     ns.lastPostClick = GetTime()   -- live price checks pause while you post
     if not ns.atAH then ns.Print("Open an Auction House first."); return end
@@ -1640,13 +1650,13 @@ function ns.PostNext()
         C_AuctionHouse.PostCommodity(loc, duration, count, unit)
         ns.Print(format("Posted %s x%d at %s each.", e.link, count, ns.Money(unit)), "detail")
     else
-        local buyout = RoundPrice((e.ahUnit - ns.db.undercutCopper) * count)
+        local buyout = RoundPrice((e.ahUnit - ns.GearUndercut(e)) * count)
         C_AuctionHouse.PostItem(loc, duration, count, nil, buyout)
         ns.Print(format("Posted %s x%d for %s.", e.link, count, ns.Money(buyout)), "detail")
     end
 
     ns.lastPost = { itemID = e.itemID, name = e.link or e.name, key = e.key, time = GetTime() }
-    ns.Fire("POSTED", e, count, isCommodity and RoundPrice(e.ahUnit) * count or RoundPrice((e.ahUnit - ns.db.undercutCopper) * count))
+    ns.Fire("POSTED", e, count, isCommodity and RoundPrice(e.ahUnit) * count or RoundPrice((e.ahUnit - ns.GearUndercut(e)) * count))
     -- this slot's item was posted; remember what was left, so a bigger stack later shows again
     ns.session.posted[e.key] = { id = e.itemID, count = e.count or count, time = GetTime() }
     -- look again shortly: if the item is still there, the post didn't happen
@@ -1778,6 +1788,8 @@ local function InitDB()
     for k, v in pairs(C.defaults) do
         if db[k] == nil then db[k] = v end
     end
+    -- the CC alert was removed (the game hides enemy casts in battlegrounds): forget its data
+    db.ccAlert, db.ccAlertSound, db.ccAlertEverywhere, db.ccAlertLanded, db.ccLog, db.ccStats = nil, nil, nil, nil, nil, nil
     db.bankCache = db.bankCache or {}
     db.inventory = db.inventory or {}       -- what each character carries and wears (tooltips: "You have")
     db.loot = db.loot or {}        -- your own loot records (Farming.lua)
@@ -1989,6 +2001,7 @@ BINDING_HEADER_FOREVERGOLDROUTER = "FLAG"
 BINDING_NAME_FGR_POST_NEXT = "Post next item"
 BINDING_NAME_FGR_SKIP = "Skip next item"
 BINDING_NAME_FGR_TOGGLE = "Open / close window"
+BINDING_NAME_FGR_CANCEL_UNDERCUT = "Cancel next undercut auction"
 
 -- ---------------------------------------------------------------------
 --  Slash commands:  /fgr
@@ -2171,6 +2184,8 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         ns.Fire("SHOW_TAB", 11)   -- the Battlegrounds tab
     elseif cmd == "boats" or cmd == "zeppelins" or cmd == "boat" or cmd == "zeppelin" then
         if ns.Transport and ns.Transport.Toggle then ns.Transport.Toggle() end
+    elseif cmd == "lotus" then
+        if ns.Gather and ns.Gather.LotusReport then ns.Gather.LotusReport() end
     elseif cmd == "gather" or cmd == "herbs" or cmd == "ore" or cmd == "gathered" then
         if ns.Gather then ns.Gather.Report(arg) end
     elseif cmd == "showquests" then
@@ -2206,6 +2221,7 @@ SlashCmdList.FOREVERGOLDROUTER = function(input)
         print("  /fgr resetwindow  - normal window size and position")
         print("  /fgr melee  - move the melee range brackets (again to lock)")
         print("  /fgr gather  - what you gathered; /fgr gather show / on / off / icons for the herb & ore map")
+        print("  /fgr lotus  - Black Lotus picks by zone: where and when last seen, usual wait, next likely")
     end
 end
 

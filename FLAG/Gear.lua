@@ -407,19 +407,22 @@ local function CompareRows(rows, weights, specName)
 end
 
 local function UpgradeRows(rows)
-    local found = {}
+    local found, loading = {}, 0
     for _, bag in ipairs(ns.PlayerBags()) do
         for slot = 1, (C_Container and C_Container.GetContainerNumSlots(bag) or GetContainerNumSlots(bag) or 0) do
             local info = ns.GetSlotInfo(bag, slot)
             local link = info and info.hyperlink
             if link then
-                local up, u = ns.IsUpgrade(link)
-                if up then found[#found + 1] = { link = link, u = u, itemID = info.itemID } end
+                local up, u, pending = ns.IsUpgrade(link)
+                if up then found[#found + 1] = { link = link, u = u, itemID = info.itemID }
+                elseif pending then loading = loading + 1 end
             end
         end
     end
     table.sort(found, function(x, y) return x.u.pct > y.u.pct end)
-    if #found == 0 then
+    if loading > 0 then
+        rows[#rows + 1] = Header(format("Loading item data for %d item%s...", loading, loading == 1 and "" or "s"), T.muted)
+    elseif #found == 0 then
         rows[#rows + 1] = Header("No upgrades in your bags right now.", T.muted)
     end
     for _, f in ipairs(found) do

@@ -684,6 +684,12 @@ function View:Build()
         if def.key then frame[def.key] = b end
         prev = b
     end
+    -- the worth / keep-mode text stops before the buttons (cut with "..." on narrow bags)
+    if prev then
+        frame.worth:SetPoint("RIGHT", prev, "LEFT", -6, 0)
+        frame.worth:SetJustifyH("LEFT")
+        if frame.worth.SetWordWrap then frame.worth:SetWordWrap(false) end
+    end
 
     if frame.move then frame.move:Hide() end
 
@@ -950,7 +956,15 @@ function View:Refresh()
         self.afterCombat = true
         return
     end
+    -- opened for the very first time mid-fight: building the item buttons
+    -- would be blocked by the game, so they're built when the fight ends
+    if InCombatLockdown and InCombatLockdown() and not frame.laidOut then
+        if frame.worth then frame.worth:SetText("|cffffc840Your items show when the fight ends.|r") end
+        self.afterCombat = true
+        return
+    end
     self.afterCombat = false
+    Bags.lastLayout = GetTime()
     local cols = Columns()
     local SLOT, GAP = St("icon"), St("gap")              -- Customize > Layout
     local width = cols * SLOT + (cols - 1) * GAP
@@ -1089,11 +1103,14 @@ function View:Refresh()
             if def.key == "SELL" and QuietMarkers() and not St("oneBag") then
                 parts = {}
                 for _, sub in ipairs(SELL_SUBS) do
-                    local pl, psum = {}, 0
+                    local pl, psum, pmiss = {}, 0, 0
                     for _, it in ipairs(list) do
-                        if sub.kinds[it.kind] then pl[#pl + 1] = it; psum = psum + (it.worth or 0) end
+                        if sub.kinds[it.kind] then
+                            pl[#pl + 1] = it
+                            if it.worth then psum = psum + it.worth elseif it.info then pmiss = pmiss + 1 end
+                        end
                     end
-                    if #pl > 0 then parts[#parts + 1] = { label = sub.label, list = pl, sum = psum } end
+                    if #pl > 0 then parts[#parts + 1] = { label = sub.label, list = pl, sum = psum, missing = pmiss } end
                 end
                 local placed = 0
                 for _, pt in ipairs(parts) do placed = placed + #pt.list end
@@ -1159,7 +1176,9 @@ function View:Refresh()
                         sh:SetPoint("TOPLEFT", content, "TOPLEFT", x, -top)
                         sh:SetWidth(bw)
                         sh.label:SetText(pt.label)
-                        sh.value:SetText(pt.sum > 0 and ShortMoney(pt.sum) or "")
+                        -- same as the group header: "+" when some have no price, "?" when none do
+                        sh.value:SetText(pt.sum > 0 and (ShortMoney(pt.sum) .. (pt.missing > 0 and " +" or ""))
+                            or (pt.missing > 0 and "|cff8c94a3?|r" or ""))
                         sh:Show()
                         top = Lay(pt.list, top + SUB_H)
                     end
@@ -1770,6 +1789,15 @@ end
 -- ---------------------------------------------------------------------
 --  Events
 -- ---------------------------------------------------------------------
+local cooldownDue = false
+function Bags.UpdateMoney()
+    for _, v in ipairs(views) do
+        local f = v.frame
+        if f and f:IsShown() and f.money then
+            f.money:SetText(GetCoinTextureString and GetCoinTextureString(GetMoney()) or ns.Money(GetMoney()))
+        end
+    end
+end
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BAG_UPDATE_COOLDOWN", "PLAYER_MONEY", "PLAYER_REGEN_ENABLED",
                      "BAG_CONTAINER_UPDATE", "PLAYERBANKSLOTS_CHANGED", "PLAYERBANKBAGSLOTS_CHANGED", "BANK_TABS_CHANGED",
@@ -1785,10 +1813,26 @@ ev:SetScript("OnEvent", function(_, event)
     end
     if event == "BANKFRAME_OPENED" then C_Timer.After(0, Bags.OnBankOpened); return end
     if event == "BANKFRAME_CLOSED" then Bags.OnBankClosed(); return end
-    if event == "BAG_UPDATE_COOLDOWN" then Bags.UpdateCooldowns(); return end
+    if event == "BAG_UPDATE_COOLDOWN" then
+        -- fires on many casts: redraw cooldowns at most every 0.1 s
+        if not cooldownDue then
+            cooldownDue = true
+            C_Timer.After(0.1, function() cooldownDue = false; Bags.UpdateCooldowns() end)
+        end
+        return
+    end
+    if event == "PLAYER_MONEY" then Bags.UpdateMoney(); return end   -- only the gold line changes
     if event == "BAG_UPDATE_DELAYED" or event == "BAG_CONTAINER_UPDATE" then Bags.ReparkMouse() end
     if Bags.tidying then
-        if event ~= "PLAYER_MONEY" then Bags.NoteBagEvent() end
+        Bags.NoteBagEvent()
+        return
+    end
+    if event == "BAG_UPDATE_DELAYED" then
+        -- redraw the buttons now; the full re-sort comes with FLAG's bag scan
+        -- (SCAN_DONE), or after 1 s if that didn't come
+        for _, v in ipairs(views) do if v.frame and v.frame:IsShown() and v.frame.laidOut then v:RedrawInPlace() end end
+        local asked = GetTime()
+        C_Timer.After(1, function() if (Bags.lastLayout or 0) < asked then Bags.RequestRefresh() end end)
         return
     end
     Bags.RequestRefresh()

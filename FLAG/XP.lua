@@ -46,11 +46,13 @@ function ns.QuestsReady()
         local xp
         if GetQuestLogRewardXP then
             xp = select(2, pcall(GetQuestLogRewardXP, questID))
-            if type(xp) ~= "number" or xp == 0 then
-                if SelectQuestLogEntry and index then
-                    pcall(SelectQuestLogEntry, index)
-                    xp = select(2, pcall(GetQuestLogRewardXP))
-                end
+            if (type(xp) ~= "number" or xp == 0) and UnitLevel("player") < (GetMaxPlayerLevel and GetMaxPlayerLevel() or 60)
+                and SelectQuestLogEntry and index then
+                -- read it via the selected quest, then put your selection back
+                local before = GetQuestLogSelection and GetQuestLogSelection()
+                pcall(SelectQuestLogEntry, index)
+                xp = select(2, pcall(GetQuestLogRewardXP))
+                if before and before > 0 then pcall(SelectQuestLogEntry, before) end
             end
         end
         return type(xp) == "number" and xp or 0
@@ -85,7 +87,7 @@ function ns.XPInfo()
     local rested = GetXPExhaustion and GetXPExhaustion() or 0   -- zero-ok: the game returns nil when you have no rested XP
     local quests, questXP = ns.QuestsReady()
     local session = time() - X.start
-    local perHour = session > 60 and X.xp / (session / 3600) or 0
+    local perHour = session > 60 and X.xp / (session / 3600) or nil   -- nil = not known yet (first minute)
     local needed = maxXP - cur
     local now = GetTime()
     local levelTime = played.level and (played.level + (now - played.at)) or nil
@@ -94,7 +96,7 @@ function ns.XPInfo()
     return {
         level = level, cur = cur, max = maxXP, needed = needed, rested = rested or 0,
         quests = quests, questXP = questXP, afterQuests = max(0, needed - questXP),
-        perHour = perHour, toLevel = perHour > 0 and needed / perHour * 3600 or nil,
+        perHour = perHour, toLevel = (perHour or 0) > 0 and needed / perHour * 3600 or nil,
         killsToLevel = X.kills > 0 and math.ceil(needed / (X.killXP / X.kills)) or nil,
         sessionTime = session, levelTime = levelTime, totalTime = totalTime,
         lastLevel = history[1],
@@ -254,7 +256,7 @@ function ns.UpdateXPBar()
     -- Above the bar: left = leveling speed, right = time
     local leveling = i.toLevel and ("~" .. Duration(i.toLevel)) or "--"
     local kills = i.killsToLevel and ("  -  ~" .. N(i.killsToLevel) .. " kills") or ""
-    subLeft:SetText(format("Leveling in: %s  (%s XP/hour)%s", leveling, N(i.perHour), kills))
+    subLeft:SetText(format("Leveling in: %s  (%s XP/hour)%s", leveling, i.perHour and N(i.perHour) or "--", kills))
     subRight:SetText(format("%sSession %s", i.levelTime and ("This level " .. Duration(i.levelTime) .. "  -  ") or "", Duration(i.sessionTime)))
 end
 
@@ -272,7 +274,7 @@ bar:SetScript("OnEnter", function(self)
     L("Rested", "+" .. N(i.rested), XC.rested)
     L("After turning in", N(i.afterQuests) .. " left")
     GameTooltip:AddLine(" ")
-    L("XP per hour", i.perHour > 0 and N(i.perHour) or "-", { 0.3, 0.85, 0.45 })
+    L("XP per hour", (i.perHour or 0) > 0 and N(i.perHour) or "-", { 0.3, 0.85, 0.45 })
     L("Level in", (i.toLevel and ("~" .. Duration(i.toLevel)) or "-") .. (i.killsToLevel and ("  -  ~" .. N(i.killsToLevel) .. " kills") or ""))
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine("Time", 1, 0.78, 0.25)
@@ -513,7 +515,7 @@ function page:Refresh()
     local i = ns.XPInfo()
     -- arrow: this session against your usual XP per hour (blended at each logout)
     local usual = ns.db and ns.db.xpRate and ns.db.xpRate[CharKey()]
-    row1[1]:Set("XP per hour", i.perHour > 0 and N(i.perHour) or "-", T.positive, i.perHour > 0 and UI.Trend(i.perHour, usual) or nil)
+    row1[1]:Set("XP per hour", (i.perHour or 0) > 0 and N(i.perHour) or "-", T.positive, (i.perHour or 0) > 0 and UI.Trend(i.perHour, usual) or nil)
     row1[2]:Set("Level in", i.toLevel and Duration(i.toLevel) or "-")
     row1[3]:Set("Quests ready", "+" .. N(i.questXP), XC.quests)
     row1[4]:Set("Rested", "+" .. N(i.rested), XC.rested)

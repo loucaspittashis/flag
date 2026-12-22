@@ -10,6 +10,45 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.19.7", date = "2026-12-22", title = "Cancel undercut auctions",
+        new = {
+            "Cancel undercut: at the auction house, FLAG's Post tab has a \"Cancel undercut (3)\" button. Each click cancels one of your auctions that another seller now undercuts, most-undercut first (the game allows one cancel per click). Hover it to see the auction and what cancelling costs before you click.",
+            "Key binding \"Cancel next undercut auction\" (Options > Keybindings > AddOns > FLAG): one key press = one cancel.",
+            "Black Lotus log: /flag lotus shows every Black Lotus picked by you and other FLAG users in the last 14 days, by zone: where and when it was last picked, the spots seen most, the usual wait between picks and when the next one is likely.",
+            "Herb map: 47 Black Lotus spots in Mount Hyjal (from GatherLite's WoW: Forever data, MIT licence).",
+        },
+        improved = {
+            "Only auctions where FLAG's live check found a lower price from someone else in the last 15 minutes are cancelled. An item with no live price is never cancelled.",
+            "Less work while playing: the herb map redraws only when Herbalism or Mining changes (not on every weapon skill-up), the main window redraws at most once a second during the live AH check, and the melee-range check listens to your target only.",
+            "Less work, part 2: shared herb spots redraw the map once per batch (not once per spot), FLAG Bags lay out once per bag change (not twice), looting gold only updates the gold line, cooldowns redraw at most 10 times a second, and boat cycles are worked out once instead of every second.",
+        },
+        fixed = {
+            "Herb map route: after zooming, the Black Lotus loop could join the spots in the wrong order, with lines crossing the whole map. It is now worked out again whenever the pins change.",
+            "Live AH check: reopening the AH within a few minutes (all prices still fresh) left the check stuck, so your auctions were never checked for undercuts and the undercut warning never came. It now finishes right away.",
+            "My Gold's undercut list: after a Blackwater visit, your Blackwater auctions were compared with your faction AH's prices. They are now compared with the AH they are on.",
+            "Price alerts: \"1.5g\" was read as 5g. It is now 1g 50s.",
+            "Profession craft cost: \"You have every material\" showed when a material with no price was still missing, and a total with no prices showed 0c. Both now say the price is unknown.",
+            "Gear posting: the optional 1c undercut no longer undercuts your own auction or a price that already undercuts.",
+            "XP bar: reading quest XP no longer changes the quest selected in your quest log. XP per hour shows \"--\" for the first minute instead of 0.",
+            "Goal planner: a \"<profession> to 300\" goal is quietly cleared once that skill is 300 (the tips said \"go get it!\" for Enchanting you already had).",
+            "Cancel undercut tooltip: shows what the AH says cancelling costs (nothing, when it says 0) instead of a red \"You lose the deposit: 0c\".",
+            "Black Lotus log: picks shared on by someone else are no longer shown as found by them, a player can't flood the log, zone answers are sent once per 15 minutes, old picks are left out of the report, and times are never shown as negative.",
+            "Gear tab: says \"Loading item data\" instead of \"No upgrades\" while items are still loading after login.",
+            "Quick panel at the AH: \"All posted\" no longer shows the last item and clickable buttons.",
+            "FLAG Bags: the worth and keep-mode text no longer runs under the header buttons on narrow bags, and keep mode no longer puts invisible click spots where the hidden game bags sit.",
+            "Minimap button tooltip: shows \"-\" instead of 0 before your bags are scanned.",
+            "Dungeon quest card: if it closes during a fight it can only turn invisible (game rule), and a click on that spot cleared or changed your target. Its Target button now does nothing in combat.",
+            "Buff reminder: buffs you already have fade to faint in combat instead of invisible, so you never click an invisible button and recast a buff by accident.",
+            "FLAG Bags opened for the first time in a fight: the game blocks building item buttons in combat. It now says your items show when the fight ends, and builds them then.",
+            "Market list: \"0/day\" and \"0 listed\" showed when the number wasn't known. It now shows \"?\".",
+            "Item level on your character and inspect frames: the average read too low while items were still loading. It now waits until all are loaded.",
+            "FLAG Bags sell sub-headings: show \"+\" when some items have no price and \"?\" when none do, like the group headers.",
+            "Main window tabs: on small screens the last tabs could run past the window's edge. Their spacing now shrinks to fit.",
+            "Boat timetables: shared departure times must match the boat's known cycle and one player can share at most 60 an hour, so a broken client can't scramble everyone's times.",
+            "Herb map: spots shared by other players are forgotten after 60 days unseen (at most 6,000 kept), only zones with herbs or ore are accepted, and one player can add at most 300 spots an hour.",
+        },
+    },
+    {
         version = "1.19.6", date = "2026-12-19", title = "Material cost box moves out of the way",
         fixed = {
             "Profession material cost box: it always sat to the right of the profession window, right where the character window opens, so the two overlapped. It now picks a free spot - right of the profession window, else below it, else left of it - and moves again when the character window, bags, a vendor, the mailbox and other windows open or close.",

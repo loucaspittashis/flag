@@ -262,6 +262,9 @@ end
 
 local function ForContainerFrame(frame, fn)
     if not frame or not frame:IsShown() then return end
+    -- a game bag window FLAG Bags has made invisible (alpha 0): no badges or
+    -- keep-mode click catchers on its hidden buttons
+    if frame.GetAlpha and frame:GetAlpha() == 0 then return end
     if frame.EnumerateValidItems then
         for _, button in frame:EnumerateValidItems() do
             button.fgrBlizzard = true
@@ -1104,6 +1107,7 @@ do
             if id ~= 18 then
                 local link = GetInventoryItemLink(unit, id)
                 local lvl = LevelOf(link)
+                if link and not lvl then return nil end   -- an item not loaded yet: no (too low) average
                 if id == 16 and link and select(9, ns.GetItemInfo(link)) == "INVTYPE_2HWEAPON" then twoHand = lvl end
                 if lvl then total = total + lvl end
                 count = count + 1

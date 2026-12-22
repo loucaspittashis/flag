@@ -80,9 +80,10 @@ end)
 -- "1.5" = 1g 50s, also accepts "1g 50s 20c", "75s", "3g"
 local function ParseMoney(text)
     text = (text or ""):lower():gsub(",", ".")
-    local g, s, c = text:match("(%d+)%s*g"), text:match("(%d+)%s*s"), text:match("(%d+)%s*c")
+    local g, s, c = text:match("([%d%.]+)%s*g"), text:match("(%d+)%s*s"), text:match("(%d+)%s*c")
     if g or s or c then
-        return (tonumber(g) or 0) * 10000 + (tonumber(s) or 0) * 100 + (tonumber(c) or 0)
+        -- "1.5g" = 1g 50s (not 5g)
+        return floor((tonumber(g) or 0) * 10000 + 0.5) + (tonumber(s) or 0) * 100 + (tonumber(c) or 0)
     end
     local n = tonumber(text)
     return n and floor(n * 10000 + 0.5) or nil

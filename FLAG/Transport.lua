@@ -135,12 +135,25 @@ local function Departures(routeId, side)
     return d.dep[key]
 end
 
--- add one departure (from your ride or a guildmate's); false if already known
-function Transport.AddDeparture(routeId, side, t)
+local periodCache = {}   -- routeId -> { period, sure }; cleared when a departure is added
+
+-- add one departure (from your ride or another FLAG user's); false if already
+-- known. A shared one must land on the route's confirmed cycle, so a broken
+-- or prank client can't scramble everyone's timetable.
+function Transport.AddDeparture(routeId, side, t, shared)
     local r = BY_ID[routeId]
     if not r or (side ~= "a" and side ~= "b") or (side == "b" and r.oneWay) or type(t) ~= "number" then return false end
     if t > Now() + 60 or t < Now() - 7 * 86400 then return false end   -- the future, or a week old: nonsense
     local list = Departures(routeId, side)
+    if shared and #list > 0 then
+        local p, sure = Transport.Period(routeId)
+        if p and sure then
+            local ref = list[#list]
+            local k = floor((t - ref) / p + 0.5)
+            if abs(t - ref - k * p) > max(FIT * 2, abs(k) * 2) then return false end
+        end
+    end
+    wipe(periodCache)
     for _, old in ipairs(list) do if abs(old - t) < 20 then return false end end
     list[#list + 1] = t
     table.sort(list)
@@ -181,7 +194,15 @@ local function Fits(gaps, p)
     end
     return fit
 end
+local PeriodRaw
 function Transport.Period(routeId)
+    local c = periodCache[routeId]
+    if c then return c[1], c[2] end
+    local p, sure = PeriodRaw(routeId)
+    periodCache[routeId] = { p, sure }
+    return p, sure
+end
+PeriodRaw = function(routeId)
     local r = BY_ID[routeId]
     if not r then return nil end
     local gaps = {}
@@ -335,6 +356,7 @@ local function Answer(to)
     for i, m in ipairs(msgs) do C_Timer.After(i - 1, function() Send(m, to) end) end
 end
 local channelAnswerDue = false
+local senderAdds = {}   -- sender -> { count, since }
 
 local function OnAddonMessage(prefix, text, channel, sender)
     if prefix ~= PREFIX or type(text) ~= "string" then return end
@@ -355,9 +377,20 @@ local function OnAddonMessage(prefix, text, channel, sender)
         return
     end
     if onChannel and (text:find("^D2:") or text:find("^M2:")) then channelAnswerDue = false end   -- someone else answered
+    -- one player can add at most 60 departures an hour
+    local who = sender or "?"
+    local s = senderAdds[who]
+    if not s or GetTime() - s[2] > 3600 then s = { 0, GetTime() }; senderAdds[who] = s end
+    if s[1] >= 60 then return end
     local changed = false
+    local function Add(rid, sd, tt)
+        if s[1] >= 60 then return false end
+        local ok = Transport.AddDeparture(rid, sd, tt, true)
+        if ok then s[1] = s[1] + 1 end
+        return ok
+    end
     local routeId, side, t = text:match("^D1:([%u_]+):([ab]):(%d+)$")
-    if routeId then changed = Transport.AddDeparture(routeId, side, tonumber(t)) end
+    if routeId then changed = Add(routeId, side, tonumber(t)) end
     local mr, ms, mt = text:match("^M1:([%u_]+):([ab]):(%d+)$")
     if mr then changed = Transport.Mark(mr, ms, tonumber(mt)) or changed end
     local kind, packed = text:match("^([DM])2:(.+)$")
@@ -367,7 +400,7 @@ local function OnAddonMessage(prefix, text, channel, sender)
             n = n + 1
             if n > 40 then break end                       -- one message never fills the timetable
             local ok
-            if kind == "D" then ok = Transport.AddDeparture(rid, sd, tonumber(tt)) else ok = Transport.Mark(rid, sd, tonumber(tt)) end
+            if kind == "D" then ok = Add(rid, sd, tonumber(tt)) else ok = Transport.Mark(rid, sd, tonumber(tt)) end
             if ok then changed = true end
         end
     end

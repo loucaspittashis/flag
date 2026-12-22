@@ -1257,7 +1257,9 @@ local function LayoutTabs()
         if pad >= 7 then break end
     end
     for _, t in ipairs(shown) do if rawget(t, "icon") then t.icon:SetShown(icons) end end
-    pad = math.max(7, math.min(18, pad))
+    -- even the smallest font leaves under 7: squeeze the padding (down to 2)
+    -- so the last tabs stay inside the window
+    pad = math.max(pad < 7 and 2 or 7, math.min(18, pad))
     local x = PAD
     for n, t in ipairs(shown) do
         local extra = (t.count:GetText() or "") ~= "" and t.count:GetStringWidth() + 5 or 0
@@ -1423,6 +1425,26 @@ do
     local skipBtn = UI.Button(footer, "Skip", 80, 48, "ghost", function() ns.SkipNext() end)
     skipBtn:SetPoint("RIGHT", postBtn, "LEFT", -8, 0)
     skipBtn.tooltip = "Hide this item from the queue until you leave the auction house."
+    -- Cancel one undercut auction per click (next to the price buttons, left of Skip)
+    local cancelBtn = UI.Button(footer, "Cancel undercut", 150, 24, "ghost", function(self)
+        ns.CancelNextUndercut()
+        if self:IsMouseOver() and ns.CancelNextText then   -- tooltip shows the NEXT one now
+            self.tooltip = ns.CancelNextText()
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText(self.tooltip, 1, 1, 1, 1, true)
+            GameTooltip:Show()
+        end
+    end)
+    cancelBtn:SetPoint("TOPRIGHT", skipBtn, "TOPLEFT", -8, -22)   -- same row as the price buttons
+    cancelBtn:HookScript("OnEnter", function(self)
+        if ns.CancelNextText then
+            self.tooltip = ns.CancelNextText()
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText(self.tooltip, 1, 1, 1, 1, true)
+            GameTooltip:Show()
+        end
+    end)
+    cancelBtn:Hide()
 
     local nextLabel = UI.Text(footer, FS.small, T.muted)
     nextLabel:SetPoint("TOPLEFT", PAD, -12)
@@ -1536,6 +1558,13 @@ do
         postBtn:SetActive(ns.CanPost())
         allMode:Refresh()
         skipBtn:SetActive(top ~= nil)
+        -- "Cancel undercut (N)": only at the AH, only when the AH can cancel
+        local cuts = ns.atAH and ns.CancelCandidates and ns.CancelCandidates()
+        cancelBtn:SetShown(cuts and C_AuctionHouse and C_AuctionHouse.CancelAuction and true or false)
+        if cuts then
+            cancelBtn:SetLabel(#cuts > 0 and format("Cancel undercut (%d)", #cuts) or "No undercuts")
+            cancelBtn:SetActive(#cuts > 0)
+        end
     end
 end
 
@@ -1933,7 +1962,7 @@ do
                   local gone = L and not L.ok
                   local qty, buy, profit = (L and L.ok and L.qty) or f.qty, (L and L.ok and L.buy) or f.buy, (L and L.ok and L.profit) or f.profit
                   out[#out + 1] = { itemID = f.itemID, name = f.name, sortProfit = gone and -1 or profit,
-                      note = format("%d/day%s", f.sold or 0, L and "  - live" or ""),
+                      note = format("%s/day%s", f.sold and format("%d", f.sold) or "?", L and "  - live" or ""),
                       detail = gone and ns.ColorText("Bought already (live)", T.negative)
                           or format("Buy %d under %s", qty, M(f.maxBuy)),
                       value = "Sell at " .. M(f.sell),
@@ -1981,7 +2010,7 @@ do
                       local margin = (vendor - price) / max(1, price) * 100
                       out[#out + 1] = { itemID = f.itemID, name = f.name,
                           note = live and "live" or nil,
-                          detail = format("AH %s  -  %d listed", M(price), f.qty or 0),
+                          detail = format("AH %s  -  %s listed", M(price), f.qty and format("%d", f.qty) or "?"),
                           value = "Vendor " .. M(vendor),
                           trendText = ns.ColorText(ns.Pct(margin, true), T.positive) }
                   end
@@ -1997,7 +2026,7 @@ do
               for _, t in ipairs(ns.GetTrendingItems(12)) do
                   local vc = C.velocityColors[t.velocity or ""] or T.text
                   out[#out + 1] = { itemID = t.itemID, name = t.name, trendPct = t.trendPct,
-                      detail = format("%s each  -  %d listed", M(t.ahUnit), t.qty or 0),
+                      detail = format("%s each  -  %s listed", M(t.ahUnit), t.qty and format("%d", t.qty) or "?"),
                       value = ns.ColorText((t.velocity or "?") .. " sales", vc) }
               end
               return out
@@ -2756,7 +2785,14 @@ frame:HookScript("OnShow", function() if UI.FitToScreen then UI.FitToScreen() en
 ns.On("SCAN_DONE", UI.Refresh)
 ns.On("ITEM_INFO", UI.Refresh)
 ns.On("SETTINGS_CHANGED", UI.Refresh)
-ns.On("LIVE_STATUS", UI.Refresh)
+-- the live check updates its status once per item: redraw at most once a second
+local liveRedraw = false
+ns.On("LIVE_STATUS", function()
+    if liveRedraw then return end
+    liveRedraw = true
+    C_Timer.After(1, function() liveRedraw = false; UI.Refresh() end)
+end)
+ns.On("UNDERCUTS_CHANGED", UI.Refresh)
 ns.On("TOGGLE_UI", function() UI.ToggleWindow() end)
 ns.On("SHOW_TAB", function(i) UI.Show(i) end)
 

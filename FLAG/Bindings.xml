@@ -14,4 +14,7 @@
     <Binding name="FGR_TOGGLE" category="ADDONS">
         ForeverGoldRouter.Fire("TOGGLE_UI")
     </Binding>
+    <Binding name="FGR_CANCEL_UNDERCUT" category="ADDONS">
+        ForeverGoldRouter.CancelNextUndercut()
+    </Binding>
 </Bindings>

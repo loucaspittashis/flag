@@ -292,11 +292,13 @@ local function FadeInCombat()
     for _, b in ipairs(buttons) do
         if b:IsShown() and b.info then
             local on = still[b.info.name] and not b.castDone and true or false
-            b:SetAlpha(on and 1 or 0)
-            any = any or on
+            -- done ones stay faintly visible: secure buttons can't be hidden or
+            -- made unclickable in combat, so nothing clickable is invisible
+            b:SetAlpha(on and 1 or 0.3)
+            any = true
         end
     end
-    holder:SetAlpha(any and 0.35 or 0)
+    holder:SetAlpha(any and 0.5 or 0)
 end
 
 -- In combat the game hides buff data from addons, so a buff you HAVE can read

@@ -178,8 +178,12 @@ function ns.BriefingLines()
         Add(format("%s %d -> 300 costs about %s at today's prices (Professions tab).", cheapest.name, cheapest.rank, Color(G(cheapest.cost), T.accent)))
     end
 
-    -- your goal
+    -- your goal (a "<profession> to 300" goal you already reached is cleared)
     local goal = ns.db.goal
+    if goal and ns.GoalSkillDone and ns.GoalSkillDone(goal) then
+        ns.db.goal = nil
+        goal = nil
+    end
     if goal and goal.target then
         local short = goal.target - GetMoney()
         if short > 0 then
@@ -314,9 +318,22 @@ setBtn:SetPoint("LEFT", goldBox, "RIGHT", 10, 0)
 nameBox:SetScript("OnEnterPressed", function(self) self:ClearFocus(); SaveGoal() end)
 goldBox:SetScript("OnEnterPressed", function(self) self:ClearFocus(); SaveGoal() end)
 
+-- A "<profession> to 300" goal (from the preset button) is done once that
+-- skill is 300, whatever your gold says.
+function ns.GoalSkillDone(goal)
+    local prof = goal and goal.name and goal.name:match("^(.-) to 300$")
+    if not prof then return false end
+    local info = (ns.GetMyProfessions and ns.GetMyProfessions() or {})[prof]
+    return info and info.rank and info.rank >= 300 or false
+end
+
 -- The plan, as text lines
 function ns.GoalPlan()
     local goal = ns.db.goal
+    if ns.GoalSkillDone(goal) then
+        ns.db.goal = nil
+        goal = nil
+    end
     if not goal or not goal.target then return { "Pick a preset or type your own goal and its price, then Set goal." } end
     local lines = {}
     local function Add(t) lines[#lines + 1] = t end
@@ -333,7 +350,7 @@ function ns.GoalPlan()
     -- 1. gold waiting in the mail
     local w = ns.WaitingGold and ns.WaitingGold()
     if w and (w.total or 0) > 0 then
-        Add(format("1. Collect %s from the mailbox (sold auctions).", G(w.total)))
+        Add(format("1. Collect %s from sold auctions (mailbox + mail still on its way).", G(w.total)))
         left = left - w.total
     end
     -- 2. sell what's in your bags

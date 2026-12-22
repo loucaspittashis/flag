@@ -675,7 +675,7 @@ local function Fill(kind, recipeID)
     -- column heads
     local head = Row(nil, "MATERIAL", { 0.55, 0.58, 0.64 })
     head.have:SetText("|cff8c94a3HAVE|r"); SetNote(head, "|cff8c94a3COST|r")
-    local total, toBuy, missing = 0, 0, 0
+    local total, toBuy, missing, shortUnknown = 0, 0, 0, 0
     for _, m in ipairs(s.mats) do
         local p, where = nil, nil
         if m.id then p, where = UnitPrice(m.id) end
@@ -689,16 +689,20 @@ local function Fill(kind, recipeID)
             SetCoins(r, p * m.n)
         else
             missing = missing + 1
+            if short > 0 then shortUnknown = shortUnknown + 1 end
             SetNote(r, "|cff8c94a3no price|r")
         end
     end
     Line()
     local tr = Row(nil, missing > 0 and "Total  |cff8c94a3(at least)|r" or "Total, one craft", { 1, 0.82, 0.25 })
-    SetCoins(tr, total, { 1, 0.82, 0.25 })
-    if toBuy == 0 then
+    if missing > 0 and total == 0 then SetNote(tr, "|cff8c94a3price unknown|r")
+    else SetCoins(tr, total, { 1, 0.82, 0.25 }) end
+    if toBuy == 0 and shortUnknown == 0 then
         SetNote(Row(nil, "You have every material", T.positive), "|cff4cd964ready|r")
-    elseif toBuy ~= total then
-        SetCoins(Row(nil, "Still to buy"), toBuy)
+    elseif toBuy == 0 then
+        SetNote(Row(nil, "Still to buy"), "|cff8c94a3price unknown|r")
+    elseif toBuy ~= total or shortUnknown > 0 then
+        SetCoins(Row(nil, shortUnknown > 0 and "Still to buy  |cff8c94a3(at least)|r" or "Still to buy"), toBuy)
     end
     if s.makes then
         local p = UnitPrice(s.makes)

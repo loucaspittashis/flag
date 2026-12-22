@@ -76,7 +76,7 @@ local function Finish()
         end
     end
     if #new > 0 then
-        ns.Print("|cffff5555Undercut:|r " .. table.concat(new, ", ") .. ". See My Gold > My auctions.")
+        ns.Print("|cffff5555Undercut:|r " .. table.concat(new, ", ") .. ". Cancel them with \"Cancel undercut\" in FLAG's Post tab (one click each).")
         if PlaySound and SOUNDKIT and SOUNDKIT.RAID_WARNING then PlaySound(SOUNDKIT.RAID_WARNING) end
     end
     ns.Fire("WAITING_CHANGED")
@@ -86,7 +86,8 @@ end
 function ns.Undercuts()
     local out = {}
     for _, a in ipairs(ns.ownedActive or {}) do
-        local p = ns.GetGapLive(a.itemID, ns.neutralAH and "Blackwater" or "home")
+        -- compare with the AH those auctions are on, also after you left it
+        local p = ns.GetGapLive(a.itemID, (ns.ownedSide or (ns.neutralAH and "Blackwater" or "home")))
         if p and p.price and p.price < a.price then
             local below = 0
             for _, step in ipairs(p.ladder or {}) do
@@ -359,7 +360,9 @@ function ns.CheckLivePrices()
         Add({ itemID = g.itemID }, limit)
     end
     ns.lastLiveStart = GetTime()
-    if #queue == 0 then return end
+    -- nothing to search (all fresh): finish anyway, so the check isn't left
+    -- "running" (that blocked your auctions' check and the undercut warning)
+    if #queue == 0 then Finish(); return end
     SendNext()
 end
 
@@ -453,3 +456,120 @@ function ns.StopLiveCheck()
     ns.liveStatus = nil
     ns.Fire("LIVE_STATUS")
 end
+
+-- =====================================================================
+--  Cancel undercut auctions - one per click or key press (the game needs
+--  a real click/key for every cancel, like posting).
+--  Only auctions where another seller's LOWER price came from a fresh live
+--  search are offered. No live price for an item = it is never cancelled.
+-- =====================================================================
+local CANCEL_FRESH = 15 * 60   -- the live price must be younger than this
+local cancelSent = {}          -- auctionID -> GetTime() we asked the AH to cancel it
+local cancelWait = 0           -- no new cancel before this (waiting for the AH's answer)
+
+-- What cancelling costs you (the deposit is not refunded). nil = unknown.
+local function CancelCost(auctionID)
+    if not (AH and AH.GetCancelCost and auctionID) then return nil end
+    local ok, cost = pcall(AH.GetCancelCost, auctionID)
+    if ok and type(cost) == "number" and cost >= 0 then return cost end   -- zero-ok: the AH itself says 0 = costs nothing
+    return nil
+end
+ns.CancelCost = CancelCost
+
+-- What cancelling costs, as the AH itself reports it. nil = the AH didn't say.
+function ns.CancelCostText(cost)
+    if cost == nil then return "|cffff5555cost unknown|r" end
+    if cost == 0 then return "|cff55ff55costs nothing|r" end   -- zero-ok: the AH says 0
+    return "|cffff5555costs " .. ns.Money(cost) .. "|r"
+end
+
+-- Your auctions on THIS auction house that can be cancelled because someone
+-- else asks less right now. Most-undercut first.
+function ns.CancelCandidates()
+    local out = {}
+    if not (ns.atAH and AH and AH.CancelAuction) then return out end
+    local side = ns.neutralAH and "Blackwater" or "home"
+    local now = GetTime()
+    for _, a in ipairs(ns.ownedActive or {}) do
+        local id = a.auctionID
+        local p = id and ns.GetGapLive(a.itemID, side)
+        local sent = id and cancelSent[id]
+        -- p.price == nil means "nobody else sells it": not undercut
+        if p and p.price and a.price and now - p.time < CANCEL_FRESH and p.price < a.price
+            and not (sent and now - sent < 30) then
+            local can = true
+            if AH.CanCancelAuction then
+                local ok, res = pcall(AH.CanCancelAuction, id)
+                can = ok and res and true or false
+            end
+            if can then
+                local below = 0
+                for _, step in ipairs(p.ladder or {}) do
+                    if step[1] < a.price then below = below + step[2] end
+                end
+                out[#out + 1] = { auctionID = id, itemID = a.itemID, link = a.link, qty = a.qty or 1,
+                                  mine = a.price, cheapest = p.price, below = below,
+                                  age = now - p.time, cost = CancelCost(id) }
+            end
+        end
+    end
+    table.sort(out, function(x, y)
+        if x.below ~= y.below then return x.below > y.below end
+        return x.auctionID < y.auctionID
+    end)
+    return out
+end
+
+-- Tooltip text for the cancel button / key: the next auction and what it costs.
+function ns.CancelNextText()
+    local list = ns.CancelCandidates()
+    local c = list[1]
+    if not c then
+        return "Cancel your auctions that someone undercut, one per click.\n\n"
+            .. "None right now: only auctions where FLAG's live check (less than 15 min old) found another seller's lower price count. "
+            .. "Unknown prices are never cancelled."
+    end
+    local name = c.link or ns.GetItemInfo(c.itemID) or ("#" .. c.itemID)
+    return format("Next: %s x%d\nYours %s each  -  cheapest now %s (%d units listed cheaper, checked %d min ago)\n"
+        .. "Cancelling %s\n\n"
+        .. "One click = one cancelled auction (Blizzard rule). %d undercut auction%s in total.\n"
+        .. "Tip: bind a key in Options > Keybindings > AddOns > FLAG.",
+        name, c.qty, ns.Money(c.mine), ns.Money(c.cheapest), c.below, math.floor(c.age / 60),
+        ns.CancelCostText(c.cost), #list, #list == 1 and "" or "s")
+end
+
+-- Cancel ONE undercut auction. Call it only from a click or key binding.
+function ns.CancelNextUndercut()
+    if not ns.atAH then ns.Print("Open the auction house to cancel undercut auctions."); return end
+    if not (AH and AH.CancelAuction) then ns.Print("This auction house can't cancel auctions from addons."); return end
+    if GetTime() < cancelWait then return end   -- the last cancel hasn't been answered yet
+    local c = ns.CancelCandidates()[1]
+    if not c then
+        ns.Print("No undercut auctions to cancel (only ones with a fresh live price below yours count).")
+        return
+    end
+    local ok, err = pcall(AH.CancelAuction, c.auctionID)
+    if not ok then ns.Print("Couldn't cancel: " .. tostring(err)); return end
+    cancelSent[c.auctionID] = GetTime()
+    cancelWait = GetTime() + 1.5
+    ns.Print(format("Cancelling %s x%d (yours %s, cheapest now %s) - %s.",
+        c.link or ns.GetItemInfo(c.itemID) or ("#" .. c.itemID), c.qty, ns.Money(c.mine, true),
+        ns.Money(c.cheapest, true), ns.CancelCostText(c.cost)))
+    ns.Fire("UNDERCUTS_CHANGED")
+end
+
+local cancelFrame = CreateFrame("Frame")
+pcall(cancelFrame.RegisterEvent, cancelFrame, "AUCTION_CANCELED")
+cancelFrame:SetScript("OnEvent", function(_, _, auctionID)
+    cancelWait = 0
+    -- drop it from the list now; the AH's fresh list follows
+    local owned = ns.ownedActive or {}
+    for i = #owned, 1, -1 do
+        if auctionID and owned[i].auctionID == auctionID then table.remove(owned, i) end
+    end
+    if ns.QueryOwnedAuctions then C_Timer.After(0.3, ns.QueryOwnedAuctions) end
+    ns.Fire("UNDERCUTS_CHANGED")
+end)
+-- your auction list was re-read (MyGold.lua) or the AH closed: buttons update
+ns.On("WAITING_CHANGED", function() ns.Fire("UNDERCUTS_CHANGED") end)
+ns.On("AH_CLOSED", function() wipe(cancelSent); cancelWait = 0; ns.Fire("UNDERCUTS_CHANGED") end)
