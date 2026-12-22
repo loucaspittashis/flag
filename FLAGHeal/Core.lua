@@ -3,7 +3,8 @@
 --  * The game's own secure group frames (SecureGroupHeaderTemplate):
 --    players join and leave in combat without breaking anything.
 --  * Hover a bar and press your heal keys (mouseover); left-click
---    targets, right-click opens the player's menu. No click-cast setup.
+--    targets, right-click opens the player's menu. Click-casting is an
+--    option (off by default): /fh clicks.
 --  * Near enough to heal = bright with a glowing frame; too far = dark,
 --    grey and "40+ yd" (or the exact yards where the game tells us).
 --  * Health as a number, %, or what's missing. Buffs and debuffs: pick
@@ -61,6 +62,7 @@ local DEFAULTS = {
     maxBuffs = 5, maxDebuffs = 2, iconSize = 18, debuffSize = 20,
     hideBlizzard = false,    -- hide the game's own party and raid frames while the bars are on
     rangeWhisper = false,    -- whisper a group member who runs out of your healing range mid-fight
+    clickCast = false,       -- optional click-casting (off: hover + your keys, left-click targets, right-click menu)
 }
 local function DB()
     FLAGHealDB = FLAGHealDB or {}
@@ -76,6 +78,7 @@ local function DB()
     if (d.v or 0) < 6 then d.v = 6; d.power = "all" end   -- energy and rage strips too
     if (d.v or 0) < 7 then d.v = 7; if d.themeFrame == false then d.themeOn = "options" end end
     d.sizes = d.sizes or {}
+    if type(d.clicks) ~= "table" then d.clicks = {} end   -- click-casting: slot ("shift-1") -> spell
     -- buffs never shown on the bars (by name): /fh hide <name>, /fh unhide <name>
     if not d.hiddenBuffs then d.hiddenBuffs = { ["poised"] = true } end
     for _, s in ipairs(SIZES) do
@@ -147,17 +150,30 @@ handle:SetScript("OnClick", function() FH.ToggleOptions() end)
 --  one per raid group, each its own column like the game's raid frames,
 --  and one for a party (not in a raid).
 -- ---------------------------------------------------------------------
+-- Optional click-casting (off by default): each click slot is a modifier
+-- (none, Shift, Ctrl, Alt) and a mouse button (left, right, middle). A slot
+-- without a spell keeps what it always did: left targets, right opens the
+-- menu, middle does nothing.
+local CLICK_MODS = { { p = "", label = "Click" }, { p = "shift-", label = "Shift" }, { p = "ctrl-", label = "Ctrl" }, { p = "alt-", label = "Alt" } }
+local CLICK_BTNS = { { n = 1, label = "Left", def = "target" }, { n = 2, label = "Right", def = "togglemenu" }, { n = 3, label = "Middle" } }
+-- the header keeps the current bindings as "fhc-..." attributes, so bars the
+-- game makes in combat (players joining a battleground) get them too
+local INIT_CLICKS = {}
+for _, m in ipairs(CLICK_MODS) do
+    for _, c in ipairs(CLICK_BTNS) do
+        for _, kind in ipairs({ "type", "spell" }) do
+            local key = m.p .. kind .. c.n
+            INIT_CLICKS[#INIT_CLICKS + 1] = format('    self:SetAttribute("%s", h:GetAttribute("fhc-%s"))', key, key)
+        end
+    end
+end
 local INIT = [[
     local h = self:GetParent()
     self:SetWidth(h:GetAttribute("fhW"))
     self:SetHeight(h:GetAttribute("fhH"))
     self:SetAttribute("*type1", "target")
-    self:SetAttribute("type1", "target")
-    self:SetAttribute("shift-type1", "target")
-    self:SetAttribute("ctrl-type1", "target")
-    self:SetAttribute("alt-type1", "target")
     self:SetAttribute("*type2", "togglemenu")
-]]
+]] .. table.concat(INIT_CLICKS, "\n") .. "\n"
 local function NewHeader(name, raidGroup)
     local h = CreateFrame("Frame", name, holder, "SecureGroupHeaderTemplate")
     h:SetAttribute("template", "SecureUnitButtonTemplate")
@@ -177,6 +193,9 @@ local function NewHeader(name, raidGroup)
     h:SetAttribute("maxColumns", 1)
     h:SetAttribute("fhW", 150)
     h:SetAttribute("fhH", 46)
+    for _, m in ipairs(CLICK_MODS) do   -- no click-casting until the saved settings say so
+        for _, c in ipairs(CLICK_BTNS) do h:SetAttribute("fhc-" .. m.p .. "type" .. c.n, c.def) end
+    end
     h:SetAttribute("initialConfigFunction", INIT)
     return h
 end
@@ -233,6 +252,63 @@ ShowHeadersRaw = function(on)
             h:Hide()
         end
     end
+end
+
+-- ---------------------------------------------------------------------
+--  Optional click-casting (setting: clickCast, off by default).
+--  Saved per slot in FLAGHealDB.clicks["shift-1"] = { name, rank, id }:
+--  rank 0 = always the highest rank you know (cast by name), a number =
+--  that rank (cast by its spell ID). The game blocks changing secure
+--  buttons in combat, so changes made then wait for PLAYER_REGEN_ENABLED.
+-- ---------------------------------------------------------------------
+local function ClickOf(p, c)
+    local d = FLAGHealDB
+    local e = d and d.clickCast and d.clicks and d.clicks[p .. c.n]
+    if type(e) == "table" and type(e.name) == "string" and e.name ~= "" then
+        if e.rank and e.rank > 0 and e.id then return "spell", e.id end
+        return "spell", e.name
+    end
+    return c.def, nil
+end
+local function ApplyClicksTo(b)
+    if InCombatLockdown() or not (b and b.SetAttribute and b.GetAttribute) then return end
+    if b.RegisterForClicks then b:RegisterForClicks("AnyUp") end   -- (bars made in combat missed this)
+    for _, m in ipairs(CLICK_MODS) do
+        for _, c in ipairs(CLICK_BTNS) do
+            local t, s = ClickOf(m.p, c)
+            b:SetAttribute(m.p .. "type" .. c.n, t)
+            b:SetAttribute(m.p .. "spell" .. c.n, s)
+        end
+    end
+end
+-- true = done now; false = waits for the end of combat
+function FH.ApplyClicks()
+    if InCombatLockdown() then
+        FH.clicksAfterCombat = true
+        if FH.RefreshClickPanel then FH.RefreshClickPanel() end
+        return false
+    end
+    FH.clicksAfterCombat = false
+    for _, h in ipairs(headers) do
+        h:SetAttribute("_ignore", true)   -- (the header would re-lay its bars on every attribute)
+        for _, m in ipairs(CLICK_MODS) do
+            for _, c in ipairs(CLICK_BTNS) do
+                local t, s = ClickOf(m.p, c)
+                h:SetAttribute("fhc-" .. m.p .. "type" .. c.n, t)
+                h:SetAttribute("fhc-" .. m.p .. "spell" .. c.n, s)
+            end
+        end
+        h:SetAttribute("_ignore", nil)
+        local i = 1
+        while true do
+            local b = h:GetAttribute("child" .. i)
+            if not b then break end
+            ApplyClicksTo(b)
+            i = i + 1
+        end
+    end
+    if FH.RefreshClickPanel then FH.RefreshClickPanel() end
+    return true
 end
 
 local buttons = {}      -- frame -> its art
@@ -545,7 +621,8 @@ local function Dress(b)
     if b.RegisterForClicks and not InCombatLockdown() and b.GetAttribute then
         b:RegisterForClicks("AnyUp")   -- right-click: menu
         -- left-click selects them, with Shift, Ctrl or Alt held too
-        for _, m in ipairs({ "", "shift-", "ctrl-", "alt-", "*" }) do b:SetAttribute(m .. "type1", "target") end
+        b:SetAttribute("*type1", "target"); b:SetAttribute("*type2", "togglemenu")
+        ApplyClicksTo(b)   -- (or your spells, with click-casting on)
     end
     b:HookScript("OnAttributeChanged", function(_, key) if key == "unit" then FH.MapSoon() end end)
     if b.GetAttribute then   -- a real bar: remember which one the mouse is on (for your HoTs)
@@ -724,10 +801,55 @@ local stats = { direct = 0, blocked = 0, events = 0, filterOk = 0, filterHidden 
 FH.auraStats = stats
 -- Auras the game told us about in its aura events (works where asking is blocked)
 local seen = {}   -- unit -> { [auraInstanceID] = aura }
+-- the last battleground on its own (the counts above run from login):
+-- what the game's aura events carry in there
+local bgs = {}
+FH.bgAuraStats = bgs
+local function InPvP()
+    if not IsInInstance then return false end
+    local ok, inside, kind = pcall(IsInInstance)
+    return ok and inside and kind == "pvp"
+end
+local function CountBG(info)
+    if not InPvP() then bgs.inside = false; return end
+    if not bgs.inside then   -- a new battleground: start over
+        wipe(bgs)
+        bgs.inside, bgs.events, bgs.full, bgs.addOk, bgs.addHidden, bgs.addUnknown = true, 0, 0, 0, 0, 0
+        bgs.remOk, bgs.remHidden, bgs.linked, bgs.dropped, bgs.errors = 0, 0, 0, 0, 0
+    end
+    bgs.events = bgs.events + 1
+    if not info or info.isFullUpdate then bgs.full = bgs.full + 1 end
+    if not info then return end
+    local added = info.addedAuras
+    if added ~= nil then
+        local ok = pcall(function()
+            for _, a in ipairs(added) do
+                local id = type(a) == "table" and a.auraInstanceID
+                if id == nil or IsSecret(id) then bgs.addHidden = bgs.addHidden + 1 else bgs.addOk = bgs.addOk + 1 end
+            end
+        end)
+        if not ok then bgs.addUnknown = bgs.addUnknown + 1 end
+    end
+    local removed = info.removedAuraInstanceIDs
+    if removed ~= nil then
+        pcall(function()
+            for _, id in ipairs(removed) do
+                if IsSecret(id) then bgs.remHidden = bgs.remHidden + 1 else bgs.remOk = bgs.remOk + 1 end
+            end
+        end)
+    end
+end
 function FH.NoteAuras(unit, info)
     FH.rawAuraEvents = (FH.rawAuraEvents or 0) + 1
+    pcall(CountBG, info)
     if FH.AuraAdded then pcall(FH.AuraAdded, unit, info or { isFullUpdate = true }) end
-    if info and FH.AuraLinks then pcall(FH.AuraLinks, unit, info) end
+    if info and FH.AuraLinks then
+        local ok, err = pcall(FH.AuraLinks, unit, info)
+        if not ok then
+            stats.linkError = err
+            if bgs.inside then bgs.errors = bgs.errors + 1 end
+        end
+    end
     if not info then return end
     local t = seen[unit] or {}
     seen[unit] = t
@@ -877,10 +999,11 @@ local function Give(k, name, entry)
     castAt[k] = { name = name, t = GetTime() }
     -- the buff can show up a split second before the cast counts as done
     local r = recentAdd[k]
-    if r and GetTime() - r.t <= 1.0 then
+    if r and GetTime() - r.t <= 1.0 and (r.name == nil or r.name == name) then
         links[k] = links[k] or {}
         links[k][r.id] = name
         FH.auraStats.linked = FH.auraStats.linked + 1
+        if FH.bgAuraStats.inside then FH.bgAuraStats.linked = (FH.bgAuraStats.linked or 0) + 1 end
         recentAdd[k], castAt[k] = nil, nil
     end
     for u, b in pairs(FH.byUnit) do if KeyOf(u) == k then FH.UpdateAurasOf(b, u) end end
@@ -899,14 +1022,15 @@ function FH.AuraLinks(unit, info)
     local added = type(info.addedAuras) == "table" and info.addedAuras or {}
     local c = castAt[k]
     local fresh = c and now - c.t <= LINK_WINDOW
-    local readable = {}
+    local readable, names = {}, {}
     for _, aura in ipairs(added) do
         local id = type(aura) == "table" and aura.auraInstanceID
         if id ~= nil and not IsSecret(id) then
             stats.idOk = stats.idOk + 1
             local nm = aura.name
             if type(nm) == "string" and not IsSecret(nm) then
-                if fresh and nm == c.name then readable = { id }; break end   -- named and it's ours: that one
+                if fresh and nm == c.name then readable, names = { id }, { nm }; break end   -- named and it's ours: that one
+                if not fresh then readable[#readable + 1] = id; names[#readable] = nm end      -- named: checked when the cast counts
             else
                 readable[#readable + 1] = id
             end
@@ -918,9 +1042,11 @@ function FH.AuraLinks(unit, info)
         links[k] = links[k] or {}
         links[k][readable[1]] = c.name
         stats.linked = stats.linked + 1
+        if bgs.inside then bgs.linked = bgs.linked + 1 end
         castAt[k] = nil
     elseif not fresh and #readable == 1 then
-        recentAdd[k] = { id = readable[1], t = now }   -- maybe yours: your cast may count in a moment
+        -- maybe yours: your cast may count in a moment (the buff often shows first)
+        recentAdd[k] = { id = readable[1], name = names[1], t = now }
     end
     local removed = type(info.removedAuraInstanceIDs) == "table" and info.removedAuraInstanceIDs or {}
     for _, id in ipairs(removed) do
@@ -934,6 +1060,7 @@ function FH.AuraLinks(unit, info)
                 if m and now - m.start > LINK_WINDOW and now < m.start + m.dur - 0.5 then
                     mine[k][name] = nil
                     stats.dropped = stats.dropped + 1
+                    if bgs.inside then bgs.dropped = bgs.dropped + 1 end
                     for u, b in pairs(FH.byUnit) do if KeyOf(u) == k then FH.UpdateAurasOf(b, u) end end
                 end
             end
@@ -1869,6 +1996,16 @@ local function BuildOptions()
         end)(), function() return K.Current() end, function(v) K.Set(v) end))
         y = y - 50
     end
+    -- optional click-casting: its own small window
+    local clickBtn = Button(opt, "", 250, function() FH.ToggleClickPanel() end)
+    clickBtn:SetPoint("TOPLEFT", OX, y)
+    local function PaintClick()
+        clickBtn.label = "Click-casting (optional): " .. (DB().clickCast and "ON" or "OFF") .. "  ..."
+        clickBtn:SetPicked(false)
+    end
+    PaintClick()
+    Add(PaintClick)
+    FH.RefreshClickButton = PaintClick
     opt:SetScript("OnShow", function()
         opt.editing = SizeFor(max(1, GetNumGroupMembers() or 1)).key
         for _, r in ipairs(refreshers) do r() end
@@ -1879,6 +2016,255 @@ local function BuildOptions()
     end)
     opt:SetScript("OnHide", function() FH.HideTest(); FH.ApplyEnabled() end)
 end
+-- ---------------------------------------------------------------------
+--  Click-casting panel (/fh > "Click-casting (optional)", or /fh clicks)
+-- ---------------------------------------------------------------------
+-- "Rank 5" -> 5 (from the spellbook, or the spell's own subtext)
+local function SpellRank(sub, id)
+    if type(sub) == "string" and not IsSecret(sub) then
+        local n = tonumber(sub:match("(%d+)"))
+        if n then return n end
+    end
+    local text
+    if C_Spell and C_Spell.GetSpellSubtext then local ok, t = pcall(C_Spell.GetSpellSubtext, id); if ok then text = t end end
+    if not text and GetSpellSubtext then local ok, t = pcall(GetSpellSubtext, id); if ok then text = t end end
+    if type(text) == "string" and not IsSecret(text) then return tonumber(text:match("(%d+)")) end
+end
+local function Helpful(id, name)
+    local ok, r
+    if C_Spell and C_Spell.IsSpellHelpful then ok, r = pcall(C_Spell.IsSpellHelpful, id)
+    elseif IsHelpfulSpell then ok, r = pcall(IsHelpfulSpell, name) end
+    if ok and r ~= nil and not IsSecret(r) then return r and true or false end
+    return true   -- can't tell: list it
+end
+-- your spellbook's spells you can cast on a friend, each with the ranks you know
+function FH.HealSpells()
+    local list, byName = {}, {}
+    local function Add(name, sub, id, passive, all)
+        if type(name) ~= "string" or IsSecret(name) or name == "" or passive then return end
+        if type(id) ~= "number" or IsSecret(id) then return end
+        if not all and not Helpful(id, name) then return end
+        local e = byName[name]
+        if not e then e = { name = name, ranks = {} }; byName[name] = e; list[#list + 1] = e end
+        for _, r in ipairs(e.ranks) do if r.id == id then return end end
+        e.ranks[#e.ranks + 1] = { id = id, rank = SpellRank(sub, id) or 0 }
+    end
+    local function Scan(all)
+        if C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines and C_SpellBook.GetSpellBookItemInfo then
+            local bank = (Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player) or 0
+            local spellType = Enum and Enum.SpellBookItemType and Enum.SpellBookItemType.Spell
+            for i = 1, C_SpellBook.GetNumSpellBookSkillLines() or 0 do
+                local line = C_SpellBook.GetSpellBookSkillLineInfo(i)
+                if line and not line.shouldHide then
+                    local first = line.itemIndexOffset or 0
+                    for j = first + 1, first + (line.numSpellBookItems or 0) do
+                        local ok, it = pcall(C_SpellBook.GetSpellBookItemInfo, j, bank)
+                        if ok and it and (spellType == nil or it.itemType == spellType) and not it.isOffSpec then
+                            Add(it.name, it.subName, it.spellID or it.actionID, it.isPassive, all)
+                        end
+                    end
+                end
+            end
+        elseif GetNumSpellTabs and GetSpellTabInfo and GetSpellBookItemName then
+            local book = BOOKTYPE_SPELL or "spell"
+            for t = 1, GetNumSpellTabs() or 0 do
+                local _, _, offset, num = GetSpellTabInfo(t)
+                for j = (offset or 0) + 1, (offset or 0) + (num or 0) do
+                    local name, sub, id = GetSpellBookItemName(j, book)
+                    local kind, id2
+                    if GetSpellBookItemInfo then kind, id2 = GetSpellBookItemInfo(j, book) end
+                    if kind == nil or kind == "SPELL" then
+                        Add(name, sub, id or id2, IsPassiveSpell and IsPassiveSpell(j, book), all)
+                    end
+                end
+            end
+        end
+    end
+    pcall(Scan, false)
+    if #list == 0 then pcall(Scan, true) end   -- the game wouldn't say which help: list them all
+    table.sort(list, function(a, b) return a.name < b.name end)
+    for _, e in ipairs(list) do table.sort(e.ranks, function(a, b) return a.rank < b.rank end) end
+    return list
+end
+
+local function ClickLabel(e, c)
+    if type(e) == "table" and type(e.name) == "string" then
+        return e.name .. ((e.rank and e.rank > 0) and (" |cffb0b0b0(Rank " .. e.rank .. ")|r") or " |cff8fd08f(max)|r")
+    end
+    return "|cff808080" .. (c.def == "target" and "target" or c.def == "togglemenu" and "menu" or "-") .. "|r"
+end
+
+local clickPanel
+local function BuildClickPanel()
+    local d = DB()
+    local p = CreateFrame("Frame", "FLAGHealClickCast", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    clickPanel = p
+    p:SetSize(580, 340)
+    p:SetPoint("CENTER", 0, 80)
+    p:SetFrameStrata("FULLSCREEN_DIALOG")
+    p:EnableMouse(true); p:SetMovable(true); p:RegisterForDrag("LeftButton")
+    p:SetScript("OnDragStart", p.StartMoving); p:SetScript("OnDragStop", p.StopMovingOrSizing)
+    if p.SetBackdrop then
+        p:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+        p:SetBackdropColor(0.05, 0.05, 0.07, 0.97)
+        p:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+    end
+    tinsert(UISpecialFrames, "FLAGHealClickCast")   -- Esc closes it
+    local title = Text(p, 15, 1, 0.78, 0.25); title:SetPoint("TOPLEFT", 16, -12); title:SetText("Click-casting (optional)")
+    local close = Button(p, "X", 24, function() p:Hide() end)
+    close:SetPoint("TOPRIGHT", -8, -8)
+    local intro = Text(p, 11, 0.8, 0.8, 0.82); intro:SetPoint("TOPLEFT", 16, -34); intro:SetWidth(548); intro:SetJustifyH("LEFT")
+    intro:SetText("Off by default: hover a bar and press your usual keys (Mouseover Cast). Turn this on to cast by clicking a bar. "
+        .. "Left-click still targets and right-click still opens the menu unless you put a spell on them.")
+    local savedOX = OX
+    OX = 16
+    local refreshCheck = Check(p, -72, "Click-casting on", function() return DB().clickCast end,
+        function(v) DB().clickCast = v; FH.ApplyClicks() end)
+    OX = savedOX
+
+    -- the picker: your spells, then the rank
+    local pick = CreateFrame("Frame", nil, p, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    pick:SetFrameLevel(p:GetFrameLevel() + 20)
+    pick:EnableMouse(true)
+    pick:SetClampedToScreen(true)
+    if pick.SetBackdrop then
+        pick:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+        pick:SetBackdropColor(0.07, 0.07, 0.09, 1)
+        pick:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+    end
+    pick:Hide()
+    local ROW, PER_COL, SPELL_W, RANK_W = 20, 15, 176, 170
+    local spellRows, rankRows = {}, {}
+    local function Row(pool, i, w)
+        local r = pool[i]
+        if not r then
+            r = Button(pick, "", w, function(self) if self.onPick then self.onPick() end end)
+            r:SetHeight(ROW - 2)
+            pool[i] = r
+        end
+        r:Show()
+        return r
+    end
+    local cells = {}
+    local function Set(key, entry)
+        DB().clicks[key] = entry
+        pick:Hide()
+        FH.ApplyClicks()
+        if FH.RefreshClickPanel then FH.RefreshClickPanel() end
+    end
+    local spellCols = 1
+    local function Size(nSpell, nRank)
+        spellCols = max(1, math.ceil(nSpell / PER_COL))
+        local rows = max(min(nSpell, PER_COL), nRank)
+        pick:SetSize(12 + spellCols * (SPELL_W + 4) + (nRank > 0 and (RANK_W + 8) or 0), 12 + rows * ROW)
+    end
+    local function ShowRanks(key, e, cur, nSpell)
+        for _, r in ipairs(rankRows) do r:Hide() end
+        local x = 8 + spellCols * (SPELL_W + 4) + 4
+        local items = { { label = "Max rank (always your highest)", entry = { name = e.name, rank = 0 } } }
+        for _, rk in ipairs(e.ranks) do
+            if rk.rank > 0 then items[#items + 1] = { label = "Rank " .. rk.rank, entry = { name = e.name, rank = rk.rank, id = rk.id } } end
+        end
+        for i, it in ipairs(items) do
+            local r = Row(rankRows, i, RANK_W)
+            r:ClearAllPoints(); r:SetPoint("TOPLEFT", x, -6 - (i - 1) * ROW)
+            r.label = it.label
+            r:SetPicked(type(cur) == "table" and cur.name == e.name and (cur.rank or 0) == it.entry.rank)
+            r.onPick = function() Set(key, it.entry) end
+        end
+        Size(nSpell, #items)
+    end
+    function pick:Open(cell)
+        if self:IsShown() and self.cell == cell then self:Hide(); return end
+        self.cell = cell
+        for _, r in ipairs(spellRows) do r:Hide() end
+        for _, r in ipairs(rankRows) do r:Hide() end
+        local key, c = cell.key, cell.c
+        local cur = DB().clicks[key]
+        local spells = FH.HealSpells()
+        local items = { { label = "|cff808080None: " .. (c.def == "target" and "target" or c.def == "togglemenu" and "menu" or "nothing") .. "|r" } }
+        for _, e in ipairs(spells) do items[#items + 1] = { label = e.name, e = e } end
+        spellCols = max(1, math.ceil(#items / PER_COL))
+        for i, it in ipairs(items) do
+            local r = Row(spellRows, i, SPELL_W)
+            local col, row = floor((i - 1) / PER_COL), (i - 1) % PER_COL
+            r:ClearAllPoints(); r:SetPoint("TOPLEFT", 6 + col * (SPELL_W + 4), -6 - row * ROW)
+            r.label = it.label
+            if it.e then
+                r:SetPicked(type(cur) == "table" and cur.name == it.e.name)
+                r.onPick = function()
+                    for _, o in ipairs(spellRows) do if o:IsShown() then o:SetPicked(o == r) end end
+                    ShowRanks(key, it.e, cur, #items)
+                end
+            else
+                r:SetPicked(cur == nil)
+                r.onPick = function() Set(key, nil) end
+            end
+        end
+        Size(#items, 0)
+        if #spells == 0 then
+            local r = Row(rankRows, 1, RANK_W)
+            r:ClearAllPoints(); r:SetPoint("TOPLEFT", 8 + spellCols * (SPELL_W + 4) + 4, -6)
+            r.label = "|cffff8040No spells found|r"; r:SetPicked(false); r.onPick = nil
+            Size(#items, 1)
+        elseif type(cur) == "table" then
+            for _, e in ipairs(spells) do if e.name == cur.name then ShowRanks(key, e, cur, #items) end end
+        end
+        self:ClearAllPoints()
+        self:SetPoint("TOPLEFT", cell, "BOTTOMLEFT", 0, -2)
+        self:Show()
+    end
+
+    -- the grid: Click / Shift / Ctrl / Alt  x  Left / Right / Middle
+    local GX, GY, CW, RH = 70, -104, 164, 28
+    for i, c in ipairs(CLICK_BTNS) do
+        local t = Text(p, 12, 1, 0.82, 0.3); t:SetPoint("TOPLEFT", GX + (i - 1) * (CW + 6) + 4, GY); t:SetText(c.label)
+    end
+    for r, m in ipairs(CLICK_MODS) do
+        local y = GY - 18 - (r - 1) * RH
+        local t = Text(p, 12, 1, 0.82, 0.3); t:SetPoint("TOPLEFT", 16, y - 4); t:SetText(m.label)
+        for i, c in ipairs(CLICK_BTNS) do
+            local cell = Button(p, "", CW, function(self) pick:Open(self) end)
+            cell:SetPoint("TOPLEFT", GX + (i - 1) * (CW + 6), y)
+            cell.key, cell.c = m.p .. c.n, c
+            cells[#cells + 1] = cell
+        end
+    end
+    local status = Text(p, 12); status:SetPoint("TOPLEFT", 16, GY - 18 - 4 * RH - 10); status:SetWidth(548); status:SetJustifyH("LEFT")
+    local note = Text(p, 11, 0.7, 0.7, 0.75); note:SetPoint("TOPLEFT", status, "BOTTOMLEFT", 0, -8); note:SetWidth(548); note:SetJustifyH("LEFT")
+    note:SetText("Max rank = always the highest rank you know, also after you learn a new one. A lower rank costs less mana. "
+        .. "The game doesn't let addons change click bindings in combat: changes made in combat apply as soon as it ends. "
+        .. "Your usual keys on a hovered bar work as before.")
+
+    function FH.RefreshClickPanel()
+        if FH.RefreshClickButton then FH.RefreshClickButton() end
+        if not p:IsShown() then return end
+        local dd = DB()
+        refreshCheck()
+        for _, cell in ipairs(cells) do
+            local e = dd.clicks[cell.key]
+            cell.label = ClickLabel(e, cell.c)
+            cell:SetPicked(false)
+            cell.text:SetAlpha((dd.clickCast or e == nil) and 1 or 0.5)
+        end
+        if FH.clicksAfterCombat then
+            status:SetText("|cffff9040In combat - your changes apply when combat ends.|r")
+        elseif InCombatLockdown() then
+            status:SetText("|cffff9040In combat - changes you make now apply when combat ends.|r")
+        elseif dd.clickCast then
+            status:SetText("|cff7fdc7fClick-casting is on.|r Hover a bar and click (with Shift, Ctrl or Alt for the other spells).")
+        else
+            status:SetText("|cffb0b0b0Click-casting is off|r: left-click targets, right-click opens the menu. The spells you set here are kept.")
+        end
+    end
+    p:SetScript("OnShow", function() FH.RefreshClickPanel() end)
+    p:SetScript("OnHide", function() pick:Hide() end)
+end
+function FH.ToggleClickPanel()
+    if not clickPanel then BuildClickPanel() end
+    if clickPanel:IsShown() then clickPanel:Hide() else clickPanel:Show() end
+end
+
 function FH.ToggleOptions()
     if not opt then BuildOptions() end
     if opt:IsShown() then opt:Hide() else opt:Show() end
@@ -1987,6 +2373,7 @@ ev:SetScript("OnEvent", function(_, event, unit, info)
         end
         ShowHeaders(true)
         FH.ApplyLayout()
+        FH.ApplyClicks()
         FH.ApplyEnabled()
         if not d.enabled and not d.toldOff then
             d.toldOff = true
@@ -2000,6 +2387,7 @@ ev:SetScript("OnEvent", function(_, event, unit, info)
     end
     if event == "PLAYER_REGEN_DISABLED" then
         if FH.testShown then FH.HideTest() end
+        if FH.RefreshClickPanel then pcall(FH.RefreshClickPanel) end
         return
     end
     if event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_ENTERING_WORLD" then
@@ -2007,6 +2395,7 @@ ev:SetScript("OnEvent", function(_, event, unit, info)
     elseif event == "PLAYER_REGEN_ENABLED" then
         if wantLayout then FH.ApplyLayout() end
         if FH.blizzAfterCombat then FH.ApplyBlizzard() end
+        FH.ApplyClicks()   -- changes made in combat, and bars the game made in combat
         if FH.showHeaderAfterCombat and not FH.testShown then FH.showHeaderAfterCombat = false; ShowHeaders(true); FH.MapSoon(); FH.ApplyEnabled() end
     elseif event == "PLAYER_ROLES_ASSIGNED" then
         for u, b in pairs(byUnit) do pcall(UpdateName, b, u) end
@@ -2144,6 +2533,85 @@ if C_Timer and C_Timer.NewTicker then
 end
 
 -- ---------------------------------------------------------------------
+--  Minimap button: left-click options, right-click bars on/off,
+--  drag to move it around the minimap. /fh minimap hides or shows it.
+-- ---------------------------------------------------------------------
+do
+    local atan2 = math.atan2 or math.atan
+    local btn = CreateFrame("Button", "FLAGHealMinimapButton", Minimap)
+    btn:SetSize(31, 31)
+    btn:SetFrameStrata("MEDIUM")
+    btn:SetFrameLevel(8)
+    btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    btn:RegisterForDrag("LeftButton")
+    btn:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+    btn:Hide()
+    local bg = btn:CreateTexture(nil, "BACKGROUND")
+    bg:SetSize(20, 20); bg:SetPoint("TOPLEFT", 7, -5)
+    bg:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
+    local icon = btn:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(18, 18); icon:SetPoint("TOPLEFT", 7, -6)
+    icon:SetTexture("Interface\\AddOns\\FLAGHeal\\Media\\icon")
+    if icon.SetMask then pcall(icon.SetMask, icon, "Interface\\CharacterFrame\\TempPortraitAlphaMask") end
+    local border = btn:CreateTexture(nil, "OVERLAY")
+    border:SetSize(53, 53); border:SetPoint("TOPLEFT")
+    border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+
+    local function MM()
+        local d = DB()
+        d.minimap = d.minimap or { angle = 210, hide = false }
+        return d.minimap
+    end
+    local function Place()
+        local a = math.rad(MM().angle or 210)
+        local r = (Minimap:GetWidth() or 140) / 2 + 10
+        btn:ClearAllPoints()
+        btn:SetPoint("CENTER", Minimap, "CENTER", math.cos(a) * r, math.sin(a) * r)
+    end
+    local function Follow()
+        local mx, my = Minimap:GetCenter()
+        local cx, cy = GetCursorPosition()
+        local sc = Minimap:GetEffectiveScale()
+        if not (mx and cx and sc) then return end
+        MM().angle = math.deg(atan2(cy / sc - my, cx / sc - mx))
+        Place()
+    end
+    btn:SetScript("OnDragStart", function(self) self:SetScript("OnUpdate", Follow) end)
+    btn:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
+    btn:SetScript("OnClick", function(_, button)
+        GameTooltip:Hide()
+        if button == "RightButton" then FH.SetEnabled(not DB().enabled) else FH.ToggleOptions() end
+    end)
+    btn:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetText("|cffffc840FLAG|r |cff4cd964Healing Party Raid Frames|r")
+        local on = DB().enabled
+        GameTooltip:AddLine(on and "Bars on" or "Bars off", on and 0.3 or 1, on and 0.85 or 0.4, on and 0.35 or 0.4)
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine("Left-click: options", 0.6, 0.6, 0.6)
+        GameTooltip:AddLine("Right-click: bars on / off", 0.6, 0.6, 0.6)
+        GameTooltip:AddLine("Drag: move around the minimap", 0.6, 0.6, 0.6)
+        GameTooltip:AddLine("/fh minimap: hide this button", 0.6, 0.6, 0.6)
+        GameTooltip:Show()
+    end)
+    btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+    function FH.ToggleMinimapButton()
+        local m = MM()
+        m.hide = not m.hide
+        btn:SetShown(not m.hide)
+        Say(m.hide and "minimap button hidden (/fh minimap shows it again)." or "minimap button shown.")
+    end
+
+    local mev = CreateFrame("Frame")
+    mev:RegisterEvent("PLAYER_LOGIN")
+    mev:SetScript("OnEvent", function()
+        Place()
+        btn:SetShown(not MM().hide)
+    end)
+end
+
+-- ---------------------------------------------------------------------
 --  /fh
 -- ---------------------------------------------------------------------
 SLASH_FLAGHEAL1, SLASH_FLAGHEAL2 = "/fh", "/flagheal"
@@ -2221,16 +2689,29 @@ SlashCmdList.FLAGHEAL = function(msg)
         print(format("  dispel check: buff IDs readable %d, hidden %d - your HoTs matched %d, removed early (dispelled) %d",
             st.idOk, st.idHidden, st.linked, st.dropped))
         if st.idOk == 0 and st.idHidden > 0 then print("  The game hides buff IDs here: a dispelled HoT stays until its timer ends.") end
+        local b = FH.bgAuraStats
+        if b.events then
+            print(format("  last battleground%s: aura events %d (full refresh %d), new buffs with ID %d / hidden %d / unreadable list %d, removed with ID %d / hidden %d - your HoTs matched %d, dispelled %d, errors %d",
+                b.inside and " (now)" or "", b.events, b.full, b.addOk, b.addHidden, b.addUnknown, b.remOk, b.remHidden, b.linked, b.dropped, b.errors))
+        else
+            print("  last battleground: none since login")
+        end
+        if st.linkError then print("  dispel check problem: " .. tostring(st.linkError)) end
         if st.lastError then print("  blocked because: " .. tostring(st.lastError)) end
         if UnitExists("target") then
             local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, "target", 1, "HELPFUL|PLAYER")
             print("  your target, your first buff: " .. (ok and (aura and "readable" or "none") or ("blocked - " .. tostring(aura))))
         end
+    elseif cmd == "minimap" then
+        FH.ToggleMinimapButton()
+    elseif cmd == "clicks" or cmd == "click" or cmd == "clickcast" then
+        FH.ToggleClickPanel()
     elseif cmd == "help" then
         Say("healer bars for battlegrounds.")
         print("  Hover a bar and press your heal keys (Options > Combat > Mouseover Cast). Left-click: target. Right-click: menu.")
         print("  /fh - options   /fh test 10|15|40 - preview   /fh lock   /fh reset   /fh blizzard - hide/show the game's group frames")
         print("  /fh whisper - whisper your group when they run out of your range (on/off)   /fh whisper test - see the message")
+        print("  /fh minimap - hide or show the minimap button   /fh clicks - optional click-casting (off by default)")
         if FH.lastError then print("  last problem: " .. tostring(FH.lastError)) end
     else
         FH.ToggleOptions()

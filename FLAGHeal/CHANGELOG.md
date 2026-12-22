@@ -2,6 +2,18 @@
 
 Newest first.
 
+## 1.1.2 - 2026-12-22 - Click-casting and a minimap button
+
+**New**
+- Minimap button: left-click opens the options, right-click turns the bars on or off, drag it around the minimap. /fh minimap hides or shows it.
+- Optional click-casting, off by default. Open /fh > "Click-casting (optional)" (or type /fh clicks), tick it on and put a spell on Left, Right or Middle click, alone or with Shift, Ctrl or Alt. Pick from your own spellbook, at "Max rank" (always your highest, also after you learn a new one) or a set lower rank that costs less mana. Left-click keeps targeting and right-click keeps the menu unless you put a spell on them; hovering a bar and pressing your keys works as before. The game doesn't let addons change click bindings in combat, so changes made in a fight apply as soon as it ends (the window says so).
+
+**Fixed**
+- Dispelled HoTs: when the game showed the new buff a split second before your cast counted (and named it, as it does outside battlegrounds), FLAG Healing Party Raid Frames lost track of it, so a dispelled HoT stayed until its timer ended.
+
+**Improved**
+- /fh auras has a "last battleground" line: what the game's aura events carried in your last battleground (buff IDs readable or hidden, full refreshes), so the dispel check can be read for battlegrounds alone.
+
 ## 1.1.1 - 2026-12-16 - Battleground fixes
 
 **Fixed**
