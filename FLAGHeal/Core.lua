@@ -811,7 +811,16 @@ local function InPvP()
     return ok and inside and kind == "pvp"
 end
 local function CountBG(info)
-    if not InPvP() then bgs.inside = false; return end
+    if not InPvP() then
+        if bgs.inside then   -- just left one: keep its counts for /fh auras after a /reload
+            local copy = {}
+            for key, v in pairs(bgs) do copy[key] = v end
+            copy.inside, copy.left = false, time()
+            DB().lastBgAuras = copy
+        end
+        bgs.inside = false
+        return
+    end
     if not bgs.inside then   -- a new battleground: start over
         wipe(bgs)
         bgs.inside, bgs.events, bgs.full, bgs.addOk, bgs.addHidden, bgs.addUnknown = true, 0, 0, 0, 0, 0
@@ -829,6 +838,8 @@ local function CountBG(info)
             end
         end)
         if not ok then bgs.addUnknown = bgs.addUnknown + 1 end
+    elseif info.unreadable then
+        bgs.addUnknown = bgs.addUnknown + 1
     end
     local removed = info.removedAuraInstanceIDs
     if removed ~= nil then
@@ -839,15 +850,50 @@ local function CountBG(info)
         end)
     end
 end
+-- The game's aura event, copied into plain values: in battlegrounds parts of
+-- it can be hidden ("secret"), and even testing a hidden yes/no is an error.
+-- A hidden part comes out as unknown (nil); a hidden list as unreadable.
+local function PlainList(v)
+    if v == nil then return nil end
+    if IsSecret(v) or type(v) ~= "table" then return nil, true end
+    local out = {}
+    local ok = pcall(function() for i, x in ipairs(v) do out[i] = x end end)
+    if not ok then return nil, true end
+    return out
+end
+function FH.PlainAuraInfo(info)
+    if info == nil then return nil end
+    if IsSecret(info) or type(info) ~= "table" then return { isFullUpdate = true, unreadable = true } end
+    local p = {}
+    local okF, full = pcall(function() return info.isFullUpdate end)
+    if okF and full ~= nil and not IsSecret(full) then p.isFullUpdate = full and true or false
+    elseif okF and full ~= nil then p.fullHidden = true end
+    local function Get(field)
+        local ok, v = pcall(function() return info[field] end)
+        if not ok then p.unreadable = true; return nil end
+        local list, bad = PlainList(v)
+        if bad then p.unreadable = true end
+        return list
+    end
+    p.addedAuras = Get("addedAuras")
+    p.updatedAuraInstanceIDs = Get("updatedAuraInstanceIDs")
+    p.removedAuraInstanceIDs = Get("removedAuraInstanceIDs")
+    return p
+end
 function FH.NoteAuras(unit, info)
     FH.rawAuraEvents = (FH.rawAuraEvents or 0) + 1
+    info = FH.PlainAuraInfo(info)
+    if info and (info.fullHidden or info.unreadable) then
+        stats.hiddenEvents = (stats.hiddenEvents or 0) + 1
+        if bgs.inside then bgs.hiddenEvents = (bgs.hiddenEvents or 0) + 1 end
+    end
     pcall(CountBG, info)
     if FH.AuraAdded then pcall(FH.AuraAdded, unit, info or { isFullUpdate = true }) end
     if info and FH.AuraLinks then
         local ok, err = pcall(FH.AuraLinks, unit, info)
         if not ok then
             stats.linkError = err
-            if bgs.inside then bgs.errors = bgs.errors + 1 end
+            if bgs.inside then bgs.errors = bgs.errors + 1; bgs.lastError = tostring(err) end
         end
     end
     if not info then return end
@@ -855,7 +901,7 @@ function FH.NoteAuras(unit, info)
     seen[unit] = t
     if info.isFullUpdate then wipe(t) end
     for _, aura in ipairs(info.addedAuras or {}) do
-        local id = aura.auraInstanceID
+        local id = type(aura) == "table" and not IsSecret(aura) and aura.auraInstanceID or nil
         if id ~= nil and not IsSecret(id) then t[id] = aura; stats.events = stats.events + 1 end
     end
     for _, id in ipairs(info.updatedAuraInstanceIDs or {}) do
@@ -993,6 +1039,24 @@ local auraAddedAt = {}       -- key -> when the game last showed a new buff on t
 local castAt = {}           -- key -> { name, t }: your last cast that landed on them
 local recentAdd = {}        -- key -> { id, t }: one readable new buff seen a moment ago
 local links = {}            -- key -> { [auraInstanceID] = spell name }
+local checkable = {}        -- key -> { [auraInstanceID] = unit }: the game answered "is it still there?" for it
+-- is this buff still on them? true / false / nil (the game won't say)
+local function StillThere(unit, id)
+    if not (C_UnitAuras and C_UnitAuras.GetAuraDataByAuraInstanceID) then return nil end
+    local ok, a = pcall(C_UnitAuras.GetAuraDataByAuraInstanceID, unit, id)
+    if not ok or IsSecret(a) then return nil end
+    return a ~= nil
+end
+local function Link(k, unit, id, name)
+    links[k] = links[k] or {}
+    links[k][id] = name
+    if unit and StillThere(unit, id) then
+        checkable[k] = checkable[k] or {}
+        checkable[k][id] = unit
+        stats.checkable = (stats.checkable or 0) + 1
+        if bgs.inside then bgs.checkable = (bgs.checkable or 0) + 1 end
+    end
+end
 local function Give(k, name, entry)
     mine[k] = mine[k] or {}
     mine[k][name] = { icon = entry.icon, start = entry.start, dur = entry.dur, inRange = entry.inRange }
@@ -1000,8 +1064,7 @@ local function Give(k, name, entry)
     -- the buff can show up a split second before the cast counts as done
     local r = recentAdd[k]
     if r and GetTime() - r.t <= 1.0 and (r.name == nil or r.name == name) then
-        links[k] = links[k] or {}
-        links[k][r.id] = name
+        Link(k, r.unit, r.id, name)
         FH.auraStats.linked = FH.auraStats.linked + 1
         if FH.bgAuraStats.inside then FH.bgAuraStats.linked = (FH.bgAuraStats.linked or 0) + 1 end
         recentAdd[k], castAt[k] = nil, nil
@@ -1018,7 +1081,7 @@ local LINK_WINDOW = 1.0
 function FH.AuraLinks(unit, info)
     local k = KeyOf(unit)
     local now = GetTime()
-    if info.isFullUpdate then links[k] = nil end
+    if info.isFullUpdate then links[k], checkable[k] = nil, nil end
     local added = type(info.addedAuras) == "table" and info.addedAuras or {}
     local c = castAt[k]
     local fresh = c and now - c.t <= LINK_WINDOW
@@ -1039,30 +1102,47 @@ function FH.AuraLinks(unit, info)
         end
     end
     if fresh and #readable == 1 then                -- exactly one new buff right after your cast
-        links[k] = links[k] or {}
-        links[k][readable[1]] = c.name
+        Link(k, unit, readable[1], c.name)
         stats.linked = stats.linked + 1
         if bgs.inside then bgs.linked = bgs.linked + 1 end
         castAt[k] = nil
     elseif not fresh and #readable == 1 then
         -- maybe yours: your cast may count in a moment (the buff often shows first)
-        recentAdd[k] = { id = readable[1], name = names[1], t = now }
+        recentAdd[k] = { id = readable[1], name = names[1], t = now, unit = unit }
     end
     local removed = type(info.removedAuraInstanceIDs) == "table" and info.removedAuraInstanceIDs or {}
     for _, id in ipairs(removed) do
         if IsSecret(id) then stats.idHidden = stats.idHidden + 1
-        else
-            local name = links[k] and links[k][id]
-            if name then
-                links[k][id] = nil
-                local m = mine[k] and mine[k][name]
-                -- (a recast a moment ago can swap the buff: keep the fresh one)
-                if m and now - m.start > LINK_WINDOW and now < m.start + m.dur - 0.5 then
-                    mine[k][name] = nil
-                    stats.dropped = stats.dropped + 1
-                    if bgs.inside then bgs.dropped = bgs.dropped + 1 end
-                    for u, b in pairs(FH.byUnit) do if KeyOf(u) == k then FH.UpdateAurasOf(b, u) end end
-                end
+        else FH.DropLinked(k, id, now) end
+    end
+end
+-- a linked buff of yours is gone: its timer goes (unless you just recast it)
+function FH.DropLinked(k, id, now)
+    local name = links[k] and links[k][id]
+    if not name then return end
+    links[k][id] = nil
+    if checkable[k] then checkable[k][id] = nil end
+    for _, other in pairs(links[k]) do if other == name then return end end   -- your recast is a newer copy of it
+    local m = mine[k] and mine[k][name]
+    -- (a recast a moment ago can swap the buff: keep the fresh one)
+    if m and now - m.start > LINK_WINDOW and now < m.start + m.dur - 0.5 then
+        mine[k][name] = nil
+        stats.dropped = stats.dropped + 1
+        if bgs.inside then bgs.dropped = bgs.dropped + 1 end
+        for u, b in pairs(FH.byUnit) do if KeyOf(u) == k then FH.UpdateAurasOf(b, u) end end
+    end
+end
+-- every second: a linked buff the game can look up but no longer finds was
+-- removed, even when its removal event came without the ID
+function FH.CheckLinked()
+    local now = GetTime()
+    for k, ids in pairs(checkable) do
+        for id, unit in pairs(ids) do
+            if KeyOf(unit) ~= k then ids[id] = nil                     -- that bar is someone else now
+            elseif StillThere(unit, id) == false then
+                stats.lookupGone = (stats.lookupGone or 0) + 1
+                if bgs.inside then bgs.lookupGone = (bgs.lookupGone or 0) + 1 end
+                FH.DropLinked(k, id, now)
             end
         end
     end
@@ -2363,7 +2443,10 @@ ev:SetScript("OnEvent", function(_, event, unit, info)
             else pcall(FH.CastDone, a2, a3) end                            -- unit, castGUID, spellID
         end)
         -- timers run out without an event: redraw your HoTs every second
-        C_Timer.NewTicker(1, function() for u, b in pairs(byUnit) do if MyCastsFor(u) then pcall(UpdateAuras, b, u) end end end)
+        C_Timer.NewTicker(1, function()
+            pcall(FH.CheckLinked)
+            for u, b in pairs(byUnit) do if MyCastsFor(u) then pcall(UpdateAuras, b, u) end end
+        end)
         local d = DB()
         FH.PlaceHolder(SizeFor(max(1, GetNumGroupMembers() or 1)).key)
         handle:SetShown(not d.locked)
@@ -2689,10 +2772,14 @@ SlashCmdList.FLAGHEAL = function(msg)
         print(format("  dispel check: buff IDs readable %d, hidden %d - your HoTs matched %d, removed early (dispelled) %d",
             st.idOk, st.idHidden, st.linked, st.dropped))
         if st.idOk == 0 and st.idHidden > 0 then print("  The game hides buff IDs here: a dispelled HoT stays until its timer ends.") end
+        print(format("  still-there lookups: %d of your HoTs could be looked up, %d found gone that way", st.checkable or 0, st.lookupGone or 0))
         local b = FH.bgAuraStats
+        if not b.events and DB().lastBgAuras then b = DB().lastBgAuras end
         if b.events then
             print(format("  last battleground%s: aura events %d (full refresh %d), new buffs with ID %d / hidden %d / unreadable list %d, removed with ID %d / hidden %d - your HoTs matched %d, dispelled %d, errors %d",
                 b.inside and " (now)" or "", b.events, b.full, b.addOk, b.addHidden, b.addUnknown, b.remOk, b.remHidden, b.linked, b.dropped, b.errors))
+            print(format("    of those: lookups possible %d, found gone by lookup %d, events with hidden parts %d", b.checkable or 0, b.lookupGone or 0, b.hiddenEvents or 0))
+            if b.lastError then print("    last problem there: " .. b.lastError) end
         else
             print("  last battleground: none since login")
         end

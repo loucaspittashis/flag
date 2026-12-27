@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 1.1.3 - 2026-12-27 - Dispelled HoTs in battlegrounds
+
+**Fixed**
+- Dispelled HoTs in battlegrounds: the game hides parts of its buff messages there, and FLAG Healing Party Raid Frames stopped reading a message as soon as it met a hidden part, which there is nearly every message. It now reads every part it can, so a dispelled HoT goes when the game says which buff was removed.
+- Dispelled HoTs: once a second FLAG Healing Party Raid Frames asks the game whether each of your HoTs it matched is still there, so a dispelled one goes even when the game's "buff removed" message leaves out which buff it was.
+
+**Improved**
+- /fh auras keeps your last battleground's counts after a /reload, and shows how many HoTs could be checked that way.
+
 ## 1.1.2 - 2026-12-22 - Click-casting and a minimap button
 
 **New**
