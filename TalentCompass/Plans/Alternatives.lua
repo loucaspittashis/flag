@@ -1790,6 +1790,86 @@ Add("SHAMAN", {
         stats = { "Hit", "Strength", "Critical Strike", "Intellect", "Agility", "Attack Power" },
     },
     {
+        key = "tc_shaman_enhancement_pvp_0_44_7", name = "Enhancement PvP (0/44/7)", mode = "PvP", alt = true,
+        -- Talent Compass simulation (26 Dec 2026): every legal 51-point split scored for Enhancement PvP,
+        -- weighted for "tough enough to survive the opener, then burst", with PvP-rank gear (~1% hit).
+        -- Mindfulness and Water Shield valued at nothing for a melee Shaman in PvP.
+        source = "Talent Compass simulation (26 Dec 2026): best tough-then-burst Enhancement PvP split of all legal builds",
+        points = {
+            -- level 10-20
+            { "Thundering Strikes", 5, 2, "+5% critical strike chance with spells and attacks." },
+            { "Mental Dexterity", 3, 2, "WoW: Forever talent: your Intellect also gives attack power." },
+            { "Ancestral Knowledge", 2, 2, "More Intellect - more mana and attack power with Dexterity." },
+            { "Anticipation", 1, 2, "+2% dodge against melee." },
+            -- level 21-30
+            { "Anticipation", 2, 2, "Anticipation to 3/3 - +6% dodge." },
+            { "Shamanistic Focus", 1, 2, "WoW: Forever talent: shocks and Lightning Shield cost much less." },
+            { "Guardian Totems", 2, 2, "Stronger Stoneskin Totem and a faster Grounding Totem." },
+            { "Flurry", 5, 2, "After a melee crit, your next 3 swings are 30% faster." },
+            -- level 31-40
+            { "Stormstrike", 1, 2, "Instant strike that makes your next shock or bolt hit harder." },
+            { "Improved Ghost Wolf", 2, 2, "Instant Ghost Wolf - chase or escape fast." },
+            { "Toughness", 5, 2, "+10% Stamina - harder to burst down." },
+            { "Improved Stormstrike", 2, 2, "WoW: Forever talent: Stormstrike gives mana regen while casting and can reset." },
+            -- level 41-50
+            { "Mental Quickness", 2, 2, "WoW: Forever talent: Intellect raises your spell damage and heals." },
+            { "Spirit Weapons", 1, 2, "Parry some melee attacks." },
+            { "Maelstrom Weapon", 5, 2, "WoW: Forever talent: melee hits make Lightning Bolt and heals fast and cheap." },
+            { "Rage of the Farseer", 1, 2, "WoW: Forever capstone: 30% faster attacks for 25 sec - your burst window." },
+            { "Ancestral Knowledge", 1, 2, "Ancestral Knowledge to 3/5." },
+            -- level 51-60
+            { "Ancestral Knowledge", 2, 2, "Ancestral Knowledge to 5/5 - +10% Intellect, more attack power through Mental Dexterity." },
+            { "Elemental Weapons", 1, 2, "Stronger Windfury Weapon." },
+            { "Tidal Focus", 5, 3, "+5% hit - the PvP hit cap without giving up Stamina gear." },
+            { "Improved Reincarnation", 2, 3, "+4% health, and Reincarnation back 20 min sooner." },
+        },
+        notes = {
+            "Talent Compass simulation: all legal 51-point splits scored for Enhancement PvP, tough first, then burst with Rage of the Farseer and Stormstrike.",
+            "Tidal Focus gives the 5% hit PvP needs, so your gear can stay Stamina, Strength and crit (PvP rank gear has almost no hit).",
+            "Close alternative: 14/37/0 (Elemental Warding, Elemental Devastation) scores the same but drops Improved Ghost Wolf and the hit.",
+        },
+        stats = { "Strength", "Critical Strike", "Stamina", "Intellect", "Agility", "Attack Power" },
+    },
+    {
+        key = "tc_shaman_enhancement_pvp_13_38_0", name = "Enhancement PvP (13/38/0)", mode = "PvP", alt = true,
+        -- Talent Compass simulation (26 Dec 2026), tough-then-burst weighting with Maelstrom Weapon,
+        -- Improved Ghost Wolf, Earthbind and Elemental Warding valued for PvP: ties 0/44/7 (+1%).
+        source = "Talent Compass simulation (26 Dec 2026): Elemental twin of the 0/44/7 Enhancement PvP build",
+        points = {
+            -- level 10-20
+            { "Thundering Strikes", 5, 2, "+5% critical strike chance with spells and attacks." },
+            { "Mental Dexterity", 3, 2, "WoW: Forever talent: your Intellect also gives attack power." },
+            { "Ancestral Knowledge", 1, 2, "More Intellect - more mana and attack power with Dexterity." },
+            { "Guardian Totems", 2, 2, "Stronger Stoneskin Totem and a faster Grounding Totem." },
+            -- level 21-30
+            { "Anticipation", 3, 2, "+6% dodge against melee." },
+            { "Shamanistic Focus", 1, 2, "WoW: Forever talent: shocks and Lightning Shield cost much less." },
+            { "Flurry", 5, 2, "After a melee crit, your next 3 swings are 30% faster." },
+            { "Stormstrike", 1, 2, "Instant strike that makes your next shock or bolt hit harder." },
+            -- level 31-40
+            { "Improved Ghost Wolf", 2, 2, "Instant Ghost Wolf - chase or escape fast." },
+            { "Toughness", 4, 2, "+8% Stamina - harder to burst down." },
+            { "Spirit Weapons", 1, 2, "Parry some melee attacks." },
+            { "Mental Quickness", 2, 2, "WoW: Forever talent: Intellect raises your spell damage and heals." },
+            { "Improved Stormstrike", 1, 2, "WoW: Forever talent: Stormstrike can give mana regen while casting and reset." },
+            -- level 41-50
+            { "Improved Stormstrike", 1, 2, "Improved Stormstrike to 2/2." },
+            { "Maelstrom Weapon", 5, 2, "WoW: Forever talent: melee hits make Lightning Bolt and heals instant and cheap." },
+            { "Rage of the Farseer", 1, 2, "WoW: Forever capstone: 30% faster attacks for 25 sec - your burst window." },
+            { "Convection", 3, 1, "Cheaper shocks and Lightning Bolt." },
+            -- level 51-60
+            { "Convection", 2, 1, "Convection to 5/5." },
+            { "Elemental Devastation", 3, 1, "Spell crits raise your melee crit chance for 10 sec." },
+            { "Reverberation", 2, 1, "Shorter shock cooldown - Earth Shock interrupts more often." },
+            { "Elemental Warding", 3, 1, "10% less Fire, Frost and Nature damage taken - strong against casters." },
+        },
+        notes = {
+            "Talent Compass simulation: scores the same as 0/44/7. Pick this one if you'd rather have Elemental Warding against casters than Tidal Focus's 5% hit.",
+            "No hit from talents here: PvP rank gear has almost none, so you'll miss more often unless your gear adds hit.",
+        },
+        stats = { "Hit", "Strength", "Critical Strike", "Stamina", "Intellect", "Attack Power" },
+    },
+    {
         key = "wh_shaman_restoration_leveling", name = "Restoration leveling", mode = "PvE", alt = true,
         -- Wowhead: Leveling as Restoration Shaman Healer / Restoration (0/17/34), build code -0550301100002-1530023315013151_t0
         source = "Wowhead (checked 6 Dec 2026): Leveling as Restoration Shaman Healer - Restoration",

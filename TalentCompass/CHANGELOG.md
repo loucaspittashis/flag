@@ -3,6 +3,13 @@
 Newest first. The release workflow uses the section of the version being released
 as the GitHub and CurseForge notes (`## 1.0.0 - 2026-12-02 - Title`).
 
+## 1.3.5 - 2026-12-27 - Two simulated Enhancement PvP builds
+
+**New**
+- Shaman: two Enhancement PvP builds under More builds, found by simulating every legal 51-point split for a "tough enough to survive the opener, then burst" playstyle:
+  - Enhancement PvP (0/44/7): Toughness, Anticipation and Spirit Weapons for survival, Rage of the Farseer and Stormstrike for burst, and Tidal Focus for the 5% hit PvP needs - so your gear can stay Stamina, Strength and crit.
+  - Enhancement PvP (13/38/0): the Elemental twin, with Elemental Warding against casters instead of the hit.
+
 ## 1.3.4 - 2026-12-19 - Right next point, every time
 
 **Fixed**
