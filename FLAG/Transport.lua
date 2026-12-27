@@ -42,25 +42,33 @@ ns.Transport = Transport
 -- rides disagree with it. Routes new in Forever (Zephras Isle airships,
 -- Auberdine - Stormwind, the Menethil loop, Powderfuse Port): estimates
 -- published on the Azeroth Tripview addon's CurseForge page (Dec 2026).
+-- clock = the ship runs a fixed loop on the server's clock (GetServerTime),
+-- through restarts: checked on FLAG rides over 8 days (Dec 2026), every
+-- departure within a second of the loop. Loop lengths from NauticusClassic's
+-- measured round trips (github.com/psynct/NauticusClassic, MIT, (c) 2020
+-- psynct), scaled 0.9999956 to match WoW: Forever's clock; seed = one
+-- departure from each end (server time), so the timer works with no ride.
+-- Other routes: AUB_RUT, MEN_THER and FEATHER start from NauticusClassic's
+-- loop lengths too (not yet checked on Forever).
 local function Dock(map, x, y, name) return { map = map, x = x, y = y, name = name } end
 local ROUTES = {
     -- zeppelins (Horde)
-    { id = "ORG_UC",   kind = "Zeppelin", period = 239, wiki = true, a = Dock(1411, 51.0, 13.9, "Orgrimmar"), b = Dock(1420, 60.6, 58.9, "Undercity") },
-    { id = "ORG_GG",   kind = "Zeppelin", period = 303, wiki = true, a = Dock(1411, 50.5, 12.7, "Orgrimmar"), b = Dock(1434, 31.2, 30.4, "Grom'gol") },
-    { id = "UC_GG",    kind = "Zeppelin", period = 315, wiki = true, a = Dock(1420, 61.9, 58.9, "Undercity"), b = Dock(1434, 31.5, 29.1, "Grom'gol") },
+    { id = "ORG_UC",   kind = "Zeppelin", clock = 356.2867, seed = { a = 1797950067.5, b = 1797950259.3 }, a = Dock(1411, 51.0, 13.9, "Orgrimmar"), b = Dock(1420, 60.6, 58.9, "Undercity") },
+    { id = "ORG_GG",   kind = "Zeppelin", clock = 303.4658, seed = { a = 1797950102.9, b = 1797950241.2 }, a = Dock(1411, 50.5, 12.7, "Orgrimmar"), b = Dock(1434, 31.2, 30.4, "Grom'gol") },
+    { id = "UC_GG",    kind = "Zeppelin", clock = 335.2969, seed = { a = 1797950166.0, b = 1797950321.9 }, a = Dock(1420, 61.9, 58.9, "Undercity"), b = Dock(1434, 31.5, 29.1, "Grom'gol") },
     -- airships to Zephras Isle (new in Forever)
     { id = "TB_VAL",   kind = "Airship",  period = 347, wiki = true, a = Dock(1412, 34.3, 26.1, "Thunder Bluff"), b = Dock(2521, 57.7, 81.0, "Valanaar") },
     { id = "DAL_VAL",  kind = "Airship",  period = 359, wiki = true, a = Dock(1416, 12.8, 51.2, "Dalaran"), b = Dock(2521, 65.8, 83.8, "Valanaar") },
     -- boats
-    { id = "AUB_RUT",  kind = "Boat",     period = 310, wiki = true, a = Dock(1439, 33.3, 39.8, "Auberdine"), b = Dock(1438, 54.8, 97.2, "Rut'theran Village") },
+    { id = "AUB_RUT",  kind = "Boat",     period = 316.25, wiki = true, a = Dock(1439, 33.3, 39.8, "Auberdine"), b = Dock(1438, 54.8, 97.2, "Rut'theran Village") },
     { id = "AUB_SW",   kind = "Boat",     period = 247, wiki = true, a = Dock(1439, 30.5, 40.9, "Auberdine"), b = Dock(1453, 21.8, 56.9, "Stormwind") },
-    { id = "MEN_THER", kind = "Boat",     period = 230, wiki = true, a = Dock(1437, 4.7, 63.8, "Menethil Harbor"), b = Dock(1445, 71.7, 56.7, "Theramore") },
+    { id = "MEN_THER", kind = "Boat",     period = 329.31, wiki = true, a = Dock(1437, 4.7, 63.8, "Menethil Harbor"), b = Dock(1445, 71.7, 56.7, "Theramore") },
     { id = "MEN_SS",   kind = "Boat", oneWay = true, group = "MEN_LOOP", period = 486, wiki = true, a = Dock(1437, 4.5, 56.7, "Menethil Harbor"), b = Dock(1424, 50.7, 70.4, "Southshore") },
     { id = "SS_AUB",   kind = "Boat", oneWay = true, group = "MEN_LOOP", period = 486, wiki = true, a = Dock(1424, 50.7, 70.4, "Southshore"), b = Dock(1439, 32.3, 44.1, "Auberdine") },
     { id = "AUB_MEN",  kind = "Boat", oneWay = true, group = "MEN_LOOP", period = 486, wiki = true, a = Dock(1439, 32.3, 44.1, "Auberdine"), b = Dock(1437, 4.5, 56.7, "Menethil Harbor") },
-    { id = "BB_RAT",   kind = "Boat",     period = 230, wiki = true, a = Dock(1434, 25.7, 73.1, "Booty Bay"), b = Dock(1413, 63.8, 38.8, "Ratchet") },
+    { id = "BB_RAT",   kind = "Boat",     clock = 350.8221, seed = { a = 1797950244.2, b = 1797950077.4 }, a = Dock(1434, 25.7, 73.1, "Booty Bay"), b = Dock(1413, 63.8, 38.8, "Ratchet") },
     { id = "STEAM_PF", kind = "Boat",     period = 271, wiki = true, a = Dock(1446, 68.6, 23.0, "Steamwheedle Port"), b = Dock(2548, 80.6, 54.6, "Powderfuse Port") },
-    { id = "FEATHER",  kind = "Ferry",    period = 260, wiki = true, a = Dock(1444, 31.0, 39.5, "Feathermoon Stronghold"), b = Dock(1444, 43.5, 42.6, "the Forgotten Coast") },
+    { id = "FEATHER",  kind = "Ferry",    period = 317.04, wiki = true, a = Dock(1444, 31.0, 39.5, "Feathermoon Stronghold"), b = Dock(1444, 43.5, 42.6, "the Forgotten Coast") },
 }
 local BY_ID = {}
 for _, r in ipairs(ROUTES) do BY_ID[r.id] = r end
@@ -145,7 +153,12 @@ function Transport.AddDeparture(routeId, side, t, shared)
     if not r or (side ~= "a" and side ~= "b") or (side == "b" and r.oneWay) or type(t) ~= "number" then return false end
     if t > Now() + 60 or t < Now() - 7 * 86400 then return false end   -- the future, or a week old: nonsense
     local list = Departures(routeId, side)
-    if shared and #list > 0 then
+    local ref = list[#list] or (r.seed and r.seed[side])
+    if shared and r.clock and ref then
+        -- a fixed loop: a shared time must land on it (within FIT*2)
+        local k = floor((t - ref) / r.clock + 0.5)
+        if abs(t - ref - k * r.clock) > FIT * 2 then return false end
+    elseif shared and #list > 0 then
         local p, sure = Transport.Period(routeId)
         if p and sure then
             local ref = list[#list]
@@ -205,6 +218,7 @@ end
 PeriodRaw = function(routeId)
     local r = BY_ID[routeId]
     if not r then return nil end
+    if r.clock then return r.clock, true end      -- fixed loop on the server clock
     local gaps = {}
     for _, other in ipairs(ROUTES) do
         if other == r or (r.group and other.group == r.group) then
@@ -272,9 +286,22 @@ function Transport.Mark(routeId, side, t)
     return true
 end
 
+local CLOCK_SURE = 60 * 86400   -- a clock route counted on from longer ago gets a "?" (tiny loop errors add up)
 function Transport.Next(routeId, side)
     local list = Departures(routeId, side)
     local last = list[#list]
+    local r = BY_ID[routeId]
+    if r and r.clock then
+        -- a ride's departure, else the shipped one, else your "Left"/"Arrived" mark
+        local ref, sure = last, true
+        if not ref and r.seed then ref = r.seed[side] end
+        if not ref then ref, sure = Marks()[routeId .. ":" .. side], false end
+        if not ref then return nil, "never seen" end
+        local p, now = r.clock, Now()
+        local nextT = ref + math.ceil((now - ref) / p) * p
+        if now - ref > CLOCK_SURE then sure = false end
+        return nextT - now, sure and "ok" or "guess"
+    end
     local mark = Marks()[routeId .. ":" .. side]
     local marked = false
     if mark and (not last or mark > last + 30) then last, marked = mark, true end

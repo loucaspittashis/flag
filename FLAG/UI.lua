@@ -2179,6 +2179,8 @@ do
           intro = "Help while you level: XP, buffs and dungeon quests you'd otherwise miss.",
           rows = {
             { "replaceXPBar", "FLAG XP bar", "Replaces the game's XP bar: quest XP ready to hand in, rested XP and time to level.", function() if ns.ApplyXPBar then ns.ApplyXPBar() end end },
+            { "xpBarHideAtMax", "Hide it at max level", "At max level there's no XP left to show: the game's own bar comes back. Off keeps FLAG's bar (level and time played).", function() if ns.ApplyXPBar then ns.ApplyXPBar() end end,
+              function() return DB().xpBarHideAtMax ~= false end },
             { "buffReminder", "Missing buff reminder", "Icons for your class's self-buffs you're missing - click one to cast it. Off in battlegrounds (the game hides buffs from addons there)." },
             { "dungeonQuestAlert", "Dungeon quests nearby", "When you arrive in a town or walk past a quest giver, a card shows the dungeon quests (or earlier steps of their chain) you can take now." },
             { kind = "action", label = "Hidden dungeon quests", help = "Quests you hid with \"Hide quest\" on the card never pop up again on this character. This brings them all back.",
@@ -2231,6 +2233,12 @@ do
               set = function(v) ns.SetOption("windowOpacity", v); UI.ApplyWindowOpacity(); if ns.Theme then ns.Theme.Dress(frame) end end,
               fmt = function(v) return v .. "%" end },
           } },
+        { key = "character", label = "This character", icon = "Interface\\Icons\\INV_Misc_GroupNeedMore",
+          intro = "FLAG's settings are shared by all your characters. Give this character its own: every switch and choice here then applies to this character only (your max-level characters without the XP bar, say). Prices, auctions and bags aren't settings - they stay shared.",
+          rows = {
+            { "charProfile", "Settings for this character only", "On: this character keeps its own copy of every setting, starting from what you have now. Off: it uses the shared settings again (its own copy is kept for next time).",
+              function(v) if ns.SetCharProfile then ns.SetCharProfile(v) end end, function() return ns.CharProfileOn and ns.CharProfileOn() end },
+          } },
         { key = "messages", label = "Messages", icon = "Interface\\Icons\\INV_Letter_15",
           intro = "How much FLAG writes in your chat window. Errors and things that need you always show.",
           rows = {
@@ -2268,7 +2276,8 @@ do
     for _, sec in ipairs(SECTIONS) do for _, row in ipairs(sec.rows) do if not row.kind then ALL_TOGGLES[#ALL_TOGGLES + 1] = row end end end
     local function SetToggle(row, v)
         local key, extra = row[1], row[4]
-        if key == "flagBags" then ns.SetOption(key, v) elseif key == "questRewards" then ns.db.questRewards = v else ns.SetOption(key, v) end
+        if key == "charProfile" then -- not a setting: the switch only runs its action
+        elseif key == "flagBags" then ns.SetOption(key, v) elseif key == "questRewards" then ns.db.questRewards = v else ns.SetOption(key, v) end
         if extra then pcall(extra, v) end
     end
     -- which setups you picked (several add up; Everything and Quiet stand alone)
@@ -2295,7 +2304,7 @@ do
         picked[pr.key] = true
         for _, row in ipairs(ALL_TOGGLES) do
             local k = row[1]
-            if k ~= "flagBags" and k ~= "boldMarkers" and k ~= "transportShare" and k ~= "gatherAllKinds" and k ~= "gatherShare" and k ~= "gatherNodeIcons" and k ~= "gatherShowTooHigh" and k ~= "gatherMapAll" then
+            if k ~= "charProfile" and k ~= "xpBarHideAtMax" and k ~= "flagBags" and k ~= "boldMarkers" and k ~= "transportShare" and k ~= "gatherAllKinds" and k ~= "gatherShare" and k ~= "gatherNodeIcons" and k ~= "gatherShowTooHigh" and k ~= "gatherMapAll" then
                 if pr.all then SetToggle(row, true) end
                 for _, on in ipairs(pr.on or {}) do if on == k then SetToggle(row, true) end end
                 for _, off in ipairs(pr.off or {}) do if off == k then SetToggle(row, false) end end

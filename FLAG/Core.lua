@@ -1805,7 +1805,106 @@ local function InitDB()
         db.minPost2s = true
     end
     ns.db = db
+    ns.LoadCharProfile()
 end
+
+-- ---------------------------------------------------------------------
+--  Settings for one character only ("This character" in Settings).
+--  FLAG's settings are shared by all your characters. A character that
+--  turns this on gets its own copy: while it's logged in its values are
+--  used (and changed), and at logout the shared ones are put back before
+--  the game saves, so the other characters never see them.
+--  Data (prices, auctions, bags, history) is never part of it.
+-- ---------------------------------------------------------------------
+local PROFILE_EXTRA = { "flagBags", "questRewards", "ahOpen", "vendorOpen", "dailyBriefing", "gatherSource", "showOwned",
+    "xpBarPos", "xpBarHeight", "presets", "theme", "effects", "windowOpacity", "gatherNodeIcons", "meleeRange", "saleBanners", "liveCheck" }
+local function ProfileKeys()
+    local keys, seen = {}, {}
+    for k in pairs(C.defaults) do keys[#keys + 1] = k; seen[k] = true end
+    for _, k in ipairs(PROFILE_EXTRA) do if not seen[k] then keys[#keys + 1] = k; seen[k] = true end end
+    return keys
+end
+local function CopyValue(v)
+    if type(v) ~= "table" then return v end
+    local t = {}
+    for k, x in pairs(v) do t[k] = CopyValue(x) end
+    return t
+end
+local function Snapshot(db)
+    local s = {}
+    for _, k in ipairs(ProfileKeys()) do s[k] = CopyValue(db[k]) end
+    return s
+end
+local function ApplySnapshot(db, snap)
+    for _, k in ipairs(ProfileKeys()) do
+        local v = snap[k]
+        if v == nil then v = C.defaults[k] end
+        db[k] = CopyValue(v)
+    end
+end
+local shared = nil          -- the shared settings, kept aside while this character uses its own
+local function MyKey()
+    local name = UnitName("player")
+    if not name or name == "" or name == UNKNOWNOBJECT then return nil end
+    return name .. "-" .. (GetRealmName() or "?")
+end
+function ns.CharProfileOn()
+    local key = MyKey()
+    return key and ns.db and ns.db.charProfileOn and ns.db.charProfileOn[key] and true or false
+end
+-- at load: a character with its own settings swaps them in
+function ns.LoadCharProfile()
+    local db, key = ns.db, MyKey()
+    if not (db and key) or shared then return end
+    db.charProfiles = db.charProfiles or {}
+    db.charProfileOn = db.charProfileOn or {}
+    if db.charProfileOn[key] and db.charProfiles[key] then
+        shared = Snapshot(db)
+        ApplySnapshot(db, db.charProfiles[key])
+    end
+end
+-- the Settings switch
+function ns.SetCharProfile(on)
+    local db, key = ns.db, MyKey()
+    if not (db and key) then return end
+    db.charProfiles = db.charProfiles or {}
+    db.charProfileOn = db.charProfileOn or {}
+    if on and not shared then
+        shared = Snapshot(db)
+        db.charProfiles[key] = db.charProfiles[key] or Snapshot(db)   -- starts as a copy of what you have now
+        db.charProfileOn[key] = true
+        ApplySnapshot(db, db.charProfiles[key])
+        ns.Print(format("%s now has its own settings. Changes you make here stay on this character; your other characters keep the shared ones.", UnitName("player")))
+    elseif not on and shared then
+        db.charProfiles[key] = Snapshot(db)                          -- kept, in case you turn it back on
+        db.charProfileOn[key] = nil
+        ApplySnapshot(db, shared)
+        shared = nil
+        ns.Print(format("%s uses the shared settings again (its own are kept if you turn this back on).", UnitName("player")))
+    else
+        return
+    end
+    if ns.ApplyXPBar then pcall(ns.ApplyXPBar) end
+    if ns.Theme and ns.Theme.Set and db.theme then pcall(ns.Theme.Set, db.theme) end
+    ns.Fire("SETTINGS_CHANGED")
+end
+-- logout (and /reload): this character's values go to its profile, the shared ones back into place
+local profileSaver = CreateFrame("Frame")
+profileSaver:RegisterEvent("PLAYER_LOGOUT")
+profileSaver:RegisterEvent("PLAYER_LOGIN")
+profileSaver:SetScript("OnEvent", function(_, event)
+    if event == "PLAYER_LOGIN" then
+        if ns.db and not shared then ns.LoadCharProfile(); if shared then ns.Fire("SETTINGS_CHANGED") end end   -- name wasn't known at load
+        return
+    end
+    local db, key = ns.db, MyKey()
+    if db and key and shared then
+        db.charProfiles = db.charProfiles or {}
+        db.charProfiles[key] = Snapshot(db)
+        ApplySnapshot(db, shared)
+        shared = nil
+    end
+end)
 
 function ns.SetOption(key, value)
     ns.db[key] = value

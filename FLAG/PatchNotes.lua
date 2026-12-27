@@ -10,6 +10,20 @@ local ADDON, ns = ...
 
 ns.PatchNotes = {
     {
+        version = "1.19.8", date = "2026-12-27", title = "Settings per character, zeppelin times without a ride",
+        new = {
+            "Settings for one character: Settings > This character gives that character its own copy of every FLAG setting (switches, choices, the XP bar's place, the theme). Turn the XP bar off on your max-level characters and keep it on your alts. Prices, auctions and bags stay shared. (Thanks for the idea!)",
+        },
+        improved = {
+            "FLAG XP bar: at max level it steps aside and the game's own bar comes back (Settings > Leveling & quests > Hide it at max level, on by default).",
+            "Zeppelins (Orgrimmar - Undercity, Orgrimmar - Grom'gol, Undercity - Grom'gol) and the Booty Bay - Ratchet boat show their next departure straight away, with no ride or click needed: they run a fixed loop on the server's clock. Loop lengths from NauticusClassic (MIT), checked against FLAG rides over 8 days.",
+            "Menethil - Theramore, Auberdine - Rut'theran and the Feathermoon ferry start from measured loop lengths instead of rough guesses.",
+        },
+        fixed = {
+            "Zeppelin & boat timers: a time seen days ago no longer goes back to \"not timed yet\" on those routes, and a shared time that doesn't fit the loop is ignored.",
+        },
+    },
+    {
         version = "1.19.7", date = "2026-12-22", title = "Cancel undercut auctions",
         new = {
             "Cancel undercut: at the auction house, FLAG's Post tab has a \"Cancel undercut (3)\" button. Each click cancels one of your auctions that another seller now undercuts, most-undercut first (the game allows one cancel per click). Hover it to see the auction and what cancelling costs before you click.",

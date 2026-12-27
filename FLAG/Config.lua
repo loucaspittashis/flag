@@ -61,6 +61,7 @@ ns.Config = {
         gatherNodeIcons  = false, --   the game's icon over nearby herbs/veins (soft-target settings; restored when off)
         checkUpgrades    = true,  -- green arrow on gear that's better than what you wear (never sold)  -- icons for your class's missing self-buffs (click to cast)
         replaceXPBar     = true,  -- show the FLAG XP bar instead of Blizzard's
+        xpBarHideAtMax   = true,  --   but not at max level (nothing left to show): the game's own bar comes back
         windowOpacity    = 100,   -- main window background, 15-100 (Settings > Window)
         theme            = "clean", -- window look: clean / forsaken / classic / alliance (Theme.lua)
         effects          = "subtle", -- glow and window fade: full / subtle / off

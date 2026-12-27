@@ -392,7 +392,7 @@ local function KeepHidden(frame)
     if not frame or frame.fgrKeepHidden then return end
     frame.fgrKeepHidden = true
     local function Rehide(self)
-        if hidingNow or not (ns.db and ns.db.replaceXPBar) then return end
+        if hidingNow or not (ns.db and ns.db.replaceXPBar) or not bar:IsShown() then return end
         hidingNow = true
         self:SetAlpha(0)
         hidingNow = false
@@ -401,8 +401,12 @@ local function KeepHidden(frame)
     if frame.HookScript then frame:HookScript("OnShow", Rehide) end
 end
 
+local function AtMaxLevel()
+    local lvl, cap = UnitLevel("player"), GetMaxPlayerLevel and GetMaxPlayerLevel() or 60
+    return type(lvl) == "number" and type(cap) == "number" and lvl >= cap
+end
 function ns.ApplyXPBar()
-    local enabled = ns.db and ns.db.replaceXPBar
+    local enabled = ns.db and ns.db.replaceXPBar and not (ns.db.xpBarHideAtMax ~= false and AtMaxLevel())
     local blizz = BlizzardBar()
     -- Blizzard protects some frames in combat: wait until combat ends
     if InCombatLockdown and InCombatLockdown() then
@@ -442,6 +446,7 @@ end)
 local reapply = CreateFrame("Frame")
 reapply:RegisterEvent("PLAYER_ENTERING_WORLD")   -- after every loading screen
 reapply:RegisterEvent("PLAYER_REGEN_ENABLED")    -- combat ended: apply anything we had to wait for
+reapply:RegisterEvent("PLAYER_LEVEL_UP")         -- reaching max level hides the bar (setting)
 reapply:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_REGEN_ENABLED" then
         if ns.xpBarPending and ns.db then ns.xpBarPending = false; ns.ApplyXPBar() end
